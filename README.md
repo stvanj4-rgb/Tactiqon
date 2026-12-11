@@ -38,4 +38,4 @@ The project is at its foundation stage. Systems will be added incrementally; see
 - [x] Private GitHub repository created
 - [x] Initial Unity repository structure prepared
 - [ ] Unity editor project opened and validated locally
-- [ ] First playable prototype
+- [x] First code foundation committed (players, clubs, career state, league table and deterministic match prototype)\n- [ ] First playable prototype
