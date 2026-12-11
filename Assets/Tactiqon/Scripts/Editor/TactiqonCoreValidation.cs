@@ -501,6 +501,16 @@ namespace Tactiqon.Editor
             Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running &&
                     live.Snapshot.SpeedMultiplier == 3 && live.Snapshot.CanMakeDecisions,
                 "The live match clock and read-only HUD snapshot must advance at three times speed.");
+            MatchLivePresentationSnapshot presentation = live.CreatePresentationSnapshot();
+            Require(presentation.Pitch.Players.Count == 40 &&
+                    presentation.Timeline.Count == live.LiveEvents.Count &&
+                    presentation.Momentum.HomeMomentum >= 0 && presentation.Momentum.HomeMomentum <= 100,
+                "The live presentation snapshot must include both squads, event timeline and bounded momentum.");
+            MatchPitchFrame projectedPitch = live.CreatePitchFrame();
+            Require(projectedPitch.Players.Count(player => player.IsOnPitch) == 22 &&
+                    projectedPitch.Players.All(player => player.Position.X >= 0 && player.Position.X <= 1 &&
+                        player.Position.Y >= 0 && player.Position.Y <= 1),
+                "The 2D pitch projector must expose 22 active players at normalized coordinates.");
             Require(live.LiveEvents.Count > 1 && live.LiveHomeStatistics.PassesAttempted > 0 &&
                     live.LiveAwayStatistics.PassesAttempted > 0 &&
                     live.Snapshot.Events.Count == live.LiveEvents.Count &&
@@ -509,6 +519,8 @@ namespace Tactiqon.Editor
                 "Live events, score and statistics must update before full-time without prematurely committing career records.");
             live.Pause();
             live.ChangeTactics(true, MatchTacticsPresets.HighPress());
+            live.ChangePlayerInstruction(true, new MatchPlayerInstruction(
+                homeRecommendation.StartingEleven[10].Id, MatchPlayerRole.Winger, MatchPlayerFocus.Press));
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
                 homeRecommendation.Bench[0].Id);
             int pausedMinute = live.CurrentMinute;
@@ -536,11 +548,24 @@ namespace Tactiqon.Editor
                 "Manager-controlled substitutions and tactical changes must be applied to the final match simulation.");
             Require(live.Result.Events.Count(item => item.Type == MatchEventType.TacticalChange) == 2,
                 "First-half and half-time tactical decisions must both reach the match event timeline.");
+            Require(live.Result.Events.Any(item => item.Type == MatchEventType.InstructionChange) &&
+                    MatchTimelineBuilder.Build(live.Result.Events, 90, true).Any(item => item.Type == MatchEventType.InstructionChange),
+                "Live individual instructions must be applied and recorded in the match timeline.");
             Require(live.Snapshot.State == MatchPlaybackState.FullTime && !live.Snapshot.CanMakeDecisions,
                 "The live match HUD must lock manager decisions after full-time.");
 
             var analysis = new MatchTeamAnalysis(live.Result);
             var report = new MatchPostMatchReport(live.Result);
+            var debrief = MatchDebriefBuilder.Build(live.Result);
+            var balance = MatchSimulationBalanceAnalyzer.Analyze(new[] { live.Result });
+            Require(debrief.Home.ClubId == home.Id && debrief.Away.ClubId == away.Id &&
+                    debrief.Home.Players.Count == live.Result.HomePlayerCount &&
+                    debrief.Away.Players.Count == live.Result.AwayPlayerCount &&
+                    debrief.Timeline.Count == live.Result.Events.Count,
+                "The full-time debrief must preserve separate home/away player reports and every timeline event.");
+            Require(balance.MatchesAnalyzed == 1 && balance.AverageTotalGoals == live.Result.HomeGoals + live.Result.AwayGoals &&
+                    balance.HomeWinRate + balance.DrawRate + balance.AwayWinRate == 100m,
+                "The match balance analyzer must aggregate completed match outcomes consistently.");
             Require(analysis.HomePassAccuracy >= 0 && analysis.AwayPassAccuracy >= 0 &&
                     report.TotalSaves == live.Result.HomeStatistics.Saves + live.Result.AwayStatistics.Saves &&
                     report.TotalKeyPasses > 0 && report.TotalTackles > 0,
