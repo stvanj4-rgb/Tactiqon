@@ -36,6 +36,8 @@ namespace Tactiqon.Simulation.Matches
                 ApplyPlannedSubstitutions(away, minute, events, substitutions);
                 if (minute == 45) events.Add(new MatchEvent(minute, MatchEventType.HalfTime, null, "Half-time"));
 
+                home.TickMinute();
+                away.TickMinute();
                 SimulateTeamMinute(home, away, minute, random, events);
                 SimulateTeamMinute(away, home, minute, random, events);
             }
@@ -123,12 +125,15 @@ namespace Tactiqon.Simulation.Matches
                         if (stats.YellowCards == 0)
                         {
                             stats.YellowCards++;
+                            defending.YellowCards++;
                             events.Add(new MatchEvent(minute, MatchEventType.YellowCard, defending.Club.Id, fouled.FullName + " booked"));
                         }
                         else
                         {
                             stats.YellowCards++;
                             stats.RedCards++;
+                            defending.YellowCards++;
+                            defending.RedCards++;
                             defending.SendOff(fouled);
                             events.Add(new MatchEvent(minute, MatchEventType.RedCard, defending.Club.Id, fouled.FullName + " sent off"));
                         }
@@ -201,13 +206,16 @@ namespace Tactiqon.Simulation.Matches
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            public void TickMinute()
+            {
+                foreach (Player player in Active) _stats[player.Id].Minutes++;
+            }
             public Player FindActive(string id) => Active.FirstOrDefault(player => player.Id == id);
             public Player FindBench(string id) => _bench.FirstOrDefault(player => player.Id == id);
             public void Substitute(Player outgoing, Player incoming)
             {
                 int index = Active.IndexOf(outgoing);
                 if (index < 0 || !_bench.Remove(incoming)) return;
-                _stats[outgoing.Id].Minutes = Math.Max(1, _stats[outgoing.Id].Minutes);
                 Active[index] = incoming;
             }
             public void SendOff(Player player)
@@ -215,9 +223,13 @@ namespace Tactiqon.Simulation.Matches
                 Active.Remove(player);
                 RedCards++;
             }
-            public Player PickAttacker(Random random) => Active.OrderByDescending(player =>
-                player.Attributes.Shooting + player.Attributes.Technique).Take(Math.Max(1, Active.Count / 2))
-                .ElementAt(random.Next(Math.Max(1, Math.Min(Active.Count, (Active.Count + 1) / 2))));
+            public Player PickAttacker(Random random)
+            {
+                List<Player> candidates = Active.OrderByDescending(player =>
+                    player.Attributes.Shooting + player.Attributes.Technique)
+                    .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
+                return candidates[random.Next(candidates.Count)];
+            }
             public Player PickAssister(Player shooter, Random random)
             {
                 List<Player> candidates = Active.Where(player => shooter == null || player.Id != shooter.Id).ToList();
