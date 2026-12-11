@@ -705,6 +705,10 @@ namespace Tactiqon.Editor
                 "Every club and starting player must take part in the world round.");
             Require(report.GoalsScored >= 0 && report.EventsGenerated >= report.MatchesPlayed * 3,
                 "World round match summaries must contain valid scores and event timelines.");
+            Require(world.Clubs.Values.Sum(club => club.Commercial.MatchdayReports.Count) == report.MatchesPlayed,
+                "Every world fixture must create exactly one home matchday financial report.");
+            Require(world.Clubs.Values.Sum(club => club.Commercial.MatchdayReports.Sum(item => item.TicketRevenue)) > 0,
+                "World matchdays must generate ticket income for home clubs.");
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
