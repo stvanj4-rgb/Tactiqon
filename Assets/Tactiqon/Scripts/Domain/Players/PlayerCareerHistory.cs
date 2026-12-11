@@ -21,6 +21,7 @@ namespace Tactiqon.Domain.Players
         public int Assists => _seasons.Values.Sum(season => season.Assists);
         public int YellowCards => _seasons.Values.Sum(season => season.YellowCards);
         public int RedCards => _seasons.Values.Sum(season => season.RedCards);
+        public int Saves => _seasons.Values.Sum(season => season.Saves);
         public int CleanSheets => _seasons.Values.Sum(season => season.CleanSheets);
         public decimal AverageRating
         {
@@ -63,6 +64,7 @@ namespace Tactiqon.Domain.Players
         public int Assists { get; private set; }
         public int YellowCards { get; private set; }
         public int RedCards { get; private set; }
+        public int Saves { get; private set; }
         public int CleanSheets { get; private set; }
         public decimal TotalRating { get; private set; }
         public decimal AverageRating => MatchesPlayed == 0
@@ -84,6 +86,7 @@ namespace Tactiqon.Domain.Players
             Assists += contribution.Assists;
             YellowCards += contribution.YellowCards;
             RedCards += contribution.RedCards;
+            Saves += contribution.Saves;
             if (contribution.CleanSheet) CleanSheets++;
             TotalRating += contribution.Rating;
         }
