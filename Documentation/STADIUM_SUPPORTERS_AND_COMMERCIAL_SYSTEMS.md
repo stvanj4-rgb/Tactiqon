@@ -12,7 +12,7 @@ A match result changes supporter mood; wins can improve loyalty, while poor resu
 Clubs set general, premium and family ticket prices. The matchday calculation allocates attendance across these categories and records ticket income as a unique financial transaction.
 
 ## Sponsorships
-A sponsorship agreement has an identity, sponsor, date range, annual value, win bonus and clean-sheet bonus. Annual value is paid in monthly instalments, at most once per sponsor per calendar month. Match bonuses are recorded separately and only while the agreement is active.
+A sponsorship agreement has an identity, sponsor, date range, annual value, win bonus and clean-sheet bonus. Every generated club starts with a tier-scaled primary sponsor contract. Annual value is paid in monthly instalments, at most once per sponsor per calendar month. Match bonuses are recorded separately and only while the agreement is active.
 
 ## Club reputation
 Reputation is a long-term 1–100 measure. Initial reputation reflects country strength and league tier. Results against stronger or weaker opponents affect it, with more important fixtures weighted more heavily. Promotion and relegation can also adjust reputation. Peak reputation is retained.
