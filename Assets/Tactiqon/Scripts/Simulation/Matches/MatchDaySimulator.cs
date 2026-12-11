@@ -13,6 +13,176 @@ namespace Tactiqon.Simulation.Matches
     /// </summary>
     public sealed class MatchDaySimulator
     {
+        public LiveSession BeginLiveSession(Club homeClub, Club awayClub,
+            MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
+            MatchTactics awayTactics, MatchDaySettings settings)
+        {
+            if (homeClub == null || awayClub == null) throw new ArgumentNullException("Both clubs are required.");
+            if (homeClub.Id == awayClub.Id) throw new ArgumentException("A club cannot play against itself.");
+            if (homeLineup == null || awayLineup == null || homeTactics == null ||
+                awayTactics == null || settings == null)
+                throw new ArgumentNullException("Lineups, tactics and match settings are required.");
+            string matchId = settings.MatchId ?? homeClub.Id + "_" + awayClub.Id + "_" +
+                settings.SeasonNumber + "_" + settings.MatchDate.ToString("yyyyMMdd") + "_" + settings.Seed;
+            if (_completedMatchIds.Contains(matchId))
+                throw new InvalidOperationException("This match has already been simulated by this simulator instance.");
+            return new LiveSession(this, homeClub, awayClub, homeLineup, awayLineup,
+                homeTactics, awayTactics, settings, matchId);
+        }
+
+        /// <summary>
+        /// Stateful authoritative simulation. Each call to AdvanceOneMinute performs and
+        /// commits exactly one minute of football; manager decisions affect later minutes.
+        /// Career records and player condition are committed once, at full-time.
+        /// </summary>
+        public sealed class LiveSession
+        {
+            private readonly MatchDaySimulator _owner;
+            private readonly TeamRuntime _home;
+            private readonly TeamRuntime _away;
+            private readonly MatchDaySettings _settings;
+            private readonly string _matchId;
+            private readonly Random _random;
+            private readonly List<MatchEvent> _events = new List<MatchEvent>();
+            private readonly List<MatchSubstitutionRecord> _substitutions = new List<MatchSubstitutionRecord>();
+            private readonly List<MatchTacticalChange> _homeTactics = new List<MatchTacticalChange>();
+            private readonly List<MatchTacticalChange> _awayTactics = new List<MatchTacticalChange>();
+            private readonly List<PlannedSubstitution> _homeSubs = new List<PlannedSubstitution>();
+            private readonly List<PlannedSubstitution> _awaySubs = new List<PlannedSubstitution>();
+            private int _homeTacticIndex, _awayTacticIndex;
+            private bool _finalized;
+
+            public int CurrentMinute { get; private set; }
+            public int HomeGoals => _home.Goals;
+            public int AwayGoals => _away.Goals;
+            public bool IsComplete => _finalized;
+            public MatchDayResult Result { get; private set; }
+            public IReadOnlyList<MatchEvent> Events => _events.AsReadOnly();
+            public MatchTeamStatistics HomeStatistics => CreateLiveStatistics(_home, _away);
+            public MatchTeamStatistics AwayStatistics => CreateLiveStatistics(_away, _home);
+
+            internal LiveSession(MatchDaySimulator owner, Club homeClub, Club awayClub,
+                MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
+                MatchTactics awayTactics, MatchDaySettings settings, string matchId)
+            {
+                _owner = owner;
+                _home = new TeamRuntime(homeClub, homeLineup, homeTactics);
+                _away = new TeamRuntime(awayClub, awayLineup, awayTactics);
+                _settings = settings;
+                _matchId = matchId;
+                _random = new Random(settings.Seed);
+                _events.Add(new MatchEvent(0, MatchEventType.KickOff, null, "Kick-off"));
+            }
+
+            public void ScheduleTacticalChange(bool homeTeam, int minute, MatchTactics tactics)
+            {
+                EnsureRunning();
+                if (minute <= CurrentMinute || minute > 90) throw new ArgumentOutOfRangeException(nameof(minute));
+                if (tactics == null) throw new ArgumentNullException(nameof(tactics));
+                List<MatchTacticalChange> plans = homeTeam ? _homeTactics : _awayTactics;
+                if (plans.Any(item => item.Minute == minute))
+                    throw new InvalidOperationException("A tactical change is already scheduled for this minute.");
+                plans.Add(new MatchTacticalChange(minute, tactics));
+                plans.Sort((a, b) => a.Minute.CompareTo(b.Minute));
+                if (homeTeam) _home.ApplyTactics(tactics); else _away.ApplyTactics(tactics);
+            }
+
+            public void ScheduleSubstitution(bool homeTeam, int minute, string playerOffId, string playerOnId)
+            {
+                EnsureRunning();
+                if (minute <= CurrentMinute || minute > 90) throw new ArgumentOutOfRangeException(nameof(minute));
+                List<PlannedSubstitution> plans = homeTeam ? _homeSubs : _awaySubs;
+                TeamRuntime team = homeTeam ? _home : _away;
+                if (plans.Count >= 5) throw new InvalidOperationException("Five substitutions have already been scheduled.");
+                if (team.FindActive(playerOffId) == null || team.FindBench(playerOnId) == null)
+                    throw new InvalidOperationException("Substitution players must be active and on the bench.");
+                if (plans.Any(item => item.PlayerOffId == playerOffId || item.PlayerOnId == playerOnId))
+                    throw new InvalidOperationException("A player cannot be involved in more than one planned substitution.");
+                if (plans.Select(item => item.Minute).Append(minute).Distinct().Count() > 3)
+                    throw new InvalidOperationException("Substitutions may use no more than three stoppage windows.");
+                plans.Add(new PlannedSubstitution(minute, playerOffId, playerOnId));
+                plans.Sort((a, b) => a.Minute.CompareTo(b.Minute));
+            }
+
+            public void AdvanceOneMinute()
+            {
+                EnsureRunning();
+                if (CurrentMinute >= 90) throw new InvalidOperationException("The match is already at full-time.");
+                int minute = ++CurrentMinute;
+                ApplyLiveTacticalChanges(_home, _homeTactics, ref _homeTacticIndex, minute);
+                ApplyLiveTacticalChanges(_away, _awayTactics, ref _awayTacticIndex, minute);
+                ApplyLiveSubstitutions(_home, _homeSubs, minute);
+                ApplyLiveSubstitutions(_away, _awaySubs, minute);
+                if (minute == 45) _events.Add(new MatchEvent(minute, MatchEventType.HalfTime, null, "Half-time"));
+                _home.TickMinute();
+                _away.TickMinute();
+                SimulateTeamMinute(_home, _away, minute, _random, _events);
+                SimulateTeamMinute(_away, _home, minute, _random, _events);
+                if (minute == 90) FinalizeMatch();
+            }
+
+            private void ApplyLiveTacticalChanges(TeamRuntime team, List<MatchTacticalChange> plans,
+                ref int index, int minute)
+            {
+                while (index < plans.Count && plans[index].Minute == minute)
+                {
+                    team.ApplyTactics(plans[index].Tactics);
+                    _events.Add(new MatchEvent(minute, MatchEventType.TacticalChange, team.Club.Id,
+                        "Tactical instructions changed"));
+                    index++;
+                }
+            }
+
+            private void ApplyLiveSubstitutions(TeamRuntime team, List<PlannedSubstitution> plans, int minute)
+            {
+                foreach (PlannedSubstitution plan in plans.Where(item => item.Minute == minute).ToList())
+                {
+                    Player outgoing = team.FindActive(plan.PlayerOffId);
+                    Player incoming = team.FindBench(plan.PlayerOnId);
+                    if (outgoing == null || incoming == null) continue;
+                    team.Substitute(outgoing, incoming);
+                    _substitutions.Add(new MatchSubstitutionRecord(minute, outgoing.Id, incoming.Id));
+                    _events.Add(new MatchEvent(minute, MatchEventType.Substitution, team.Club.Id,
+                        incoming.FullName + " replaces " + outgoing.FullName));
+                }
+            }
+
+            private void FinalizeMatch()
+            {
+                if (_finalized) throw new InvalidOperationException("Match finalization can only happen once.");
+                _events.Add(new MatchEvent(90, MatchEventType.FullTime, null, "Full-time"));
+                int totalPossession = _home.PossessionWeight + _away.PossessionWeight;
+                int homePossession = totalPossession == 0 ? 50 :
+                    Clamp((int)Math.Round(100.0 * _home.PossessionWeight / totalPossession), 20, 80);
+                var performances = new List<MatchPlayerPerformance>();
+                RecordPerformances(_home, _away, _settings, performances);
+                RecordPerformances(_away, _home, _settings, performances);
+                MatchTeamStatistics homeStats = _home.CreateStatistics(homePossession);
+                MatchTeamStatistics awayStats = _away.CreateStatistics(100 - homePossession);
+                _home.Club.Dynamics.RecordMatchResult(_home.Goals, _away.Goals);
+                _away.Club.Dynamics.RecordMatchResult(_away.Goals, _home.Goals);
+                _home.Club.Dynamics.RecalculateChemistry(_home.Club.Squads.GetAllPlayers());
+                _away.Club.Dynamics.RecalculateChemistry(_away.Club.Squads.GetAllPlayers());
+                Result = new MatchDayResult(_home.Club.Id, _away.Club.Id, _home.Goals, _away.Goals,
+                    homeStats, awayStats, _events, performances, _substitutions);
+                _owner._completedMatchIds.Add(_matchId);
+                _finalized = true;
+            }
+
+            private static MatchTeamStatistics CreateLiveStatistics(TeamRuntime team, TeamRuntime opponent)
+            {
+                int total = team.PossessionWeight + opponent.PossessionWeight;
+                int possession = total == 0 ? 50 :
+                    Clamp((int)Math.Round(100.0 * team.PossessionWeight / total), 20, 80);
+                return team.CreateStatistics(possession);
+            }
+
+            private void EnsureRunning()
+            {
+                if (_finalized) throw new InvalidOperationException("The match is complete.");
+            }
+        }
+
         private readonly HashSet<string> _completedMatchIds = new HashSet<string>(StringComparer.Ordinal);
         public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
             MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
