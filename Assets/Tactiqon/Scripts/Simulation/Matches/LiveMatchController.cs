@@ -133,6 +133,14 @@ namespace Tactiqon.Simulation.Matches
                 _home.Id, _away.Id);
         }
 
+        public MatchLivePresentationSnapshot CreatePresentationSnapshot(int momentumWindowMinutes = 15)
+        {
+            if (_liveSession == null) throw new InvalidOperationException("Start the match before requesting presentation data.");
+            var timeline = MatchTimelineBuilder.Build(_liveSession.Events, CurrentMinute);
+            return new MatchLivePresentationSnapshot(Snapshot, CreatePitchFrame(),
+                GetMomentum(momentumWindowMinutes), timeline);
+        }
+
         public MatchMomentumReport GetMomentum(int windowMinutes = 15)
         {
             if (_liveSession == null) throw new InvalidOperationException("Start the match before requesting momentum.");
