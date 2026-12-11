@@ -7,12 +7,11 @@ namespace Tactiqon.Domain.Clubs
     /// <summary>Club identity and its current first-team squad.</summary>
     public sealed class Club
     {
-        private readonly List<Player> _squad;
-
         public string Id { get; }
         public string Name { get; }
         public string CountryId { get; }
-        public IReadOnlyList<Player> Squad => _squad;
+        public ClubSquadSystem Squads { get; }
+        public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad)
         {
@@ -22,7 +21,7 @@ namespace Tactiqon.Domain.Clubs
             Id = id;
             Name = name;
             CountryId = countryId;
-            _squad = squad == null ? new List<Player>() : new List<Player>(squad);
+            Squads = new ClubSquadSystem(squad);
         }
     }
 }
