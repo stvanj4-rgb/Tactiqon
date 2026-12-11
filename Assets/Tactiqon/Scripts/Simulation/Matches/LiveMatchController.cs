@@ -169,10 +169,11 @@ namespace Tactiqon.Simulation.Matches
 
         private static MatchLineup BuildLineup(Club club, MatchLineup original, List<PlannedSubstitution> plans)
         {
-            return new MatchLineup(club, ClubTeamType.FirstTeam,
+            return new MatchLineup(club, original.Team,
                 original.StartingEleven.Select(player => player.Id),
                 original.Bench.Select(player => player.Id),
-                plans.OrderBy(plan => plan.Minute).ToList());
+                plans.OrderBy(plan => plan.Minute).ToList(),
+                original.Formation, original.Instructions);
         }
     }
 }
