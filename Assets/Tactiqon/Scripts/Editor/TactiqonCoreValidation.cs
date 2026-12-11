@@ -430,9 +430,15 @@ namespace Tactiqon.Editor
             Require(postMatch.TotalShots == result.HomeStatistics.Shots + result.AwayStatistics.Shots &&
                     postMatch.PlayerOfTheMatch != null && postMatch.TopPerformers.Count > 0,
                 "Post-match analysis must provide aggregate statistics and a player of the match.");
-            Require(result.HomeStatistics.Saves + result.AwayStatistics.Saves >= 0 &&
-                    result.PlayerPerformances.Sum(item => item.KeyPasses + item.Tackles) >= 0,
-                "Goalkeeper saves, key passes and tackles must be tracked without invalid negative values.");
+            int recordedSaves = result.HomeStatistics.Saves + result.AwayStatistics.Saves;
+            Require(recordedSaves == result.Events.Count(item => item.Type == MatchEventType.Save) &&
+                    recordedSaves + result.HomeGoals + result.AwayGoals ==
+                    result.HomeStatistics.ShotsOnTarget + result.AwayStatistics.ShotsOnTarget,
+                "Every shot on target must resolve into a goal or goalkeeper save.");
+            Require(result.Events.Any(item => item.Type == MatchEventType.KeyPass) &&
+                    result.Events.Any(item => item.Type == MatchEventType.Tackle) &&
+                    result.PlayerPerformances.Sum(item => item.KeyPasses + item.Tackles) > 0,
+                "Key passes and tackles must be generated and credited to individual players.");
             Require(MatchTacticsPresets.Balanced().Tempo == 50 &&
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
@@ -503,7 +509,8 @@ namespace Tactiqon.Editor
             var analysis = new MatchTeamAnalysis(live.Result);
             var report = new MatchPostMatchReport(live.Result);
             Require(analysis.HomePassAccuracy >= 0 && analysis.AwayPassAccuracy >= 0 &&
-                    report.TotalSaves >= 0 && report.TotalKeyPasses >= 0 && report.TotalTackles >= 0,
+                    report.TotalSaves == live.Result.HomeStatistics.Saves + live.Result.AwayStatistics.Saves &&
+                    report.TotalKeyPasses > 0 && report.TotalTackles > 0,
                 "Post-match team analysis must expose valid passing, saving, key-pass and tackling metrics.");
             bool invalidFormationRejected = false;
             try { new MatchFormation("Invalid", 4, 3, 2); }
