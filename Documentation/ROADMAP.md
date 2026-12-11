@@ -59,3 +59,14 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 ## Delivery rule
 
 Each phase should produce a working, reviewable result. Avoid implementing large interconnected systems in one step. Important design decisions will be brought to the user before they become difficult to reverse.
+
+## Phase 6 — Club operations and transfer market
+- [x] Add player contracts, renewals and expiry-driven free agency.
+- [x] Add transfer windows, offers, acceptance, completion and fee accounting.
+- [x] Add player transfer history, sell-on clauses and conditional bonus records.
+- [x] Add club balances, transfer budgets, wage budgets and payroll ledger.
+- [x] Add staff hiring, dismissal and wage tracking.
+- [x] Add scout reports with ability/development uncertainty.
+- [x] Differentiate starting club finances by country strength and league tier.
+- [ ] Build Unity transfer, scouting, staff and finance screens.
+- [ ] Add loan agreements, agent negotiations and contingent payment triggers.
