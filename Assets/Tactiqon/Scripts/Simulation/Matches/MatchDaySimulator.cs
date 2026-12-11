@@ -248,7 +248,7 @@ namespace Tactiqon.Simulation.Matches
                 {
                     player.CareerHistory.RecordMatch(settings.SeasonNumber,
                         new PlayerMatchContribution(minutes, stats.Goals, stats.Assists,
-                            stats.YellowCards, stats.RedCards, cleanSheet, rating));
+                            stats.YellowCards, stats.RedCards, cleanSheet, rating, stats.Saves));
                     int effectiveIntensity = Clamp(settings.MatchIntensity +
                         (int)Math.Round((team.AverageTacticalLoad - 50) * 0.35), 1, 100);
                     PlayerConditionEngine.ApplyMatch(player, settings.MatchDate, minutes,
