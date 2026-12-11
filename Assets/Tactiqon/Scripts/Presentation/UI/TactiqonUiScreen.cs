@@ -41,9 +41,9 @@ namespace Tactiqon.Presentation.UI
             hero.Add(TactiqonUiTheme.Heading(data.ClubName, 23));
             hero.Add(TactiqonUiTheme.MutedLabel("SEZÓNNÍ CÍL  •  Umístit se mezi nejlepšími"));
             var stats = TactiqonUiTheme.Row();
-            stats.Add(Metric("4.", "Pozice v lize"));
-            stats.Add(Metric("28", "Bodů"));
-            stats.Add(Metric("12,45 mil. €", "Finance"));
+            stats.Add(Metric(data.LeaguePosition.ToString() + ".", "Pozice v lize"));
+            stats.Add(Metric(data.LeaguePoints.ToString(), "Bodů"));
+            stats.Add(Metric((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", "Finance"));
             hero.Add(stats);
             page.Add(hero);
 
