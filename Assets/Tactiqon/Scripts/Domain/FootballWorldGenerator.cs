@@ -83,7 +83,12 @@ namespace Tactiqon.Domain
                         string clubId = country.Id + "_t" + league.Tier + "_c" + (clubIndex + 1).ToString("D2");
                         string clubName = CreateUniqueClubName(country.Id, league.Tier, clubIndex, usedClubNames);
                         List<Player> squad = GenerateSquad(random, clubId, country.Id, league.Tier, usedPlayerNames);
-                        var club = new Club(clubId, clubName, country.Id, squad);
+                        double financialStrength = Math.Max(0.18, (CountryStrength[country.Id] - (league.Tier - 1) * 6) / 74.0);
+                        var finances = new ClubFinances(
+                            (long)(22000000 * financialStrength),
+                            (long)(8000000 * financialStrength),
+                            (long)(350000 * financialStrength));
+                        var club = new Club(clubId, clubName, country.Id, squad, false, finances);
 
                         clubs.Add(clubId, club);
                         league.ClubIds.Add(clubId);
