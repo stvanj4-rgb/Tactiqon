@@ -480,10 +480,22 @@ namespace Tactiqon.Editor
                     instructedLineup.Instructions[0].Focus == MatchPlayerFocus.Attack,
                 "Individual player roles and focus instructions must be retained in the lineup.");
 
+            var liveSettings = new MatchDaySettings(20261215, 1, new DateTime(2026, 8, 16), 65);
+            var liveSimulator = new MatchDaySimulator();
             var live = new LiveMatchController(home, away, instructedLineup, awayLineup,
                 MatchTacticsPresets.Balanced(), MatchTacticsPresets.Defensive(),
-                new MatchDaySettings(20261215, 1, new DateTime(2026, 8, 16), 65));
+                liveSettings, liveSimulator);
+            int appearancesBeforeLive = homeRecommendation.StartingEleven[0].CareerHistory.MatchesPlayed;
             live.Start();
+            bool activeMatchDuplicateRejected = false;
+            try
+            {
+                liveSimulator.BeginLiveSession(home, away, instructedLineup, awayLineup,
+                    MatchTacticsPresets.Balanced(), MatchTacticsPresets.Defensive(), liveSettings);
+            }
+            catch (InvalidOperationException) { activeMatchDuplicateRejected = true; }
+            Require(activeMatchDuplicateRejected,
+                "A match ID must be reserved while its live simulation is in progress.");
             live.SetSpeed(3);
             live.AdvanceFrame(10);
             Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running &&
@@ -492,15 +504,17 @@ namespace Tactiqon.Editor
             Require(live.LiveEvents.Count > 1 && live.LiveHomeStatistics.PassesAttempted > 0 &&
                     live.LiveAwayStatistics.PassesAttempted > 0 &&
                     live.Snapshot.Events.Count == live.LiveEvents.Count &&
-                    live.Snapshot.HomeGoals == live.HomeGoals && live.Snapshot.AwayGoals == live.AwayGoals,
-                "Match events, score and statistics must be generated and exposed during the live match, before full-time.");
+                    live.Snapshot.HomeGoals == live.HomeGoals && live.Snapshot.AwayGoals == live.AwayGoals &&
+                    homeRecommendation.StartingEleven[0].CareerHistory.MatchesPlayed == appearancesBeforeLive,
+                "Live events, score and statistics must update before full-time without prematurely committing career records.");
             live.Pause();
             live.ChangeTactics(true, MatchTacticsPresets.HighPress());
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
                 homeRecommendation.Bench[0].Id);
             int pausedMinute = live.CurrentMinute;
+            int pausedEventCount = live.LiveEvents.Count;
             live.AdvanceFrame(10);
-            Require(live.CurrentMinute == pausedMinute,
+            Require(live.CurrentMinute == pausedMinute && live.LiveEvents.Count == pausedEventCount,
                 "The interactive match clock must remain still while paused.");
             live.Resume();
             live.AdvanceFrame(20);
@@ -513,8 +527,12 @@ namespace Tactiqon.Editor
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[9].Id,
                 homeRecommendation.Bench[1].Id);
             live.ContinueAfterHalfTime();
-            live.AdvanceFrame(30);
-            Require(live.IsComplete && live.Result != null && live.Result.Substitutions.Count == 2,
+            live.AdvanceFrame(0.1);
+            Require(live.State == MatchPlaybackState.Running && live.CurrentMinute == 45,
+                "The match must not re-enter half-time while advancing through the first seconds of the second half.");
+            live.AdvanceFrame(29.9);
+            Require(live.IsComplete && live.Result != null && live.Result.Substitutions.Count == 2 &&
+                    homeRecommendation.StartingEleven[0].CareerHistory.MatchesPlayed == appearancesBeforeLive + 1,
                 "Manager-controlled substitutions and tactical changes must be applied to the final match simulation.");
             Require(live.Result.Events.Count(item => item.Type == MatchEventType.TacticalChange) == 2,
                 "First-half and half-time tactical decisions must both reach the match event timeline.");
