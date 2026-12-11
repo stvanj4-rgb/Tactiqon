@@ -230,33 +230,6 @@ namespace Tactiqon.Simulation.Matches
             return plans;
         }
 
-        private static void ApplyTacticalChanges(TeamRuntime team, List<MatchTacticalChange> plans,
-            ref int planIndex, int minute, List<MatchEvent> events)
-        {
-            while (planIndex < plans.Count && plans[planIndex].Minute == minute)
-            {
-                team.ApplyTactics(plans[planIndex].Tactics);
-                events.Add(new MatchEvent(minute, MatchEventType.TacticalChange, team.Club.Id,
-                    "Tactical instructions changed"));
-                planIndex++;
-            }
-        }
-
-        private static void ApplyPlannedSubstitutions(TeamRuntime team, int minute,
-            List<MatchEvent> events, List<MatchSubstitutionRecord> records)
-        {
-            foreach (PlannedSubstitution plan in team.Lineup.PlannedSubstitutions.Where(item => item.Minute == minute))
-            {
-                Player outgoing = team.FindActive(plan.PlayerOffId);
-                Player incoming = team.FindBench(plan.PlayerOnId);
-                if (outgoing == null || incoming == null) continue;
-                team.Substitute(outgoing, incoming);
-                records.Add(new MatchSubstitutionRecord(minute, outgoing.Id, incoming.Id));
-                events.Add(new MatchEvent(minute, MatchEventType.Substitution, team.Club.Id,
-                    incoming.FullName + " replaces " + outgoing.FullName));
-            }
-        }
-
         private static void SimulateTeamMinute(TeamRuntime attacking, TeamRuntime defending,
             int minute, Random random, List<MatchEvent> events)
         {
