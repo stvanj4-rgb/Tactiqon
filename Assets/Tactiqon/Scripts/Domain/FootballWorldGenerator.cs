@@ -246,6 +246,12 @@ namespace Tactiqon.Domain
             _freeAgents[player.Id] = player;
         }
 
+        internal void RegisterSignedPlayer(string playerId)
+        {
+            if (!_freeAgents.Remove(playerId))
+                throw new InvalidOperationException("Player is not registered as a free agent: " + playerId);
+        }
+
         internal void ArchiveRetiredPlayer(Player player)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
