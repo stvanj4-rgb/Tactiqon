@@ -105,13 +105,13 @@ The match layer now includes a manager-facing control model in addition to deter
 - `LiveMatchController` owns the match clock, 1x/2x/3x speeds, pause/resume, half-time and full-time transitions.
 - Managers can schedule future tactical changes and substitutions while the match is running, paused or at half-time. Substitution limits are validated before commands are accepted.
 - The controller retains the original starting tactics and applies later changes at their scheduled minutes. It produces the authoritative detailed result at full-time.
-- `MatchLiveStateSnapshot` exposes an immutable view of the clock, playback state, speed, current tactical selections and planned substitutions for a future HUD.
+- `MatchLiveStateSnapshot` exposes an immutable view of the clock, playback state, speed, current tactical selections and planned substitutions for a future HUD. `MatchStatisticsSnapshot` provides a compact immutable statistics payload for match and half-time panels.
 - Important implementation boundary: the current controller schedules decisions against the match clock and runs the authoritative deterministic simulation when full-time is reached. It does not yet stream each simulated event live to the screen or let the user rewrite already-simulated minutes. A truly incremental event-by-event simulation and Unity match presentation remain later work.
 
 ## Formations, roles and squad selection
 
 - `MatchFormation` defines validated outfield shapes, including 4-3-3, 4-2-3-1, 4-4-2, 3-5-2, 3-4-3 and 5-4-1. Every shape contains ten outfield players plus a goalkeeper.
-- `MatchSquadAnalyzer` recommends a fit starting eleven and up to nine substitutes using positional suitability, technical attributes, fitness and match sharpness.
+- `MatchSquadAnalyzer` recommends a fit starting eleven and up to nine substitutes using positional suitability, technical attributes, fitness and match sharpness. AI clubs use the same position-aware selection and vary between supported formations.
 - `MatchLineup` retains the selected formation and optional individual player roles/focus instructions.
 - Player roles and focus now influence attacking selection, creative passing, defensive actions and team strength calculations. Formation shape contributes to attack, midfield control and defensive strength.
 
