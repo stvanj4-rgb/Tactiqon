@@ -82,10 +82,12 @@ namespace Tactiqon.Application.Competitions
             if (fixture.HomeClubId != homeClub.Id || fixture.AwayClubId != awayClub.Id)
                 throw new InvalidOperationException("The supplied clubs do not match the scheduled fixture.");
 
+            string matchId = settings.MatchId ?? LeagueId + "_season_" + settings.SeasonNumber + "_fixture_" + fixtureIndex;
+            if (homeClub.CompetitionHistory.HasRecorded(matchId) || awayClub.CompetitionHistory.HasRecorded(matchId))
+                throw new InvalidOperationException("This match is already present in a club's permanent history.");
             MatchDayResult result = _detailedSimulator.Simulate(homeClub, awayClub,
                 homeLineup, awayLineup, homeTactics, awayTactics, settings, homeChanges, awayChanges);
             Table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId, result.HomeGoals, result.AwayGoals);
-            string matchId = settings.MatchId ?? LeagueId + "_season_" + settings.SeasonNumber + "_fixture_" + fixtureIndex;
             homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
             awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
             _detailedResults.Add(fixtureIndex, result);
