@@ -29,6 +29,7 @@ namespace Tactiqon.Presentation.UI
 
         private void Awake()
         {
+            DontDestroyOnLoad(gameObject);
             const string activeClubId = "valtorra_t1_c01";
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
             var competitions = new WorldCompetitionManager(world, 1);
