@@ -661,6 +661,14 @@ namespace Tactiqon.Editor
             Require(home.Finances.Balance == before + report.TotalIncome &&
                     home.Commercial.Supporters.Mood > 60 && home.Commercial.Reputation.Value > 35,
                 "Matchday income, supporter mood and club reputation must update together.");
+            int standardPriceAttendance = home.Commercial.Supporters.EstimateAttendance(
+                home.Commercial.Stadium, home.Commercial.Reputation.Value, away.Commercial.Reputation.Value, 1.0, 1.0);
+            home.Commercial.Stadium.SetTicketPrices(55, 95, 40);
+            int highPriceAttendance = home.Commercial.Supporters.EstimateAttendance(
+                home.Commercial.Stadium, home.Commercial.Reputation.Value, away.Commercial.Reputation.Value, 1.0, 1.0);
+            Require(highPriceAttendance < standardPriceAttendance,
+                "Higher ticket prices must reduce estimated attendance.");
+            home.Commercial.Stadium.SetTicketPrices(18, 35, 12);
 
             bool duplicateMatchRejected = false;
             try
