@@ -13,14 +13,15 @@ namespace Tactiqon.Simulation.Matches
         public int Shots { get; }
         public int KeyPasses { get; }
         public int Tackles { get; }
+        public int Saves { get; }
         public decimal Rating { get; }
 
         internal MatchPlayerPerformance(Player player, int minutes, int goals, int assists,
-            int yellow, int red, int shots, int keyPasses, int tackles, decimal rating)
+            int yellow, int red, int shots, int keyPasses, int tackles, int saves, decimal rating)
         {
             Player = player; MinutesPlayed = minutes; Goals = goals; Assists = assists;
             YellowCards = yellow; RedCards = red; Shots = shots; KeyPasses = keyPasses;
-            Tackles = tackles; Rating = rating;
+            Tackles = tackles; Saves = saves; Rating = rating;
         }
     }
 }
