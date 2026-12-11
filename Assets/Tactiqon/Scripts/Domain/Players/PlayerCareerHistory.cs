@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Tactiqon.Domain.Players
+{
+    /// <summary>
+    /// Stores season-by-season and lifetime statistics for one player.
+    /// Historical seasons remain available after the player retires or changes clubs.
+    /// </summary>
+    public sealed class PlayerCareerHistory
+    {
+        private readonly SortedDictionary<int, PlayerSeasonStatistics> _seasons =
+            new SortedDictionary<int, PlayerSeasonStatistics>();
+
+        public IReadOnlyCollection<PlayerSeasonStatistics> Seasons => _seasons.Values.ToList().AsReadOnly();
+
+        public int MatchesPlayed => _seasons.Values.Sum(season => season.MatchesPlayed);
+        public int MinutesPlayed => _seasons.Values.Sum(season => season.MinutesPlayed);
+        public int Goals => _seasons.Values.Sum(season => season.Goals);
+        public int Assists => _seasons.Values.Sum(season => season.Assists);
+        public int YellowCards => _seasons.Values.Sum(season => season.YellowCards);
+        public int RedCards => _seasons.Values.Sum(season => season.RedCards);
+        public int CleanSheets => _seasons.Values.Sum(season => season.CleanSheets);
+        public decimal AverageRating
+        {
+            get
+            {
+                int appearances = MatchesPlayed;
+                if (appearances == 0) return 0m;
+                decimal total = _seasons.Values.Sum(season => season.TotalRating);
+                return decimal.Round(total / appearances, 2, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        public void RecordMatch(int seasonNumber, PlayerMatchContribution contribution)
+        {
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            if (contribution == null) throw new ArgumentNullException(nameof(contribution));
+
+            if (!_seasons.TryGetValue(seasonNumber, out PlayerSeasonStatistics season))
+            {
+                season = new PlayerSeasonStatistics(seasonNumber);
+                _seasons.Add(seasonNumber, season);
+            }
+
+            season.Record(contribution);
+        }
+
+        public bool TryGetSeason(int seasonNumber, out PlayerSeasonStatistics statistics)
+        {
+            return _seasons.TryGetValue(seasonNumber, out statistics);
+        }
+    }
+
+    /// <summary>Statistics accumulated during one season.</summary>
+    public sealed class PlayerSeasonStatistics
+    {
+        public int SeasonNumber { get; }
+        public int MatchesPlayed { get; private set; }
+        public int MinutesPlayed { get; private set; }
+        public int Goals { get; private set; }
+        public int Assists { get; private set; }
+        public int YellowCards { get; private set; }
+        public int RedCards { get; private set; }
+        public int CleanSheets { get; private set; }
+        public decimal TotalRating { get; private set; }
+        public decimal AverageRating => MatchesPlayed == 0
+            ? 0m
+            : decimal.Round(TotalRating / MatchesPlayed, 2, MidpointRounding.AwayFromZero);
+
+        internal PlayerSeasonStatistics(int seasonNumber)
+        {
+            SeasonNumber = seasonNumber;
+        }
+
+        internal void Record(PlayerMatchContribution contribution)
+        {
+            if (contribution.MinutesPlayed == 0) return;
+
+            MatchesPlayed++;
+            MinutesPlayed += contribution.MinutesPlayed;
+            Goals += contribution.Goals;
+            Assists += contribution.Assists;
+            YellowCards += contribution.YellowCards;
+            RedCards += contribution.RedCards;
+            if (contribution.CleanSheet) CleanSheets++;
+            TotalRating += contribution.Rating;
+        }
+    }
+}
