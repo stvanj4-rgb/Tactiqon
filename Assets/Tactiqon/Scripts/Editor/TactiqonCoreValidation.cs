@@ -264,8 +264,9 @@ namespace Tactiqon.Editor
             Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
             Require(report.PlayersDeveloped == 8500, "Every initial player must receive seasonal development.");
             Require(report.NewAcademyPlayers == 2040, "Each of the 340 clubs must receive six new youth players.");
-            Require(world.ActivePlayerCount == 10540 && world.PlayerCount == 10540,
-                "All initial and newly generated players must be registered in the world.");
+            Require(world.PlayerCount == 10540 && world.RetiredPlayerCount == report.PlayersRetired &&
+                    world.ActivePlayerCount == 10540 - report.PlayersRetired,
+                "Active, retired and newly generated players must all remain accounted for in the world.");
             bool duplicateRejected = false;
             try { processor.ProcessSeason(world, 1, 9001); }
             catch (InvalidOperationException) { duplicateRejected = true; }
