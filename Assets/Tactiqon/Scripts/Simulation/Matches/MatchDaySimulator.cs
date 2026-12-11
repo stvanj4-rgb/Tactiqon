@@ -196,7 +196,7 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
-            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35 + attacking.Tactics.Width / 100;
+            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35 + attacking.Tactics.Width / 100 + attacking.Lineup.Formation.Midfielders / 3;
             int minutePasses = random.Next(5, 13);
             attacking.PassesAttempted += minutePasses;
             attacking.PassesCompleted += (int)Math.Round(minutePasses * (0.72 + attacking.AveragePassing / 5000.0));
@@ -277,14 +277,16 @@ namespace Tactiqon.Simulation.Matches
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
             public double AverageAttack => Active.Count == 0 ? 0 :
                 Active.Average(player => ((player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
-                    + (FocusFor(player) == MatchPlayerFocus.Attack ? 5 : FocusFor(player) == MatchPlayerFocus.Defend ? -3 : 0))
-                    * (1.0 - FatiguePenalty(player) / 100.0));
+                    + RoleAttackBonus(player) + FocusAttackBonus(player))
+                    * (1.0 - FatiguePenalty(player) / 100.0))
+                    * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012);
             public double AverageDefence => Active.Count == 0 ? 0 :
                 Active.Average(player => ((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
                     * (1.0 - FatiguePenalty(player) / 100.0))
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
-                + Active.Average(player => FocusFor(player) == MatchPlayerFocus.Defend ? 4 : FocusFor(player) == MatchPlayerFocus.Attack ? -2 : 0);
-            public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing);
+                + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
+                * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012);
+            public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing) + (Lineup.Formation.Midfielders - 3) * 1.5;
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
@@ -298,6 +300,43 @@ namespace Tactiqon.Simulation.Matches
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            private int RoleAttackBonus(Player player)
+            {
+                MatchPlayerRole role = RoleFor(player);
+                return role == MatchPlayerRole.Striker ? 8 : role == MatchPlayerRole.Winger ? 5 :
+                    role == MatchPlayerRole.AttackingMidfielder ? 3 : 0;
+            }
+            private int RoleDefenceBonus(Player player)
+            {
+                MatchPlayerRole role = RoleFor(player);
+                return role == MatchPlayerRole.CentreBack ? 7 : role == MatchPlayerRole.FullBack ? 4 :
+                    role == MatchPlayerRole.DefensiveMidfielder ? 5 : 0;
+            }
+            private int FocusAttackBonus(Player player)
+            {
+                MatchPlayerFocus focus = FocusFor(player);
+                return focus == MatchPlayerFocus.Attack ? 5 : focus == MatchPlayerFocus.Defend ? -3 :
+                    focus == MatchPlayerFocus.Roam ? 2 : 0;
+            }
+            private int FocusDefenceBonus(Player player)
+            {
+                MatchPlayerFocus focus = FocusFor(player);
+                return focus == MatchPlayerFocus.Defend ? 4 : focus == MatchPlayerFocus.Press ? 3 :
+                    focus == MatchPlayerFocus.HoldPosition ? 2 : focus == MatchPlayerFocus.Attack ? -2 : 0;
+            }
+            private MatchPlayerRole RoleFor(Player player)
+            {
+                if (_instructions.TryGetValue(player.Id, out MatchPlayerInstruction instruction)) return instruction.Role;
+                string position = player.PrimaryPosition;
+                if (position.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.Goalkeeper;
+                if (position.IndexOf("Centre Back", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.CentreBack;
+                if (position.IndexOf("Back", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.FullBack;
+                if (position.IndexOf("Defensive Midfielder", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.DefensiveMidfielder;
+                if (position.IndexOf("Attacking Midfielder", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.AttackingMidfielder;
+                if (position.IndexOf("Midfielder", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.CentralMidfielder;
+                if (position.IndexOf("Winger", StringComparison.OrdinalIgnoreCase) >= 0) return MatchPlayerRole.Winger;
+                return MatchPlayerRole.Striker;
+            }
             private double FatiguePenalty(Player player)
             {
                 double playingLoad = _stats[player.Id].Minutes / 90.0;
@@ -316,6 +355,7 @@ namespace Tactiqon.Simulation.Matches
             {
                 List<Player> candidates = Active.OrderByDescending(player =>
                     player.Attributes.Passing + player.Attributes.Technique +
+                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder || RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
                     (FocusFor(player) == MatchPlayerFocus.Roam ? 8 : 0)).Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
                 return candidates[random.Next(candidates.Count)];
             }
@@ -340,7 +380,7 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAttacker(Random random)
             {
                 List<Player> candidates = Active.OrderByDescending(player =>
-                    player.Attributes.Shooting + player.Attributes.Technique)
+                    player.Attributes.Shooting + player.Attributes.Technique + RoleAttackBonus(player))
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
                 return candidates[random.Next(candidates.Count)];
             }
@@ -351,8 +391,7 @@ namespace Tactiqon.Simulation.Matches
                 return candidates[random.Next(candidates.Count)];
             }
             public Player PickDefender(Random random) => Active
-                .OrderByDescending(player => player.Attributes.Defending +
-                    (FocusFor(player) == MatchPlayerFocus.Press || FocusFor(player) == MatchPlayerFocus.Defend ? 8 : 0))
+                .OrderByDescending(player => player.Attributes.Defending + RoleDefenceBonus(player) + FocusDefenceBonus(player))
                 .Take(Math.Max(1, (Active.Count + 1) / 2)).ElementAt(random.Next(Math.Max(1, (Active.Count + 1) / 2)));
             public MatchTeamStatistics CreateStatistics(int possession) => new MatchTeamStatistics(
                 Club.Id, Goals, Shots, ShotsOnTarget, possession, Corners, Fouls, PassesAttempted,
