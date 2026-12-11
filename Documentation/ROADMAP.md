@@ -87,6 +87,24 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Commit player career records, condition and club dynamics once at full-time.
 - [x] Expose live score, statistics and event timeline through a read-only HUD snapshot.
 - [x] Prevent duplicate active or completed match IDs.
-- [ ] Build the actual animated 2D pitch, player movement and match camera.
-- [ ] Add live individual player instruction changes and richer tactical interaction.
-- [ ] Add runtime profiling and balance simulations across large sample sizes.
+- [x] Add a runtime-generated 2D pitch, normalized player/ball projection, interpolation and camera modes.
+- [x] Apply individual player instruction changes to the authoritative live simulation and record them in the event timeline.
+- [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
+- [ ] Run large seeded balance batches and tune the match engine from measured distributions.
+- [ ] Build and polish the actual in-game match scene, HUD controls and commentary integration.
+
+
+## Phase 10 — Expanded matchday experience and analytics
+- [x] Add normalized top-down 2D pitch frame models for players and ball.
+- [x] Add runtime-generated pitch surface, field markings, team markers and ball rendering.
+- [x] Add orthographic camera modes for full-pitch, tactical and ball-follow framing.
+- [x] Add presentation driver and interpolated pitch frames.
+- [x] Add unified live presentation snapshots for HUD, pitch, timeline and momentum.
+- [x] Add chronological and major-event match timeline models.
+- [x] Add live individual player instruction changes that affect subsequent simulation minutes.
+- [x] Add recent match momentum analysis.
+- [x] Add separate home/away player and team debriefs with concise performance summaries.
+- [x] Preserve home/away player roster boundaries in completed match results.
+- [x] Add multi-match balance aggregation for goals, result distribution, shots and passing accuracy.
+- [ ] Connect the presentation driver to the final in-game match scene and mobile HUD.
+- [ ] Run large seeded balance batches and tune realistic outcome distributions.
