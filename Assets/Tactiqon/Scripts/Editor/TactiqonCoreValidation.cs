@@ -652,9 +652,12 @@ namespace Tactiqon.Editor
                 1.2, 0.95, 2, 0);
             Require(report.Attendance > 0 && report.Attendance <= home.Commercial.Stadium.Capacity,
                 "Match attendance must respect stadium capacity.");
-            Require(report.TicketRevenue > 0 && report.SponsorBonus == 35000 &&
-                    report.MonthlySponsorIncome == 100000 && report.TotalIncome > 0,
-                "Matchday ticket sales and sponsor payments must produce the expected income.");
+            long expectedSponsorBonus = home.Commercial.Sponsors.Sum(item => item.MatchBonus(
+                new DateTime(2026, 8, 15), 2, 0));
+            long expectedMonthlySponsorIncome = home.Commercial.Sponsors.Sum(item => item.AnnualValue / 12);
+            Require(report.TicketRevenue > 0 && report.SponsorBonus == expectedSponsorBonus &&
+                    report.MonthlySponsorIncome == expectedMonthlySponsorIncome && report.TotalIncome > 0,
+                "Matchday ticket sales and all active sponsor contracts must produce the expected income.");
             Require(home.Finances.Balance == before + report.TotalIncome &&
                     home.Commercial.Supporters.Mood > 60 && home.Commercial.Reputation.Value > 35,
                 "Matchday income, supporter mood and club reputation must update together.");
