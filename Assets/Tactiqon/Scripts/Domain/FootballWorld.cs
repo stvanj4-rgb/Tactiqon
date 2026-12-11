@@ -21,18 +21,18 @@ namespace Tactiqon.Domain
         public static FootballWorld CreateInitialStructure()
         {
             var world = new FootballWorld();
-            AddCountry(world, "valt orra", "Valtorra", "Alsvik Liga");
-            AddCountry(world, "castelia", "Castelia", "Primera Castelia");
-            AddCountry(world, "germinie", "Germínie", "Bundesliga Germinie");
-            AddCountry(world, "marevia", "Marevia", "Lega Marevia");
-            AddCountry(world, "lutavsko", "Lutavsko", "Lutavská Liga");
+            AddCountry(world, "valtorra", "Valtorra", "Alsvik Liga");
+            AddCountry(world, "castelia", "Castelia", null);
+            AddCountry(world, "germinie", "Germínie", null);
+            AddCountry(world, "marevia", "Marevia", null);
+            AddCountry(world, "lutavsko", "Lutavsko", null);
             return world;
         }
 
         private static void AddCountry(FootballWorld world, string id, string name, string topLeagueName)
         {
             var country = new FootballCountry(id, name);
-            country.Leagues.Add(new League(id + "_1", topLeagueName, 1));
+            country.Leagues.Add(new League(id + "_1", string.IsNullOrEmpty(topLeagueName) ? "1. Liga" : topLeagueName, 1));
             for (int tier = 2; tier <= 5; tier++)
                 country.Leagues.Add(new League(id + "_" + tier, tier + ". Liga", tier));
             world.Countries.Add(country);
