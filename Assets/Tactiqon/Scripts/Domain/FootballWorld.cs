@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tactiqon.Domain.Competitions;
 
 namespace Tactiqon.Domain
 {
@@ -8,9 +9,13 @@ namespace Tactiqon.Domain
     {
         public string Id;
         public string Name;
-        public List<League> Leagues = new List<League>();
+        public List<LeagueDefinition> Leagues = new List<LeagueDefinition>();
 
-        public FootballCountry(string id, string name) { Id = id; Name = name; }
+        public FootballCountry(string id, string name)
+        {
+            Id = id;
+            Name = name;
+        }
     }
 
     [Serializable]
@@ -32,9 +37,13 @@ namespace Tactiqon.Domain
         private static void AddCountry(FootballWorld world, string id, string name, string topLeagueName)
         {
             var country = new FootballCountry(id, name);
-            country.Leagues.Add(new League(id + "_1", string.IsNullOrEmpty(topLeagueName) ? "1. Liga" : topLeagueName, 1));
-            for (int tier = 2; tier <= 5; tier++)
-                country.Leagues.Add(new League(id + "_" + tier, tier + ". Liga", tier));
+            for (int tier = 1; tier <= 5; tier++)
+            {
+                string leagueName = tier == 1
+                    ? (string.IsNullOrEmpty(topLeagueName) ? "1. Liga" : topLeagueName)
+                    : tier + ". Liga";
+                country.Leagues.Add(new LeagueDefinition(id + "_" + tier, leagueName, id, tier));
+            }
             world.Countries.Add(country);
         }
     }
