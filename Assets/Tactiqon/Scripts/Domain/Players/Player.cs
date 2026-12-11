@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Tactiqon.Domain.Players
 {
@@ -13,6 +15,11 @@ namespace Tactiqon.Domain.Players
         public PlayerCareerHistory CareerHistory { get; }
         public PlayerDevelopmentProfile DevelopmentProfile { get; }
         public PlayerCondition Condition { get; }
+        public PlayerContract Contract { get; private set; }
+        private readonly List<PlayerTransferRecord> _transferHistory = new List<PlayerTransferRecord>();
+        public IReadOnlyList<PlayerTransferRecord> TransferHistory => _transferHistory.AsReadOnly();
+        public int TransferCount => _transferHistory.Count;
+        public long TotalTransferFees => _transferHistory.Sum(item => item.Fee);
         public PlayerCareerStatus CareerStatus { get; private set; }
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
 
@@ -31,6 +38,24 @@ namespace Tactiqon.Domain.Players
             DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
             Condition = new PlayerCondition();
             CareerStatus = PlayerCareerStatus.Active;
+            int overall = (attributes.Pace + attributes.Shooting + attributes.Passing + attributes.Technique +
+                attributes.Defending + attributes.Physical + attributes.Stamina) / 7;
+            Contract = new PlayerContract(new DateTime(2026, 7, 1), new DateTime(2029, 6, 30),
+                200 + overall * 30L);
+        }
+
+        public void TransferContract(DateTime date, DateTime endDate, long weeklyWage)
+        {
+            Contract.Transfer(date, endDate, weeklyWage);
+        }
+
+        public void RecordTransfer(PlayerTransferRecord record)
+        {
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            if (_transferHistory.Any(item => item.Date == record.Date && item.FromClubId == record.FromClubId &&
+                item.ToClubId == record.ToClubId && item.Fee == record.Fee))
+                throw new InvalidOperationException("Duplicate player transfer history entry.");
+            _transferHistory.Add(record);
         }
 
         internal void ApplySeasonDevelopment(PlayerAttributes attributes)
