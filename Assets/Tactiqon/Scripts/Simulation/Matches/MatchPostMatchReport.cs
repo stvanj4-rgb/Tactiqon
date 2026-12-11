@@ -40,7 +40,8 @@ namespace Tactiqon.Simulation.Matches
             KeyEvents = result.Events.Where(item => item.Type == MatchEventType.Goal ||
                 item.Type == MatchEventType.RedCard || item.Type == MatchEventType.HalfTime ||
                 item.Type == MatchEventType.FullTime || item.Type == MatchEventType.Save ||
-                item.Type == MatchEventType.KeyPass || item.Type == MatchEventType.Tackle).ToList().AsReadOnly();
+                item.Type == MatchEventType.KeyPass || item.Type == MatchEventType.Tackle)
+                .Take(25).ToList().AsReadOnly();
             TotalShots = result.HomeStatistics.Shots + result.AwayStatistics.Shots;
             TotalShotsOnTarget = result.HomeStatistics.ShotsOnTarget + result.AwayStatistics.ShotsOnTarget;
             TotalCards = result.HomeStatistics.YellowCards + result.AwayStatistics.YellowCards +
