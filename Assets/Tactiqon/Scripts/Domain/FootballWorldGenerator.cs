@@ -43,6 +43,12 @@ namespace Tactiqon.Domain
             "United", "City", "Athletic", "Rovers", "FC", "Sporting", "Wanderers", "Town", "Olympic", "Dynamo"
         };
 
+        private static readonly string[] SponsorBrands =
+        {
+            "Northline Group", "Aster Finance", "Volt Systems", "Meridian Telecom",
+            "Summit Mobility", "BluePeak Energy", "Crown Logistics", "Evergreen Holdings"
+        };
+
         private static readonly string[] Positions =
         {
             "Goalkeeper", "Goalkeeper", "Goalkeeper",
@@ -90,6 +96,13 @@ namespace Tactiqon.Domain
                             (long)(350000 * financialStrength));
                         var club = new Club(clubId, clubName, country.Id, squad, false, finances);
                         club.Commercial.ConfigureForLeagueTier(league.Tier, CountryStrength[country.Id]);
+                        int sponsorIndex = (clubIndex + league.Tier * 3 + CountryStrength[country.Id]) % SponsorBrands.Length;
+                        long sponsorValue = 250000 + (long)(financialStrength * 1500000);
+                        club.Commercial.AddSponsor(new SponsorshipAgreement(
+                            clubId + "_main_sponsor", SponsorBrands[sponsorIndex],
+                            new DateTime(2026, 7, 1), new DateTime(2027, 6, 30),
+                            sponsorValue, 10000 + (long)(financialStrength * 25000),
+                            5000 + (long)(financialStrength * 12000)));
 
                         clubs.Add(clubId, club);
                         league.ClubIds.Add(clubId);
