@@ -249,8 +249,10 @@ namespace Tactiqon.Simulation.Matches
                     player.CareerHistory.RecordMatch(settings.SeasonNumber,
                         new PlayerMatchContribution(minutes, stats.Goals, stats.Assists,
                             stats.YellowCards, stats.RedCards, cleanSheet, rating));
+                    int effectiveIntensity = Clamp(settings.MatchIntensity +
+                        (int)Math.Round((team.AverageTacticalLoad - 50) * 0.35), 1, 100);
                     PlayerConditionEngine.ApplyMatch(player, settings.MatchDate, minutes,
-                        settings.MatchIntensity, settings.Seed ^ StableHash(player.Id));
+                        effectiveIntensity, settings.Seed ^ StableHash(player.Id));
                 }
                 output.Add(new MatchPlayerPerformance(player, minutes, stats.Goals, stats.Assists,
                     stats.YellowCards, stats.RedCards, stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves, rating));
@@ -276,6 +278,8 @@ namespace Tactiqon.Simulation.Matches
             private readonly Dictionary<string, MatchPlayerInstruction> _instructions;
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
+            private int _tacticalLoadTotal, _tacticalLoadMinutes;
+            public int AverageTacticalLoad => _tacticalLoadMinutes == 0 ? 50 : _tacticalLoadTotal / _tacticalLoadMinutes;
             public double AverageAttack => Active.Count == 0 ? 0 :
                 Active.Average(player => ((player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
                     + RoleAttackBonus(player) + FocusAttackBonus(player))
@@ -363,6 +367,8 @@ namespace Tactiqon.Simulation.Matches
             public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
             public void TickMinute()
             {
+                _tacticalLoadTotal += (Tactics.Pressing + Tactics.Tempo) / 2;
+                _tacticalLoadMinutes++;
                 foreach (Player player in Active) _stats[player.Id].Minutes++;
             }
             public Player FindActive(string id) => Active.FirstOrDefault(player => player.Id == id);
