@@ -668,6 +668,11 @@ namespace Tactiqon.Editor
             }
             catch (InvalidOperationException) { duplicateMatchRejected = true; }
             Require(duplicateMatchRejected, "A matchday commercial report must never be processed twice.");
+            MatchdayFinancialReport secondMatch = home.Commercial.ProcessHomeMatch("commercial_validation_match_2",
+                new DateTime(2026, 8, 22), home.Finances, away.Commercial.Reputation.Value,
+                1.0, 1.0, 0, 0);
+            Require(secondMatch.MonthlySponsorIncome == 0,
+                "A sponsor's annual value must only be paid once per calendar month.");
 
             int capacityBefore = home.Commercial.Stadium.Capacity;
             long expansionCost = home.Commercial.Stadium.EstimateExpansionCost(1000);
