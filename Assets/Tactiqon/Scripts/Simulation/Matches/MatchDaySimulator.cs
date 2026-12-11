@@ -78,9 +78,10 @@ namespace Tactiqon.Simulation.Matches
         private static List<MatchTacticalChange> ValidateTacticalChanges(IEnumerable<MatchTacticalChange> changes)
         {
             List<MatchTacticalChange> plans = changes == null
-                ? new List<MatchTacticalChange>() : changes.OrderBy(item => item.Minute).ToList();
+                ? new List<MatchTacticalChange>() : changes.ToList();
             if (plans.Any(item => item == null))
                 throw new ArgumentException("Tactical change entries cannot be null.", nameof(changes));
+            plans = plans.OrderBy(item => item.Minute).ToList();
             if (plans.Any(item => item.Minute < 1 || item.Minute > 90))
                 throw new ArgumentOutOfRangeException(nameof(changes), "Tactical changes must occur between minutes 1 and 90.");
             if (plans.Select(item => item.Minute).Distinct().Count() != plans.Count)
