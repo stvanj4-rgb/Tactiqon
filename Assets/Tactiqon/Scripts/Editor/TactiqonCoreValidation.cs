@@ -36,8 +36,9 @@ namespace Tactiqon.Editor
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
                 ValidateDetailedMatchdaySimulation();
+                ValidateMatchManagementSystems();
                 ValidateWorldCompetitionRound();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, full-world league rounds and match presentation are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, match management, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
             {
@@ -420,10 +421,82 @@ namespace Tactiqon.Editor
             Require(postMatch.TotalShots == result.HomeStatistics.Shots + result.AwayStatistics.Shots &&
                     postMatch.PlayerOfTheMatch != null && postMatch.TopPerformers.Count > 0,
                 "Post-match analysis must provide aggregate statistics and a player of the match.");
+            Require(result.HomeStatistics.Saves + result.AwayStatistics.Saves >= 0 &&
+                    result.PlayerPerformances.Sum(item => item.KeyPasses + item.Tackles) >= 0,
+                "Goalkeeper saves, key passes and tackles must be tracked without invalid negative values.");
             Require(MatchTacticsPresets.Balanced().Tempo == 50 &&
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
                 "Tactical presets must expose distinct valid starting strategies.");
+        }
+
+        private static void ValidateMatchManagementSystems()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261215);
+            Club home = world.Clubs["valtorra_t1_c01"];
+            Club away = world.Clubs["castelia_t1_c01"];
+            MatchFormation formation = MatchFormation.Create433();
+            Require(formation.OutfieldPlayers == 10 && MatchFormation.Create4231().OutfieldPlayers == 10 &&
+                    MatchFormation.Create442().OutfieldPlayers == 10 && MatchFormation.Create352().OutfieldPlayers == 10,
+                "Every supplied formation must contain ten outfield players.");
+            MatchSquadRecommendation homeRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(home, formation);
+            MatchSquadRecommendation awayRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(away, MatchFormation.Create4231());
+            Require(homeRecommendation.StartingEleven.Count == 11 && homeRecommendation.Bench.Count == 9 &&
+                    homeRecommendation.StartingEleven.Any(player => player.PrimaryPosition == "Goalkeeper"),
+                "Squad analysis must recommend a goalkeeper, a complete starting eleven and a full bench.");
+            MatchLineup homeLineup = MatchSquadAnalyzer.CreateLineup(home, homeRecommendation);
+            MatchLineup awayLineup = MatchSquadAnalyzer.CreateLineup(away, awayRecommendation);
+            Require(homeLineup.Formation.Name == "4-3-3" && awayLineup.Formation.Name == "4-2-3-1",
+                "The selected formation must be retained by the match lineup.");
+
+            var instructedLineup = new MatchLineup(home, ClubTeamType.FirstTeam,
+                homeRecommendation.StartingEleven.Select(player => player.Id),
+                homeRecommendation.Bench.Select(player => player.Id), null, formation,
+                new[] { new MatchPlayerInstruction(homeRecommendation.StartingEleven[10].Id,
+                    MatchPlayerRole.FullBack, MatchPlayerFocus.Attack) });
+            Require(instructedLineup.Instructions.Count == 1 &&
+                    instructedLineup.Instructions[0].Focus == MatchPlayerFocus.Attack,
+                "Individual player roles and focus instructions must be retained in the lineup.");
+
+            var live = new LiveMatchController(home, away, instructedLineup, awayLineup,
+                MatchTacticsPresets.Balanced(), MatchTacticsPresets.Defensive(),
+                new MatchDaySettings(20261215, 1, new DateTime(2026, 8, 16), 65));
+            live.Start();
+            live.SetSpeed(3);
+            live.AdvanceFrame(10);
+            Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running,
+                "The live match clock must advance at three times speed.");
+            live.Pause();
+            live.ChangeTactics(true, MatchTacticsPresets.HighPress());
+            live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
+                homeRecommendation.Bench[0].Id);
+            int pausedMinute = live.CurrentMinute;
+            live.AdvanceFrame(10);
+            Require(live.CurrentMinute == pausedMinute,
+                "The interactive match clock must remain still while paused.");
+            live.Resume();
+            live.AdvanceFrame(20);
+            Require(live.State == MatchPlaybackState.HalfTime && live.CurrentMinute == 45,
+                "The interactive controller must stop at half-time.");
+            live.ChangeTactics(true, MatchTacticsPresets.CounterAttack());
+            live.QueueSubstitution(true, homeRecommendation.StartingEleven[9].Id,
+                homeRecommendation.Bench[1].Id);
+            live.ContinueAfterHalfTime();
+            live.AdvanceFrame(30);
+            Require(live.IsComplete && live.Result != null && live.Result.Substitutions.Count == 2,
+                "Manager-controlled substitutions and tactical changes must be applied to the final match simulation.");
+            Require(live.Result.Events.Count(item => item.Type == MatchEventType.TacticalChange) == 2,
+                "First-half and half-time tactical decisions must both reach the match event timeline.");
+
+            var analysis = new MatchTeamAnalysis(live.Result);
+            var report = new MatchPostMatchReport(live.Result);
+            Require(analysis.HomePassAccuracy >= 0 && analysis.AwayPassAccuracy >= 0 &&
+                    report.TotalSaves >= 0 && report.TotalKeyPasses >= 0 && report.TotalTackles >= 0,
+                "Post-match team analysis must expose valid passing, saving, key-pass and tackling metrics.");
+            bool invalidFormationRejected = false;
+            try { new MatchFormation("Invalid", 4, 3, 2); }
+            catch (ArgumentException) { invalidFormationRejected = true; }
+            Require(invalidFormationRejected, "Invalid formations must be rejected before match day.");
         }
 
         private static void ValidateWorldCompetitionRound()
