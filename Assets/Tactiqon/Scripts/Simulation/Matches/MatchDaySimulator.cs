@@ -65,6 +65,8 @@ namespace Tactiqon.Simulation.Matches
             public MatchTeamStatistics AwayStatistics => CreateLiveStatistics(_away, _home);
             public IReadOnlyList<string> HomeActivePlayerIds => _home.Active.Select(p => p.Id).ToList().AsReadOnly();
             public IReadOnlyList<string> AwayActivePlayerIds => _away.Active.Select(p => p.Id).ToList().AsReadOnly();
+            public IReadOnlyList<MatchPlayerInstruction> HomeInstructions => _home.InstructionSnapshot;
+            public IReadOnlyList<MatchPlayerInstruction> AwayInstructions => _away.InstructionSnapshot;
 
             internal LiveSession(MatchDaySimulator owner, Club homeClub, Club awayClub,
                 MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
