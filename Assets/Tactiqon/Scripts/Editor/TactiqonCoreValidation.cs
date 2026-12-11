@@ -35,7 +35,8 @@ namespace Tactiqon.Editor
                 ValidateWholeWorldSeason();
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons and daily player condition systems are consistent.");
+                ValidateDetailedMatchdaySimulation();
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition and detailed matchday simulation are consistent.");
             }
             catch (Exception exception)
             {
@@ -342,6 +343,51 @@ namespace Tactiqon.Editor
             try { processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80); }
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected, "A world date must not be processed twice.");
+        }
+
+        private static void ValidateDetailedMatchdaySimulation()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261213);
+            Club home = world.Clubs["valtorra_t1_c01"];
+            Club away = world.Clubs["castelia_t1_c01"];
+            List<Player> homePlayers = home.Squad.ToList();
+            List<Player> awayPlayers = away.Squad.ToList();
+            var homeSubs = new[] { new PlannedSubstitution(60, homePlayers[10].Id, homePlayers[11].Id) };
+            var awaySubs = new[] { new PlannedSubstitution(70, awayPlayers[10].Id, awayPlayers[11].Id) };
+            var homeLineup = new MatchLineup(home, ClubTeamType.FirstTeam,
+                homePlayers.Take(11).Select(player => player.Id), homePlayers.Skip(11).Take(5).Select(player => player.Id), homeSubs);
+            var awayLineup = new MatchLineup(away, ClubTeamType.FirstTeam,
+                awayPlayers.Take(11).Select(player => player.Id), awayPlayers.Skip(11).Take(5).Select(player => player.Id), awaySubs);
+            var simulator = new MatchDaySimulator();
+            MatchDayResult result = simulator.Simulate(home, away, homeLineup, awayLineup,
+                new MatchTactics(65, 60, 55, 50, 60), new MatchTactics(55, 52, 50, 48, 50),
+                new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65));
+
+            Require(result.HomeClubId == home.Id && result.AwayClubId == away.Id,
+                "Detailed matchday result must preserve the correct clubs.");
+            Require(result.HomeGoals == result.HomeStatistics.Goals &&
+                    result.AwayGoals == result.AwayStatistics.Goals,
+                "Detailed match score and team statistics must agree.");
+            Require(result.Events.Any(item => item.Type == MatchEventType.KickOff) &&
+                    result.Events.Any(item => item.Type == MatchEventType.HalfTime) &&
+                    result.Events.Any(item => item.Type == MatchEventType.FullTime),
+                "A match must contain kick-off, half-time and full-time events.");
+            Require(result.Substitutions.Count == 2 &&
+                    result.Events.Count(item => item.Type == MatchEventType.Substitution) == 2,
+                "Planned substitutions must be applied and recorded.");
+            Require(result.PlayerPerformances.Count == 32,
+                "All starters and named substitutes must receive an individual performance record.");
+            Require(result.PlayerPerformances.Sum(item => item.MinutesPlayed) == 1980,
+                "Both teams must account for exactly 90 player-minutes per position.");
+            Require(result.PlayerPerformances.Where(item => item.MinutesPlayed > 0)
+                    .All(item => item.Rating >= 1m && item.Rating <= 10m),
+                "Every appearance must receive a valid individual match rating.");
+            Require(homePlayers.Take(11).All(item => item.CareerHistory.MatchesPlayed == 1) &&
+                    awayPlayers.Take(11).All(item => item.CareerHistory.MatchesPlayed == 1),
+                "Match appearances must be written to player career history.");
+            Require(homePlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1) &&
+                    awayPlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1),
+                "Match load must be applied to all players who took part.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
