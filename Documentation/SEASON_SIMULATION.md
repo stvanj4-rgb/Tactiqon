@@ -129,3 +129,10 @@ The match layer now includes a manager-facing control model in addition to deter
 Each club owns a permanent `ClubCompetitionHistory` archive with lifetime and season-by-season appearances, wins, draws, losses, goals for/against, goal difference, points and clean sheets. Detailed league fixtures update both clubs' archives alongside the league table.
 
 `MatchDaySettings.MatchId` provides a stable fixture identifier. A `MatchDaySimulator` instance rejects repeated match IDs before career and condition statistics can be counted twice. League fixtures and world rounds also retain their existing duplicate-processing guards.
+
+
+## Authoritative minute-by-minute live matches
+
+The interactive match controller now owns a persistent live simulation session. Each clock advance processes every newly reached match minute immediately: player minutes and tactical load accumulate, both teams generate chances and match events, and the score and team statistics update while the match is still running. Tactical changes and substitutions are queued for the next eligible minute and affect only subsequent play. The half-time state retains the completed first-half event feed and statistics. At full-time, career contributions, player condition, club dynamics and the final report are committed exactly once.
+
+The live HUD snapshot exposes the current score, event timeline and team statistics. Match IDs are reserved while a live session is active and cannot be simulated twice.
