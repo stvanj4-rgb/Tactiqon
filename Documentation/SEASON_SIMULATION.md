@@ -79,3 +79,20 @@ This is the complete simulation layer for domestic league rounds. The next inter
 ## Validation
 
 In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes, complete world-season and daily updates, player condition and recovery, match lineups and substitutions, tactical changes, detailed player performances, and a complete first round across all 25 leagues and 340 clubs.
+
+
+## Match presentation and post-match analysis
+
+`MatchPlaybackSession` presents the deterministic match event timeline with a controllable match clock:
+
+- Normal speed: each 45-minute half takes 90 real seconds (3 minutes total, excluding the half-time break).
+- 2x speed: each half takes 45 seconds.
+- 3x speed: each half takes 30 seconds.
+- Playback can be paused and resumed. It automatically stops at half-time and waits for an explicit continuation.
+- The displayed score and visible event list advance with the match clock. The authoritative final result becomes available at full-time.
+
+Playback is intentionally a presentation layer over a completed simulation result. It does not claim that decisions made during replay can rewrite a result that has already been simulated. Live decisions that influence subsequent match simulation require a future incremental match engine.
+
+`MatchTacticsPresets` provides balanced, high-press, possession, counter-attack, defensive and all-out-attack starting points. Every preset can be customized through the existing tactical sliders.
+
+`MatchPostMatchReport` summarizes the final score, outcome, player of the match, top five performers, key events, shots, cards, substitutions and pass accuracy.
