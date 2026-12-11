@@ -56,7 +56,7 @@ namespace Tactiqon.Presentation.UI
 
             if (runtimeTheme == null)
             {
-                Debug.LogError("[Tactiqon] Missing runtime theme. Expected Assets/Resources/TactiqonRuntimeTheme.uss.");
+                Debug.LogError("[Tactiqon] Missing runtime theme. Expected Assets/Resources/TactiqonRuntimeTheme.tss.");
                 Destroy(_panelSettings);
                 enabled = false;
                 return;
