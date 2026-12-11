@@ -32,6 +32,12 @@ namespace Tactiqon.Domain.Clubs
             FamilyTicketPrice = family;
         }
 
+        internal void SetCapacityForWorldGeneration(int capacity)
+        {
+            if (capacity < 1000 || capacity > 150000) throw new ArgumentOutOfRangeException(nameof(capacity));
+            Capacity = capacity;
+        }
+
         public long EstimateExpansionCost(int additionalSeats)
         {
             if (additionalSeats < 100 || additionalSeats > 50000) throw new ArgumentOutOfRangeException(nameof(additionalSeats));
