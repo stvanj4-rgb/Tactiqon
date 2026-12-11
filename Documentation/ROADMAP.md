@@ -69,4 +69,11 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add scout reports with ability/development uncertainty.
 - [x] Differentiate starting club finances by country strength and league tier.
 - [ ] Build Unity transfer, scouting, staff and finance screens.
+- [x] Add stadium capacity, condition, expansion and maintenance.
+- [x] Add supporter base, loyalty, mood and attendance modelling.
+- [x] Add ticket pricing, matchday attendance and gate receipts.
+- [x] Add time-limited sponsorships, monthly instalments and result bonuses.
+- [x] Add dynamic club reputation and promotion/relegation effects.
+- [x] Integrate home matchday revenue into full-world league rounds.
 - [ ] Add loan agreements, agent negotiations and contingent payment triggers.
+- [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
