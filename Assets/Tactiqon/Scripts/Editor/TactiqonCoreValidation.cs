@@ -435,6 +435,9 @@ namespace Tactiqon.Editor
                     recordedSaves + result.HomeGoals + result.AwayGoals ==
                     result.HomeStatistics.ShotsOnTarget + result.AwayStatistics.ShotsOnTarget,
                 "Every shot on target must resolve into a goal or goalkeeper save.");
+            Require(result.PlayerPerformances.Sum(item => item.Saves) ==
+                    homePlayers.Concat(awayPlayers).Sum(player => player.CareerHistory.Saves),
+                "Goalkeeper saves must persist in individual career statistics.");
             Require(result.Events.Any(item => item.Type == MatchEventType.KeyPass) &&
                     result.Events.Any(item => item.Type == MatchEventType.Tackle) &&
                     result.PlayerPerformances.Sum(item => item.KeyPasses + item.Tackles) > 0,
