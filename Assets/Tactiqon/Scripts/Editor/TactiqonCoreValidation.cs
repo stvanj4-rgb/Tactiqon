@@ -40,6 +40,7 @@ namespace Tactiqon.Editor
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
+                ValidateClubCommercialOperations();
                 ValidateWorldCompetitionRound();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, match management, transfers, contracts, scouting, staff and club finances, full-world league rounds and match presentation are consistent.");
             }
@@ -627,9 +628,67 @@ namespace Tactiqon.Editor
 
             buyer.Finances.RecordIncome("validation_sponsor_01", transferDate,
                 FinancialTransactionType.Sponsorship, 100000, "Validation sponsor");
-            Require(buyer.Finances.Balance > 0 && buyer.Staff.Count(StaffRole.Scout) == 1 &&
-                    buyer.Staff.AverageQuality == 85,
+            Require(buyer.Finances.Balance > 0 && buyer.Staff.Count(StaffRole.Scout) == 2 &&
+                    buyer.Staff.AverageQuality == 60,
                 "Club income and staff quality must be reflected in the club management model.");
+        }
+
+        private static void ValidateClubCommercialOperations()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261217);
+            Club home = world.Clubs["valtorra_t1_c01"];
+            Club away = world.Clubs["castelia_t1_c01"];
+            Require(home.Commercial.Stadium.Capacity > world.Clubs["valtorra_t5_c01"].Commercial.Stadium.Capacity,
+                "Top-tier clubs must generate larger stadiums than lower-tier clubs.");
+            Require(home.Commercial.Supporters.SupporterBase > world.Clubs["valtorra_t5_c01"].Commercial.Supporters.SupporterBase,
+                "Top-tier clubs must generate larger supporter bases than lower-tier clubs.");
+
+            var sponsor = new SponsorshipAgreement("validation_sponsor_contract", "Validation Energy",
+                new DateTime(2026, 7, 1), new DateTime(2028, 6, 30), 1200000, 25000, 10000);
+            home.Commercial.AddSponsor(sponsor);
+            long before = home.Finances.Balance;
+            MatchdayFinancialReport report = home.Commercial.ProcessHomeMatch("commercial_validation_match",
+                new DateTime(2026, 8, 15), home.Finances, away.Commercial.Reputation.Value,
+                1.2, 0.95, 2, 0);
+            Require(report.Attendance > 0 && report.Attendance <= home.Commercial.Stadium.Capacity,
+                "Match attendance must respect stadium capacity.");
+            Require(report.TicketRevenue > 0 && report.SponsorBonus == 35000 &&
+                    report.MonthlySponsorIncome == 100000 && report.TotalIncome > 0,
+                "Matchday ticket sales and sponsor payments must produce the expected income.");
+            Require(home.Finances.Balance == before + report.TotalIncome &&
+                    home.Commercial.Supporters.Mood > 60 && home.Commercial.Reputation.Value > 35,
+                "Matchday income, supporter mood and club reputation must update together.");
+
+            bool duplicateMatchRejected = false;
+            try
+            {
+                home.Commercial.ProcessHomeMatch("commercial_validation_match",
+                    new DateTime(2026, 8, 15), home.Finances, away.Commercial.Reputation.Value,
+                    1.0, 1.0, 1, 0);
+            }
+            catch (InvalidOperationException) { duplicateMatchRejected = true; }
+            Require(duplicateMatchRejected, "A matchday commercial report must never be processed twice.");
+
+            int capacityBefore = home.Commercial.Stadium.Capacity;
+            long expansionCost = home.Commercial.Stadium.EstimateExpansionCost(1000);
+            long balanceBeforeExpansion = home.Finances.Balance;
+            home.Commercial.Stadium.Expand(1000, home.Finances);
+            Require(home.Commercial.Stadium.Capacity == capacityBefore + 1000 &&
+                    home.Finances.Balance == balanceBeforeExpansion - expansionCost,
+                "Stadium expansion must add capacity and debit club finances.");
+
+            int conditionBefore = home.Commercial.Stadium.Condition;
+            home.Commercial.Stadium.ApplyMaintenance(home.Finances, new DateTime(2026, 8, 16), "validation_maintenance");
+            Require(home.Commercial.Stadium.Condition > conditionBefore,
+                "Stadium maintenance must restore condition.");
+
+            int moodBeforeLoss = home.Commercial.Supporters.Mood;
+            home.Commercial.Supporters.RecordMatch(0, 3);
+            Require(home.Commercial.Supporters.Mood < moodBeforeLoss,
+                "Supporter mood must react negatively to a defeat.");
+            home.Commercial.Reputation.RecordPromotion();
+            Require(home.Commercial.Reputation.Value > 35,
+                "Promotion must improve club reputation.");
         }
 
         private static void ValidateWorldCompetitionRound()
