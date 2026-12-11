@@ -25,6 +25,7 @@ namespace Tactiqon.Application.Seasons
                 ClubSeasonReport report = ClubSeasonProcessor.Process(club, seasonNumber, seed, usageByPlayer);
                 reports.Add(report);
                 foreach (Player player in report.RetiredPlayers) world.ArchiveRetiredPlayer(player);
+                foreach (Player player in report.ReleasedPlayers) world.RegisterFreeAgent(player);
                 foreach (Player player in report.NewAcademyPlayers) world.RegisterAcademyPlayer(player);
             }
 
