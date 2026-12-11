@@ -57,8 +57,14 @@ namespace Tactiqon.Simulation.Matches
                     new MatchPitchPoint(x,y),role,focus));
             }
             foreach(Player player in lineup.Bench)
-                output.Add(new MatchPitchPlayerState(player.Id,player.FullName,home,false,
-                    new MatchPitchPoint(home?0.02f:0.98f,0.04f),InferRole(player),MatchPlayerFocus.Balanced));
+            {
+                bool onPitch=active.Contains(player.Id);
+                MatchPitchPoint position=onPitch
+                    ? new MatchPitchPoint(home?0.34f:0.66f,0.5f)
+                    : new MatchPitchPoint(home?0.02f:0.98f,0.04f);
+                output.Add(new MatchPitchPlayerState(player.Id,player.FullName,home,onPitch,
+                    position,InferRole(player),MatchPlayerFocus.Balanced));
+            }
         }
         private static MatchPlayerRole InferRole(Player p)
         {
