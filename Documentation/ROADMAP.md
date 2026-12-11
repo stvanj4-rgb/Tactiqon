@@ -7,15 +7,15 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Select Unity + C#.
 - [x] Create a private GitHub repository.
 - [x] Add Unity repository hygiene and initial documentation.
-- [ ] Open the project in the selected Unity editor and validate import.
+- [ ] Open the project in the selected Unity editor and validate import (local confirmation still needed).
 - [ ] Confirm Android build tooling on the development machine.
 - [ ] Establish a repeatable local build process.
 
 ## Phase 1 — Core domain and career
-- Define club, country, competition, season, team and player data.
-- Define career creation and initial world setup.
-- Define versioned local save/load.
-- Add automated tests for important rules and data invariants.
+- [x] Add initial player, club and league-table domain models.\n- [x] Add a minimal career-state model.\n- [ ] Expand country, competition, season and team data models.
+- [ ] Define career creation and initial world setup.
+- [ ] Define versioned local save/load.
+- [ ] Add automated tests for important rules and data invariants.\n- [x] Add a seeded, deterministic match-simulation prototype (early scaffold only).
 
 ## Phase 2 — First playable management slice
 - Create a small sample world before generating all 340 clubs.
