@@ -90,6 +90,12 @@ namespace Tactiqon.Application.Competitions
                         fixture.HomeClubId == managedClubId ? null : BuildAiTacticalChanges(homeTactics),
                         fixture.AwayClubId == managedClubId ? null : BuildAiTacticalChanges(awayTactics));
                     results.Add(result);
+                    string matchId = definition.Id + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index;
+                    double weatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0;
+                    double matchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0;
+                    home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
+                        away.Commercial.Reputation.Value, matchImportance, weatherFactor,
+                        result.HomeGoals, result.AwayGoals);
                     fixturesProcessed++;
                 }
             }
