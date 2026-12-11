@@ -18,14 +18,26 @@ namespace Tactiqon.Application.Seasons
             SeasonNumber = seasonNumber;
             ClubReports = reports.AsReadOnly();
             ClubsProcessed = reports.Count;
+
+            int developed = 0;
+            int promoted = 0;
+            int released = 0;
+            int retired = 0;
+            int academyPlayers = 0;
             foreach (ClubSeasonReport report in reports)
             {
-                PlayersDeveloped += report.PlayersDeveloped;
-                PlayersPromoted += report.PlayersPromoted;
-                PlayersReleased += report.PlayersReleased;
-                PlayersRetired += report.RetiredPlayers.Count;
-                NewAcademyPlayers += report.NewAcademyPlayers.Count;
+                developed += report.PlayersDeveloped;
+                promoted += report.PlayersPromoted;
+                released += report.PlayersReleased;
+                retired += report.RetiredPlayers.Count;
+                academyPlayers += report.NewAcademyPlayers.Count;
             }
+
+            PlayersDeveloped = developed;
+            PlayersPromoted = promoted;
+            PlayersReleased = released;
+            PlayersRetired = retired;
+            NewAcademyPlayers = academyPlayers;
         }
     }
 }
