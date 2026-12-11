@@ -111,20 +111,23 @@ namespace Tactiqon.Application.Competitions
 
         private static MatchLineup BuildAiLineup(Club club, int seed)
         {
-            IReadOnlyList<Player> available = ClubDailyProcessor.SelectBestAvailable(
-                club, ClubTeamType.FirstTeam, 20);
-            if (available.Count < 11)
-                throw new InvalidOperationException("Club " + club.Name + " has fewer than 11 fit first-team players.");
-
-            List<Player> starters = available.Take(11).ToList();
-            List<Player> bench = available.Skip(11).Take(9).ToList();
+            MatchFormation formation = (seed & int.MaxValue) % 3 == 0
+                ? MatchFormation.Create433()
+                : (seed & int.MaxValue) % 3 == 1
+                    ? MatchFormation.Create4231()
+                    : MatchFormation.Create442();
+            MatchSquadRecommendation recommendation =
+                MatchSquadAnalyzer.RecommendFirstTeam(club, formation);
+            List<Player> starters = recommendation.StartingEleven.ToList();
+            List<Player> bench = recommendation.Bench.ToList();
             var substitutions = new List<PlannedSubstitution>();
             int changes = Math.Min(3, bench.Count);
             for (int i = 0; i < changes; i++)
                 substitutions.Add(new PlannedSubstitution(60 + i * 10,
                     starters[10 - i].Id, bench[i].Id));
             return new MatchLineup(club, ClubTeamType.FirstTeam,
-                starters.Select(player => player.Id), bench.Select(player => player.Id), substitutions);
+                starters.Select(player => player.Id), bench.Select(player => player.Id),
+                substitutions, formation);
         }
 
         private static MatchTactics BuildAiTactics(Club club, Club opponent)
