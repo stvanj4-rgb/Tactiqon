@@ -18,6 +18,9 @@ namespace Tactiqon.Simulation.Matches
         public int TotalShotsOnTarget { get; }
         public int TotalCards { get; }
         public int TotalSubstitutions { get; }
+        public int TotalSaves { get; }
+        public int TotalKeyPasses { get; }
+        public int TotalTackles { get; }
         public decimal PassAccuracy { get; }
 
         public MatchPostMatchReport(MatchDayResult result)
@@ -42,6 +45,9 @@ namespace Tactiqon.Simulation.Matches
             TotalCards = result.HomeStatistics.YellowCards + result.AwayStatistics.YellowCards +
                          result.HomeStatistics.RedCards + result.AwayStatistics.RedCards;
             TotalSubstitutions = result.Substitutions.Count;
+            TotalSaves = result.HomeStatistics.Saves + result.AwayStatistics.Saves;
+            TotalKeyPasses = result.PlayerPerformances.Sum(player => player.KeyPasses);
+            TotalTackles = result.PlayerPerformances.Sum(player => player.Tackles);
             int attempted = result.HomeStatistics.PassesAttempted + result.AwayStatistics.PassesAttempted;
             int completed = result.HomeStatistics.PassesCompleted + result.AwayStatistics.PassesCompleted;
             PassAccuracy = attempted == 0 ? 0m : decimal.Round(100m * completed / attempted, 1);
