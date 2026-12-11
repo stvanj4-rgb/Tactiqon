@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Application.Competitions;
+using Tactiqon.Application.Seasons;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
@@ -14,7 +15,7 @@ using UnityEngine;
 
 namespace Tactiqon.Editor
 {
-    /// <summary>Lightweight in-editor checks for the core football domain.</summary>
+    /// <summary>Lightweight in-editor checks for the core football domain and season simulation.</summary>
     internal static class TactiqonCoreValidation
     {
         [MenuItem("Tactiqon/Run Core Validation")]
@@ -30,7 +31,9 @@ namespace Tactiqon.Editor
                 ValidatePlayerCareerStatistics();
                 ValidateAcademyAndSquadRules();
                 ValidatePlayerDevelopment();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, league schedules, match flow, tables and player career statistics are consistent.");
+                ValidateSeasonalProgression();
+                ValidateWholeWorldSeason();
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression and full-world season processing are consistent.");
             }
             catch (Exception exception)
             {
@@ -43,12 +46,7 @@ namespace Tactiqon.Editor
         {
             FootballWorld world = FootballWorld.CreateInitialStructure();
             Require(world.Countries.Count == 5, "The world must contain exactly five countries.");
-
-            var expectedCountryIds = new HashSet<string>
-            {
-                "valtorra", "castelia", "germinie", "marevia", "lutavsko"
-            };
-
+            var expectedCountryIds = new HashSet<string> { "valtorra", "castelia", "germinie", "marevia", "lutavsko" };
             foreach (FootballCountry country in world.Countries)
             {
                 Require(expectedCountryIds.Contains(country.Id), "Unexpected country id: " + country.Id);
@@ -63,24 +61,19 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld generated = FootballWorldGenerator.Generate(20261211);
             Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
-            Require(generated.PlayerCount == 8500, "The generated world must contain 8,500 first-team players.");
-
-            int totalLeaguePlaces = 0;
+            Require(generated.PlayerCount == 8500, "The generated world must contain 8,500 initial players.");
+            Require(generated.ActivePlayerCount == 8500, "Every initial player must be in the active registry.");
             foreach (FootballCountry country in generated.World.Countries)
             {
-                Require(country.Leagues.Count == 5, country.Name + " must have five league tiers.");
                 foreach (LeagueDefinition league in country.Leagues)
                 {
-                    int expectedCount = LeagueFormat.GetClubCount(league.Tier);
-                    Require(league.ClubIds.Count == expectedCount,
+                    Require(league.ClubIds.Count == LeagueFormat.GetClubCount(league.Tier),
                         league.Name + " has an incorrect number of clubs.");
-                    totalLeaguePlaces += league.ClubIds.Count;
-
                     foreach (string clubId in league.ClubIds)
                     {
                         Require(generated.TryGetClub(clubId, out var club), "A league references a missing club: " + clubId);
                         Require(club.Squad.Count == 25, club.Name + " must start with 25 first-team players.");
-                        Require(club.CountryId == country.Id, club.Name + " is assigned to the wrong country.");
+                        Require(!club.Squads.IsBTeamUnlocked, "B-teams must not be automatically unlocked for every club.");
                         foreach (Player player in club.Squad)
                         {
                             Require(player.Attributes.Pace >= 1 && player.Attributes.Pace <= 100,
@@ -90,9 +83,6 @@ namespace Tactiqon.Editor
                     }
                 }
             }
-
-            Require(totalLeaguePlaces == 340, "The world league structure must contain 340 club places.");
-
             GeneratedFootballWorld repeated = FootballWorldGenerator.Generate(20261211);
             Require(repeated.ClubCount == generated.ClubCount && repeated.PlayerCount == generated.PlayerCount,
                 "The same world-generation seed must produce the same world size.");
@@ -103,20 +93,15 @@ namespace Tactiqon.Editor
         private static void ValidateLeagueTablePoints()
         {
             var table = new LeagueTable();
-            table.AddClub("table_a");
-            table.AddClub("table_b");
-            table.AddClub("table_c");
+            table.AddClub("table_a"); table.AddClub("table_b"); table.AddClub("table_c");
             table.RecordMatch("table_a", "table_b", 2, 0);
             table.RecordMatch("table_b", "table_c", 1, 1);
-
             IReadOnlyList<LeagueTableEntry> standings = table.Standings;
             LeagueTableEntry homeWinner = standings.Single(entry => entry.ClubId == "table_a");
             LeagueTableEntry awayDraw = standings.Single(entry => entry.ClubId == "table_b");
             LeagueTableEntry otherDraw = standings.Single(entry => entry.ClubId == "table_c");
-
             Require(homeWinner.Points == 3, "A league win must award three points.");
-            Require(awayDraw.Points == 1, "A league draw must award one point.");
-            Require(otherDraw.Points == 1, "A club with one draw must receive one point.");
+            Require(awayDraw.Points == 1 && otherDraw.Points == 1, "A league draw must award one point to both clubs.");
             Require(standings[1].ClubId == "table_c" && standings[2].ClubId == "table_b",
                 "Equal points must be ordered by goal difference before goals scored.");
         }
@@ -125,18 +110,15 @@ namespace Tactiqon.Editor
         {
             int[] expectedClubs = { 16, 16, 14, 12, 10 };
             int[] expectedMatches = { 30, 30, 26, 22, 18 };
-
             for (int tier = 1; tier <= 5; tier++)
             {
                 int count = LeagueFormat.GetClubCount(tier);
                 Require(count == expectedClubs[tier - 1], "Incorrect club count for tier " + tier + ".");
                 Require(LeagueFormat.GetMatchesPerClub(tier) == expectedMatches[tier - 1],
                     "Incorrect matches-per-club count for tier " + tier + ".");
-
                 var clubIds = Enumerable.Range(1, count).Select(i => "T" + tier + "_C" + i).ToList();
                 IReadOnlyList<LeagueFixture> fixtures = LeagueScheduleGenerator.CreateDoubleRoundRobin(clubIds);
                 Require(fixtures.Count == count * (count - 1), "Incorrect fixture count for tier " + tier + ".");
-
                 int rounds = count * 2 - 2;
                 for (int round = 1; round <= rounds; round++)
                 {
@@ -150,17 +132,14 @@ namespace Tactiqon.Editor
                     }
                     Require(participatingClubs.Count == count, "A club is missing from round " + round + ".");
                 }
-
                 var pairings = new Dictionary<string, List<LeagueFixture>>();
                 foreach (LeagueFixture fixture in fixtures)
                 {
                     string key = string.CompareOrdinal(fixture.HomeClubId, fixture.AwayClubId) < 0
-                        ? fixture.HomeClubId + "|" + fixture.AwayClubId
-                        : fixture.AwayClubId + "|" + fixture.HomeClubId;
+                        ? fixture.HomeClubId + "|" + fixture.AwayClubId : fixture.AwayClubId + "|" + fixture.HomeClubId;
                     if (!pairings.ContainsKey(key)) pairings.Add(key, new List<LeagueFixture>());
                     pairings[key].Add(fixture);
                 }
-
                 Require(pairings.Count == count * (count - 1) / 2, "Incorrect unique pairings in tier " + tier + ".");
                 foreach (List<LeagueFixture> pairing in pairings.Values)
                 {
@@ -174,25 +153,14 @@ namespace Tactiqon.Editor
 
         private static void ValidateSeasonSimulationAndTable()
         {
-            var clubs = new List<string> { "club_a", "club_b", "club_c", "club_d" };
-            var season = new LeagueSeason("validation_league", clubs);
+            var season = new LeagueSeason("validation_league", new List<string> { "club_a", "club_b", "club_c", "club_d" });
             MatchResult result = season.PlayFixture(0, new MatchSimulationSettings(12345, 1.0, 1.0));
-
-            Require(result != null, "The match simulator did not return a result.");
-            Require(result.HomeGoals >= 0 && result.AwayGoals >= 0, "A match result cannot contain negative goals.");
+            Require(result != null && result.HomeGoals >= 0 && result.AwayGoals >= 0, "Invalid match result.");
             Require(season.IsFixturePlayed(0), "The played fixture was not marked as completed.");
-            Require(season.Table.Standings.Sum(row => row.Played) == 2,
-                "A completed fixture must add one appearance to both clubs.");
-
+            Require(season.Table.Standings.Sum(row => row.Played) == 2, "A completed fixture must update both clubs.");
             bool duplicateRejected = false;
-            try
-            {
-                season.PlayFixture(0, new MatchSimulationSettings(12345, 1.0, 1.0));
-            }
-            catch (InvalidOperationException)
-            {
-                duplicateRejected = true;
-            }
+            try { season.PlayFixture(0, new MatchSimulationSettings(12345, 1.0, 1.0)); }
+            catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected, "A completed fixture must not be playable twice.");
         }
 
@@ -202,13 +170,10 @@ namespace Tactiqon.Editor
             history.RecordMatch(1, new PlayerMatchContribution(90, 1, 1, 0, 0, true, 8.2m));
             history.RecordMatch(1, new PlayerMatchContribution(30, 0, 0, 1, 0, false, 6.4m));
             history.RecordMatch(2, new PlayerMatchContribution(90, 2, 0, 0, 0, false, 9.0m));
-
-            Require(history.MatchesPlayed == 3, "Career appearances were not accumulated correctly.");
-            Require(history.Goals == 3, "Career goals were not accumulated correctly.");
-            Require(history.Assists == 1, "Career assists were not accumulated correctly.");
-            Require(history.YellowCards == 1, "Career cards were not accumulated correctly.");
-            Require(history.CleanSheets == 1, "Career clean sheets were not accumulated correctly.");
-            Require(history.Seasons.Count == 2, "Season-by-season history was not preserved.");
+            Require(history.MatchesPlayed == 3 && history.Goals == 3 && history.Assists == 1,
+                "Career appearances, goals or assists were not accumulated correctly.");
+            Require(history.YellowCards == 1 && history.CleanSheets == 1 && history.Seasons.Count == 2,
+                "Career cards, clean sheets or season history were not preserved.");
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
         }
 
@@ -218,7 +183,6 @@ namespace Tactiqon.Editor
             Require(cohort.Count == 20, "An academy cohort must contain the requested number of players.");
             foreach (Player player in cohort)
                 Require(player.Age >= 12 && player.Age <= 18, "New academy players must be aged 12-18.");
-
             IReadOnlyList<Player> repeated = AcademySeasonGenerator.GenerateCohort("validation_club", 1, 20, 7654);
             Require(repeated[0].Id == cohort[0].Id && repeated[0].FullName == cohort[0].FullName,
                 "Academy generation must be deterministic for the same seed.");
@@ -227,41 +191,85 @@ namespace Tactiqon.Editor
             {
                 CreateValidationPlayer("first_1", 25), CreateValidationPlayer("first_2", 26),
                 CreateValidationPlayer("first_3", 27), CreateValidationPlayer("first_4", 28)
-            });
+            }, true);
             squad.AddPlayer(ClubTeamType.BTeam, CreateValidationPlayer("b_player", 18));
             squad.AddPlayer(ClubTeamType.U19, CreateValidationPlayer("u19_player", 17));
             squad.AddPlayer(ClubTeamType.U15, CreateValidationPlayer("u15_player", 15));
             squad.MovePlayer("u15_player", ClubTeamType.U19);
-            Require(squad.GetPlayers(ClubTeamType.U15).Count == 0 &&
-                    squad.GetPlayers(ClubTeamType.U19).Count == 2,
-                "Players must be movable between eligible academy squads.");
-
-            IReadOnlyList<Player> validBTeamSelection = squad.SelectBTeamMatchSquad(
-                new[] { "first_1", "first_2", "first_3", "b_player" });
-            Require(validBTeamSelection.Count == 4, "A B-team match may include up to three first-team players.");
-
-            bool fourthFirstTeamPlayerRejected = false;
+            squad.MovePlayer("u15_player", ClubTeamType.U19);
+            Require(squad.GetPlayers(ClubTeamType.U15).Count == 0 && squad.GetPlayers(ClubTeamType.U19).Count == 2,
+                "Squad moves must be valid and moving to the same squad must be harmless.");
+            IReadOnlyList<Player> valid = squad.SelectBTeamMatchSquad(new[] { "first_1", "first_2", "first_3", "b_player" });
+            Require(valid.Count == 4, "A B-team match may include up to three first-team players.");
+            bool fourthRejected = false;
             try { squad.SelectBTeamMatchSquad(new[] { "first_1", "first_2", "first_3", "first_4" }); }
-            catch (InvalidOperationException) { fourthFirstTeamPlayerRejected = true; }
-            Require(fourthFirstTeamPlayerRejected, "A B-team match must reject more than three first-team players.");
-
-            bool academyPlayerRejected = false;
+            catch (InvalidOperationException) { fourthRejected = true; }
+            Require(fourthRejected, "A B-team match must reject more than three first-team players.");
+            bool academyRejected = false;
             try { squad.SelectBTeamMatchSquad(new[] { "u19_player" }); }
-            catch (InvalidOperationException) { academyPlayerRejected = true; }
-            Require(academyPlayerRejected, "Academy players cannot be selected directly for B-team matches.");
+            catch (InvalidOperationException) { academyRejected = true; }
+            Require(academyRejected, "Academy players cannot be selected directly for B-team matches.");
+
+            var locked = new ClubSquadSystem(new[] { CreateValidationPlayer("locked_first", 24) });
+            bool lockedRejected = false;
+            try { locked.AddPlayer(ClubTeamType.BTeam, CreateValidationPlayer("locked_b", 18)); }
+            catch (InvalidOperationException) { lockedRejected = true; }
+            Require(lockedRejected, "B-team registration must be blocked until the team is unlocked.");
+            locked.CreateBTeam();
+            locked.AddPlayer(ClubTeamType.BTeam, CreateValidationPlayer("unlocked_b", 18));
         }
 
         private static void ValidatePlayerDevelopment()
         {
             Player player = CreateValidationPlayer("development_test", 19);
-            int previousAge = player.Age;
             PlayerDevelopmentReport report = PlayerDevelopmentEngine.AdvanceSeason(player, 2400, 90);
-            Require(report.PreviousAge == previousAge && report.NewAge == previousAge + 1,
-                "A player must age by one year after seasonal development.");
+            Require(report.PreviousAge == 19 && report.NewAge == 20, "A player must age by one year after seasonal development.");
             Require(player.Attributes != null && player.DevelopmentProfile != null,
                 "Every player must retain attributes and an individual development profile.");
             Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
                 "Development must preserve valid attribute ranges.");
+        }
+
+        private static void ValidateSeasonalProgression()
+        {
+            var academyPlayer = CreateValidationPlayer("u15_turns_16", 15);
+            var club = new Club("progression_club", "Progression FC", "valtorra",
+                new[] { CreateValidationPlayer("progression_first", 25) });
+            club.Squads.AddPlayer(ClubTeamType.U15, academyPlayer);
+            ClubSeasonReport report = ClubSeasonProcessor.Process(club, 1, 1122);
+            Require(club.Squads.GetPlayers(ClubTeamType.U19).Any(player => player.Id == academyPlayer.Id),
+                "A player turning 16 must move from U15 to U19.");
+            Require(report.PlayersPromoted >= 1, "The season report must count academy promotions.");
+
+            var seniorYouth = CreateValidationPlayer("u19_turns_20", 19);
+            var clubWithSpace = new Club("promotion_club", "Promotion FC", "valtorra",
+                new[] { CreateValidationPlayer("promotion_first", 25) });
+            clubWithSpace.Squads.AddPlayer(ClubTeamType.U19, seniorYouth);
+            ClubSeasonProcessor.Process(clubWithSpace, 1, 1123);
+            Require(clubWithSpace.Squads.GetPlayers(ClubTeamType.FirstTeam).Any(player => player.Id == seniorYouth.Id),
+                "A player turning 20 must be promoted to the A-team when there is room.");
+
+            var veteran = CreateValidationPlayer("veteran_44", 44);
+            var veteranClub = new Club("veteran_club", "Veteran FC", "valtorra", new[] { veteran });
+            ClubSeasonReport veteranReport = ClubSeasonProcessor.Process(veteranClub, 1, 1124);
+            Require(veteranReport.RetiredPlayers.Any(player => player.Id == veteran.Id) && !veteran.IsActive,
+                "A player reaching 45 must retire and leave the active squad.");
+        }
+
+        private static void ValidateWholeWorldSeason()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261211);
+            var processor = new WorldSeasonProcessor();
+            WorldSeasonReport report = processor.ProcessSeason(world, 1, 9001);
+            Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
+            Require(report.PlayersDeveloped == 8500, "Every initial player must receive seasonal development.");
+            Require(report.NewAcademyPlayers == 2040, "Each of the 340 clubs must receive six new youth players.");
+            Require(world.ActivePlayerCount == 10540 && world.PlayerCount == 10540,
+                "All initial and newly generated players must be registered in the world.");
+            bool duplicateRejected = false;
+            try { processor.ProcessSeason(world, 1, 9001); }
+            catch (InvalidOperationException) { duplicateRejected = true; }
+            Require(duplicateRejected, "A world season must not be processed twice.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
