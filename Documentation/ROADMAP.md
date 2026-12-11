@@ -77,3 +77,16 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Integrate home matchday revenue into full-world league rounds.
 - [ ] Add loan agreements, agent negotiations and contingent payment triggers.
 - [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
+
+
+## Phase 9 — Authoritative live match engine
+- [x] Add persistent match simulation sessions that advance one authoritative minute at a time.
+- [x] Generate goals, chances, match events and team statistics during the match, not only at full-time.
+- [x] Apply tactical changes and substitutions at their scheduled match minute.
+- [x] Preserve first-half state and statistics through the half-time break.
+- [x] Commit player career records, condition and club dynamics once at full-time.
+- [x] Expose live score, statistics and event timeline through a read-only HUD snapshot.
+- [x] Prevent duplicate active or completed match IDs.
+- [ ] Build the actual animated 2D pitch, player movement and match camera.
+- [ ] Add live individual player instruction changes and richer tactical interaction.
+- [ ] Add runtime profiling and balance simulations across large sample sizes.
