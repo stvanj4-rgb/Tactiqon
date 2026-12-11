@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace Tactiqon.Domain
 {
@@ -12,10 +11,10 @@ namespace Tactiqon.Domain
         public string FullName;
         public int Age;
         public PlayerPosition PrimaryPosition;
-        [Range(1, 100)] public int Overall;
-        [Range(1, 100)] public int PotentialEstimate;
-        [Range(1, 100)] public int Fitness = 100;
-        [Range(1, 100)] public int Morale = 70;
+        public int Overall;
+        public int PotentialEstimate;
+        public int Fitness = 100;
+        public int Morale = 70;
         public int ContractYears;
         public long WeeklyWage;
 
@@ -23,10 +22,10 @@ namespace Tactiqon.Domain
         {
             Id = id;
             FullName = fullName;
-            Age = Mathf.Clamp(age, 12, 45);
+            Age = Math.Max(12, Math.Min(45, age));
             PrimaryPosition = position;
-            Overall = Mathf.Clamp(overall, 1, 100);
-            PotentialEstimate = Mathf.Clamp(potentialEstimate, 1, 100);
+            Overall = Math.Max(1, Math.Min(100, overall));
+            PotentialEstimate = Math.Max(1, Math.Min(100, potentialEstimate));
         }
     }
 }
