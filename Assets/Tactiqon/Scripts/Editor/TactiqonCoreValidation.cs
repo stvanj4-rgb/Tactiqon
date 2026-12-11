@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Application.Seasons;
+using Tactiqon.Application.Transfers;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
 using Tactiqon.Simulation.Players;
 using UnityEditor;
@@ -37,8 +39,9 @@ namespace Tactiqon.Editor
                 ValidateWholeWorldDailyProcessing();
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
+                ValidateTransfersAndClubOperations();
                 ValidateWorldCompetitionRound();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, match management, full-world league rounds and match presentation are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, match management, transfers, contracts, scouting, staff and club finances, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
             {
@@ -519,6 +522,76 @@ namespace Tactiqon.Editor
             try { new MatchFormation("Invalid", 4, 3, 2); }
             catch (ArgumentException) { invalidFormationRejected = true; }
             Require(invalidFormationRejected, "Invalid formations must be rejected before match day.");
+        }
+
+        private static void ValidateTransfersAndClubOperations()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261216);
+            Club seller = world.Clubs["valtorra_t1_c01"];
+            Club buyer = world.Clubs["castelia_t1_c01"];
+            Player target = seller.Squad[0];
+            DateTime transferDate = new DateTime(2026, 7, 15);
+            var market = new TransferMarket(world);
+
+            Require(target.Contract != null && target.Contract.WeeklyWage > 0 &&
+                    TransferMarket.EstimateMarketValue(target) > 0,
+                "Generated players must have valid contracts and market values.");
+            Require(market.GetContractedPlayersAvailable(transferDate).Count >= 8000,
+                "The global transfer market must expose contracted active players.");
+
+            var scout = new ClubStaffMember("validation_scout", "Validation Scout",
+                StaffRole.Scout, 85, 12, 2000);
+            buyer.Staff.Hire(scout, buyer.Finances);
+            ScoutingReport report = buyer.Scouting.Scout(target, scout, transferDate);
+            Require(report.PlayerId == target.Id && report.EstimatedAbilityMin <= report.EstimatedAbilityMax &&
+                    report.EstimatedDevelopmentMin <= report.EstimatedDevelopmentMax &&
+                    buyer.Scouting.TryGetReport(target.Id, out ScoutingReport stored) && stored == report,
+                "Scouting reports must store a scout-quality-based ability and development estimate.");
+
+            long buyerBalanceBefore = buyer.Finances.Balance;
+            long sellerBalanceBefore = seller.Finances.Balance;
+            TransferOffer offer = market.MakeOffer("validation_offer_01", target.Id, buyer.Id, 50000, transferDate);
+            market.AcceptOffer(offer.Id);
+            market.CompleteTransfer(offer.Id, ClubTeamType.FirstTeam, transferDate);
+            Require(offer.Status == TransferOfferStatus.Completed &&
+                    buyer.Squad.Any(player => player.Id == target.Id) &&
+                    !seller.Squads.GetAllPlayers().Any(player => player.Id == target.Id),
+                "An accepted transfer must move the player between club squads exactly once.");
+            Require(buyer.Finances.Balance == buyerBalanceBefore - 50000 &&
+                    seller.Finances.Balance == sellerBalanceBefore + 50000 &&
+                    target.TransferHistory.Count == 1 && target.TransferHistory[0].Fee == 50000,
+                "Transfer fees must update both club ledgers and the player's permanent transfer history.");
+
+            long payrollBalance = buyer.Finances.Balance;
+            long payroll = buyer.Finances.WeeklyWageTotal;
+            buyer.Finances.ProcessWeeklyWages(transferDate, "validation_payroll_01");
+            Require(buyer.Finances.Balance == payrollBalance - payroll,
+                "Weekly payroll must debit the club balance by its player and staff wages.");
+
+            market.ReleasePlayer(buyer.Id, target.Id, transferDate);
+            Require(world.FreeAgents.ContainsKey(target.Id),
+                "Released players must enter the world free-agent registry.");
+            market.SignFreeAgent(target.Id, seller.Id, ClubTeamType.FirstTeam, transferDate, 1500);
+            Require(!world.FreeAgents.ContainsKey(target.Id) &&
+                    seller.Squad.Any(player => player.Id == target.Id) &&
+                    target.TransferHistory.Count == 3 && target.Contract.WeeklyWage == 1500,
+                "Free agents must be signable with a new contract and retained transfer history.");
+
+            bool closedWindowRejected = false;
+            try { market.MakeOffer("validation_offer_closed", seller.Squad[1].Id, buyer.Id, 1000, new DateTime(2026, 9, 1)); }
+            catch (InvalidOperationException) { closedWindowRejected = true; }
+            Require(closedWindowRejected, "The transfer market must reject offers outside official windows.");
+
+            bool duplicatePayrollRejected = false;
+            try { buyer.Finances.ProcessWeeklyWages(transferDate, "validation_payroll_01"); }
+            catch (InvalidOperationException) { duplicatePayrollRejected = true; }
+            Require(duplicatePayrollRejected, "A payroll batch must never be charged twice.");
+
+            buyer.Finances.RecordIncome("validation_sponsor_01", transferDate,
+                FinancialTransactionType.Sponsorship, 100000, "Validation sponsor");
+            Require(buyer.Finances.Balance > 0 && buyer.Staff.Count(StaffRole.Scout) == 1 &&
+                    buyer.Staff.AverageQuality == 85,
+                "Club income and staff quality must be reflected in the club management model.");
         }
 
         private static void ValidateWorldCompetitionRound()
