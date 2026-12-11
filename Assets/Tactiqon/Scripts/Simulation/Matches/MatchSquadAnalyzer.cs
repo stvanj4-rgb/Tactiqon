@@ -27,14 +27,14 @@ namespace Tactiqon.Simulation.Matches
                 selected.Add(player);
             if (selected.Count != 11) throw new InvalidOperationException("Could not assemble a complete starting eleven.");
             List<Player> bench = available.Where(player => !selected.Contains(player)).OrderByDescending(player => scores[player.Id]).Take(benchSize).ToList();
-            return new MatchSquadRecommendation(selected, bench, scores);
+            return new MatchSquadRecommendation(selected, bench, scores, formation);
         }
         public static MatchLineup CreateLineup(Club club, MatchSquadRecommendation recommendation)
         {
             if (club == null || recommendation == null) throw new ArgumentNullException();
             return new MatchLineup(club, ClubTeamType.FirstTeam,
                 recommendation.StartingEleven.Select(player => player.Id),
-                recommendation.Bench.Select(player => player.Id));
+                recommendation.Bench.Select(player => player.Id), null, recommendation.Formation);
         }
         private static void AddBest(List<Player> selected, List<Player> available, int count,
             Func<Player, bool> predicate, Func<Player, int> score)
