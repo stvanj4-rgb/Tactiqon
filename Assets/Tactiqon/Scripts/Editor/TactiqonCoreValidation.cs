@@ -33,7 +33,8 @@ namespace Tactiqon.Editor
                 ValidatePlayerDevelopment();
                 ValidateSeasonalProgression();
                 ValidateWholeWorldSeason();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression and full-world season processing are consistent.");
+                ValidateDailyPlayerAndClubSystems();
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons and daily player condition systems are consistent.");
             }
             catch (Exception exception)
             {
@@ -284,6 +285,47 @@ namespace Tactiqon.Editor
             try { processor.ProcessSeason(world, 1, 9001); }
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected, "A world season must not be processed twice.");
+        }
+
+        private static void ValidateDailyPlayerAndClubSystems()
+        {
+            Player player = CreateValidationPlayer("daily_condition_player", 24);
+            int initialFitness = player.Condition.Fitness;
+            PlayerMatchLoadReport load = PlayerConditionEngine.ApplyMatch(player,
+                new DateTime(2026, 8, 15), 90, 85, 4455);
+            Require(load.FitnessAfter < initialFitness, "A full-intensity match must reduce player fitness.");
+            Require(player.Condition.MatchesPlayed == 1 && player.Condition.MinutesPlayed == 90,
+                "Match load must be recorded in the player's condition history.");
+            bool duplicateInjuredMatchBlocked = false;
+            if (player.Condition.IsInjured)
+            {
+                try { PlayerConditionEngine.ApplyMatch(player, new DateTime(2026, 8, 18), 30, 60, 4456); }
+                catch (InvalidOperationException) { duplicateInjuredMatchBlocked = true; }
+                Require(duplicateInjuredMatchBlocked, "An injured player must not receive further match minutes.");
+            }
+
+            for (int day = 0; day < 14; day++)
+                PlayerConditionEngine.RecoverDay(player, 15, 85);
+            Require(player.Condition.Fitness > load.FitnessAfter,
+                "Rest and medical recovery must restore fitness.");
+            Require(player.Condition.Fitness <= 100 && player.Condition.Morale <= 100 &&
+                    player.Condition.MatchSharpness <= 100,
+                "Player condition values must remain within their limits.");
+
+            var club = new Club("daily_club", "Daily FC", "valtorra",
+                new[] { player, CreateValidationPlayer("daily_second", 22) });
+            club.Dynamics.SetCaptain(player.Id, club.Squad);
+            club.Dynamics.RecordMatchResult(2, 0);
+            Require(club.Dynamics.TeamMorale > 60 && club.Dynamics.CaptainPlayerId == player.Id,
+                "Match results and captaincy must update club dynamics.");
+            ClubDailyReport daily = ClubDailyProcessor.ProcessDay(club,
+                new DateTime(2026, 8, 16), 45, 80);
+            Require(daily.PlayersProcessed == 2 && daily.Chemistry >= 0 && daily.Chemistry <= 100,
+                "Daily processing must update every registered player and recalculate chemistry.");
+            IReadOnlyList<Player> selected = ClubDailyProcessor.SelectBestAvailable(club,
+                ClubTeamType.FirstTeam, 2);
+            Require(selected.Count <= 2 && selected.All(item => item.Condition.IsMatchFit),
+                "AI match selection must only return available, match-fit players.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
