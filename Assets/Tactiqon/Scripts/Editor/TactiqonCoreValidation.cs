@@ -538,6 +538,9 @@ namespace Tactiqon.Editor
                 "Generated players must have valid contracts and market values.");
             Require(market.GetContractedPlayersAvailable(transferDate).Count >= 8000,
                 "The global transfer market must expose contracted active players.");
+            Require(seller.Finances.TransferBudget > world.Clubs["lutavsko_t5_c01"].Finances.TransferBudget &&
+                    seller.Finances.WeeklyWageBudget > world.Clubs["lutavsko_t5_c01"].Finances.WeeklyWageBudget,
+                "Starting club budgets must reflect country strength and league tier.");
 
             var scout = new ClubStaffMember("validation_scout", "Validation Scout",
                 StaffRole.Scout, 85, 12, 2000);
@@ -547,6 +550,14 @@ namespace Tactiqon.Editor
                     report.EstimatedDevelopmentMin <= report.EstimatedDevelopmentMax &&
                     buyer.Scouting.TryGetReport(target.Id, out ScoutingReport stored) && stored == report,
                 "Scouting reports must store a scout-quality-based ability and development estimate.");
+            bool outsiderScoutRejected = false;
+            try
+            {
+                buyer.Scouting.Scout(target, new ClubStaffMember("outsider_scout", "Outsider",
+                    StaffRole.Scout, 99, 20, 1000), transferDate);
+            }
+            catch (InvalidOperationException) { outsiderScoutRejected = true; }
+            Require(outsiderScoutRejected, "Only scouts employed by the club may create its scouting reports.");
 
             long buyerBalanceBefore = buyer.Finances.Balance;
             long sellerBalanceBefore = seller.Finances.Balance;
