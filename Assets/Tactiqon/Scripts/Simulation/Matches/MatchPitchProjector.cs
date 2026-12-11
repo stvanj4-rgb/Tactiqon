@@ -9,14 +9,15 @@ namespace Tactiqon.Simulation.Matches
     {
         public static MatchPitchFrame CreateFrame(MatchLineup home, MatchLineup away,
             int minute, IEnumerable<MatchEvent> events, IEnumerable<string> homeActiveIds = null,
-            IEnumerable<string> awayActiveIds = null, string homeClubId = null, string awayClubId = null)
+            IEnumerable<string> awayActiveIds = null, string homeClubId = null, string awayClubId = null,
+            IEnumerable<MatchPlayerInstruction> homeInstructions = null, IEnumerable<MatchPlayerInstruction> awayInstructions = null)
         {
             if (home == null || away == null) throw new ArgumentNullException("Both lineups are required.");
             var players = new List<MatchPitchPlayerState>();
             var homeActive = homeActiveIds == null ? new HashSet<string>(home.StartingEleven.Select(p=>p.Id)) : new HashSet<string>(homeActiveIds);
             var awayActive = awayActiveIds == null ? new HashSet<string>(away.StartingEleven.Select(p=>p.Id)) : new HashSet<string>(awayActiveIds);
-            AddTeam(players, home, true, homeActive, minute);
-            AddTeam(players, away, false, awayActive, minute);
+            AddTeam(players, home, true, homeActive, minute, homeInstructions);
+            AddTeam(players, away, false, awayActive, minute, awayInstructions);
             MatchEvent latest = (events ?? Enumerable.Empty<MatchEvent>()).Where(e=>e.Minute<=minute &&
                 (e.Type==MatchEventType.Shot || e.Type==MatchEventType.Goal || e.Type==MatchEventType.Save ||
                  e.Type==MatchEventType.Corner || e.Type==MatchEventType.KeyPass || e.Type==MatchEventType.Tackle))
@@ -31,9 +32,11 @@ namespace Tactiqon.Simulation.Matches
             return new MatchPitchFrame(minute, new MatchPitchPoint(x,y), players, highlighted, latest?.Type);
         }
 
-        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home, HashSet<string> active, int minute)
+        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home, HashSet<string> active, int minute,
+            IEnumerable<MatchPlayerInstruction> liveInstructions)
         {
             var instructions = lineup.Instructions.ToDictionary(i=>i.PlayerId, i=>i);
+            if(liveInstructions!=null) foreach(var item in liveInstructions) instructions[item.PlayerId]=item;
             var starters = lineup.StartingEleven;
             int defenders = Math.Max(2, lineup.Formation.Defenders);
             int midfielders = Math.Max(2, lineup.Formation.Midfielders);
@@ -51,7 +54,7 @@ namespace Tactiqon.Simulation.Matches
                     int line = i <= defenders ? 0 : i <= defenders+midfielders ? 1 : 2;
                     int slot = line==0 ? i-1 : line==1 ? i-defenders-1 : i-defenders-midfielders-1;
                     int count = line==0 ? defenders : line==1 ? midfielders : forwards;
-                    float depth = line==0 ? 0.18f : line==1 ? 0.36f : 0.20f;
+                    float depth = line==0 ? 0.18f : line==1 ? 0.36f : 0.58f;
                     x = home ? depth : 1f-depth;
                     y = (slot+1f)/(count+1f);
                 }
