@@ -2,19 +2,13 @@
 
 ## Current prototype scope
 
-The first deterministic world generator is implemented in
-`Assets/Tactiqon/Scripts/Domain/FootballWorldGenerator.cs`.
-
-It creates:
-
+The deterministic world generator creates:
 - 5 fictional countries: Valtorra, Castelia, Germínie, Marevia and Lutavsko.
 - 5 league tiers per country.
 - 68 clubs per country and 340 clubs in total.
 - 25 first-team players per club, for 8,500 generated senior players.
-- Stable IDs for countries, leagues, clubs and players.
-- Fictional club and player names.
-- Position-aware core attributes on a 1–100 scale.
-- A reproducible world when the same generation seed is used.
+- Stable IDs, fictional names and position-aware attributes on a 1–100 scale.
+- Reproducible results when the same generation seed is used.
 
 ## League sizes
 
@@ -28,40 +22,21 @@ It creates:
 
 ## Relative football strength
 
-The initial generation uses broad strength bands to reflect the approved world design:
-
 1. Castelia and Germínie – strongest.
 2. Valtorra – slightly below the two strongest countries.
 3. Marevia – below Valtorra, with a credible upper tier.
 4. Lutavsko – weakest overall.
 
-Individual clubs and players vary around their country's and league tier's baseline.
+## Player and academy simulation
 
-## Academy and player development foundation
-
-The first connected youth-development layer is now present:
-
-- Every generated player receives an individual development profile with estimated attribute potential, development rate, peak age and decline resistance.
-- Seasonal development responds to training quality and playing time, with individual growth and age-related decline.
-- Every club owns separate first-team, B-team, U19 and U15 rosters.
-- U15 registration is limited to ages 12–15; U19 to 14–19; A-team and B-team players must be at least 15.
-- B-team match selection permits at most three first-team players and excludes academy players.
-- A deterministic annual academy cohort generator creates new fictional players aged 12–18.
-
-This is the domain/simulation foundation. The full season scheduler, academy scouting, training UI,
-contracts, promotions/releases and AI club decisions are still future work.
+The connected seasonal simulation is documented in [SEASON_SIMULATION.md](SEASON_SIMULATION.md). It includes individual development, age-related decline, individual retirement, squad progression, yearly youth intake and a world-wide season processor.
 
 ## Important boundaries
 
-This is a first-team world database prototype, not the finished simulation of the whole football ecosystem.
-Academy age groups, B-teams, transfers, staff, finances, club histories, competition calendars,
-European qualification and long-term world evolution will be added as connected systems.
+This is still a simulation foundation rather than a finished playable management game. Transfer negotiations, contracts, detailed scouting, staff effects, training facilities, club finances, competition calendars and the user interface remain separate development stages.
 
 The generator intentionally uses fictional names and does not rely on licensed real-world clubs or players.
 
 ## Validation
 
-In Unity, run **Tactiqon → Run Core Validation**.
-
-The validation checks the generated world size, league allocations, squad sizes, stable generation,
-league schedules, match flow, league points and player career statistics.
+In Unity, run **Tactiqon → Run Core Validation**. The editor validation covers world generation, league allocation, season schedules, match flow, tables, career statistics and the seasonal academy/player systems.
