@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Tactiqon.Domain.Clubs
+{
+    /// <summary>Coordinates stadium, ticketing, supporters, sponsors and matchday income.</summary>
+    public sealed class ClubCommercialOperations
+    {
+        private readonly List<SponsorshipAgreement> _sponsors = new List<SponsorshipAgreement>();
+        private readonly HashSet<string> _processedMatches = new HashSet<string>(StringComparer.Ordinal);
+        public ClubStadium Stadium { get; }
+        public ClubSupporters Supporters { get; }
+        public ClubReputation Reputation { get; }
+        public IReadOnlyList<SponsorshipAgreement> Sponsors => _sponsors.AsReadOnly();
+        public IReadOnlyCollection<MatchdayFinancialReport> MatchdayReports => _reports.AsReadOnly();
+        private readonly List<MatchdayFinancialReport> _reports = new List<MatchdayFinancialReport>();
+
+        public ClubCommercialOperations(string clubName, int initialReputation = 35)
+        {
+            if (string.IsNullOrWhiteSpace(clubName)) throw new ArgumentException("Club name is required.", nameof(clubName));
+            Stadium = new ClubStadium(clubName + " Stadium");
+            Supporters = new ClubSupporters();
+            Reputation = new ClubReputation(initialReputation);
+        }
+
+        public void ConfigureForLeagueTier(int tier, int countryStrength)
+        {
+            if (tier < 1 || tier > 5) throw new ArgumentOutOfRangeException(nameof(tier));
+            if (countryStrength < 1 || countryStrength > 100) throw new ArgumentOutOfRangeException(nameof(countryStrength));
+            int tierScale = 6 - tier;
+            Stadium.SetCapacityForWorldGeneration(6000 + tierScale * 4500 + countryStrength * 80);
+            Supporters.SetSupporterBase(7000 + tierScale * 5500 + countryStrength * 180);
+        }
+
+        public void AddSponsor(SponsorshipAgreement agreement)
+        {
+            if (agreement == null) throw new ArgumentNullException(nameof(agreement));
+            if (_sponsors.Any(item => item.Id == agreement.Id))
+                throw new InvalidOperationException("Sponsor agreement ID already exists.");
+            _sponsors.Add(agreement);
+        }
+
+        public MatchdayFinancialReport ProcessHomeMatch(string matchId, DateTime date, ClubFinances finances,
+            int opponentReputation, double matchImportance, double weatherFactor, int goalsFor, int goalsAgainst)
+        {
+            if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
+            if (finances == null) throw new ArgumentNullException(nameof(finances));
+            if (_processedMatches.Contains(matchId)) throw new InvalidOperationException("This home match has already been processed commercially.");
+            int attendance = Supporters.EstimateAttendance(Stadium, Reputation.Value, opponentReputation,
+                matchImportance, weatherFactor);
+            int premiumCapacity = attendance / 10;
+            int familyCapacity = attendance / 5;
+            int generalCapacity = attendance - premiumCapacity - familyCapacity;
+            long ticketRevenue = (long)generalCapacity * Stadium.GeneralTicketPrice +
+                (long)premiumCapacity * Stadium.PremiumTicketPrice +
+                (long)familyCapacity * Stadium.FamilyTicketPrice;
+
+            long monthlySponsorIncome = 0;
+            foreach (SponsorshipAgreement sponsor in _sponsors)
+            {
+                long payment = sponsor.MonthlyPayment(date);
+                if (payment > 0)
+                {
+                    finances.RecordIncome("sponsor_month_" + sponsor.Id + "_" + date.ToString("yyyyMM"),
+                        date, FinancialTransactionType.Sponsorship, payment, sponsor.SponsorName + " monthly instalment");
+                    monthlySponsorIncome += payment;
+                }
+            }
+
+            long sponsorBonus = 0;
+            foreach (SponsorshipAgreement sponsor in _sponsors)
+            {
+                long bonus = sponsor.MatchBonus(date, goalsFor, goalsAgainst);
+                if (bonus > 0)
+                {
+                    finances.RecordIncome("sponsor_match_" + sponsor.Id + "_" + matchId,
+                        date, FinancialTransactionType.Sponsorship, bonus, sponsor.SponsorName + " match bonus");
+                    sponsorBonus += bonus;
+                }
+            }
+
+            finances.RecordIncome("matchday_" + matchId, date, FinancialTransactionType.OtherIncome,
+                ticketRevenue, "Home match ticket revenue");
+            Supporters.RecordMatch(goalsFor, goalsAgainst);
+            Reputation.RecordMatch(goalsFor, goalsAgainst, opponentReputation, matchImportance);
+            Stadium.RecordMatchdayWear(attendance);
+            var report = new MatchdayFinancialReport(matchId, attendance, ticketRevenue,
+                sponsorBonus, monthlySponsorIncome);
+            _processedMatches.Add(matchId);
+            _reports.Add(report);
+            return report;
+        }
+
+        public bool HasProcessedMatch(string matchId) => _processedMatches.Contains(matchId);
+    }
+}
