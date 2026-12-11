@@ -1,5 +1,9 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Tactiqon.Application.Career;
+using Tactiqon.Application.Competitions;
+using Tactiqon.Domain;
 
 namespace Tactiqon.Presentation.UI
 {
@@ -25,7 +29,11 @@ namespace Tactiqon.Presentation.UI
 
         private void Awake()
         {
-            _dataSource = new TactiqonPreviewDataSource();
+            const string activeClubId = "valtorra_t1_c01";
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
+            var competitions = new WorldCompetitionManager(world, 1);
+            var career = new CareerState("tactiqon_initial_career", activeClubId, new DateTime(2026, 7, 1));
+            _dataSource = new TactiqonCareerUiDataSource(world, activeClubId, competitions, career);
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
             _panelSettings.themeStyleSheet = Resources.Load<StyleSheet>("TactiqonRuntimeTheme");
