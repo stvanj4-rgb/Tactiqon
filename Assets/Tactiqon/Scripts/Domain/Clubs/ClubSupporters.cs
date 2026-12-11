@@ -34,8 +34,11 @@ namespace Tactiqon.Domain.Clubs
             double atmosphereFactor = 0.55 + Loyalty / 250.0 + Mood / 600.0;
             double importanceFactor = 0.80 + matchImportance * 0.20;
             double conditionFactor = 0.80 + stadium.Condition / 500.0;
+            double averageTicketPrice = stadium.GeneralTicketPrice * 0.7 +
+                stadium.PremiumTicketPrice * 0.1 + stadium.FamilyTicketPrice * 0.2;
+            double priceFactor = Math.Max(0.65, Math.Min(1.1, 1.15 - averageTicketPrice / 100.0));
             int demand = (int)Math.Round(SupporterBase * reputationFactor * opponentFactor *
-                atmosphereFactor * importanceFactor * weatherFactor * conditionFactor);
+                atmosphereFactor * importanceFactor * weatherFactor * conditionFactor * priceFactor);
             return Math.Max(100, Math.Min(stadium.Capacity, demand));
         }
 
