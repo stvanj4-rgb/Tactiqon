@@ -16,7 +16,7 @@ namespace Tactiqon.Application.Transfers
         public IReadOnlyList<Player> FreeAgents => _world.FreeAgents.Values.OrderBy(player => player.FullName).ToList().AsReadOnly();
         public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
 
-        public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date)
+        public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date, int sellOnPercentage = 0, long addOnBonus = 0)
         {
             EnsureWindow(date);
             Club buyer = GetClub(buyingClubId);
@@ -27,7 +27,7 @@ namespace Tactiqon.Application.Transfers
             if (player.Contract.IsExpired(date)) throw new InvalidOperationException("The player's contract has expired; negotiate a free transfer instead.");
             if (!buyer.Finances.CanAffordTransfer(fee)) throw new InvalidOperationException("Transfer budget or club balance is insufficient.");
             if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage)) throw new InvalidOperationException("Weekly wage budget is insufficient.");
-            var offer = new TransferOffer(offerId, playerId, seller.Id, buyer.Id, fee, date);
+            var offer = new TransferOffer(offerId, playerId, seller.Id, buyer.Id, fee, date, sellOnPercentage, addOnBonus);
             if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
             _offers.Add(offerId, offer); return offer;
         }
@@ -67,7 +67,8 @@ namespace Tactiqon.Application.Transfers
             buyer.Squads.AddPlayer(destinationTeam, player);
             player.TransferContract(date, new DateTime(date.Year + 3, date.Month, Math.Min(date.Day, DateTime.DaysInMonth(date.Year + 3, date.Month))),
                 player.Contract.WeeklyWage);
-            player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage));
+            player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage,
+                offer.SellOnPercentage, offer.AddOnBonus));
             offer.Complete(); _completedTransfers.Add(offer.Id);
             RecalculateWages(buyer); RecalculateWages(seller);
         }
