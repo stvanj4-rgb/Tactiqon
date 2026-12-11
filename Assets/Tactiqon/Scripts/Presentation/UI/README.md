@@ -1,0 +1,20 @@
+# Tactiqon Runtime UI
+
+The first runtime UI foundation uses Unity UI Toolkit and is generated from code, so it does not depend on hand-created scene prefabs.
+
+## Current foundation
+- Dark navy visual system with orange accent and football-green secondary accent.
+- Touch-sized bottom navigation and scrollable mobile content.
+- Initial navigable screens: Home, Squad, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club and Settings.
+- Reusable cards, metrics, action buttons and player rows.
+- A read-only `ITactiqonUiDataSource` contract for connecting the career/application layer.
+- A clearly-labelled preview data source is used until a real career/session provider is connected.
+
+## Mobile interaction
+- UI Toolkit buttons receive pointer/touch input through Unity's runtime panel.
+- Navigation remains reachable at the bottom of the screen.
+- Content scrolls vertically and shortcut groups wrap on narrower screens.
+- All primary actions use large touch targets.
+
+## Important current limitation
+This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The live match pitch also needs to be placed into a game scene and connected to the match UI.
