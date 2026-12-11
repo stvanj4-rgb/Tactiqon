@@ -33,6 +33,21 @@ Retirement is evaluated individually from age and the player's retirement-resist
 
 Every club receives an intake of up to six deterministic youth players each processed season. New players are aged 12–18 and are assigned to U15 or U19 according to age. Intake is skipped for a squad that has reached its capacity. The same seed, club and season produce the same cohort IDs and player profiles.
 
+
+## Daily player and club simulation
+
+The daily simulation is separate from the season rollover and can be called for each in-game calendar date.
+
+- Every player has persistent fitness, morale, match sharpness, injury duration, appearances, minutes and last-match date.
+- Match load reduces fitness according to minutes, intensity, stamina and age. Injury risk rises with heavy load, low fitness and age; the calculation is deterministic for a supplied seed, player and match date.
+- Injured players cannot be assigned further match minutes. Daily recovery reduces injury duration and restores fitness; medical quality affects recovery.
+- Training load trades off against recovery. Moderate training supports morale, while sharpness naturally declines without match exposure.
+- Club dynamics track team morale, chemistry and a selected captain. Match outcomes influence team morale; chemistry is recalculated from team morale and the squad's player morale.
+- AI squad selection ranks registered, active and match-fit players using ability, fitness, sharpness and morale. It does not alter squad registrations or override the manager's final selection.
+- `WorldDailyProcessor` applies a daily update to all 340 clubs and records processed dates to prevent accidental duplicate day ticks.
+
+The current match-load API is ready to be called by the future matchday controller. The existing aggregate match simulator does not yet produce individual player minutes or substitutions, so those values must be supplied by the matchday layer when it is implemented.
+
 ## Validation
 
-In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance over a generated world.
+In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance and a full-world daily update over generated worlds, including player condition, recovery, injuries, captaincy and club chemistry.
