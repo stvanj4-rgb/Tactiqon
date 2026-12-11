@@ -44,6 +44,17 @@ namespace Tactiqon.Presentation.UI
         public string CompetitionName => _leagueDefinition.Name;
         public string SeasonLabel => "Sezóna " + _career.CurrentDate.Year + "/" + (_career.CurrentDate.Year + 1).ToString().Substring(2);
         public long ClubBalance => _club.Finances.Balance;
+        public long TransferBudget => _club.Finances.TransferBudget;
+        public long WeeklyWageBudget => _club.Finances.WeeklyWageBudget;
+        public long WeeklyWageTotal => _club.Finances.WeeklyWageTotal;
+        public IReadOnlyList<Tactiqon.Domain.Clubs.FinancialTransaction> RecentTransactions =>
+            _club.Finances.Transactions.OrderByDescending(item => item.Date).Take(8).ToList().AsReadOnly();
+        public string StadiumName => _club.Commercial.Stadium.Name;
+        public int StadiumCapacity => _club.Commercial.Stadium.Capacity;
+        public int StadiumCondition => _club.Commercial.Stadium.Condition;
+        public int SupporterBase => _club.Commercial.Supporters.SupporterBase;
+        public int SupporterMood => _club.Commercial.Supporters.Mood;
+        public int ClubReputation => _club.Commercial.Reputation.Value;
         public int LeaguePosition
         {
             get
