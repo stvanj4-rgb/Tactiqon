@@ -136,3 +136,20 @@ Each club owns a permanent `ClubCompetitionHistory` archive with lifetime and se
 The interactive match controller now owns a persistent live simulation session. Each clock advance processes every newly reached match minute immediately: player minutes and tactical load accumulate, both teams generate chances and match events, and the score and team statistics update while the match is still running. Tactical changes and substitutions are queued for the next eligible minute and affect only subsequent play. The half-time state retains the completed first-half event feed and statistics. At full-time, career contributions, player condition, club dynamics and the final report are committed exactly once.
 
 The live HUD snapshot exposes the current score, event timeline and team statistics. Match IDs are reserved while a live session is active and cannot be simulated twice.
+
+
+## Live match presentation and analysis expansion
+
+The authoritative minute-by-minute session now exposes a complete presentation data path:
+- A normalized top-down pitch projection for both starting elevens and benches, with live active-player state.
+- A runtime-generated Unity 2D pitch view, player markers, ball marker, field markings and camera framing modes.
+- A presentation driver that binds the live controller to the pitch renderer and interpolates player/ball positions between refreshed frames.
+- A unified read-only presentation snapshot containing the match HUD state, pitch frame, momentum estimate and event timeline.
+- A chronological event timeline with major-event filtering and support for individual tactical instruction changes.
+- A recent-momentum estimator based on match events and live shot pressure.
+- Full-time player-by-player and team-by-team debrief models, including ratings and concise performance summaries.
+- A multi-match balance analyzer that aggregates goals, result distribution, shots, shots on target and passing accuracy without changing simulation outcomes.
+
+Individual instructions can now be changed during a running, paused or half-time match. The instruction is applied to the live team's runtime model and is recorded as a match event; it therefore affects later simulated minutes rather than only changing presentation metadata.
+
+The pitch layer is deliberately presentation-only. It consumes snapshots and cannot change goals, player attributes, match results or career records. A scene can add MatchPitch2DView, MatchPitchCameraRig and MatchPitchPresentationDriver, bind the active LiveMatchController, then refresh the driver after each controller advance.
