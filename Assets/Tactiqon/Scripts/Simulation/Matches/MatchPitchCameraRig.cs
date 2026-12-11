@@ -25,7 +25,8 @@ namespace Tactiqon.Simulation.Matches
         private void LateUpdate()
         {
             if(targetCamera==null)return;
-            float size=_mode==MatchPitchCameraMode.FullPitch?fullPitchSize:
+            float fittedFullPitch=targetCamera.aspect<=0.01f?fullPitchSize:Mathf.Max(fullPitchSize,50f/targetCamera.aspect);
+            float size=_mode==MatchPitchCameraMode.FullPitch?fittedFullPitch:
                 _mode==MatchPitchCameraMode.Tactical?tacticalSize:followSize;
             targetCamera.orthographicSize=Mathf.Lerp(targetCamera.orthographicSize,size,Time.deltaTime*followSmooth);
             Vector3 desired=_mode==MatchPitchCameraMode.FullPitch?new Vector3(0,0,transform.position.z):_target;
