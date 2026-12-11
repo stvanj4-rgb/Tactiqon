@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace Tactiqon.Domain.Clubs
+{
+    public sealed class ClubFinances
+    {
+        private readonly List<FinancialTransaction> _transactions = new List<FinancialTransaction>();
+        private readonly HashSet<string> _transactionIds = new HashSet<string>(StringComparer.Ordinal);
+        public long Balance { get; private set; }
+        public long TransferBudget { get; private set; }
+        public long WeeklyWageBudget { get; private set; }
+        public long WeeklyPlayerWages { get; private set; }
+        public long WeeklyStaffWages { get; private set; }
+        public long WeeklyWageTotal => WeeklyPlayerWages + WeeklyStaffWages;
+        public long RemainingWeeklyWageBudget => WeeklyWageBudget - WeeklyWageTotal;
+        public IReadOnlyList<FinancialTransaction> Transactions => _transactions.AsReadOnly();
+        public ClubFinances(long balance = 5000000, long transferBudget = 1000000, long weeklyWageBudget = 100000)
+        {
+            if (balance < 0 || transferBudget < 0 || weeklyWageBudget < 0) throw new ArgumentOutOfRangeException(nameof(balance));
+            Balance = balance; TransferBudget = transferBudget; WeeklyWageBudget = weeklyWageBudget;
+        }
+        public bool CanAffordTransfer(long fee) => fee >= 0 && fee <= TransferBudget && fee <= Balance;
+        public bool CanAffordWeeklyWage(long wage) => wage >= 0 && WeeklyWageTotal + wage <= WeeklyWageBudget;
+        public void SetPlayerWages(long total) { if (total < 0) throw new ArgumentOutOfRangeException(nameof(total)); WeeklyPlayerWages = total; }
+        public void SetStaffWages(long total) { if (total < 0) throw new ArgumentOutOfRangeException(nameof(total)); WeeklyStaffWages = total; }
+        public void Record(FinancialTransaction transaction)
+        {
+            if (transaction == null) throw new ArgumentNullException(nameof(transaction));
+            if (!_transactionIds.Add(transaction.Id)) throw new InvalidOperationException("Duplicate financial transaction.");
+            bool income = transaction.Type == FinancialTransactionType.TransferIncome ||
+                transaction.Type == FinancialTransactionType.Sponsorship ||
+                transaction.Type == FinancialTransactionType.PrizeMoney ||
+                transaction.Type == FinancialTransactionType.OtherIncome;
+            if (!income && transaction.Amount > Balance) throw new InvalidOperationException("Insufficient club balance.");
+            Balance += income ? transaction.Amount : -transaction.Amount;
+            if (transaction.Type == FinancialTransactionType.TransferExpense)
+                TransferBudget = Math.Max(0, TransferBudget - transaction.Amount);
+            if (transaction.Type == FinancialTransactionType.TransferIncome)
+                TransferBudget += transaction.Amount;
+            _transactions.Add(transaction);
+        }
+        public void AddTransferBudget(long amount)
+        {
+            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            TransferBudget = checked(TransferBudget + amount);
+        }
+    }
+}
