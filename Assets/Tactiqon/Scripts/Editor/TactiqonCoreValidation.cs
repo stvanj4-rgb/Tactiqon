@@ -36,7 +36,8 @@ namespace Tactiqon.Editor
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
                 ValidateDetailedMatchdaySimulation();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition and detailed matchday simulation are consistent.");
+                ValidateWorldCompetitionRound();
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays and full-world league rounds are consistent.");
             }
             catch (Exception exception)
             {
@@ -361,7 +362,8 @@ namespace Tactiqon.Editor
             var simulator = new MatchDaySimulator();
             MatchDayResult result = simulator.Simulate(home, away, homeLineup, awayLineup,
                 new MatchTactics(65, 60, 55, 50, 60), new MatchTactics(55, 52, 50, 48, 50),
-                new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65));
+                new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65),
+                new[] { new MatchTacticalChange(50, new MatchTactics(55, 68, 55, 50, 65)) }, null);
 
             Require(result.HomeClubId == home.Id && result.AwayClubId == away.Id,
                 "Detailed matchday result must preserve the correct clubs.");
@@ -375,6 +377,8 @@ namespace Tactiqon.Editor
             Require(result.Substitutions.Count == 2 &&
                     result.Events.Count(item => item.Type == MatchEventType.Substitution) == 2,
                 "Planned substitutions must be applied and recorded.");
+            Require(result.Events.Any(item => item.Type == MatchEventType.TacticalChange && item.Minute == 50),
+                "A scheduled in-match tactical change must be applied and recorded.");
             Require(result.PlayerPerformances.Count == 32,
                 "All starters and named substitutes must receive an individual performance record.");
             Require(result.PlayerPerformances.Sum(item => item.MinutesPlayed) > 0 &&
@@ -389,6 +393,38 @@ namespace Tactiqon.Editor
             Require(homePlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1) &&
                     awayPlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1),
                 "Match load must be applied to all players who took part.");
+        }
+
+        private static void ValidateWorldCompetitionRound()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261214);
+            var competitions = new WorldCompetitionManager(world, 1);
+            Require(competitions.LeagueCount == 25,
+                "The world competition manager must create all 25 domestic leagues.");
+            WorldCompetitionReport report = competitions.PlayRound(1,
+                new DateTime(2026, 8, 15), 20261214);
+            Require(report.LeaguesProcessed == 25 && report.MatchesPlayed == 170,
+                "One world round must simulate every fixture across all 25 leagues.");
+            Require(report.ClubsInvolved == 340 && report.PlayerAppearances >= 3740,
+                "Every club and starting player must take part in the world round.");
+            Require(report.GoalsScored >= 0 && report.EventsGenerated >= report.MatchesPlayed * 3,
+                "World round match summaries must contain valid scores and event timelines.");
+
+            foreach (FootballCountry country in world.World.Countries)
+            foreach (LeagueDefinition definition in country.Leagues)
+            {
+                LeagueSeason league = competitions.GetLeague(definition.Id);
+                Require(league.Table.Standings.Sum(row => row.Played) == definition.ClubIds.Count,
+                    "Every club must have exactly one league match recorded after the world round.");
+                Require(league.DetailedResults.Count == definition.ClubIds.Count / 2,
+                    "Every fixture in the round must retain its detailed match result.");
+            }
+
+            bool duplicateRejected = false;
+            try { competitions.PlayRound(1, new DateTime(2026, 8, 15), 20261214); }
+            catch (InvalidOperationException) { duplicateRejected = true; }
+            Require(duplicateRejected && competitions.IsRoundPlayed(1),
+                "A world competition round must not be processed twice.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
