@@ -17,6 +17,7 @@ namespace Tactiqon.Domain.Clubs
         public ClubFinances Finances { get; }
         public ClubStaffDepartment Staff { get; }
         public ClubScoutingDepartment Scouting { get; }
+        public ClubCommercialOperations Commercial { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false, ClubFinances finances = null)
@@ -33,6 +34,7 @@ namespace Tactiqon.Domain.Clubs
             Finances = finances ?? new ClubFinances();
             Staff = new ClubStaffDepartment();
             Scouting = new ClubScoutingDepartment(Staff);
+            Commercial = new ClubCommercialOperations(Name);
             Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
         }
     }
