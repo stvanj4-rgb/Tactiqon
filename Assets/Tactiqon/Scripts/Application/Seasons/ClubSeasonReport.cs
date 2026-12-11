@@ -10,16 +10,18 @@ namespace Tactiqon.Application.Seasons
         public int PlayersPromoted { get; }
         public int PlayersReleased { get; }
         public IReadOnlyList<Player> RetiredPlayers { get; }
+        public IReadOnlyList<Player> ReleasedPlayers { get; }
         public IReadOnlyList<Player> NewAcademyPlayers { get; }
 
         internal ClubSeasonReport(string clubId, int developed, int promoted, int released,
-            List<Player> retired, List<Player> newAcademyPlayers)
+            List<Player> retired, List<Player> releasedPlayers, List<Player> newAcademyPlayers)
         {
             ClubId = clubId;
             PlayersDeveloped = developed;
             PlayersPromoted = promoted;
             PlayersReleased = released;
             RetiredPlayers = retired.AsReadOnly();
+            ReleasedPlayers = releasedPlayers.AsReadOnly();
             NewAcademyPlayers = newAcademyPlayers.AsReadOnly();
         }
     }
