@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Tactiqon.Domain.Players;
 
 namespace Tactiqon.Domain.Clubs
@@ -13,6 +14,9 @@ namespace Tactiqon.Domain.Clubs
         public ClubSquadSystem Squads { get; }
         public ClubDynamics Dynamics { get; }
         public ClubCompetitionHistory CompetitionHistory { get; }
+        public ClubFinances Finances { get; }
+        public ClubStaffDepartment Staff { get; }
+        public ClubScoutingDepartment Scouting { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false)
@@ -26,6 +30,10 @@ namespace Tactiqon.Domain.Clubs
             Squads = new ClubSquadSystem(squad, bTeamUnlocked);
             Dynamics = new ClubDynamics();
             CompetitionHistory = new ClubCompetitionHistory();
+            Finances = new ClubFinances();
+            Staff = new ClubStaffDepartment();
+            Scouting = new ClubScoutingDepartment();
+            Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
         }
     }
 }
