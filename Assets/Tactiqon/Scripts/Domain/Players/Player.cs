@@ -12,6 +12,7 @@ namespace Tactiqon.Domain.Players
         public PlayerAttributes Attributes { get; private set; }
         public PlayerCareerHistory CareerHistory { get; }
         public PlayerDevelopmentProfile DevelopmentProfile { get; }
+        public PlayerCondition Condition { get; }
         public PlayerCareerStatus CareerStatus { get; private set; }
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
 
@@ -28,6 +29,7 @@ namespace Tactiqon.Domain.Players
             Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
             CareerHistory = new PlayerCareerHistory();
             DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
+            Condition = new PlayerCondition();
             CareerStatus = PlayerCareerStatus.Active;
         }
 
