@@ -24,8 +24,9 @@ namespace Tactiqon.Presentation.UI
             WorldCompetitionManager competitions, CareerState career)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
-            if (!_world.TryGetClub(activeClubId, out _club))
+            if (!_world.TryGetClub(activeClubId, out Club activeClub))
                 throw new ArgumentException("The active club does not exist in the generated world.", nameof(activeClubId));
+            _club = activeClub;
             if (competitions == null) throw new ArgumentNullException(nameof(competitions));
             _career = career ?? throw new ArgumentNullException(nameof(career));
 
