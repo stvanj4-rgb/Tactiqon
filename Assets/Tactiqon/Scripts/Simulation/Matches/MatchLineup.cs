@@ -12,11 +12,17 @@ namespace Tactiqon.Simulation.Matches
         public IReadOnlyList<Player> StartingEleven { get; }
         public IReadOnlyList<Player> Bench { get; }
         public IReadOnlyList<PlannedSubstitution> PlannedSubstitutions { get; }
+        public ClubTeamType Team { get; }
+        public MatchFormation Formation { get; }
+        public IReadOnlyList<MatchPlayerInstruction> Instructions { get; }
 
         public MatchLineup(Club club, ClubTeamType team, IEnumerable<string> startingIds,
-            IEnumerable<string> benchIds = null, IEnumerable<PlannedSubstitution> substitutions = null)
+            IEnumerable<string> benchIds = null, IEnumerable<PlannedSubstitution> substitutions = null,
+            MatchFormation formation = null, IEnumerable<MatchPlayerInstruction> instructions = null)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
+            Team = team;
+            Formation = formation ?? MatchFormation.Create433();
             if (startingIds == null) throw new ArgumentNullException(nameof(startingIds));
             if (team == ClubTeamType.BTeam && !club.Squads.IsBTeamUnlocked)
                 throw new InvalidOperationException("This club does not have a B-team.");
@@ -51,6 +57,15 @@ namespace Tactiqon.Simulation.Matches
                     throw new InvalidOperationException("A planned substitution must replace a starter with a bench player.");
             }
             PlannedSubstitutions = plans.OrderBy(plan => plan.Minute).ToList().AsReadOnly();
+            List<MatchPlayerInstruction> playerInstructions = instructions == null
+                ? new List<MatchPlayerInstruction>() : instructions.ToList();
+            if (playerInstructions.Any(item => item == null))
+                throw new ArgumentException("Player instructions cannot contain null entries.", nameof(instructions));
+            if (playerInstructions.Select(item => item.PlayerId).Distinct(StringComparer.Ordinal).Count() != playerInstructions.Count)
+                throw new InvalidOperationException("A player can only have one individual match instruction.");
+            if (playerInstructions.Any(item => !starters.Contains(item.PlayerId) && !bench.Contains(item.PlayerId)))
+                throw new InvalidOperationException("Individual instructions can only target selected match-squad players.");
+            Instructions = playerInstructions.AsReadOnly();
         }
 
         private static IReadOnlyList<Player> Resolve(List<string> ids, Dictionary<string, Player> registered)
