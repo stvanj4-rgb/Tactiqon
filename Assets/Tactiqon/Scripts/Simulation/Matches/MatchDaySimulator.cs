@@ -17,6 +17,15 @@ namespace Tactiqon.Simulation.Matches
             MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
             MatchDaySettings settings)
         {
+            return Simulate(homeClub, awayClub, homeLineup, awayLineup, homeTactics,
+                awayTactics, settings, null, null);
+        }
+
+        public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
+            MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
+            MatchDaySettings settings, IEnumerable<MatchTacticalChange> homeChanges,
+            IEnumerable<MatchTacticalChange> awayChanges)
+        {
             if (homeClub == null || awayClub == null) throw new ArgumentNullException("Both clubs are required.");
             if (homeClub.Id == awayClub.Id) throw new ArgumentException("A club cannot play against itself.");
             if (homeLineup == null || awayLineup == null || homeTactics == null || awayTactics == null || settings == null)
@@ -25,6 +34,9 @@ namespace Tactiqon.Simulation.Matches
             var random = new Random(settings.Seed);
             var home = new TeamRuntime(homeClub, homeLineup, homeTactics);
             var away = new TeamRuntime(awayClub, awayLineup, awayTactics);
+            List<MatchTacticalChange> homePlans = ValidateTacticalChanges(homeChanges);
+            List<MatchTacticalChange> awayPlans = ValidateTacticalChanges(awayChanges);
+            int homePlanIndex = 0, awayPlanIndex = 0;
             var events = new List<MatchEvent>
             {
                 new MatchEvent(0, MatchEventType.KickOff, null, "Kick-off")
@@ -32,6 +44,8 @@ namespace Tactiqon.Simulation.Matches
             var substitutions = new List<MatchSubstitutionRecord>();
             for (int minute = 1; minute <= 90; minute++)
             {
+                ApplyTacticalChanges(home, homePlans, ref homePlanIndex, minute, events);
+                ApplyTacticalChanges(away, awayPlans, ref awayPlanIndex, minute, events);
                 ApplyPlannedSubstitutions(home, minute, events, substitutions);
                 ApplyPlannedSubstitutions(away, minute, events, substitutions);
                 if (minute == 45) events.Add(new MatchEvent(minute, MatchEventType.HalfTime, null, "Half-time"));
@@ -59,6 +73,31 @@ namespace Tactiqon.Simulation.Matches
 
             return new MatchDayResult(home.Club.Id, away.Club.Id, home.Goals, away.Goals,
                 homeStats, awayStats, events, performances, substitutions);
+        }
+
+        private static List<MatchTacticalChange> ValidateTacticalChanges(IEnumerable<MatchTacticalChange> changes)
+        {
+            List<MatchTacticalChange> plans = changes == null
+                ? new List<MatchTacticalChange>() : changes.OrderBy(item => item.Minute).ToList();
+            if (plans.Any(item => item == null))
+                throw new ArgumentException("Tactical change entries cannot be null.", nameof(changes));
+            if (plans.Any(item => item.Minute < 1 || item.Minute > 90))
+                throw new ArgumentOutOfRangeException(nameof(changes), "Tactical changes must occur between minutes 1 and 90.");
+            if (plans.Select(item => item.Minute).Distinct().Count() != plans.Count)
+                throw new InvalidOperationException("Only one tactical change per team is allowed in each minute.");
+            return plans;
+        }
+
+        private static void ApplyTacticalChanges(TeamRuntime team, List<MatchTacticalChange> plans,
+            ref int planIndex, int minute, List<MatchEvent> events)
+        {
+            while (planIndex < plans.Count && plans[planIndex].Minute == minute)
+            {
+                team.ApplyTactics(plans[planIndex].Tactics);
+                events.Add(new MatchEvent(minute, MatchEventType.TacticalChange, team.Club.Id,
+                    "Tactical instructions changed"));
+                planIndex++;
+            }
         }
 
         private static void ApplyPlannedSubstitutions(TeamRuntime team, int minute,
@@ -110,8 +149,9 @@ namespace Tactiqon.Simulation.Matches
             }
 
             attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35;
-            attacking.PassesAttempted += random.Next(5, 13);
-            attacking.PassesCompleted += (int)Math.Round(attacking.PassesAttempted * (0.72 + attacking.AveragePassing / 5000.0));
+            int minutePasses = random.Next(5, 13);
+            attacking.PassesAttempted += minutePasses;
+            attacking.PassesCompleted += (int)Math.Round(minutePasses * (0.72 + attacking.AveragePassing / 5000.0));
             if (random.NextDouble() < 0.018) { attacking.Corners++; events.Add(new MatchEvent(minute, MatchEventType.Corner, attacking.Club.Id, "Corner")); }
             if (random.NextDouble() < 0.045)
             {
@@ -133,7 +173,6 @@ namespace Tactiqon.Simulation.Matches
                             stats.YellowCards++;
                             stats.RedCards++;
                             defending.YellowCards++;
-                            defending.RedCards++;
                             defending.SendOff(fouled);
                             events.Add(new MatchEvent(minute, MatchEventType.RedCard, defending.Club.Id, fouled.FullName + " sent off"));
                         }
@@ -181,15 +220,18 @@ namespace Tactiqon.Simulation.Matches
         {
             public Club Club { get; }
             public MatchLineup Lineup { get; }
-            public MatchTactics Tactics { get; }
+            public MatchTactics Tactics { get; private set; }
             public List<Player> Active { get; } = new List<Player>();
             public List<Player> AllMatchPlayers { get; } = new List<Player>();
             private readonly List<Player> _bench;
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, PossessionWeight;
-            public double AverageAttack { get; }
-            public double AverageDefence { get; }
-            public double AveragePassing { get; }
+            public double AverageAttack => Active.Count == 0 ? 0 :
+                Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0);
+            public double AverageDefence => Active.Count == 0 ? 0 :
+                Active.Average(player => (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04;
+            public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing);
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
@@ -199,13 +241,10 @@ namespace Tactiqon.Simulation.Matches
                 AllMatchPlayers.AddRange(lineup.StartingEleven);
                 AllMatchPlayers.AddRange(lineup.Bench);
                 foreach (Player player in AllMatchPlayers) _stats.Add(player.Id, new PlayerStats());
-                AverageAttack = Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0);
-                AverageDefence = Active.Average(player => (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
-                    + tactics.DefensiveLine * 0.05 + tactics.Pressing * 0.04;
-                AveragePassing = Active.Average(player => player.Attributes.Passing);
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
             public void TickMinute()
             {
                 foreach (Player player in Active) _stats[player.Id].Minutes++;
