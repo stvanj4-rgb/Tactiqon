@@ -361,10 +361,19 @@ namespace Tactiqon.Editor
             var awayLineup = new MatchLineup(away, ClubTeamType.FirstTeam,
                 awayPlayers.Take(11).Select(player => player.Id), awayPlayers.Skip(11).Take(5).Select(player => player.Id), awaySubs);
             var simulator = new MatchDaySimulator();
+            MatchDaySettings settings = new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65, "validation_detailed_match");
             MatchDayResult result = simulator.Simulate(home, away, homeLineup, awayLineup,
                 new MatchTactics(65, 60, 55, 50, 60), new MatchTactics(55, 52, 50, 48, 50),
-                new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65),
-                new[] { new MatchTacticalChange(50, new MatchTactics(55, 68, 55, 50, 65)) }, null);
+                settings, new[] { new MatchTacticalChange(50, new MatchTactics(55, 68, 55, 50, 65)) }, null);
+            bool duplicateMatchRejected = false;
+            try
+            {
+                simulator.Simulate(home, away, homeLineup, awayLineup,
+                    new MatchTactics(65, 60, 55, 50, 60), new MatchTactics(55, 52, 50, 48, 50),
+                    settings);
+            }
+            catch (InvalidOperationException) { duplicateMatchRejected = true; }
+            Require(duplicateMatchRejected, "A match simulator must reject a repeated match id before double-counting player careers.");
 
             Require(result.HomeClubId == home.Id && result.AwayClubId == away.Id,
                 "Detailed matchday result must preserve the correct clubs.");
@@ -464,8 +473,9 @@ namespace Tactiqon.Editor
             live.Start();
             live.SetSpeed(3);
             live.AdvanceFrame(10);
-            Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running,
-                "The live match clock must advance at three times speed.");
+            Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running &&
+                    live.Snapshot.SpeedMultiplier == 3 && live.Snapshot.CanMakeDecisions,
+                "The live match clock and read-only HUD snapshot must advance at three times speed.");
             live.Pause();
             live.ChangeTactics(true, MatchTacticsPresets.HighPress());
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
@@ -487,6 +497,8 @@ namespace Tactiqon.Editor
                 "Manager-controlled substitutions and tactical changes must be applied to the final match simulation.");
             Require(live.Result.Events.Count(item => item.Type == MatchEventType.TacticalChange) == 2,
                 "First-half and half-time tactical decisions must both reach the match event timeline.");
+            Require(live.Snapshot.State == MatchPlaybackState.FullTime && !live.Snapshot.CanMakeDecisions,
+                "The live match HUD must lock manager decisions after full-time.");
 
             var analysis = new MatchTeamAnalysis(live.Result);
             var report = new MatchPostMatchReport(live.Result);
@@ -522,6 +534,9 @@ namespace Tactiqon.Editor
                     "Every club must have exactly one league match recorded after the world round.");
                 Require(league.DetailedResults.Count == definition.ClubIds.Count / 2,
                     "Every fixture in the round must retain its detailed match result.");
+                foreach (string clubId in definition.ClubIds)
+                    Require(world.Clubs[clubId].CompetitionHistory.MatchesPlayed == 1,
+                        "Every club must retain its completed match in permanent competition history.");
             }
 
             bool duplicateRejected = false;
