@@ -1,0 +1,78 @@
+using System;
+using Tactiqon.Domain.Players;
+
+namespace Tactiqon.Simulation.Players
+{
+    /// <summary>Deterministic, seedable match load, injury and recovery calculations.</summary>
+    public static class PlayerConditionEngine
+    {
+        public static PlayerMatchLoadReport ApplyMatch(Player player, DateTime matchDate,
+            int minutesPlayed, int matchIntensity, int seed)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (!player.IsActive) throw new InvalidOperationException("A retired player cannot play.");
+            if (minutesPlayed < 0 || minutesPlayed > 130) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
+            if (matchIntensity < 1 || matchIntensity > 100) throw new ArgumentOutOfRangeException(nameof(matchIntensity));
+            if (minutesPlayed > 0 && player.Condition.IsInjured)
+                throw new InvalidOperationException("An injured player cannot be assigned match minutes.");
+
+            int before = player.Condition.Fitness;
+            int staminaProtection = player.Attributes.Stamina / 12;
+            int agePenalty = Math.Max(0, player.Age - 29) / 2;
+            int fitnessCost = minutesPlayed == 0 ? 0 :
+                Math.Max(1, minutesPlayed * matchIntensity / 180 - staminaProtection + agePenalty);
+            int injuryRisk = minutesPlayed == 0 ? 0 :
+                Math.Max(0, (matchIntensity - 55) / 8 + (65 - before) / 7 + agePenalty - staminaProtection / 2);
+            injuryRisk = Math.Min(18, injuryRisk);
+            var random = new Random(StableSeed(seed, player.Id, matchDate));
+            bool injured = injuryRisk > 0 && random.Next(1000) < injuryRisk * 10;
+            int injuryDays = injured ? random.Next(3, 29) : 0;
+            player.Condition.ApplyMatch(matchDate, minutesPlayed, matchIntensity, fitnessCost, injured, injuryDays);
+            return new PlayerMatchLoadReport(player.Id, before, player.Condition.Fitness,
+                injuryRisk, injured, injuryDays);
+        }
+
+        public static void RecoverDay(Player player, int trainingLoad, int medicalQuality)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (trainingLoad < 0 || trainingLoad > 100) throw new ArgumentOutOfRangeException(nameof(trainingLoad));
+            if (medicalQuality < 1 || medicalQuality > 100) throw new ArgumentOutOfRangeException(nameof(medicalQuality));
+            if (!player.IsActive) return;
+
+            int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25);
+            int sharpnessLoss = trainingLoad < 20 ? 2 : 1;
+            int injuryRecovery = medicalQuality >= 75 ? 2 : 1;
+            int moraleChange = trainingLoad >= 35 && trainingLoad <= 75 ? 1 : 0;
+            if (player.Condition.IsInjured) recovery = Math.Max(1, recovery / 2);
+            player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery, moraleChange);
+        }
+
+        private static int StableSeed(int seed, string playerId, DateTime date)
+        {
+            unchecked
+            {
+                int hash = seed;
+                for (int i = 0; i < playerId.Length; i++) hash = hash * 31 + playerId[i];
+                hash = hash * 31 + date.Year;
+                hash = hash * 31 + date.DayOfYear;
+                return hash & 0x7fffffff;
+            }
+        }
+    }
+
+    public sealed class PlayerMatchLoadReport
+    {
+        public string PlayerId { get; }
+        public int FitnessBefore { get; }
+        public int FitnessAfter { get; }
+        public int InjuryRiskPercent { get; }
+        public bool WasInjured { get; }
+        public int InjuryDays { get; }
+
+        internal PlayerMatchLoadReport(string playerId, int before, int after, int risk, bool injured, int injuryDays)
+        {
+            PlayerId = playerId; FitnessBefore = before; FitnessAfter = after;
+            InjuryRiskPercent = risk; WasInjured = injured; InjuryDays = injuryDays;
+        }
+    }
+}
