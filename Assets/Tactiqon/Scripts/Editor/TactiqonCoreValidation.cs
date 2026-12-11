@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tactiqon.Application.Career;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Application.Seasons;
 using Tactiqon.Application.Transfers;
