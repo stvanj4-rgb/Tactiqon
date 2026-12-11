@@ -43,4 +43,15 @@ The home hub links to the remaining departments: Akademie, Finance, Soutěže, S
 - Support portrait management screens and landscape match presentation.
 
 ## Current implementation boundary
-The runtime UI Toolkit shell and first page layouts are in place. The current source uses preview data until a career/application provider is connected. This specification is the visual and interaction contract for the next implementation passes; it does not claim that every listed management action is already wired to the domain.
+
+The runtime UI Toolkit shell is created automatically and keeps its session object alive across scene changes. Its PanelSettings now loads a runtime theme stylesheet from Resources/TactiqonRuntimeTheme.uss.
+
+The current bootstrap creates a deterministic generated world and a temporary initial career for the Valtorra top-division club valtorra_t1_c01. The following screens now read live objects from that generated career rather than hardcoded demonstration values:
+- Home: club name, league position and points, next scheduled opponent, match round and club balance.
+- Squad and player detail: generated first-team players, positions, ages, attributes, fitness, morale, contract dates, wages, estimated market value and career statistics.
+- Competitions: current domestic league table.
+- Finances: club balance, transfer budget, wage budget and recorded transactions.
+- Club: stadium capacity and condition, supporter base and mood, club reputation.
+- Statistics: first-team career goals and assists.
+
+Important limitations: this is an in-memory runtime career created by the UI bootstrap, not yet a user-selected or saved career. Scene persistence is handled for the current app session only. Matchday progression, saving/loading, player transfers through the UI, tactical editing and the remaining department actions still need application-level workflows and must not be treated as completed merely because their screens exist.
