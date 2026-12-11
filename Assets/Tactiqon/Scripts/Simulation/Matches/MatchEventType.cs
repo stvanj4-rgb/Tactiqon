@@ -15,6 +15,7 @@ namespace Tactiqon.Simulation.Matches
         Save,
         TacticalChange,
         KeyPass,
-        Tackle
+        Tackle,
+        InstructionChange
     }
 }
