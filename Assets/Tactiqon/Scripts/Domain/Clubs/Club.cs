@@ -12,6 +12,7 @@ namespace Tactiqon.Domain.Clubs
         public string CountryId { get; }
         public ClubSquadSystem Squads { get; }
         public ClubDynamics Dynamics { get; }
+        public ClubCompetitionHistory CompetitionHistory { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false)
@@ -24,6 +25,7 @@ namespace Tactiqon.Domain.Clubs
             CountryId = countryId;
             Squads = new ClubSquadSystem(squad, bTeamUnlocked);
             Dynamics = new ClubDynamics();
+            CompetitionHistory = new ClubCompetitionHistory();
         }
     }
 }
