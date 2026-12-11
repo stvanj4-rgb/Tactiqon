@@ -19,7 +19,7 @@ namespace Tactiqon.Domain.Clubs
         public ClubScoutingDepartment Scouting { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
-        public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false)
+        public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false, ClubFinances finances = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Club id is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Club name is required.", nameof(name));
@@ -30,7 +30,7 @@ namespace Tactiqon.Domain.Clubs
             Squads = new ClubSquadSystem(squad, bTeamUnlocked);
             Dynamics = new ClubDynamics();
             CompetitionHistory = new ClubCompetitionHistory();
-            Finances = new ClubFinances();
+            Finances = finances ?? new ClubFinances();
             Staff = new ClubStaffDepartment();
             Scouting = new ClubScoutingDepartment();
             Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
