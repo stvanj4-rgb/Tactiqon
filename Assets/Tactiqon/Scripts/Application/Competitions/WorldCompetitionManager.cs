@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Application.Seasons;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Matches;
+
+namespace Tactiqon.Application.Competitions
+{
+    /// <summary>
+    /// Owns all 25 domestic league seasons for one generated world and advances
+    /// the same round across every competition using detailed player-based matches.
+    /// </summary>
+    public sealed class WorldCompetitionManager
+    {
+        private readonly GeneratedFootballWorld _world;
+        private readonly int _seasonNumber;
+        private readonly Dictionary<string, LeagueSeason> _leagues =
+            new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
+        private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
+
+        public int SeasonNumber => _seasonNumber;
+        public int LeagueCount => _leagues.Count;
+        public IReadOnlyDictionary<string, LeagueSeason> Leagues => _leagues;
+
+        public WorldCompetitionManager(GeneratedFootballWorld world, int seasonNumber)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            _seasonNumber = seasonNumber;
+
+            foreach (FootballCountry country in world.World.Countries)
+            foreach (LeagueDefinition definition in country.Leagues)
+            {
+                if (_leagues.ContainsKey(definition.Id))
+                    throw new InvalidOperationException("Duplicate league id in generated world: " + definition.Id);
+                _leagues.Add(definition.Id, new LeagueSeason(definition.Id, definition.ClubIds));
+            }
+        }
+
+        public LeagueSeason GetLeague(string leagueId)
+        {
+            if (string.IsNullOrWhiteSpace(leagueId)) throw new ArgumentException("League id is required.", nameof(leagueId));
+            if (!_leagues.TryGetValue(leagueId, out LeagueSeason season))
+                throw new KeyNotFoundException("League does not exist in this world: " + leagueId);
+            return season;
+        }
+
+        public WorldCompetitionReport PlayRound(int round, DateTime matchDate, int seed,
+            string managedClubId = null, MatchLineup managedLineup = null,
+            MatchTactics managedTactics = null)
+        {
+            if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (_playedWorldRounds.Contains(round))
+                throw new InvalidOperationException("This world competition round has already been played.");
+            if (!string.IsNullOrWhiteSpace(managedClubId) &&
+                (!_world.TryGetClub(managedClubId, out _) || managedLineup == null || managedTactics == null))
+                throw new InvalidOperationException("A managed club requires a valid club id, lineup and tactics.");
+
+            var results = new List<MatchDayResult>();
+            int fixturesProcessed = 0;
+            foreach (FootballCountry country in _world.World.Countries)
+            foreach (LeagueDefinition definition in country.Leagues)
+            {
+                LeagueSeason league = GetLeague(definition.Id);
+                for (int index = 0; index < league.Fixtures.Count; index++)
+                {
+                    LeagueFixture fixture = league.Fixtures[index];
+                    if (fixture.Round != round) continue;
+
+                    Club home = GetClub(fixture.HomeClubId);
+                    Club away = GetClub(fixture.AwayClubId);
+                    MatchLineup homeLineup = fixture.HomeClubId == managedClubId
+                        ? managedLineup : BuildAiLineup(home, seed ^ StableHash(home.Id) ^ index);
+                    MatchLineup awayLineup = fixture.AwayClubId == managedClubId
+                        ? managedLineup : BuildAiLineup(away, seed ^ StableHash(away.Id) ^ index);
+                    MatchTactics homeTactics = fixture.HomeClubId == managedClubId
+                        ? managedTactics : BuildAiTactics(home, away);
+                    MatchTactics awayTactics = fixture.AwayClubId == managedClubId
+                        ? managedTactics : BuildAiTactics(away, home);
+
+                    int matchSeed = seed ^ StableHash(definition.Id) ^ (index * 7919);
+                    var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 65);
+                    MatchDayResult result = league.PlayDetailedFixture(index, home, away,
+                        homeLineup, awayLineup, homeTactics, awayTactics, settings,
+                        BuildAiTacticalChanges(homeTactics), BuildAiTacticalChanges(awayTactics));
+                    results.Add(result);
+                    fixturesProcessed++;
+                }
+            }
+
+            if (fixturesProcessed == 0)
+                throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
+            _playedWorldRounds.Add(round);
+            return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
+        }
+
+        public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
+
+        private Club GetClub(string clubId)
+        {
+            if (!_world.TryGetClub(clubId, out Club club))
+                throw new InvalidOperationException("A scheduled club is missing from the generated world: " + clubId);
+            return club;
+        }
+
+        private static MatchLineup BuildAiLineup(Club club, int seed)
+        {
+            IReadOnlyList<Player> available = ClubDailyProcessor.SelectBestAvailable(
+                club, ClubTeamType.FirstTeam, 20);
+            if (available.Count < 11)
+                throw new InvalidOperationException("Club " + club.Name + " has fewer than 11 fit first-team players.");
+
+            List<Player> starters = available.Take(11).ToList();
+            List<Player> bench = available.Skip(11).Take(9).ToList();
+            var substitutions = new List<PlannedSubstitution>();
+            int changes = Math.Min(3, bench.Count);
+            for (int i = 0; i < changes; i++)
+                substitutions.Add(new PlannedSubstitution(60 + i * 10,
+                    starters[10 - i].Id, bench[i].Id));
+            return new MatchLineup(club, ClubTeamType.FirstTeam,
+                starters.Select(player => player.Id), bench.Select(player => player.Id), substitutions);
+        }
+
+        private static MatchTactics BuildAiTactics(Club club, Club opponent)
+        {
+            double own = club.Squad.Average(player =>
+                (player.Attributes.Passing + player.Attributes.Technique + player.Attributes.Stamina) / 3.0);
+            double rival = opponent.Squad.Average(player =>
+                (player.Attributes.Passing + player.Attributes.Technique + player.Attributes.Stamina) / 3.0);
+            int mentality = own >= rival ? 57 : 46;
+            int tempo = Clamp((int)Math.Round(48 + club.Dynamics.Chemistry * 0.18), 35, 72);
+            int pressing = Clamp((int)Math.Round(42 + club.Squad.Average(player => player.Attributes.Stamina) * 0.22), 35, 70);
+            int line = Clamp((int)Math.Round(42 + club.Squad.Average(player => player.Attributes.Pace) * 0.16), 35, 68);
+            return new MatchTactics(pressing, tempo, 50, line, mentality);
+        }
+
+        private static IReadOnlyList<MatchTacticalChange> BuildAiTacticalChanges(MatchTactics initial)
+        {
+            return new[]
+            {
+                new MatchTacticalChange(55, new MatchTactics(
+                    Clamp(initial.Pressing - 5, 1, 100),
+                    Clamp(initial.Tempo + 4, 1, 100),
+                    initial.Width, initial.DefensiveLine, initial.Mentality)),
+                new MatchTacticalChange(75, new MatchTactics(
+                    Clamp(initial.Pressing - 8, 1, 100),
+                    Clamp(initial.Tempo + 7, 1, 100),
+                    initial.Width, initial.DefensiveLine,
+                    Clamp(initial.Mentality + 5, 1, 100)))
+            };
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked { int hash = 17; foreach (char character in value) hash = hash * 31 + character; return hash; }
+        }
+
+        private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+    }
+}
