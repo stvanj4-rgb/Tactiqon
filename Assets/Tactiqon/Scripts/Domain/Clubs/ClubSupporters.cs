@@ -29,11 +29,11 @@ namespace Tactiqon.Domain.Clubs
             if (matchImportance < 0.5 || matchImportance > 2.0) throw new ArgumentOutOfRangeException(nameof(matchImportance));
             if (weatherFactor < 0.4 || weatherFactor > 1.1) throw new ArgumentOutOfRangeException(nameof(weatherFactor));
 
-            double reputationFactor = 0.68 + clubReputation / 180.0;
-            double opponentFactor = 0.88 + opponentReputation / 500.0;
-            double atmosphereFactor = 0.72 + Loyalty / 220.0 + Mood / 500.0;
-            double importanceFactor = 0.78 + matchImportance * 0.22;
-            double conditionFactor = 0.75 + stadium.Condition / 400.0;
+            double reputationFactor = 0.45 + clubReputation / 250.0;
+            double opponentFactor = 0.75 + opponentReputation / 1000.0;
+            double atmosphereFactor = 0.55 + Loyalty / 250.0 + Mood / 600.0;
+            double importanceFactor = 0.80 + matchImportance * 0.20;
+            double conditionFactor = 0.80 + stadium.Condition / 500.0;
             int demand = (int)Math.Round(SupporterBase * reputationFactor * opponentFactor *
                 atmosphereFactor * importanceFactor * weatherFactor * conditionFactor);
             return Math.Max(100, Math.Min(stadium.Capacity, demand));
