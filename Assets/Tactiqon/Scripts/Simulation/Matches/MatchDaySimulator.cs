@@ -13,6 +13,9 @@ namespace Tactiqon.Simulation.Matches
     /// </summary>
     public sealed class MatchDaySimulator
     {
+        private readonly HashSet<string> _completedMatchIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _activeMatchIds = new HashSet<string>(StringComparer.Ordinal);
+
         public LiveSession BeginLiveSession(Club homeClub, Club awayClub,
             MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
             MatchTactics awayTactics, MatchDaySettings settings)
@@ -183,8 +186,6 @@ namespace Tactiqon.Simulation.Matches
             }
         }
 
-        private readonly HashSet<string> _completedMatchIds = new HashSet<string>(StringComparer.Ordinal);
-        private readonly HashSet<string> _activeMatchIds = new HashSet<string>(StringComparer.Ordinal);
         public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
             MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
             MatchDaySettings settings)
