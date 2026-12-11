@@ -26,7 +26,7 @@ namespace Tactiqon.Simulation.Matches
             _lineMaterial=new Material(shader);
             var grass=new GameObject("Pitch Surface"); grass.transform.SetParent(transform,false);
             var surface=grass.AddComponent<SpriteRenderer>(); surface.sprite=_square;
-            surface.color=new Color(0.12f,0.42f,0.20f,1f);
+            surface.color=new Color(0.12f,0.42f,0.20f,1f); surface.sortingOrder=-10;
             grass.transform.localScale=new Vector3(pitchWidth,pitchHeight,1f);
             DrawLine("Touchline",new Vector3(-pitchWidth/2,-pitchHeight/2,0),new Vector3(pitchWidth/2,-pitchHeight/2,0),
                 new Vector3(pitchWidth/2,pitchHeight/2,0),new Vector3(-pitchWidth/2,pitchHeight/2,0),new Vector3(-pitchWidth/2,-pitchHeight/2,0));
@@ -37,7 +37,7 @@ namespace Tactiqon.Simulation.Matches
             DrawLine("Away Box",new Vector3(pitchWidth/2,-pitchHeight*0.22f,0),new Vector3(pitchWidth/2-pitchWidth*0.16f,-pitchHeight*0.22f,0),
                 new Vector3(pitchWidth/2-pitchWidth*0.16f,pitchHeight*0.22f,0),new Vector3(pitchWidth/2,pitchHeight*0.22f,0));
             var ballObject=new GameObject("Match Ball"); ballObject.transform.SetParent(transform,false);
-            _ball=ballObject.AddComponent<SpriteRenderer>(); _ball.sprite=_circle; _ball.color=Color.white;
+            _ball=ballObject.AddComponent<SpriteRenderer>(); _ball.sprite=_circle; _ball.color=Color.white; _ball.sortingOrder=10;
             ballObject.transform.localScale=Vector3.one*ballSize;
         }
         public void Render(MatchPitchFrame frame)
@@ -51,7 +51,7 @@ namespace Tactiqon.Simulation.Matches
                 if(!_markers.TryGetValue(player.PlayerId,out var marker))
                 {
                     var go=new GameObject("Player "+player.PlayerName); go.transform.SetParent(transform,false);
-                    marker=go.AddComponent<SpriteRenderer>(); marker.sprite=_circle;
+                    marker=go.AddComponent<SpriteRenderer>(); marker.sprite=_circle; marker.sortingOrder=2;
                     _markers.Add(player.PlayerId,marker);
                 }
                 marker.enabled=player.IsOnPitch;
@@ -68,7 +68,7 @@ namespace Tactiqon.Simulation.Matches
             var go=new GameObject(label); go.transform.SetParent(transform,false);
             var line=go.AddComponent<LineRenderer>(); line.useWorldSpace=false; line.positionCount=points.Length;
             line.SetPositions(points); line.startWidth=0.12f; line.endWidth=0.12f;
-            line.material=_lineMaterial; line.startColor=Color.white; line.endColor=Color.white;
+            line.material=_lineMaterial; line.startColor=Color.white; line.endColor=Color.white; line.sortingOrder=-5;
         }
         private Vector3[] CirclePoints(Vector3 center,float radius,int segments)
         {
@@ -90,8 +90,8 @@ namespace Tactiqon.Simulation.Matches
         }
         private void OnDestroy()
         {
-            if(_circle!=null)Destroy(_circle.texture);
-            if(_square!=null)Destroy(_square.texture);
+            if(_circle!=null){Destroy(_circle.texture);Destroy(_circle);}
+            if(_square!=null){Destroy(_square.texture);Destroy(_square);}
             if(_lineMaterial!=null)Destroy(_lineMaterial);
         }
     }
