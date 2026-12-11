@@ -42,7 +42,7 @@ namespace Tactiqon.Editor
                 ValidateTransfersAndClubOperations();
                 ValidateClubCommercialOperations();
                 ValidateWorldCompetitionRound();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, match management, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics and substitutions, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
             {
