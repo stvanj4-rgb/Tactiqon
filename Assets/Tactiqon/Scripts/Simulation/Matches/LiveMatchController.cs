@@ -144,9 +144,10 @@ namespace Tactiqon.Simulation.Matches
                 if (plans.Count(plan => plan.Minute == minute) >= 5)
                     throw new InvalidOperationException("Too many substitutions in this stoppage.");
             }
-            plans.Add(new PlannedSubstitution(minute, playerOffId, playerOnId));
-            if (plans.Select(plan => plan.Minute).Distinct().Count() > 3)
+            var proposed = new PlannedSubstitution(minute, playerOffId, playerOnId);
+            if (plans.Select(plan => plan.Minute).Append(minute).Distinct().Count() > 3)
                 throw new InvalidOperationException("Substitutions may use no more than three stoppage windows.");
+            plans.Add(proposed);
         }
 
         private int NextDecisionMinute()
