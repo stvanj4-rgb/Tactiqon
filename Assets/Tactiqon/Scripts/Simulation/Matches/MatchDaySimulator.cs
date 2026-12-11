@@ -63,6 +63,8 @@ namespace Tactiqon.Simulation.Matches
             public IReadOnlyList<MatchEvent> Events => _events.AsReadOnly();
             public MatchTeamStatistics HomeStatistics => CreateLiveStatistics(_home, _away);
             public MatchTeamStatistics AwayStatistics => CreateLiveStatistics(_away, _home);
+            public IReadOnlyList<string> HomeActivePlayerIds => _home.Active.Select(p => p.Id).ToList().AsReadOnly();
+            public IReadOnlyList<string> AwayActivePlayerIds => _away.Active.Select(p => p.Id).ToList().AsReadOnly();
 
             internal LiveSession(MatchDaySimulator owner, Club homeClub, Club awayClub,
                 MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
@@ -104,6 +106,16 @@ namespace Tactiqon.Simulation.Matches
                     throw new InvalidOperationException("Substitutions may use no more than three stoppage windows.");
                 plans.Add(new PlannedSubstitution(minute, playerOffId, playerOnId));
                 plans.Sort((a, b) => a.Minute.CompareTo(b.Minute));
+            }
+
+            public void ChangePlayerInstruction(bool homeTeam, MatchPlayerInstruction instruction)
+            {
+                EnsureRunning();
+                if (instruction == null) throw new ArgumentNullException(nameof(instruction));
+                TeamRuntime team = homeTeam ? _home : _away;
+                team.ApplyInstruction(instruction);
+                _events.Add(new MatchEvent(CurrentMinute, MatchEventType.InstructionChange, team.Club.Id,
+                    "Individual instruction changed for " + instruction.PlayerId));
             }
 
             public void AdvanceOneMinute()
@@ -166,7 +178,7 @@ namespace Tactiqon.Simulation.Matches
                 _home.Club.Dynamics.RecalculateChemistry(_home.Club.Squads.GetAllPlayers());
                 _away.Club.Dynamics.RecalculateChemistry(_away.Club.Squads.GetAllPlayers());
                 Result = new MatchDayResult(_home.Club.Id, _away.Club.Id, _home.Goals, _away.Goals,
-                    homeStats, awayStats, _events, performances, _substitutions);
+                    homeStats, awayStats, _events, performances, _substitutions, _home.AllMatchPlayers.Count);
                 _owner._activeMatchIds.Remove(_matchId);
                 _owner._completedMatchIds.Add(_matchId);
                 _finalized = true;
@@ -472,6 +484,12 @@ namespace Tactiqon.Simulation.Matches
                 return candidates[random.Next(candidates.Count)];
             }
             public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
+            public void ApplyInstruction(MatchPlayerInstruction instruction)
+            {
+                if (!_stats.ContainsKey(instruction.PlayerId))
+                    throw new InvalidOperationException("Individual instructions must target a selected match-squad player.");
+                _instructions[instruction.PlayerId] = instruction;
+            }
             public void TickMinute()
             {
                 _tacticalLoadTotal += (Tactics.Pressing + Tactics.Tempo) / 2;
