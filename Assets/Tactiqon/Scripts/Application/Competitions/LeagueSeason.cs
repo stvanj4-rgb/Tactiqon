@@ -85,6 +85,9 @@ namespace Tactiqon.Application.Competitions
             MatchDayResult result = _detailedSimulator.Simulate(homeClub, awayClub,
                 homeLineup, awayLineup, homeTactics, awayTactics, settings, homeChanges, awayChanges);
             Table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId, result.HomeGoals, result.AwayGoals);
+            string matchId = settings.MatchId ?? LeagueId + "_season_" + settings.SeasonNumber + "_fixture_" + fixtureIndex;
+            homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+            awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
             _detailedResults.Add(fixtureIndex, result);
             _playedFixtureIndexes.Add(fixtureIndex);
             return result;
