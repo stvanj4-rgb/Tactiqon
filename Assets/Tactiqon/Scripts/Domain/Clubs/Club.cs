@@ -32,7 +32,7 @@ namespace Tactiqon.Domain.Clubs
             CompetitionHistory = new ClubCompetitionHistory();
             Finances = finances ?? new ClubFinances();
             Staff = new ClubStaffDepartment();
-            Scouting = new ClubScoutingDepartment();
+            Scouting = new ClubScoutingDepartment(Staff);
             Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
         }
     }
