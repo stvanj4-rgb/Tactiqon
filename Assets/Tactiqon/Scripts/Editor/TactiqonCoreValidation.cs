@@ -576,6 +576,14 @@ namespace Tactiqon.Editor
                     seller.Squad.Any(player => player.Id == target.Id) &&
                     target.TransferHistory.Count == 3 && target.Contract.WeeklyWage == 1500,
                 "Free agents must be signable with a new contract and retained transfer history.");
+            DateTime renewedEnd = new DateTime(2031, 6, 30);
+            market.RenewContract(seller.Id, target.Id, transferDate, renewedEnd, 1800);
+            Require(target.Contract.EndDate == renewedEnd && target.Contract.WeeklyWage == 1800,
+                "Clubs must be able to renew player contracts within their wage budget.");
+            Player expiring = seller.Squad[1];
+            IReadOnlyList<Player> expired = market.ProcessExpiredContracts(new DateTime(2030, 7, 1));
+            Require(expired.Contains(expiring) && world.FreeAgents.ContainsKey(expiring.Id),
+                "Expired contracts must automatically release players into the global free-agent market.");
 
             bool closedWindowRejected = false;
             try { market.MakeOffer("validation_offer_closed", seller.Squad[1].Id, buyer.Id, 1000, new DateTime(2026, 9, 1)); }
