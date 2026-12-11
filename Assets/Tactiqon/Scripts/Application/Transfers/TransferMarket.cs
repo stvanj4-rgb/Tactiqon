@@ -51,8 +51,12 @@ namespace Tactiqon.Application.Transfers
                 throw new InvalidOperationException("The buying club has not unlocked a B-team.");
             if (buyer.Squads.GetPlayers(destinationTeam).Count >= (destinationTeam == ClubTeamType.FirstTeam ? 28 : 25))
                 throw new InvalidOperationException("The destination squad is full.");
-            if (destinationTeam == ClubTeamType.FirstTeam || destinationTeam == ClubTeamType.BTeam)
-                if (player.Age < 15) throw new InvalidOperationException("Player is too young for a senior squad.");
+            if ((destinationTeam == ClubTeamType.FirstTeam || destinationTeam == ClubTeamType.BTeam) && player.Age < 15)
+                throw new InvalidOperationException("Player is too young for a senior squad.");
+            if (destinationTeam == ClubTeamType.U15 && (player.Age < 12 || player.Age >= 16))
+                throw new InvalidOperationException("Player does not meet U15 age rules.");
+            if (destinationTeam == ClubTeamType.U19 && (player.Age < 14 || player.Age >= 20))
+                throw new InvalidOperationException("Player does not meet U19 age rules.");
             string transactionBase = "transfer_" + offer.Id;
             buyer.Finances.Record(new FinancialTransaction(transactionBase + "_out", date,
                 FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName));
@@ -70,7 +74,8 @@ namespace Tactiqon.Application.Transfers
         {
             Club club = GetClub(clubId); Player player = GetPlayer(playerId);
             if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
-            club.Squads.RemovePlayer(playerId); _world.RegisterFreeAgent(player);
+            club.Squads.RemovePlayer(playerId);
+            _world.RegisterFreeAgent(player);
             player.RecordTransfer(new PlayerTransferRecord(date, clubId, null, 0, player.Contract.WeeklyWage));
             RecalculateWages(club);
         }
@@ -88,6 +93,13 @@ namespace Tactiqon.Application.Transfers
             player.RecordTransfer(new PlayerTransferRecord(date, null, clubId, 0, weeklyWage));
             RecalculateWages(club);
         }
+        public IReadOnlyList<Player> GetContractedPlayersAvailable(DateTime date)
+        {
+            return _world.Players.Values.Where(player => player.IsActive &&
+                !_world.FreeAgents.ContainsKey(player.Id) && !player.Contract.IsExpired(date))
+                .OrderByDescending(EstimateMarketValue).ToList().AsReadOnly();
+        }
+
         public static long EstimateMarketValue(Player player)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
