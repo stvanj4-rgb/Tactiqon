@@ -1,0 +1,129 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Tactiqon.Presentation.UI
+{
+    /// <summary>Creates a touch-first runtime UI shell when a game scene starts.</summary>
+    [DisallowMultipleComponent]
+    public sealed class TactiqonUiBootstrap : MonoBehaviour
+    {
+        private UIDocument _document;
+        private PanelSettings _panelSettings;
+        private ITactiqonUiDataSource _dataSource;
+        private TactiqonScreen _currentScreen = TactiqonScreen.Home;
+        private VisualElement _pageHost;
+        private VisualElement _root;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void CreateRuntimeUi()
+        {
+            if (FindFirstObjectByType<TactiqonUiBootstrap>() != null) return;
+            var host = new GameObject("Tactiqon Runtime UI");
+            host.AddComponent<TactiqonUiBootstrap>();
+        }
+
+        private void Awake()
+        {
+            _dataSource = new TactiqonPreviewDataSource();
+            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            _panelSettings.name = "Tactiqon Runtime Panel Settings";
+            _document = gameObject.AddComponent<UIDocument>();
+            _document.panelSettings = _panelSettings;
+            _document.sortingOrder = 100;
+            BuildShell();
+            ShowScreen(TactiqonScreen.Home);
+        }
+
+        public void SetDataSource(ITactiqonUiDataSource dataSource)
+        {
+            _dataSource = dataSource ?? new TactiqonPreviewDataSource();
+            ShowScreen(_currentScreen);
+        }
+
+        private void BuildShell()
+        {
+            _root = _document.rootVisualElement;
+            _root.style.flexGrow = 1;
+            _root.style.backgroundColor = TactiqonUiTheme.Background;
+            _root.style.color = TactiqonUiTheme.Text;
+            _root.style.flexDirection = FlexDirection.Column;
+
+            var header = new VisualElement();
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
+            header.style.justifyContent = Justify.SpaceBetween;
+            header.style.paddingLeft = 18;
+            header.style.paddingRight = 18;
+            header.style.paddingTop = 14;
+            header.style.paddingBottom = 12;
+            header.style.backgroundColor = TactiqonUiTheme.Surface;
+            var brand = new Label("TACTIQON");
+            brand.style.fontSize = 21;
+            brand.style.unityFontStyleAndWeight = FontStyle.Bold;
+            brand.style.color = TactiqonUiTheme.Orange;
+            header.Add(brand);
+            var season = new Label("FOOTBALL MANAGER  •  26/27");
+            season.style.fontSize = 10;
+            season.style.color = TactiqonUiTheme.Muted;
+            header.Add(season);
+            _root.Add(header);
+
+            _pageHost = new ScrollView(ScrollViewMode.Vertical);
+            _pageHost.style.flexGrow = 1;
+            _pageHost.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _root.Add(_pageHost);
+
+            var nav = new VisualElement();
+            nav.style.flexDirection = FlexDirection.Row;
+            nav.style.justifyContent = Justify.SpaceAround;
+            nav.style.alignItems = Align.Stretch;
+            nav.style.paddingTop = 7;
+            nav.style.paddingBottom = 8;
+            nav.style.paddingLeft = 4;
+            nav.style.paddingRight = 4;
+            nav.style.backgroundColor = TactiqonUiTheme.Surface;
+            AddNavButton(nav, "Domů", TactiqonScreen.Home);
+            AddNavButton(nav, "Tým", TactiqonScreen.Squad);
+            AddNavButton(nav, "Zápasy", TactiqonScreen.Matches);
+            AddNavButton(nav, "Trh", TactiqonScreen.Transfers);
+            AddNavButton(nav, "Klub", TactiqonScreen.Club);
+            _root.Add(nav);
+        }
+
+        private void AddNavButton(VisualElement parent, string title, TactiqonScreen screen)
+        {
+            var button = new Button(() => ShowScreen(screen)) { text = title };
+            button.style.flexGrow = 1;
+            button.style.minHeight = 52;
+            button.style.marginLeft = 2;
+            button.style.marginRight = 2;
+            button.style.paddingLeft = 3;
+            button.style.paddingRight = 3;
+            button.style.fontSize = 11;
+            button.style.color = TactiqonUiTheme.Text;
+            button.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+            button.style.borderTopLeftRadius = 10;
+            button.style.borderTopRightRadius = 10;
+            button.style.borderBottomLeftRadius = 10;
+            button.style.borderBottomRightRadius = 10;
+            button.style.borderTopWidth = 0;
+            button.style.borderBottomWidth = 0;
+            button.style.borderLeftWidth = 0;
+            button.style.borderRightWidth = 0;
+            parent.Add(button);
+        }
+
+        private void ShowScreen(TactiqonScreen screen)
+        {
+            _currentScreen = screen;
+            if (_pageHost == null) return;
+            _pageHost.Clear();
+            _pageHost.Add(TactiqonUiScreenBuilder.Build(screen, _dataSource, ShowScreen));
+        }
+
+        private void OnDestroy()
+        {
+            if (_panelSettings != null) Destroy(_panelSettings);
+        }
+    }
+}
