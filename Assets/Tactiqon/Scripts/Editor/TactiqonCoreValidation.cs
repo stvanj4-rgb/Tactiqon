@@ -37,7 +37,7 @@ namespace Tactiqon.Editor
                 ValidateWholeWorldDailyProcessing();
                 ValidateDetailedMatchdaySimulation();
                 ValidateWorldCompetitionRound();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays and full-world league rounds are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
             {
@@ -393,6 +393,37 @@ namespace Tactiqon.Editor
             Require(homePlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1) &&
                     awayPlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1),
                 "Match load must be applied to all players who took part.");
+
+            var playback = new MatchPlaybackSession(result);
+            playback.SetSpeed(2);
+            playback.Start();
+            playback.AdvanceFrame(22.5);
+            Require(playback.State == MatchPlaybackState.HalfTime && playback.CurrentMinute == 45,
+                "At 2x speed, the first half must last 45 real seconds and stop at half-time.");
+            Require(playback.HomeGoals + playback.AwayGoals ==
+                    result.Events.Count(item => item.Type == MatchEventType.Goal && item.Minute <= 45),
+                "Playback score must reflect only goals already revealed on the timeline.");
+            playback.ContinueAfterHalfTime();
+            playback.Pause();
+            int pausedMinute = playback.CurrentMinute;
+            playback.AdvanceFrame(10);
+            Require(playback.CurrentMinute == pausedMinute,
+                "A paused match clock must not advance.");
+            playback.Resume();
+            playback.SetSpeed(3);
+            playback.AdvanceFrame(30);
+            Require(playback.State == MatchPlaybackState.FullTime && playback.CurrentMinute == 90 &&
+                    playback.FinalResult == result,
+                "At 3x speed, the second half must finish after 30 real seconds.");
+
+            var postMatch = new MatchPostMatchReport(result);
+            Require(postMatch.TotalShots == result.HomeStatistics.Shots + result.AwayStatistics.Shots &&
+                    postMatch.PlayerOfTheMatch != null && postMatch.TopPerformers.Count > 0,
+                "Post-match analysis must provide aggregate statistics and a player of the match.");
+            Require(MatchTacticsPresets.Balanced().Tempo == 50 &&
+                    MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
+                    MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
+                "Tactical presets must expose distinct valid starting strategies.");
         }
 
         private static void ValidateWorldCompetitionRound()
