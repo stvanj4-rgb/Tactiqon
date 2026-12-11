@@ -13,6 +13,7 @@ namespace Tactiqon.Application.Transfers
         private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
         private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
         public IReadOnlyCollection<TransferOffer> Offers => _offers.Values.ToList().AsReadOnly();
+        public IReadOnlyList<Player> FreeAgents => _world.FreeAgents.Values.OrderBy(player => player.FullName).ToList().AsReadOnly();
         public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
 
         public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date)
@@ -70,6 +71,37 @@ namespace Tactiqon.Application.Transfers
             offer.Complete(); _completedTransfers.Add(offer.Id);
             RecalculateWages(buyer); RecalculateWages(seller);
         }
+        public void RenewContract(string clubId, string playerId, DateTime date, DateTime newEndDate, long newWeeklyWage)
+        {
+            Club club = GetClub(clubId);
+            Player player = GetPlayer(playerId);
+            if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
+            long increase = Math.Max(0, newWeeklyWage - player.Contract.WeeklyWage);
+            if (!club.Finances.CanAffordWeeklyWage(increase))
+                throw new InvalidOperationException("The new contract exceeds the weekly wage budget.");
+            player.Contract.Renew(newEndDate, newWeeklyWage);
+            RecalculateWages(club);
+        }
+
+        public IReadOnlyList<Player> ProcessExpiredContracts(DateTime date)
+        {
+            var expired = new List<Player>();
+            foreach (Club club in _world.Clubs.Values)
+            {
+                List<Player> players = club.Squads.GetAllPlayers()
+                    .Where(player => player.Contract.IsExpired(date)).ToList();
+                foreach (Player player in players)
+                {
+                    club.Squads.RemovePlayer(player.Id);
+                    _world.RegisterFreeAgent(player);
+                    player.RecordTransfer(new PlayerTransferRecord(date, club.Id, null, 0, player.Contract.WeeklyWage));
+                    expired.Add(player);
+                }
+                RecalculateWages(club);
+            }
+            return expired.AsReadOnly();
+        }
+
         public void ReleasePlayer(string clubId, string playerId, DateTime date)
         {
             Club club = GetClub(clubId); Player player = GetPlayer(playerId);
