@@ -18,6 +18,7 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<Player> FirstTeamPlayers { get; }
         Player SelectedPlayer { get; }
         IReadOnlyList<LeagueTableEntry> LeagueStandings { get; }
+        string GetClubName(string clubId);
         void SelectPlayer(string playerId);
     }
 
@@ -35,6 +36,7 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
         public Player SelectedPlayer => null;
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => new List<LeagueTableEntry>();
+        public string GetClubName(string clubId) => clubId;
         public void SelectPlayer(string playerId) { }
     }
 }
