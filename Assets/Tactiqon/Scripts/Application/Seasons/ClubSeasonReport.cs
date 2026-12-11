@@ -1,0 +1,26 @@
+using System.Collections.Generic;
+using Tactiqon.Domain.Players;
+
+namespace Tactiqon.Application.Seasons
+{
+    public sealed class ClubSeasonReport
+    {
+        public string ClubId { get; }
+        public int PlayersDeveloped { get; }
+        public int PlayersPromoted { get; }
+        public int PlayersReleased { get; }
+        public IReadOnlyList<Player> RetiredPlayers { get; }
+        public IReadOnlyList<Player> NewAcademyPlayers { get; }
+
+        internal ClubSeasonReport(string clubId, int developed, int promoted, int released,
+            List<Player> retired, List<Player> newAcademyPlayers)
+        {
+            ClubId = clubId;
+            PlayersDeveloped = developed;
+            PlayersPromoted = promoted;
+            PlayersReleased = released;
+            RetiredPlayers = retired.AsReadOnly();
+            NewAcademyPlayers = newAcademyPlayers.AsReadOnly();
+        }
+    }
+}
