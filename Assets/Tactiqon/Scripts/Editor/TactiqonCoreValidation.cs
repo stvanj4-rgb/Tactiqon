@@ -489,6 +489,11 @@ namespace Tactiqon.Editor
             Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running &&
                     live.Snapshot.SpeedMultiplier == 3 && live.Snapshot.CanMakeDecisions,
                 "The live match clock and read-only HUD snapshot must advance at three times speed.");
+            Require(live.LiveEvents.Count > 1 && live.LiveHomeStatistics.PassesAttempted > 0 &&
+                    live.LiveAwayStatistics.PassesAttempted > 0 &&
+                    live.Snapshot.Events.Count == live.LiveEvents.Count &&
+                    live.Snapshot.HomeGoals == live.HomeGoals && live.Snapshot.AwayGoals == live.AwayGoals,
+                "Match events, score and statistics must be generated and exposed during the live match, before full-time.");
             live.Pause();
             live.ChangeTactics(true, MatchTacticsPresets.HighPress());
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
@@ -501,6 +506,9 @@ namespace Tactiqon.Editor
             live.AdvanceFrame(20);
             Require(live.State == MatchPlaybackState.HalfTime && live.CurrentMinute == 45,
                 "The interactive controller must stop at half-time.");
+            Require(live.LiveEvents.Any(item => item.Type == MatchEventType.HalfTime) &&
+                    live.LiveHomeStatistics.PassesAttempted > 0,
+                "Half-time must preserve the first-half event timeline and statistics.");
             live.ChangeTactics(true, MatchTacticsPresets.CounterAttack());
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[9].Id,
                 homeRecommendation.Bench[1].Id);
