@@ -12,6 +12,7 @@ namespace Tactiqon.Simulation.Matches
         RedCard,
         Corner,
         Substitution,
-        Save
+        Save,
+        TacticalChange
     }
 }
