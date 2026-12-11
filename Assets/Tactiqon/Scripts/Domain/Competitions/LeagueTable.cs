@@ -44,6 +44,9 @@ namespace Tactiqon.Domain.Competitions
             if (homeGoals > awayGoals) { home.Won++; away.Lost++; }
             else if (homeGoals < awayGoals) { away.Won++; home.Lost++; }
             else { home.Drawn++; away.Drawn++; }
+
+            // Points are derived from wins and draws by LeagueTableEntry.Points,
+            // so no separate mutable points counter is needed.
         }
     }
 }
