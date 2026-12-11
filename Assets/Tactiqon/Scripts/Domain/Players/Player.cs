@@ -7,10 +7,11 @@ namespace Tactiqon.Domain.Players
     {
         public string Id { get; }
         public string FullName { get; }
-        public int Age { get; }
+        public int Age { get; private set; }
         public string PrimaryPosition { get; }
-        public PlayerAttributes Attributes { get; }
+        public PlayerAttributes Attributes { get; private set; }
         public PlayerCareerHistory CareerHistory { get; }
+        public PlayerDevelopmentProfile DevelopmentProfile { get; }
 
         public Player(string id, string fullName, int age, string primaryPosition, PlayerAttributes attributes)
         {
@@ -24,6 +25,14 @@ namespace Tactiqon.Domain.Players
             PrimaryPosition = primaryPosition;
             Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
             CareerHistory = new PlayerCareerHistory();
+            DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
+        }
+
+        internal void ApplySeasonDevelopment(PlayerAttributes attributes)
+        {
+            if (attributes == null) throw new ArgumentNullException(nameof(attributes));
+            if (Age < 60) Age++;
+            Attributes = attributes;
         }
     }
 }
