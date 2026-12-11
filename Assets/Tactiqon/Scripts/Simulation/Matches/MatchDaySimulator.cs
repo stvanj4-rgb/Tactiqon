@@ -269,10 +269,12 @@ namespace Tactiqon.Simulation.Matches
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
             public double AverageAttack => Active.Count == 0 ? 0 :
-                Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
-                    + (FocusFor(player) == MatchPlayerFocus.Attack ? 5 : FocusFor(player) == MatchPlayerFocus.Defend ? -3 : 0));
+                Active.Average(player => ((player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
+                    + (FocusFor(player) == MatchPlayerFocus.Attack ? 5 : FocusFor(player) == MatchPlayerFocus.Defend ? -3 : 0))
+                    * (1.0 - FatiguePenalty(player) / 100.0));
             public double AverageDefence => Active.Count == 0 ? 0 :
-                Active.Average(player => (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                Active.Average(player => ((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                    * (1.0 - FatiguePenalty(player) / 100.0))
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
                 + Active.Average(player => FocusFor(player) == MatchPlayerFocus.Defend ? 4 : FocusFor(player) == MatchPlayerFocus.Attack ? -2 : 0);
             public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing);
@@ -289,6 +291,14 @@ namespace Tactiqon.Simulation.Matches
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            private double FatiguePenalty(Player player)
+            {
+                double playingLoad = _stats[player.Id].Minutes / 90.0;
+                double staminaFactor = (100 - player.Attributes.Stamina) * 0.07;
+                double fitnessFactor = (100 - player.Condition.Fitness) * 0.04;
+                double tacticalLoad = (Tactics.Pressing + Tactics.Tempo) / 200.0 * 5.0;
+                return Math.Min(24.0, playingLoad * (staminaFactor + fitnessFactor + tacticalLoad));
+            }
             private MatchPlayerFocus FocusFor(Player player) =>
                 _instructions.TryGetValue(player.Id, out MatchPlayerInstruction instruction)
                     ? instruction.Focus : MatchPlayerFocus.Balanced;
