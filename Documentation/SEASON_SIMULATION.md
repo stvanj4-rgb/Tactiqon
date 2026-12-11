@@ -61,8 +61,21 @@ The current match-load API is ready to be called by the future matchday controll
 - Appearances and individual contributions are saved into the player's season and career history. Match load and injury risk are applied after the final whistle, and club morale/chemistry respond to the result.
 - The match simulation is deterministic for the same clubs, lineups, tactics and seed.
 
-This is the first detailed matchday engine, not yet the final live-match interface. Tactical changes during play, interactive pause/speed controls, richer positional roles, goalkeeper-specific saves, detailed passing/tackling events and direct fixture/table integration remain follow-up work.
+The detailed engine is connected directly to league fixtures. A detailed result is stored against its fixture and updates the same league table as the legacy quick simulator; a fixture cannot be completed twice through either path. Tactical instructions can be changed at scheduled minutes, and each change appears in the match event timeline. Substitutions are limited to five players across no more than three stoppage windows.
+
+## Full-world domestic competitions
+
+`WorldCompetitionManager` creates all 25 domestic league seasons from the generated five-country world. Calling `PlayRound` advances the same round in every league:
+
+- All 340 clubs participate in one scheduled match per round.
+- The manager creates AI lineups from fit, registered first-team players, chooses a bench and plans up to three substitutions.
+- AI tactical plans can change during the match; a user-managed club can supply its own lineup and starting tactics without AI tactical overrides.
+- Every fixture is simulated through the detailed match engine. Results, event timelines and individual performances are retained by the league season.
+- League tables update immediately and the world round is protected against duplicate processing.
+- The round report summarizes matches, clubs, goals, events and player appearances.
+
+This is the complete simulation layer for domestic league rounds. The next interface stage will expose the managed club's lineup, live tactical decisions, match clock, pause and speed controls, and match presentation. Goalkeeper-specific saves and richer positional/statistical events will also be expanded.
 
 ## Validation
 
-In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance and a full-world daily update over generated worlds, including player condition, recovery, injuries, captaincy, club chemistry, match lineups, substitutions, match events, team statistics and player career performances.
+In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes, complete world-season and daily updates, player condition and recovery, match lineups and substitutions, tactical changes, detailed player performances, and a complete first round across all 25 leagues and 340 clubs.
