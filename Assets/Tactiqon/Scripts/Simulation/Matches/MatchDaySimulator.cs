@@ -13,6 +13,7 @@ namespace Tactiqon.Simulation.Matches
     /// </summary>
     public sealed class MatchDaySimulator
     {
+        private readonly HashSet<string> _completedMatchIds = new HashSet<string>(StringComparer.Ordinal);
         public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
             MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
             MatchDaySettings settings)
@@ -30,6 +31,10 @@ namespace Tactiqon.Simulation.Matches
             if (homeClub.Id == awayClub.Id) throw new ArgumentException("A club cannot play against itself.");
             if (homeLineup == null || awayLineup == null || homeTactics == null || awayTactics == null || settings == null)
                 throw new ArgumentNullException("Lineups, tactics and match settings are required.");
+            string matchId = settings.MatchId ?? homeClub.Id + "_" + awayClub.Id + "_" +
+                settings.SeasonNumber + "_" + settings.MatchDate.ToString("yyyyMMdd") + "_" + settings.Seed;
+            if (_completedMatchIds.Contains(matchId))
+                throw new InvalidOperationException("This match has already been simulated by this simulator instance.");
 
             var random = new Random(settings.Seed);
             var home = new TeamRuntime(homeClub, homeLineup, homeTactics);
@@ -71,8 +76,10 @@ namespace Tactiqon.Simulation.Matches
             home.Club.Dynamics.RecalculateChemistry(home.Club.Squads.GetAllPlayers());
             away.Club.Dynamics.RecalculateChemistry(away.Club.Squads.GetAllPlayers());
 
-            return new MatchDayResult(home.Club.Id, away.Club.Id, home.Goals, away.Goals,
+            var result = new MatchDayResult(home.Club.Id, away.Club.Id, home.Goals, away.Goals,
                 homeStats, awayStats, events, performances, substitutions);
+            _completedMatchIds.Add(matchId);
+            return result;
         }
 
         private static List<MatchTacticalChange> ValidateTacticalChanges(IEnumerable<MatchTacticalChange> changes)
