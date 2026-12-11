@@ -40,6 +40,8 @@ namespace Tactiqon.Simulation.Matches
             if (plans.Count > 5) throw new InvalidOperationException("No more than five substitutions may be planned.");
             if (plans.Any(plan => plan == null || plan.Minute < 1 || plan.Minute > 90))
                 throw new InvalidOperationException("Substitution minutes must be between 1 and 90.");
+            if (plans.Select(plan => plan.Minute).Distinct().Count() > 3)
+                throw new InvalidOperationException("Substitutions may use no more than three separate stoppage windows.");
             if (plans.Select(plan => plan.PlayerOffId).Distinct(StringComparer.Ordinal).Count() != plans.Count ||
                 plans.Select(plan => plan.PlayerOnId).Distinct(StringComparer.Ordinal).Count() != plans.Count)
                 throw new InvalidOperationException("A player cannot be involved in multiple planned substitutions.");
