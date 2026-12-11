@@ -48,6 +48,21 @@ The daily simulation is separate from the season rollover and can be called for 
 
 The current match-load API is ready to be called by the future matchday controller. The existing aggregate match simulator does not yet produce individual player minutes or substitutions, so those values must be supplied by the matchday layer when it is implemented.
 
+
+## Detailed matchday simulation
+
+`MatchDaySimulator` now supports a player-based 90-minute match flow:
+
+- The manager supplies an exact starting eleven, up to nine substitutes, planned substitutions and tactical sliders for each team.
+- Lineups are checked against club registration, active career status, fitness and injury availability.
+- Each match minute advances player minutes and creates deterministic match events: shots, goals, fouls, bookings, dismissals, corners, substitutions, half-time and full-time.
+- Team match statistics include possession, shots, shots on target, corners, fouls, passing volume and discipline.
+- Every named squad member receives an individual performance record with minutes, goals, assists, cards, shots and a 1–10 rating.
+- Appearances and individual contributions are saved into the player's season and career history. Match load and injury risk are applied after the final whistle, and club morale/chemistry respond to the result.
+- The match simulation is deterministic for the same clubs, lineups, tactics and seed.
+
+This is the first detailed matchday engine, not yet the final live-match interface. Tactical changes during play, interactive pause/speed controls, richer positional roles, goalkeeper-specific saves, detailed passing/tackling events and direct fixture/table integration remain follow-up work.
+
 ## Validation
 
-In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance and a full-world daily update over generated worlds, including player condition, recovery, injuries, captaincy and club chemistry.
+In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance and a full-world daily update over generated worlds, including player condition, recovery, injuries, captaincy, club chemistry, match lineups, substitutions, match events, team statistics and player career performances.
