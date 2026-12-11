@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
 using Tactiqon.Simulation.Matches;
+using Tactiqon.Simulation.Players;
 using UnityEditor;
 using UnityEngine;
 
@@ -26,6 +28,8 @@ namespace Tactiqon.Editor
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
+                ValidateAcademyAndSquadRules();
+                ValidatePlayerDevelopment();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, league schedules, match flow, tables and player career statistics are consistent.");
             }
             catch (Exception exception)
@@ -206,6 +210,64 @@ namespace Tactiqon.Editor
             Require(history.CleanSheets == 1, "Career clean sheets were not accumulated correctly.");
             Require(history.Seasons.Count == 2, "Season-by-season history was not preserved.");
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
+        }
+
+        private static void ValidateAcademyAndSquadRules()
+        {
+            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort("validation_club", 1, 20, 7654);
+            Require(cohort.Count == 20, "An academy cohort must contain the requested number of players.");
+            foreach (Player player in cohort)
+                Require(player.Age >= 12 && player.Age <= 18, "New academy players must be aged 12-18.");
+
+            IReadOnlyList<Player> repeated = AcademySeasonGenerator.GenerateCohort("validation_club", 1, 20, 7654);
+            Require(repeated[0].Id == cohort[0].Id && repeated[0].FullName == cohort[0].FullName,
+                "Academy generation must be deterministic for the same seed.");
+
+            var squad = new ClubSquadSystem(new[]
+            {
+                CreateValidationPlayer("first_1", 25), CreateValidationPlayer("first_2", 26),
+                CreateValidationPlayer("first_3", 27), CreateValidationPlayer("first_4", 28)
+            });
+            squad.AddPlayer(ClubTeamType.BTeam, CreateValidationPlayer("b_player", 18));
+            squad.AddPlayer(ClubTeamType.U19, CreateValidationPlayer("u19_player", 17));
+            squad.AddPlayer(ClubTeamType.U15, CreateValidationPlayer("u15_player", 15));
+            squad.MovePlayer("u15_player", ClubTeamType.U19);
+            Require(squad.GetPlayers(ClubTeamType.U15).Count == 0 &&
+                    squad.GetPlayers(ClubTeamType.U19).Count == 2,
+                "Players must be movable between eligible academy squads.");
+
+            IReadOnlyList<Player> validBTeamSelection = squad.SelectBTeamMatchSquad(
+                new[] { "first_1", "first_2", "first_3", "b_player" });
+            Require(validBTeamSelection.Count == 4, "A B-team match may include up to three first-team players.");
+
+            bool fourthFirstTeamPlayerRejected = false;
+            try { squad.SelectBTeamMatchSquad(new[] { "first_1", "first_2", "first_3", "first_4" }); }
+            catch (InvalidOperationException) { fourthFirstTeamPlayerRejected = true; }
+            Require(fourthFirstTeamPlayerRejected, "A B-team match must reject more than three first-team players.");
+
+            bool academyPlayerRejected = false;
+            try { squad.SelectBTeamMatchSquad(new[] { "u19_player" }); }
+            catch (InvalidOperationException) { academyPlayerRejected = true; }
+            Require(academyPlayerRejected, "Academy players cannot be selected directly for B-team matches.");
+        }
+
+        private static void ValidatePlayerDevelopment()
+        {
+            Player player = CreateValidationPlayer("development_test", 19);
+            int previousAge = player.Age;
+            PlayerDevelopmentReport report = PlayerDevelopmentEngine.AdvanceSeason(player, 2400, 90);
+            Require(report.PreviousAge == previousAge && report.NewAge == previousAge + 1,
+                "A player must age by one year after seasonal development.");
+            Require(player.Attributes != null && player.DevelopmentProfile != null,
+                "Every player must retain attributes and an individual development profile.");
+            Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
+                "Development must preserve valid attribute ranges.");
+        }
+
+        private static Player CreateValidationPlayer(string id, int age)
+        {
+            return new Player(id, "Validation Player " + id, age, "Central Midfielder",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
         }
 
         private static void Require(bool condition, string message)
