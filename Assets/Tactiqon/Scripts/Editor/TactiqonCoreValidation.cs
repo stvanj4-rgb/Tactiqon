@@ -34,6 +34,7 @@ namespace Tactiqon.Editor
                 ValidateSeasonalProgression();
                 ValidateWholeWorldSeason();
                 ValidateDailyPlayerAndClubSystems();
+                ValidateWholeWorldDailyProcessing();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons and daily player condition systems are consistent.");
             }
             catch (Exception exception)
@@ -326,6 +327,21 @@ namespace Tactiqon.Editor
                 ClubTeamType.FirstTeam, 2);
             Require(selected.Count <= 2 && selected.All(item => item.Condition.IsMatchFit),
                 "AI match selection must only return available, match-fit players.");
+        }
+
+        private static void ValidateWholeWorldDailyProcessing()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
+            var processor = new WorldDailyProcessor();
+            WorldDailyReport report = processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80);
+            Require(report.ClubsProcessed == 340 && report.PlayersProcessed == 8500,
+                "A world day must process every club and all registered players.");
+            Require(report.AverageChemistry >= 0 && report.AverageChemistry <= 100,
+                "World-wide club chemistry averages must remain valid.");
+            bool duplicateRejected = false;
+            try { processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80); }
+            catch (InvalidOperationException) { duplicateRejected = true; }
+            Require(duplicateRejected, "A world date must not be processed twice.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
