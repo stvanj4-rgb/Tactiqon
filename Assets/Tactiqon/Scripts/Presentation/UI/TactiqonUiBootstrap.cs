@@ -40,10 +40,11 @@ namespace Tactiqon.Presentation.UI
 
             // Keep the theme in the root Assets/Resources folder so Unity includes it
             // in both editor play mode and player builds.
-            StyleSheet runtimeTheme = Resources.Load<StyleSheet>("TactiqonRuntimeTheme");
+            // PanelSettings requires a ThemeStyleSheet (.tss), not a regular USS StyleSheet.
+            ThemeStyleSheet runtimeTheme = Resources.Load<ThemeStyleSheet>("TactiqonRuntimeTheme");
             if (runtimeTheme == null)
             {
-                foreach (StyleSheet candidate in Resources.LoadAll<StyleSheet>(string.Empty))
+                foreach (ThemeStyleSheet candidate in Resources.LoadAll<ThemeStyleSheet>(string.Empty))
                 {
                     if (candidate != null && candidate.name == "TactiqonRuntimeTheme")
                     {
