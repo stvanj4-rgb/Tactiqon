@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Players;
+
+namespace Tactiqon.Application.Seasons
+{
+    /// <summary>Advances every club in the generated world exactly once per season.</summary>
+    public sealed class WorldSeasonProcessor
+    {
+        public WorldSeasonReport ProcessSeason(GeneratedFootballWorld world, int seasonNumber, int seed,
+            IReadOnlyDictionary<string, PlayerSeasonUsage> usageByPlayer = null)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            if (world.IsSeasonProcessed(seasonNumber))
+                throw new InvalidOperationException("This world season has already been processed.");
+
+            var reports = new List<ClubSeasonReport>();
+            foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
+            {
+                ClubSeasonReport report = ClubSeasonProcessor.Process(club, seasonNumber, seed, usageByPlayer);
+                reports.Add(report);
+                foreach (Player player in report.RetiredPlayers) world.ArchiveRetiredPlayer(player);
+                foreach (Player player in report.NewAcademyPlayers) world.RegisterAcademyPlayer(player);
+            }
+
+            world.MarkSeasonProcessed(seasonNumber);
+            return new WorldSeasonReport(seasonNumber, reports);
+        }
+    }
+}
