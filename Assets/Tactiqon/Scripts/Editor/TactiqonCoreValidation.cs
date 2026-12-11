@@ -397,7 +397,7 @@ namespace Tactiqon.Editor
             var playback = new MatchPlaybackSession(result);
             playback.SetSpeed(2);
             playback.Start();
-            playback.AdvanceFrame(22.5);
+            playback.AdvanceFrame(45);
             Require(playback.State == MatchPlaybackState.HalfTime && playback.CurrentMinute == 45,
                 "At 2x speed, the first half must last 45 real seconds and stop at half-time.");
             Require(playback.HomeGoals + playback.AwayGoals ==
