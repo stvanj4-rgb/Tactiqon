@@ -6,9 +6,8 @@ using Tactiqon.Domain.Clubs;
 namespace Tactiqon.Simulation.Matches
 {
     /// <summary>
-    /// Interactive manager-facing match controller. Manager decisions are scheduled at
-    /// future match minutes and are applied by the authoritative deterministic simulator
-    /// when the presentation clock reaches full-time.
+    /// Interactive manager-facing controller backed by an authoritative minute-by-minute
+    /// simulation. Events, score and statistics are produced as the match clock advances.
     /// </summary>
     public sealed class LiveMatchController
     {
@@ -40,7 +39,8 @@ namespace Tactiqon.Simulation.Matches
         public MatchTeamStatistics LiveAwayStatistics => _liveSession == null ? null : _liveSession.AwayStatistics;
         public bool IsComplete => State == MatchPlaybackState.FullTime;
         public MatchLiveStateSnapshot Snapshot => new MatchLiveStateSnapshot(State, CurrentMinute,
-            SpeedMultiplier, HomeTactics, AwayTactics, _homeSubs.Count, _awaySubs.Count);
+            SpeedMultiplier, HomeTactics, AwayTactics, _homeSubs.Count, _awaySubs.Count,
+            HomeGoals, AwayGoals, LiveHomeStatistics, LiveAwayStatistics, LiveEvents);
         private double _minuteProgress;
 
         public LiveMatchController(Club home, Club away, MatchLineup homeLineup,
@@ -106,11 +106,12 @@ namespace Tactiqon.Simulation.Matches
             if (State != MatchPlaybackState.Running || realSeconds == 0) return;
             _minuteProgress += realSeconds * SpeedMultiplier * 0.5;
             int target = Math.Min(90, (int)Math.Floor(_minuteProgress + 0.0000001));
-            int stopMinute = CurrentMinute < 45 && target >= 45 ? 45 : target;
+            bool reachedHalfTime = CurrentMinute < 45 && target >= 45;
+            int stopMinute = reachedHalfTime ? 45 : target;
             while (_liveSession.CurrentMinute < stopMinute)
                 _liveSession.AdvanceOneMinute();
             CurrentMinute = _liveSession.CurrentMinute;
-            if (CurrentMinute == 45 && target >= 45 && State == MatchPlaybackState.Running)
+            if (reachedHalfTime)
             {
                 _minuteProgress = 45;
                 State = MatchPlaybackState.HalfTime;
