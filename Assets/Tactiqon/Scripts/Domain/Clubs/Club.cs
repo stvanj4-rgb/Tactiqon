@@ -4,13 +4,14 @@ using Tactiqon.Domain.Players;
 
 namespace Tactiqon.Domain.Clubs
 {
-    /// <summary>Club identity and its current first-team and youth squads.</summary>
+    /// <summary>Club identity, registered squads and club-wide team dynamics.</summary>
     public sealed class Club
     {
         public string Id { get; }
         public string Name { get; }
         public string CountryId { get; }
         public ClubSquadSystem Squads { get; }
+        public ClubDynamics Dynamics { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false)
@@ -22,6 +23,7 @@ namespace Tactiqon.Domain.Clubs
             Name = name;
             CountryId = countryId;
             Squads = new ClubSquadSystem(squad, bTeamUnlocked);
+            Dynamics = new ClubDynamics();
         }
     }
 }
