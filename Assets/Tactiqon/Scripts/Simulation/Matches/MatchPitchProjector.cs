@@ -15,8 +15,8 @@ namespace Tactiqon.Simulation.Matches
             var players = new List<MatchPitchPlayerState>();
             var homeActive = homeActiveIds == null ? new HashSet<string>(home.StartingEleven.Select(p=>p.Id)) : new HashSet<string>(homeActiveIds);
             var awayActive = awayActiveIds == null ? new HashSet<string>(away.StartingEleven.Select(p=>p.Id)) : new HashSet<string>(awayActiveIds);
-            AddTeam(players, home, true, homeActive);
-            AddTeam(players, away, false, awayActive);
+            AddTeam(players, home, true, homeActive, minute);
+            AddTeam(players, away, false, awayActive, minute);
             MatchEvent latest = (events ?? Enumerable.Empty<MatchEvent>()).Where(e=>e.Minute<=minute &&
                 (e.Type==MatchEventType.Shot || e.Type==MatchEventType.Goal || e.Type==MatchEventType.Save ||
                  e.Type==MatchEventType.Corner || e.Type==MatchEventType.KeyPass || e.Type==MatchEventType.Tackle))
@@ -24,12 +24,14 @@ namespace Tactiqon.Simulation.Matches
             bool homePossession = latest == null || (homeClubId != null && latest.TeamId == homeClubId) ||
                 (homeClubId == null && (latest.TeamId == null || latest.TeamId != awayClubId));
             float x = latest == null ? 0.5f : (homePossession ? 0.68f : 0.32f);
+            x += (float)Math.Sin(minute * 0.19) * 0.045f;
             float y = latest == null ? 0.5f : 0.25f + ((latest.Minute * 17) % 50) / 100f;
+            y += (float)Math.Cos(minute * 0.23) * 0.055f;
             string highlighted = null;
             return new MatchPitchFrame(minute, new MatchPitchPoint(x,y), players, highlighted, latest?.Type);
         }
 
-        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home, HashSet<string> active)
+        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home, HashSet<string> active, int minute)
         {
             var instructions = lineup.Instructions.ToDictionary(i=>i.PlayerId, i=>i);
             var starters = lineup.StartingEleven;
@@ -53,6 +55,9 @@ namespace Tactiqon.Simulation.Matches
                     x = home ? depth : 1f-depth;
                     y = (slot+1f)/(count+1f);
                 }
+                float direction=home?1f:-1f;
+                x += direction*(float)Math.Sin(minute*0.11+i*0.83)*0.018f;
+                y += (float)Math.Cos(minute*0.13+i*1.17)*0.014f;
                 output.Add(new MatchPitchPlayerState(player.Id,player.FullName,home,active.Contains(player.Id),
                     new MatchPitchPoint(x,y),role,focus));
             }
