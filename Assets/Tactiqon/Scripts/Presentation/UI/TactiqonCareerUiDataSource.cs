@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Application.Career;
+using Tactiqon.Application.Competitions;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+
+namespace Tactiqon.Presentation.UI
+{
+    /// <summary>Connects UI screens to the generated world, club squads and league season.</summary>
+    public sealed class TactiqonCareerUiDataSource : ITactiqonUiDataSource
+    {
+        private readonly GeneratedFootballWorld _world;
+        private readonly Club _club;
+        private readonly LeagueDefinition _leagueDefinition;
+        private readonly LeagueSeason _leagueSeason;
+        private readonly CareerState _career;
+        private string _selectedPlayerId;
+
+        public TactiqonCareerUiDataSource(GeneratedFootballWorld world, string activeClubId,
+            WorldCompetitionManager competitions, CareerState career)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            if (!_world.TryGetClub(activeClubId, out _club))
+                throw new ArgumentException("The active club does not exist in the generated world.", nameof(activeClubId));
+            if (competitions == null) throw new ArgumentNullException(nameof(competitions));
+            _career = career ?? throw new ArgumentNullException(nameof(career));
+
+            _leagueDefinition = _world.World.Countries
+                .SelectMany(country => country.Leagues)
+                .FirstOrDefault(league => league.ClubIds.Contains(activeClubId));
+            if (_leagueDefinition == null)
+                throw new InvalidOperationException("The active club is not assigned to a league.");
+            _leagueSeason = competitions.GetLeague(_leagueDefinition.Id);
+            Player firstPlayer = _club.Squad.FirstOrDefault();
+            _selectedPlayerId = firstPlayer?.Id;
+        }
+
+        public string ClubName => _club.Name;
+        public string CompetitionName => _leagueDefinition.Name;
+        public string SeasonLabel => "Sezóna " + _career.CurrentDate.Year + "/" + (_career.CurrentDate.Year + 1).ToString().Substring(2);
+        public long ClubBalance => _club.Finances.Balance;
+        public int LeaguePosition
+        {
+            get
+            {
+                int index = _leagueSeason.Table.Standings.ToList().FindIndex(entry => entry.ClubId == _club.Id);
+                return index < 0 ? 0 : index + 1;
+            }
+        }
+        public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
+        public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
+        public Player SelectedPlayer => _club.Squad.FirstOrDefault(player => player.Id == _selectedPlayerId);
+        public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
+
+        public string NextOpponent
+        {
+            get
+            {
+                LeagueFixture fixture = _leagueSeason.Fixtures.FirstOrDefault(item =>
+                    !_leagueSeason.IsFixturePlayed(_leagueSeason.Fixtures.IndexOf(item)) &&
+                    (item.HomeClubId == _club.Id || item.AwayClubId == _club.Id));
+                if (fixture == null) return "Program dokončen";
+                string opponentId = fixture.HomeClubId == _club.Id ? fixture.AwayClubId : fixture.HomeClubId;
+                return _world.TryGetClub(opponentId, out Club opponent) ? opponent.Name : "Neznámý soupeř";
+            }
+        }
+
+        public string NextMatchLabel
+        {
+            get
+            {
+                LeagueFixture fixture = _leagueSeason.Fixtures.FirstOrDefault(item =>
+                    (item.HomeClubId == _club.Id || item.AwayClubId == _club.Id) &&
+                    !_leagueSeason.IsFixturePlayed(_leagueSeason.Fixtures.IndexOf(item)));
+                return fixture == null ? "Všechna utkání odehrána" :
+                    fixture.Round + ". kolo • " + (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
+            }
+        }
+
+        public void SelectPlayer(string playerId)
+        {
+            if (!_club.Squad.Any(player => player.Id == playerId))
+                throw new ArgumentException("The selected player is not in the active first team.", nameof(playerId));
+            _selectedPlayerId = playerId;
+        }
+    }
+}
