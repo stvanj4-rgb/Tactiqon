@@ -89,6 +89,7 @@ namespace Tactiqon.Domain
                             (long)(8000000 * financialStrength),
                             (long)(350000 * financialStrength));
                         var club = new Club(clubId, clubName, country.Id, squad, false, finances);
+                        club.Commercial.ConfigureForLeagueTier(league.Tier, CountryStrength[country.Id]);
 
                         clubs.Add(clubId, club);
                         league.ClubIds.Add(clubId);
