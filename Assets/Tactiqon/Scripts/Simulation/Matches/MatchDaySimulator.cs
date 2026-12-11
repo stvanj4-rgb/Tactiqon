@@ -24,8 +24,8 @@ namespace Tactiqon.Simulation.Matches
                 throw new ArgumentNullException("Lineups, tactics and match settings are required.");
             string matchId = settings.MatchId ?? homeClub.Id + "_" + awayClub.Id + "_" +
                 settings.SeasonNumber + "_" + settings.MatchDate.ToString("yyyyMMdd") + "_" + settings.Seed;
-            if (_completedMatchIds.Contains(matchId))
-                throw new InvalidOperationException("This match has already been simulated by this simulator instance.");
+            if (_completedMatchIds.Contains(matchId) || !_activeMatchIds.Add(matchId))
+                throw new InvalidOperationException("This match is already active or has been simulated by this simulator instance.");
             return new LiveSession(this, homeClub, awayClub, homeLineup, awayLineup,
                 homeTactics, awayTactics, settings, matchId);
         }
@@ -164,6 +164,7 @@ namespace Tactiqon.Simulation.Matches
                 _away.Club.Dynamics.RecalculateChemistry(_away.Club.Squads.GetAllPlayers());
                 Result = new MatchDayResult(_home.Club.Id, _away.Club.Id, _home.Goals, _away.Goals,
                     homeStats, awayStats, _events, performances, _substitutions);
+                _owner._activeMatchIds.Remove(_matchId);
                 _owner._completedMatchIds.Add(_matchId);
                 _finalized = true;
             }
@@ -183,6 +184,7 @@ namespace Tactiqon.Simulation.Matches
         }
 
         private readonly HashSet<string> _completedMatchIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _activeMatchIds = new HashSet<string>(StringComparer.Ordinal);
         public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
             MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
             MatchDaySettings settings)
@@ -202,8 +204,8 @@ namespace Tactiqon.Simulation.Matches
                 throw new ArgumentNullException("Lineups, tactics and match settings are required.");
             string matchId = settings.MatchId ?? homeClub.Id + "_" + awayClub.Id + "_" +
                 settings.SeasonNumber + "_" + settings.MatchDate.ToString("yyyyMMdd") + "_" + settings.Seed;
-            if (_completedMatchIds.Contains(matchId))
-                throw new InvalidOperationException("This match has already been simulated by this simulator instance.");
+            if (_completedMatchIds.Contains(matchId) || _activeMatchIds.Contains(matchId))
+                throw new InvalidOperationException("This match is already active or has been simulated by this simulator instance.");
 
             var random = new Random(settings.Seed);
             var home = new TeamRuntime(homeClub, homeLineup, homeTactics);
