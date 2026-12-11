@@ -52,9 +52,6 @@ namespace Tactiqon.Domain.Players
         public void RecordTransfer(PlayerTransferRecord record)
         {
             if (record == null) throw new ArgumentNullException(nameof(record));
-            if (_transferHistory.Any(item => item.Date == record.Date && item.FromClubId == record.FromClubId &&
-                item.ToClubId == record.ToClubId && item.Fee == record.Fee))
-                throw new InvalidOperationException("Duplicate player transfer history entry.");
             _transferHistory.Add(record);
         }
 
