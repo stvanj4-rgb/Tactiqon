@@ -18,7 +18,7 @@ namespace Tactiqon.Presentation.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
         {
-            if (FindFirstObjectByType<TactiqonUiBootstrap>() != null) return;
+            if (FindAnyObjectByType<TactiqonUiBootstrap>() != null) return;
             var host = new GameObject("Tactiqon Runtime UI");
             host.AddComponent<TactiqonUiBootstrap>();
         }
@@ -86,9 +86,10 @@ namespace Tactiqon.Presentation.UI
             header.Add(season);
             _root.Add(header);
 
-            _pageHost = new ScrollView(ScrollViewMode.Vertical);
-            _pageHost.style.flexGrow = 1;
-            _pageHost.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            var pageScroll = new ScrollView(ScrollViewMode.Vertical);
+            pageScroll.style.flexGrow = 1;
+            pageScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _pageHost = pageScroll;
             _root.Add(_pageHost);
 
             var nav = new VisualElement();
