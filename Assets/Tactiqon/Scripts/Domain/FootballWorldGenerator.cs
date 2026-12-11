@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
@@ -11,6 +12,7 @@ namespace Tactiqon.Domain
     /// Builds a complete, deterministic first-team football world.
     /// All clubs and players are fictional and generated from a seed.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class FootballWorldGenerator
     {
         private static readonly string[] FirstNames =
