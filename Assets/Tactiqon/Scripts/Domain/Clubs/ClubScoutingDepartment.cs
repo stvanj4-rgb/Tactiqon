@@ -2,31 +2,64 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Domain.Players;
+
 namespace Tactiqon.Domain.Clubs
 {
     public sealed class ClubScoutingDepartment
     {
-        private readonly Dictionary<string, ScoutingReport> _reports = new Dictionary<string, ScoutingReport>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ScoutingReport> _reports =
+            new Dictionary<string, ScoutingReport>(StringComparer.Ordinal);
         private readonly ClubStaffDepartment _staff;
-        public ClubScoutingDepartment(ClubStaffDepartment staff) { _staff = staff ?? throw new ArgumentNullException(nameof(staff)); }
+
+        public ClubScoutingDepartment(ClubStaffDepartment staff)
+        {
+            _staff = staff ?? throw new ArgumentNullException(nameof(staff));
+        }
+
         public IReadOnlyCollection<ScoutingReport> Reports => _reports.Values.ToList().AsReadOnly();
+
         public ScoutingReport Scout(Player player, ClubStaffMember scout, DateTime date)
         {
-            if (player == null || scout == null) throw new ArgumentNullException(player == null ? nameof(player) : nameof(scout));
-            if (scout.Role != StaffRole.Scout || !_staff.Members.Any(member => member.Id == scout.Id))
+            if (player == null || scout == null)
+                throw new ArgumentNullException(player == null ? nameof(player) : nameof(scout));
+            if (scout.Role != StaffRole.Scout ||
+                !_staff.Members.Any(member => string.Equals(member.Id, scout.Id, StringComparison.Ordinal)))
                 throw new InvalidOperationException("Only a scout employed by this club can create scouting reports.");
-            int overall = (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
-                player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 7;
-            int uncertainty = Math.Max(2, 22 - scout.Quality / 5);
+
+            PlayerAttributes attributes = player.Attributes;
+            int currentAbility = Average(attributes.Pace, attributes.Shooting, attributes.Passing,
+                attributes.Technique, attributes.Defending, attributes.Physical, attributes.Stamina);
+            PlayerDevelopmentProfile profile = player.DevelopmentProfile;
+            int estimatedPotential = Average(profile.PacePotential, profile.ShootingPotential,
+                profile.PassingPotential, profile.TechniquePotential, profile.DefendingPotential,
+                profile.PhysicalPotential, profile.StaminaPotential);
+            int developmentProjection = Clamp(estimatedPotential - currentAbility, 1, 100);
+
+            // Higher-quality scouts produce narrower ranges; lower-quality scouts expose more uncertainty.
+            int uncertainty = Math.Max(2, 26 - (scout.Quality * 24 / 100));
             var report = new ScoutingReport(player.Id, player.FullName, player.PrimaryPosition, date,
-                Math.Max(1, overall - uncertainty), Math.Min(100, overall + uncertainty),
-                Math.Max(1, player.DevelopmentProfile.DevelopmentRate - uncertainty),
-                Math.Min(100, player.DevelopmentProfile.DevelopmentRate + uncertainty), scout.Id, scout.Quality);
+                Clamp(currentAbility - uncertainty, 1, 100),
+                Clamp(currentAbility + uncertainty, 1, 100),
+                Clamp(developmentProjection - uncertainty, 1, 100),
+                Clamp(developmentProjection + uncertainty, 1, 100),
+                scout.Id, scout.Quality, currentAbility, estimatedPotential);
+
             _reports[player.Id] = report;
             return report;
         }
-        public bool TryGetReport(string playerId, out ScoutingReport report) => _reports.TryGetValue(playerId, out report);
+
+        public bool TryGetReport(string playerId, out ScoutingReport report)
+        {
+            return _reports.TryGetValue(playerId, out report);
+        }
+
+        private static int Average(params int[] values) =>
+            (int)Math.Round(values.Average(), MidpointRounding.AwayFromZero);
+
+        private static int Clamp(int value, int min, int max) =>
+            value < min ? min : value > max ? max : value;
     }
+
     public sealed class ScoutingReport
     {
         public string PlayerId { get; }
@@ -39,13 +72,25 @@ namespace Tactiqon.Domain.Clubs
         public int EstimatedDevelopmentMax { get; }
         public string ScoutId { get; }
         public int ScoutQuality { get; }
+        public int ScoutObservedAbility { get; }
+        public int ScoutObservedPotential { get; }
+
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
-            int abilityMin, int abilityMax, int developmentMin, int developmentMax, string scoutId, int quality)
+            int abilityMin, int abilityMax, int developmentMin, int developmentMax,
+            string scoutId, int quality, int observedAbility, int observedPotential)
         {
-            PlayerId = playerId; PlayerName = playerName; Position = position; ReportDate = date.Date;
-            EstimatedAbilityMin = abilityMin; EstimatedAbilityMax = abilityMax;
-            EstimatedDevelopmentMin = developmentMin; EstimatedDevelopmentMax = developmentMax;
-            ScoutId = scoutId; ScoutQuality = quality;
+            PlayerId = playerId;
+            PlayerName = playerName;
+            Position = position;
+            ReportDate = date.Date;
+            EstimatedAbilityMin = abilityMin;
+            EstimatedAbilityMax = abilityMax;
+            EstimatedDevelopmentMin = developmentMin;
+            EstimatedDevelopmentMax = developmentMax;
+            ScoutId = scoutId;
+            ScoutQuality = quality;
+            ScoutObservedAbility = observedAbility;
+            ScoutObservedPotential = observedPotential;
         }
     }
 }
