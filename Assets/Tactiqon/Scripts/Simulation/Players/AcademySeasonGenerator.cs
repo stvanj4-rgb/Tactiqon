@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using Tactiqon.Domain.Players;
 
 namespace Tactiqon.Simulation.Players
 {
     /// <summary>Creates a club's new annual academy cohort, with every new player entering youth football.</summary>
+    [NoAutoStaticsCleanup]
     public static class AcademySeasonGenerator
     {
         private static readonly string[] FirstNames =
