@@ -29,8 +29,8 @@ namespace Tactiqon.Application.Seasons
                 ClubTeamType team;
                 if (!club.Squads.TryGetTeam(player.Id, out team)) continue;
 
-                // Players who have reached the exceptional upper career age retire before ageing again.
-                if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
+                // The exceptional upper career age is handled before attempting another age-up.
+                if (player.Age >= 45)
                 {
                     player.Retire();
                     club.Squads.RemovePlayer(player.Id);
