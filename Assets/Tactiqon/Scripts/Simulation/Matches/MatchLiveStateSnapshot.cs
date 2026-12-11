@@ -30,7 +30,7 @@ namespace Tactiqon.Simulation.Matches
             HomePlannedSubstitutions = homeSubs; AwayPlannedSubstitutions = awaySubs;
             HomeGoals = homeGoals; AwayGoals = awayGoals;
             HomeStatistics = homeStatistics; AwayStatistics = awayStatistics;
-            Events = events ?? new List<MatchEvent>().AsReadOnly();
+            Events = events == null ? new List<MatchEvent>().AsReadOnly() : new List<MatchEvent>(events).AsReadOnly();
         }
     }
 }
