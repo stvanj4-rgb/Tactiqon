@@ -174,25 +174,26 @@ namespace Tactiqon.Simulation.Matches
                     events.Add(new MatchEvent(minute, MatchEventType.Shot, attacking.Club.Id,
                         shooter == null ? "Shot" : shooter.FullName + " shoots"));
 
-                if (random.NextDouble() < 0.24)
+            }
+
+            if (random.NextDouble() < 0.24)
+            {
+                Player creator = attacking.PickCreator(random);
+                if (creator != null)
                 {
-                    Player creator = attacking.PickCreator(random);
-                    if (creator != null)
-                    {
-                        attacking.GetStats(creator).KeyPasses++;
-                        events.Add(new MatchEvent(minute, MatchEventType.KeyPass, attacking.Club.Id,
-                            creator.FullName + " creates a chance"));
-                    }
+                    attacking.GetStats(creator).KeyPasses++;
+                    events.Add(new MatchEvent(minute, MatchEventType.KeyPass, attacking.Club.Id,
+                        creator.FullName + " creates a chance"));
                 }
-                if (random.NextDouble() < 0.28)
+            }
+            if (random.NextDouble() < 0.28)
+            {
+                Player tackler = defending.PickDefender(random);
+                if (tackler != null)
                 {
-                    Player tackler = defending.PickDefender(random);
-                    if (tackler != null)
-                    {
-                        defending.GetStats(tackler).Tackles++;
-                        events.Add(new MatchEvent(minute, MatchEventType.Tackle, defending.Club.Id,
-                            tackler.FullName + " wins the ball"));
-                    }
+                    defending.GetStats(tackler).Tackles++;
+                    events.Add(new MatchEvent(minute, MatchEventType.Tackle, defending.Club.Id,
+                        tackler.FullName + " wins the ball"));
                 }
             }
 
