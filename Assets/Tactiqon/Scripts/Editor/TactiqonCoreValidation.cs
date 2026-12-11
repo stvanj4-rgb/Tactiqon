@@ -550,7 +550,7 @@ namespace Tactiqon.Editor
 
             long buyerBalanceBefore = buyer.Finances.Balance;
             long sellerBalanceBefore = seller.Finances.Balance;
-            TransferOffer offer = market.MakeOffer("validation_offer_01", target.Id, buyer.Id, 50000, transferDate);
+            TransferOffer offer = market.MakeOffer("validation_offer_01", target.Id, buyer.Id, 50000, transferDate, 10, 25000);
             market.AcceptOffer(offer.Id);
             market.CompleteTransfer(offer.Id, ClubTeamType.FirstTeam, transferDate);
             Require(offer.Status == TransferOfferStatus.Completed &&
@@ -559,7 +559,8 @@ namespace Tactiqon.Editor
                 "An accepted transfer must move the player between club squads exactly once.");
             Require(buyer.Finances.Balance == buyerBalanceBefore - 50000 &&
                     seller.Finances.Balance == sellerBalanceBefore + 50000 &&
-                    target.TransferHistory.Count == 1 && target.TransferHistory[0].Fee == 50000,
+                    target.TransferHistory.Count == 1 && target.TransferHistory[0].Fee == 50000 &&
+                    target.TransferHistory[0].SellOnPercentage == 10 && target.TransferHistory[0].AddOnBonus == 25000,
                 "Transfer fees must update both club ledgers and the player's permanent transfer history.");
 
             long payrollBalance = buyer.Finances.Balance;
