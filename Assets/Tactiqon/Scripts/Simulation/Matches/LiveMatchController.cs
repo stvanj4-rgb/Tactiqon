@@ -130,7 +130,7 @@ namespace Tactiqon.Simulation.Matches
             if (_liveSession == null) throw new InvalidOperationException("Start the match before requesting a pitch frame.");
             return MatchPitchProjector.CreateFrame(_homeLineup, _awayLineup, CurrentMinute,
                 _liveSession.Events, _liveSession.HomeActivePlayerIds, _liveSession.AwayActivePlayerIds,
-                _home.Id, _away.Id);
+                _home.Id, _away.Id, _liveSession.HomeInstructions, _liveSession.AwayInstructions);
         }
 
         public MatchLivePresentationSnapshot CreatePresentationSnapshot(int momentumWindowMinutes = 15)
