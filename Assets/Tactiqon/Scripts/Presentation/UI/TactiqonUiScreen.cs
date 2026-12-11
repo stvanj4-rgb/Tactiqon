@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using UnityEngine.UIElements;
+using Tactiqon.Domain.Players;
 
 namespace Tactiqon.Presentation.UI
 {
@@ -17,14 +19,14 @@ namespace Tactiqon.Presentation.UI
             switch (screen)
             {
                 case TactiqonScreen.Home: BuildHome(page, data, navigate); break;
-                case TactiqonScreen.Squad: BuildSquad(page, navigate); break;
-                case TactiqonScreen.PlayerDetail: BuildPlayerDetail(page, navigate); break;
+                case TactiqonScreen.Squad: BuildSquad(page, data, navigate); break;
+                case TactiqonScreen.PlayerDetail: BuildPlayerDetail(page, data, navigate); break;
                 case TactiqonScreen.Tactics: BuildTactics(page, navigate); break;
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, navigate); break;
                 case TactiqonScreen.Academy: BuildSimple(page, "Akademie", "U19 • U15 • rozvoj talentů", "Přehled akademie", "Tréninkový plán", "Mladí hráči"); break;
                 case TactiqonScreen.Finances: BuildSimple(page, "Finance klubu", "Rozpočet, mzdy a příjmy", "Přehled rozpočtu", "Příjmy a výdaje", "Sponzorské smlouvy"); break;
-                case TactiqonScreen.Competitions: BuildSimple(page, "Soutěže", "Ligy, poháry a evropské turnaje", "Ligová tabulka", "Kalendář zápasů", "Historie trofejí"); break;
+                case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildSimple(page, "Statistiky", "Výkony týmu a dlouhodobé rekordy", "Statistiky mužstva", "Hráčské žebříčky", "Historie klubu"); break;
                 case TactiqonScreen.Club: BuildSimple(page, "Klub", "Stadion, fanoušci a vedení", "Stadion a kapacita", "Fanoušci", "Zaměstnanci"); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
@@ -75,36 +77,102 @@ namespace Tactiqon.Presentation.UI
             page.Add(notice);
         }
 
-        private static void BuildSquad(VisualElement page, Action<TactiqonScreen> navigate)
+        private static void BuildSquad(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Soupiska", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("A-tým  •  hráči, role a připravenost"));
+            page.Add(TactiqonUiTheme.MutedLabel(data.ClubName + " • A-tým • " + data.FirstTeamPlayers.Count + " hráčů"));
+            if (data.FirstTeamPlayers.Count == 0)
+            {
+                page.Add(TactiqonUiTheme.MutedLabel("Soupiska zatím není dostupná."));
+                return;
+            }
+
             var card = Card();
-            AddPlayer(card, "Brankář", "Brankář", "82", "94 %", navigate);
-            AddPlayer(card, "Stoper", "Obránce", "79", "88 %", navigate);
-            AddPlayer(card, "Kapitán", "Záložník", "86", "91 %", navigate);
-            AddPlayer(card, "Útočník", "Útočník", "84", "76 %", navigate);
+            foreach (Player player in data.FirstTeamPlayers.OrderBy(item => item.PrimaryPosition).ThenBy(item => item.FullName))
+                AddPlayer(card, player, () =>
+                {
+                    data.SelectPlayer(player.Id);
+                    navigate(TactiqonScreen.PlayerDetail);
+                });
             page.Add(card);
             page.Add(TactiqonUiTheme.ActionButton("Otevřít taktiku a sestavu", () => navigate(TactiqonScreen.Tactics), true));
         }
 
-        private static void BuildPlayerDetail(VisualElement page, Action<TactiqonScreen> navigate)
+        private static void BuildPlayerDetail(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
+            Player player = data.SelectedPlayer;
             page.Add(TactiqonUiTheme.Heading("Profil hráče", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Ukázkový profil • data budou napojena na kariéru"));
+            if (player == null)
+            {
+                page.Add(TactiqonUiTheme.MutedLabel("Vyber hráče ze soupisky."));
+                page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
+                return;
+            }
+
+            int overall = Overall(player);
             var hero = Card(true);
-            hero.Add(TactiqonUiTheme.Heading("Kapitán", 23));
-            hero.Add(TactiqonUiTheme.MutedLabel("Záložník  •  26 let  •  Pravá noha"));
+            hero.Add(TactiqonUiTheme.Heading(player.FullName, 23));
+            hero.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
             var metrics = TactiqonUiTheme.Row();
-            metrics.Add(Metric("86", "Celkové hodnocení"));
-            metrics.Add(Metric("91 %", "Kondice"));
-            metrics.Add(Metric("78", "Potenciál"));
+            metrics.Add(Metric(overall.ToString(), "Celkové hodnocení"));
+            metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice"));
+            metrics.Add(Metric(player.Condition.Morale + " %", "Morálka"));
             hero.Add(metrics);
+            hero.Add(TactiqonUiTheme.MutedLabel(player.Condition.IsInjured
+                ? "Zraněný • zbývá " + player.Condition.InjuryDaysRemaining + " dní"
+                : player.Condition.IsMatchFit ? "Připraven k zápasu" : "Není plně připraven"));
             page.Add(hero);
-            AddOption(page, "Výkonnost", "Forma, zápasová hodnocení a kariérní statistiky");
-            AddOption(page, "Smlouva", "Mzda, délka kontraktu a přestupová hodnota");
-            AddOption(page, "Trénink", "Rozvoj atributů a individuální plán");
+
+            var attributes = Card();
+            attributes.Add(TactiqonUiTheme.Heading("Hráčské atributy", 17));
+            attributes.Add(TactiqonUiTheme.MutedLabel("Rychlost " + player.Attributes.Pace +
+                " • Střelba " + player.Attributes.Shooting + " • Přihrávky " + player.Attributes.Passing));
+            attributes.Add(TactiqonUiTheme.MutedLabel("Technika " + player.Attributes.Technique +
+                " • Obrana " + player.Attributes.Defending + " • Fyzická síla " + player.Attributes.Physical));
+            attributes.Add(TactiqonUiTheme.MutedLabel("Výdrž " + player.Attributes.Stamina));
+            page.Add(attributes);
+
+            var contract = Card();
+            contract.Add(TactiqonUiTheme.Heading("Smlouva", 17));
+            contract.Add(TactiqonUiTheme.MutedLabel("Od " + player.Contract.StartDate.ToString("dd.MM.yyyy") +
+                " do " + player.Contract.EndDate.ToString("dd.MM.yyyy")));
+            contract.Add(TactiqonUiTheme.MutedLabel("Mzda: " + player.Contract.WeeklyWage.ToString("N0") + " € / týden"));
+            contract.Add(TactiqonUiTheme.MutedLabel("Odhadovaná hodnota: " +
+                Tactiqon.Application.Transfers.TransferMarket.EstimateMarketValue(player).ToString("N0") + " €"));
+            page.Add(contract);
+
+            var history = Card();
+            history.Add(TactiqonUiTheme.Heading("Kariérní statistiky", 17));
+            history.Add(TactiqonUiTheme.MutedLabel("Zápasy " + player.CareerHistory.MatchesPlayed +
+                " • Minuty " + player.CareerHistory.MinutesPlayed + " • Góly " + player.CareerHistory.Goals +
+                " • Asistence " + player.CareerHistory.Assists));
+            history.Add(TactiqonUiTheme.MutedLabel("Průměrná známka " + player.CareerHistory.AverageRating.ToString("0.00") +
+                " • Přestupy " + player.TransferCount));
+            page.Add(history);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
+        }
+
+        private static void BuildCompetitions(VisualElement page, ITactiqonUiDataSource data)
+        {
+            page.Add(TactiqonUiTheme.Heading("Soutěže", 25));
+            page.Add(TactiqonUiTheme.MutedLabel(data.CompetitionName + " • aktuální tabulka"));
+            var table = Card();
+            int position = 1;
+            foreach (var entry in data.LeagueStandings.Take(16))
+            {
+                var row = TactiqonUiTheme.Row();
+                var name = new Label(position + ".  " + data.GetClubName(entry.ClubId));
+                name.style.flexGrow = 1;
+                name.style.color = TactiqonUiTheme.Text;
+                var record = new Label(entry.Played + "   " + entry.Points + " b.");
+                record.style.color = TactiqonUiTheme.Orange;
+                row.Add(name);
+                row.Add(record);
+                table.Add(row);
+                position++;
+            }
+            page.Add(table);
+            page.Add(TactiqonUiTheme.MutedLabel("Tabulka se bude měnit po odehrání jednotlivých kol."));
         }
 
         private static void BuildTactics(VisualElement page, Action<TactiqonScreen> navigate)
@@ -200,9 +268,9 @@ namespace Tactiqon.Presentation.UI
             parent.Add(card);
         }
 
-        private static void AddPlayer(VisualElement parent, string name, string position, string rating, string fitness, Action<TactiqonScreen> navigate)
+        private static void AddPlayer(VisualElement parent, Player player, Action onClick)
         {
-            var row = new Button(() => navigate(TactiqonScreen.PlayerDetail));
+            var row = new Button(onClick);
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.justifyContent = Justify.SpaceBetween;
@@ -211,18 +279,41 @@ namespace Tactiqon.Presentation.UI
             row.style.borderBottomColor = TactiqonUiTheme.Border;
             row.style.paddingLeft = 4;
             row.style.paddingRight = 4;
-            row.style.justifyContent = Justify.SpaceBetween;
             row.style.paddingTop = 9;
             row.style.paddingBottom = 9;
             var left = new VisualElement();
-            left.Add(TactiqonUiTheme.Heading(name, 15));
-            left.Add(TactiqonUiTheme.MutedLabel(position));
+            left.Add(TactiqonUiTheme.Heading(player.FullName, 15));
+            left.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
             row.Add(left);
             var right = new VisualElement();
-            right.Add(TactiqonUiTheme.Heading(rating + " OVR", 15));
-            right.Add(TactiqonUiTheme.MutedLabel("Kondice " + fitness));
+            right.Add(TactiqonUiTheme.Heading(Overall(player).ToString() + " OVR", 15));
+            right.Add(TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %"));
             row.Add(right);
             parent.Add(row);
+        }
+
+        private static int Overall(Player player)
+        {
+            return (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
+                player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical +
+                player.Attributes.Stamina) / 7;
+        }
+
+        private static string PositionName(string position)
+        {
+            switch (position)
+            {
+                case "Goalkeeper": return "Brankář";
+                case "Centre Back": return "Stoper";
+                case "Full Back": return "Krajní obránce";
+                case "Defensive Midfielder": return "Defenzivní záložník";
+                case "Central Midfielder": return "Střední záložník";
+                case "Attacking Midfielder": return "Ofenzivní záložník";
+                case "Winger": return "Křídelník";
+                case "Striker": return "Útočník";
+                default: return position;
+            }
+        }
         }
     }
 }
