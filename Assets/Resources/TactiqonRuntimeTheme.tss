@@ -1,0 +1,5 @@
+/* Tactiqon runtime theme.
+ * Inherit Unity's built-in runtime controls, then apply the game's overrides.
+ */
+@import url("unity-theme://default");
+@import url("/Assets/Resources/TactiqonRuntimeTheme.uss");
