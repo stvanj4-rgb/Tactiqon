@@ -7,11 +7,14 @@ namespace Tactiqon.Domain.Clubs
     public sealed class ClubScoutingDepartment
     {
         private readonly Dictionary<string, ScoutingReport> _reports = new Dictionary<string, ScoutingReport>(StringComparer.Ordinal);
+        private readonly ClubStaffDepartment _staff;
+        public ClubScoutingDepartment(ClubStaffDepartment staff) { _staff = staff ?? throw new ArgumentNullException(nameof(staff)); }
         public IReadOnlyCollection<ScoutingReport> Reports => _reports.Values.ToList().AsReadOnly();
         public ScoutingReport Scout(Player player, ClubStaffMember scout, DateTime date)
         {
             if (player == null || scout == null) throw new ArgumentNullException(player == null ? nameof(player) : nameof(scout));
-            if (scout.Role != StaffRole.Scout) throw new InvalidOperationException("Only a scout can create scouting reports.");
+            if (scout.Role != StaffRole.Scout || !_staff.Members.Any(member => member.Id == scout.Id))
+                throw new InvalidOperationException("Only a scout employed by this club can create scouting reports.");
             int overall = (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
                 player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 7;
             int uncertainty = Math.Max(2, 22 - scout.Quality / 5);
