@@ -267,6 +267,19 @@ namespace Tactiqon.Editor
             Require(world.PlayerCount == 10540 && world.RetiredPlayerCount == report.PlayersRetired &&
                     world.ActivePlayerCount == 10540 - report.PlayersRetired,
                 "Active, retired and newly generated players must all remain accounted for in the world.");
+            Require(world.FreeAgents.Count == report.PlayersReleased,
+                "Released players must remain available in the world free-agent registry.");
+            var registeredActiveIds = new HashSet<string>(world.FreeAgents.Keys, StringComparer.Ordinal);
+            foreach (Club club in world.Clubs.Values)
+            {
+                foreach (Player player in club.Squads.GetAllPlayers())
+                {
+                    Require(player.IsActive, "A retired player cannot remain registered in a club squad.");
+                    Require(registeredActiveIds.Add(player.Id), "An active player cannot appear in multiple squads or registries.");
+                }
+            }
+            Require(registeredActiveIds.Count == world.ActivePlayerCount,
+                "Every active player must belong to one club squad or the free-agent registry.");
             bool duplicateRejected = false;
             try { processor.ProcessSeason(world, 1, 9001); }
             catch (InvalidOperationException) { duplicateRejected = true; }
