@@ -555,6 +555,10 @@ namespace Tactiqon.Editor
             Require(live.Result.Events.Any(item => item.Type == MatchEventType.InstructionChange) &&
                     MatchTimelineBuilder.Build(live.Result.Events, 90, true).Any(item => item.Type == MatchEventType.InstructionChange),
                 "Live individual instructions must be applied and recorded in the match timeline.");
+            MatchPitchFrame fullTimePitch = live.CreatePitchFrame();
+            Require(fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[0].Id && player.IsOnPitch) &&
+                    fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[1].Id && player.IsOnPitch),
+                "Players entering through substitutions must be shown as active on the 2D pitch.");
             Require(live.Snapshot.State == MatchPlaybackState.FullTime && !live.Snapshot.CanMakeDecisions,
                 "The live match HUD must lock manager decisions after full-time.");
 
