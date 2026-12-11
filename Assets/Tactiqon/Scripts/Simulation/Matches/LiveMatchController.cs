@@ -18,6 +18,7 @@ namespace Tactiqon.Simulation.Matches
         private readonly MatchLineup _awayLineup;
         private readonly MatchDaySettings _settings;
         private readonly MatchDaySimulator _simulator;
+        private MatchDaySimulator.LiveSession _liveSession;
         private readonly MatchTactics _startingHomeTactics;
         private readonly MatchTactics _startingAwayTactics;
         private readonly List<MatchTacticalChange> _homeChanges = new List<MatchTacticalChange>();
@@ -31,6 +32,12 @@ namespace Tactiqon.Simulation.Matches
         public MatchTactics HomeTactics { get; private set; }
         public MatchTactics AwayTactics { get; private set; }
         public MatchDayResult Result { get; private set; }
+        public int HomeGoals => _liveSession == null ? 0 : _liveSession.HomeGoals;
+        public int AwayGoals => _liveSession == null ? 0 : _liveSession.AwayGoals;
+        public IReadOnlyList<MatchEvent> LiveEvents => _liveSession == null
+            ? Array.Empty<MatchEvent>() : _liveSession.Events;
+        public MatchTeamStatistics LiveHomeStatistics => _liveSession == null ? null : _liveSession.HomeStatistics;
+        public MatchTeamStatistics LiveAwayStatistics => _liveSession == null ? null : _liveSession.AwayStatistics;
         public bool IsComplete => State == MatchPlaybackState.FullTime;
         public MatchLiveStateSnapshot Snapshot => new MatchLiveStateSnapshot(State, CurrentMinute,
             SpeedMultiplier, HomeTactics, AwayTactics, _homeSubs.Count, _awaySubs.Count);
@@ -58,6 +65,12 @@ namespace Tactiqon.Simulation.Matches
         public void Start()
         {
             if (State != MatchPlaybackState.Ready) throw new InvalidOperationException("Match can only be started once.");
+            _liveSession = _simulator.BeginLiveSession(_home, _away, _homeLineup, _awayLineup,
+                _startingHomeTactics, _startingAwayTactics, _settings);
+            foreach (PlannedSubstitution plan in _homeSubs)
+                _liveSession.ScheduleSubstitution(true, plan.Minute, plan.PlayerOffId, plan.PlayerOnId);
+            foreach (PlannedSubstitution plan in _awaySubs)
+                _liveSession.ScheduleSubstitution(false, plan.Minute, plan.PlayerOffId, plan.PlayerOnId);
             State = MatchPlaybackState.Running;
         }
 
@@ -93,23 +106,20 @@ namespace Tactiqon.Simulation.Matches
             if (State != MatchPlaybackState.Running || realSeconds == 0) return;
             _minuteProgress += realSeconds * SpeedMultiplier * 0.5;
             int target = Math.Min(90, (int)Math.Floor(_minuteProgress + 0.0000001));
-            if (CurrentMinute < 45 && target >= 45)
+            int stopMinute = CurrentMinute < 45 && target >= 45 ? 45 : target;
+            while (_liveSession.CurrentMinute < stopMinute)
+                _liveSession.AdvanceOneMinute();
+            CurrentMinute = _liveSession.CurrentMinute;
+            if (CurrentMinute == 45 && target >= 45 && State == MatchPlaybackState.Running)
             {
-                CurrentMinute = 45;
                 _minuteProgress = 45;
                 State = MatchPlaybackState.HalfTime;
                 return;
             }
-            CurrentMinute = target;
             if (CurrentMinute >= 90)
             {
                 CurrentMinute = 90;
-                Result = _simulator.Simulate(_home, _away,
-                    BuildLineup(_home, _homeLineup, _homeSubs),
-                    BuildLineup(_away, _awayLineup, _awaySubs),
-                    _startingHomeTactics, _startingAwayTactics, _settings,
-                    _homeChanges.OrderBy(change => change.Minute).ToList(),
-                    _awayChanges.OrderBy(change => change.Minute).ToList());
+                Result = _liveSession.Result;
                 State = MatchPlaybackState.FullTime;
             }
         }
@@ -123,6 +133,7 @@ namespace Tactiqon.Simulation.Matches
             if (changes.Any(change => change.Minute == minute))
                 throw new InvalidOperationException("A tactical change is already scheduled for the next match minute.");
             changes.Add(new MatchTacticalChange(minute, tactics));
+            _liveSession.ScheduleTacticalChange(homeTeam, minute, tactics);
             if (homeTeam) HomeTactics = tactics; else AwayTactics = tactics;
         }
 
@@ -147,6 +158,7 @@ namespace Tactiqon.Simulation.Matches
             if (plans.Select(plan => plan.Minute).Append(minute).Distinct().Count() > 3)
                 throw new InvalidOperationException("Substitutions may use no more than three stoppage windows.");
             plans.Add(proposed);
+            _liveSession.ScheduleSubstitution(homeTeam, minute, playerOffId, playerOnId);
         }
 
         private int NextDecisionMinute()
@@ -173,13 +185,6 @@ namespace Tactiqon.Simulation.Matches
             target.AddRange(lineup.PlannedSubstitutions);
         }
 
-        private static MatchLineup BuildLineup(Club club, MatchLineup original, List<PlannedSubstitution> plans)
-        {
-            return new MatchLineup(club, original.Team,
-                original.StartingEleven.Select(player => player.Id),
-                original.Bench.Select(player => player.Id),
-                plans.OrderBy(plan => plan.Minute).ToList(),
-                original.Formation, original.Instructions);
-        }
+
     }
 }
