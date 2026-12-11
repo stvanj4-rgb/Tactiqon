@@ -33,6 +33,8 @@ namespace Tactiqon.Simulation.Matches
         public MatchDayResult Result { get; private set; }
         public bool IsManagedHome => true;
         public bool IsComplete => State == MatchPlaybackState.FullTime;
+        public MatchLiveStateSnapshot Snapshot => new MatchLiveStateSnapshot(State, CurrentMinute,
+            SpeedMultiplier, HomeTactics, AwayTactics, _homeSubs.Count, _awaySubs.Count);
         private double _minuteProgress;
 
         public LiveMatchController(Club home, Club away, MatchLineup homeLineup,
