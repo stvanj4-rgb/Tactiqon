@@ -1,0 +1,61 @@
+# Tactiqon — Development Roadmap
+
+The roadmap is intentionally staged. A feature is not considered complete merely because a screen or placeholder exists.
+
+## Phase 0 — Project foundation
+- [x] Select the game name: Tactiqon.
+- [x] Select Unity + C#.
+- [x] Create a private GitHub repository.
+- [x] Add Unity repository hygiene and initial documentation.
+- [ ] Open the project in the selected Unity editor and validate import.
+- [ ] Confirm Android build tooling on the development machine.
+- [ ] Establish a repeatable local build process.
+
+## Phase 1 — Core domain and career
+- Define club, country, competition, season, team and player data.
+- Define career creation and initial world setup.
+- Define versioned local save/load.
+- Add automated tests for important rules and data invariants.
+
+## Phase 2 — First playable management slice
+- Create a small sample world before generating all 340 clubs.
+- Display a club dashboard and squad.
+- Support formation selection and a basic tactical setup.
+- Advance a calendar and process a small league schedule.
+
+## Phase 3 — Match simulation
+- Implement match state, events and player performance.
+- Add substitutions and in-match tactical changes.
+- Calculate match statistics and player ratings.
+- Test simulation independently of graphics.
+
+## Phase 4 — Match presentation and interface
+- Add the first simple 2D match visualization.
+- Build the portrait mobile interface and touch interactions.
+- Add animated players and richer match presentation only after simulation is reliable.
+
+## Phase 5 — Full football world
+- Expand to all five countries and 340 clubs.
+- Add the five league tiers, national cups and Champions League.
+- Add academy generations, scouting, transfers and club AI.
+- Add historical statistics, awards and world rankings.
+
+## Phase 6 — Club management depth
+- Add staff, finances, facilities, sponsors, supporters and media.
+- Add player personalities, morale, contracts, development and injuries.
+- Add long-term world evolution and career progression.
+
+## Phase 7 — Accounts and cross-device services
+- Add optional account services and cloud synchronization.
+- Preserve offline/local career access.
+- Add safe conflict handling for saves synchronized from multiple devices.
+
+## Phase 8 — iOS and PC
+- Adapt mobile build and interaction for iOS.
+- Design a dedicated landscape PC interface.
+- Add mouse and keyboard support.
+- Optimize and test each platform separately.
+
+## Delivery rule
+
+Each phase should produce a working, reviewable result. Avoid implementing large interconnected systems in one step. Important design decisions will be brought to the user before they become difficult to reverse.
