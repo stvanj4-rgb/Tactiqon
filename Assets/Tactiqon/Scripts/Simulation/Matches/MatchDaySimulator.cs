@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Players;
+
+namespace Tactiqon.Simulation.Matches
+{
+    /// <summary>
+    /// Full deterministic matchday simulation. Produces events and individual performances,
+    /// applies player load, and writes career statistics exactly once.
+    /// </summary>
+    public sealed class MatchDaySimulator
+    {
+        public MatchDayResult Simulate(Club homeClub, Club awayClub, MatchLineup homeLineup,
+            MatchLineup awayLineup, MatchTactics homeTactics, MatchTactics awayTactics,
+            MatchDaySettings settings)
+        {
+            if (homeClub == null || awayClub == null) throw new ArgumentNullException("Both clubs are required.");
+            if (homeClub.Id == awayClub.Id) throw new ArgumentException("A club cannot play against itself.");
+            if (homeLineup == null || awayLineup == null || homeTactics == null || awayTactics == null || settings == null)
+                throw new ArgumentNullException("Lineups, tactics and match settings are required.");
+
+            var random = new Random(settings.Seed);
+            var home = new TeamRuntime(homeClub, homeLineup, homeTactics);
+            var away = new TeamRuntime(awayClub, awayLineup, awayTactics);
+            var events = new List<MatchEvent>
+            {
+                new MatchEvent(0, MatchEventType.KickOff, null, "Kick-off")
+            };
+            var substitutions = new List<MatchSubstitutionRecord>();
+            for (int minute = 1; minute <= 90; minute++)
+            {
+                ApplyPlannedSubstitutions(home, minute, events, substitutions);
+                ApplyPlannedSubstitutions(away, minute, events, substitutions);
+                if (minute == 45) events.Add(new MatchEvent(minute, MatchEventType.HalfTime, null, "Half-time"));
+
+                SimulateTeamMinute(home, away, minute, random, events);
+                SimulateTeamMinute(away, home, minute, random, events);
+            }
+
+            events.Add(new MatchEvent(90, MatchEventType.FullTime, null, "Full-time"));
+            int totalPossession = home.PossessionWeight + away.PossessionWeight;
+            int homePossession = totalPossession == 0 ? 50 :
+                Clamp((int)Math.Round(100.0 * home.PossessionWeight / totalPossession), 35, 65);
+            var performances = new List<MatchPlayerPerformance>();
+            RecordPerformances(home, away, settings, performances);
+            RecordPerformances(away, home, settings, performances);
+
+            var homeStats = home.CreateStatistics(homePossession);
+            var awayStats = away.CreateStatistics(100 - homePossession);
+            home.Club.Dynamics.RecordMatchResult(home.Goals, away.Goals);
+            away.Club.Dynamics.RecordMatchResult(away.Goals, home.Goals);
+            home.Club.Dynamics.RecalculateChemistry(home.Club.Squads.GetAllPlayers());
+            away.Club.Dynamics.RecalculateChemistry(away.Club.Squads.GetAllPlayers());
+
+            return new MatchDayResult(home.Club.Id, away.Club.Id, home.Goals, away.Goals,
+                homeStats, awayStats, events, performances, substitutions);
+        }
+
+        private static void ApplyPlannedSubstitutions(TeamRuntime team, int minute,
+            List<MatchEvent> events, List<MatchSubstitutionRecord> records)
+        {
+            foreach (PlannedSubstitution plan in team.Lineup.PlannedSubstitutions.Where(item => item.Minute == minute))
+            {
+                Player outgoing = team.FindActive(plan.PlayerOffId);
+                Player incoming = team.FindBench(plan.PlayerOnId);
+                if (outgoing == null || incoming == null) continue;
+                team.Substitute(outgoing, incoming);
+                records.Add(new MatchSubstitutionRecord(minute, outgoing.Id, incoming.Id));
+                events.Add(new MatchEvent(minute, MatchEventType.Substitution, team.Club.Id,
+                    incoming.FullName + " replaces " + outgoing.FullName));
+            }
+        }
+
+        private static void SimulateTeamMinute(TeamRuntime attacking, TeamRuntime defending,
+            int minute, Random random, List<MatchEvent> events)
+        {
+            if (attacking.Active.Count == 0 || defending.Active.Count == 0) return;
+            int tempo = attacking.Tactics.Tempo;
+            int mentality = attacking.Tactics.Mentality;
+            double chance = 0.035 + tempo * 0.00022 + mentality * 0.00012;
+            chance *= 1.0 + (attacking.AverageAttack - defending.AverageDefence) / 250.0;
+            chance *= 1.0 + attacking.Club.Dynamics.Chemistry / 500.0;
+            if (random.NextDouble() < Clamp(chance, 0.015, 0.12))
+            {
+                attacking.Shots++;
+                Player shooter = attacking.PickAttacker(random);
+                if (shooter != null) attacking.GetStats(shooter).Shots++;
+                bool onTarget = random.NextDouble() < 0.32 + attacking.AverageAttack / 500.0;
+                if (onTarget) attacking.ShotsOnTarget++;
+                if (onTarget && random.NextDouble() < Clamp(0.18 + (attacking.AverageAttack - defending.AverageDefence) / 180.0, 0.08, 0.62))
+                {
+                    attacking.Goals++;
+                    if (shooter != null) attacking.GetStats(shooter).Goals++;
+                    Player assister = attacking.PickAssister(shooter, random);
+                    if (assister != null) attacking.GetStats(assister).Assists++;
+                    events.Add(new MatchEvent(minute, MatchEventType.Goal, attacking.Club.Id,
+                        shooter == null ? "Goal" : shooter.FullName + " scores" +
+                        (assister == null ? string.Empty : " (assist: " + assister.FullName + ")")));
+                }
+                else
+                {
+                    events.Add(new MatchEvent(minute, MatchEventType.Shot, attacking.Club.Id,
+                        shooter == null ? "Shot" : shooter.FullName + " shoots"));
+                }
+            }
+
+            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35;
+            attacking.PassesAttempted += random.Next(5, 13);
+            attacking.PassesCompleted += (int)Math.Round(attacking.PassesAttempted * (0.72 + attacking.AveragePassing / 5000.0));
+            if (random.NextDouble() < 0.018) { attacking.Corners++; events.Add(new MatchEvent(minute, MatchEventType.Corner, attacking.Club.Id, "Corner")); }
+            if (random.NextDouble() < 0.045)
+            {
+                defending.Fouls++;
+                Player fouled = defending.PickDefender(random);
+                if (fouled != null)
+                {
+                    PlayerStats stats = defending.GetStats(fouled);
+                    if (random.NextDouble() < 0.13)
+                    {
+                        if (stats.YellowCards == 0)
+                        {
+                            stats.YellowCards++;
+                            events.Add(new MatchEvent(minute, MatchEventType.YellowCard, defending.Club.Id, fouled.FullName + " booked"));
+                        }
+                        else
+                        {
+                            stats.YellowCards++;
+                            stats.RedCards++;
+                            defending.SendOff(fouled);
+                            events.Add(new MatchEvent(minute, MatchEventType.RedCard, defending.Club.Id, fouled.FullName + " sent off"));
+                        }
+                    }
+                    else events.Add(new MatchEvent(minute, MatchEventType.Foul, defending.Club.Id, "Foul by " + fouled.FullName));
+                }
+            }
+        }
+
+        private static void RecordPerformances(TeamRuntime team, TeamRuntime opponent,
+            MatchDaySettings settings, List<MatchPlayerPerformance> output)
+        {
+            foreach (Player player in team.AllMatchPlayers)
+            {
+                PlayerStats stats = team.GetStats(player);
+                int minutes = stats.Minutes;
+                decimal rating = decimal.Round((decimal)(6.0 + stats.Goals * 1.05 + stats.Assists * 0.65 +
+                    stats.Tackles * 0.08 + stats.KeyPasses * 0.06 - stats.YellowCards * 0.35 -
+                    stats.RedCards * 1.2 + (team.Goals > opponent.Goals ? 0.25 : team.Goals < opponent.Goals ? -0.25 : 0)),
+                    1, MidpointRounding.AwayFromZero);
+                rating = Math.Max(1m, Math.Min(10m, rating));
+                bool cleanSheet = opponent.Goals == 0 && minutes >= 60;
+                if (minutes > 0)
+                {
+                    player.CareerHistory.RecordMatch(settings.SeasonNumber,
+                        new PlayerMatchContribution(minutes, stats.Goals, stats.Assists,
+                            stats.YellowCards, stats.RedCards, cleanSheet, rating));
+                    PlayerConditionEngine.ApplyMatch(player, settings.MatchDate, minutes,
+                        settings.MatchIntensity, settings.Seed ^ StableHash(player.Id));
+                }
+                output.Add(new MatchPlayerPerformance(player, minutes, stats.Goals, stats.Assists,
+                    stats.YellowCards, stats.RedCards, stats.Shots, stats.KeyPasses, stats.Tackles, rating));
+            }
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked { int hash = 17; foreach (char c in value) hash = hash * 31 + c; return hash; }
+        }
+
+        private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+        private static double Clamp(double value, double min, double max) => value < min ? min : value > max ? max : value;
+
+        private sealed class TeamRuntime
+        {
+            public Club Club { get; }
+            public MatchLineup Lineup { get; }
+            public MatchTactics Tactics { get; }
+            public List<Player> Active { get; } = new List<Player>();
+            public List<Player> AllMatchPlayers { get; } = new List<Player>();
+            private readonly List<Player> _bench;
+            private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
+            public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, PossessionWeight;
+            public double AverageAttack { get; }
+            public double AverageDefence { get; }
+            public double AveragePassing { get; }
+
+            public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
+            {
+                Club = club; Lineup = lineup; Tactics = tactics;
+                Active.AddRange(lineup.StartingEleven);
+                _bench = lineup.Bench.ToList();
+                AllMatchPlayers.AddRange(lineup.StartingEleven);
+                AllMatchPlayers.AddRange(lineup.Bench);
+                foreach (Player player in AllMatchPlayers) _stats.Add(player.Id, new PlayerStats());
+                AverageAttack = Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0);
+                AverageDefence = Active.Average(player => (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                    + tactics.DefensiveLine * 0.05 + tactics.Pressing * 0.04;
+                AveragePassing = Active.Average(player => player.Attributes.Passing);
+            }
+
+            public PlayerStats GetStats(Player player) => _stats[player.Id];
+            public Player FindActive(string id) => Active.FirstOrDefault(player => player.Id == id);
+            public Player FindBench(string id) => _bench.FirstOrDefault(player => player.Id == id);
+            public void Substitute(Player outgoing, Player incoming)
+            {
+                int index = Active.IndexOf(outgoing);
+                if (index < 0 || !_bench.Remove(incoming)) return;
+                _stats[outgoing.Id].Minutes = Math.Max(1, _stats[outgoing.Id].Minutes);
+                Active[index] = incoming;
+            }
+            public void SendOff(Player player)
+            {
+                Active.Remove(player);
+                RedCards++;
+            }
+            public Player PickAttacker(Random random) => Active.OrderByDescending(player =>
+                player.Attributes.Shooting + player.Attributes.Technique).Take(Math.Max(1, Active.Count / 2))
+                .ElementAt(random.Next(Math.Max(1, Math.Min(Active.Count, (Active.Count + 1) / 2))));
+            public Player PickAssister(Player shooter, Random random)
+            {
+                List<Player> candidates = Active.Where(player => shooter == null || player.Id != shooter.Id).ToList();
+                if (candidates.Count == 0 || random.NextDouble() > 0.62) return null;
+                return candidates[random.Next(candidates.Count)];
+            }
+            public Player PickDefender(Random random) => Active[random.Next(Active.Count)];
+            public MatchTeamStatistics CreateStatistics(int possession) => new MatchTeamStatistics(
+                Club.Id, Goals, Shots, ShotsOnTarget, possession, Corners, Fouls, PassesAttempted,
+                Math.Min(PassesAttempted, PassesCompleted), YellowCards, RedCards);
+        }
+
+        private sealed class PlayerStats
+        {
+            public int Minutes = 0;
+            public int Goals, Assists, YellowCards, RedCards, Shots, KeyPasses, Tackles;
+        }
+    }
+}
