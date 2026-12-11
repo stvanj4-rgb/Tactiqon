@@ -60,9 +60,7 @@ namespace Tactiqon.Presentation.UI
         {
             get
             {
-                LeagueFixture fixture = _leagueSeason.Fixtures.FirstOrDefault(item =>
-                    !_leagueSeason.IsFixturePlayed(_leagueSeason.Fixtures.IndexOf(item)) &&
-                    (item.HomeClubId == _club.Id || item.AwayClubId == _club.Id));
+                LeagueFixture fixture = FindNextFixture();
                 if (fixture == null) return "Program dokončen";
                 string opponentId = fixture.HomeClubId == _club.Id ? fixture.AwayClubId : fixture.HomeClubId;
                 return _world.TryGetClub(opponentId, out Club opponent) ? opponent.Name : "Neznámý soupeř";
@@ -73,12 +71,27 @@ namespace Tactiqon.Presentation.UI
         {
             get
             {
-                LeagueFixture fixture = _leagueSeason.Fixtures.FirstOrDefault(item =>
-                    (item.HomeClubId == _club.Id || item.AwayClubId == _club.Id) &&
-                    !_leagueSeason.IsFixturePlayed(_leagueSeason.Fixtures.IndexOf(item)));
+                LeagueFixture fixture = FindNextFixture();
                 return fixture == null ? "Všechna utkání odehrána" :
                     fixture.Round + ". kolo • " + (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
             }
+        }
+
+        private LeagueFixture FindNextFixture()
+        {
+            for (int i = 0; i < _leagueSeason.Fixtures.Count; i++)
+            {
+                LeagueFixture fixture = _leagueSeason.Fixtures[i];
+                if (!_leagueSeason.IsFixturePlayed(i) &&
+                    (fixture.HomeClubId == _club.Id || fixture.AwayClubId == _club.Id))
+                    return fixture;
+            }
+            return null;
+        }
+
+        public string GetClubName(string clubId)
+        {
+            return _world.TryGetClub(clubId, out Club club) ? club.Name : clubId;
         }
 
         public void SelectPlayer(string playerId)
