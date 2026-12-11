@@ -199,59 +199,21 @@ namespace Tactiqon.Simulation.Matches
             MatchDaySettings settings, IEnumerable<MatchTacticalChange> homeChanges,
             IEnumerable<MatchTacticalChange> awayChanges)
         {
-            if (homeClub == null || awayClub == null) throw new ArgumentNullException("Both clubs are required.");
-            if (homeClub.Id == awayClub.Id) throw new ArgumentException("A club cannot play against itself.");
-            if (homeLineup == null || awayLineup == null || homeTactics == null || awayTactics == null || settings == null)
-                throw new ArgumentNullException("Lineups, tactics and match settings are required.");
-            string matchId = settings.MatchId ?? homeClub.Id + "_" + awayClub.Id + "_" +
-                settings.SeasonNumber + "_" + settings.MatchDate.ToString("yyyyMMdd") + "_" + settings.Seed;
-            if (_completedMatchIds.Contains(matchId) || _activeMatchIds.Contains(matchId))
-                throw new InvalidOperationException("This match is already active or has been simulated by this simulator instance.");
+            LiveSession session = BeginLiveSession(homeClub, awayClub, homeLineup, awayLineup,
+                homeTactics, awayTactics, settings);
 
-            var random = new Random(settings.Seed);
-            var home = new TeamRuntime(homeClub, homeLineup, homeTactics);
-            var away = new TeamRuntime(awayClub, awayLineup, awayTactics);
-            List<MatchTacticalChange> homePlans = ValidateTacticalChanges(homeChanges);
-            List<MatchTacticalChange> awayPlans = ValidateTacticalChanges(awayChanges);
-            int homePlanIndex = 0, awayPlanIndex = 0;
-            var events = new List<MatchEvent>
-            {
-                new MatchEvent(0, MatchEventType.KickOff, null, "Kick-off")
-            };
-            var substitutions = new List<MatchSubstitutionRecord>();
-            for (int minute = 1; minute <= 90; minute++)
-            {
-                ApplyTacticalChanges(home, homePlans, ref homePlanIndex, minute, events);
-                ApplyTacticalChanges(away, awayPlans, ref awayPlanIndex, minute, events);
-                ApplyPlannedSubstitutions(home, minute, events, substitutions);
-                ApplyPlannedSubstitutions(away, minute, events, substitutions);
-                if (minute == 45) events.Add(new MatchEvent(minute, MatchEventType.HalfTime, null, "Half-time"));
+            foreach (PlannedSubstitution plan in homeLineup.PlannedSubstitutions)
+                session.ScheduleSubstitution(true, plan.Minute, plan.PlayerOffId, plan.PlayerOnId);
+            foreach (PlannedSubstitution plan in awayLineup.PlannedSubstitutions)
+                session.ScheduleSubstitution(false, plan.Minute, plan.PlayerOffId, plan.PlayerOnId);
+            foreach (MatchTacticalChange change in ValidateTacticalChanges(homeChanges))
+                session.ScheduleTacticalChange(true, change.Minute, change.Tactics);
+            foreach (MatchTacticalChange change in ValidateTacticalChanges(awayChanges))
+                session.ScheduleTacticalChange(false, change.Minute, change.Tactics);
 
-                home.TickMinute();
-                away.TickMinute();
-                SimulateTeamMinute(home, away, minute, random, events);
-                SimulateTeamMinute(away, home, minute, random, events);
-            }
-
-            events.Add(new MatchEvent(90, MatchEventType.FullTime, null, "Full-time"));
-            int totalPossession = home.PossessionWeight + away.PossessionWeight;
-            int homePossession = totalPossession == 0 ? 50 :
-                Clamp((int)Math.Round(100.0 * home.PossessionWeight / totalPossession), 20, 80);
-            var performances = new List<MatchPlayerPerformance>();
-            RecordPerformances(home, away, settings, performances);
-            RecordPerformances(away, home, settings, performances);
-
-            var homeStats = home.CreateStatistics(homePossession);
-            var awayStats = away.CreateStatistics(100 - homePossession);
-            home.Club.Dynamics.RecordMatchResult(home.Goals, away.Goals);
-            away.Club.Dynamics.RecordMatchResult(away.Goals, home.Goals);
-            home.Club.Dynamics.RecalculateChemistry(home.Club.Squads.GetAllPlayers());
-            away.Club.Dynamics.RecalculateChemistry(away.Club.Squads.GetAllPlayers());
-
-            var result = new MatchDayResult(home.Club.Id, away.Club.Id, home.Goals, away.Goals,
-                homeStats, awayStats, events, performances, substitutions);
-            _completedMatchIds.Add(matchId);
-            return result;
+            while (!session.IsComplete)
+                session.AdvanceOneMinute();
+            return session.Result;
         }
 
         private static List<MatchTacticalChange> ValidateTacticalChanges(IEnumerable<MatchTacticalChange> changes)
