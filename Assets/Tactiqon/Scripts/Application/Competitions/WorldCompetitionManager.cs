@@ -86,7 +86,8 @@ namespace Tactiqon.Application.Competitions
                     var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 65);
                     MatchDayResult result = league.PlayDetailedFixture(index, home, away,
                         homeLineup, awayLineup, homeTactics, awayTactics, settings,
-                        BuildAiTacticalChanges(homeTactics), BuildAiTacticalChanges(awayTactics));
+                        fixture.HomeClubId == managedClubId ? null : BuildAiTacticalChanges(homeTactics),
+                        fixture.AwayClubId == managedClubId ? null : BuildAiTacticalChanges(awayTactics));
                     results.Add(result);
                     fixturesProcessed++;
                 }
