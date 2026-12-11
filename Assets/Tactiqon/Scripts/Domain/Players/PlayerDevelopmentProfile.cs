@@ -15,14 +15,16 @@ namespace Tactiqon.Domain.Players
         public int DevelopmentRate { get; }
         public int PeakAge { get; }
         public int DeclineResistance { get; }
+        public int RetirementResistance { get; }
 
         private PlayerDevelopmentProfile(int pace, int shooting, int passing, int technique,
-            int defending, int physical, int stamina, int developmentRate, int peakAge, int declineResistance)
+            int defending, int physical, int stamina, int developmentRate, int peakAge,
+            int declineResistance, int retirementResistance)
         {
             PacePotential = pace; ShootingPotential = shooting; PassingPotential = passing;
             TechniquePotential = technique; DefendingPotential = defending; PhysicalPotential = physical;
             StaminaPotential = stamina; DevelopmentRate = developmentRate; PeakAge = peakAge;
-            DeclineResistance = declineResistance;
+            DeclineResistance = declineResistance; RetirementResistance = retirementResistance;
         }
 
         public static PlayerDevelopmentProfile CreateFor(string playerId, PlayerAttributes attributes)
@@ -35,7 +37,7 @@ namespace Tactiqon.Domain.Players
                 Potential(attributes.Passing, random), Potential(attributes.Technique, random),
                 Potential(attributes.Defending, random), Potential(attributes.Physical, random),
                 Potential(attributes.Stamina, random), random.Next(65, 136),
-                random.Next(24, 30), random.Next(65, 136));
+                random.Next(24, 30), random.Next(65, 136), random.Next(10, 91));
         }
 
         private static int Potential(int current, Random random)
