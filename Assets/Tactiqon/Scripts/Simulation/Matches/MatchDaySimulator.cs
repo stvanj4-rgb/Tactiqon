@@ -125,6 +125,7 @@ namespace Tactiqon.Simulation.Matches
             double chance = 0.035 + tempo * 0.00022 + mentality * 0.00012;
             chance *= 1.0 + (attacking.AverageAttack - defending.AverageDefence) / 250.0;
             chance *= 1.0 + attacking.Club.Dynamics.Chemistry / 500.0;
+            chance *= 0.90 + attacking.Tactics.Width / 500.0;
             if (random.NextDouble() < Clamp(chance, 0.015, 0.12))
             {
                 attacking.Shots++;
@@ -132,24 +133,63 @@ namespace Tactiqon.Simulation.Matches
                 if (shooter != null) attacking.GetStats(shooter).Shots++;
                 bool onTarget = random.NextDouble() < 0.32 + attacking.AverageAttack / 500.0;
                 if (onTarget) attacking.ShotsOnTarget++;
-                if (onTarget && random.NextDouble() < Clamp(0.18 + (attacking.AverageAttack - defending.AverageDefence) / 180.0, 0.08, 0.62))
+                bool scored = false;
+                if (onTarget)
                 {
-                    attacking.Goals++;
-                    if (shooter != null) attacking.GetStats(shooter).Goals++;
-                    Player assister = attacking.PickAssister(shooter, random);
-                    if (assister != null) attacking.GetStats(assister).Assists++;
-                    events.Add(new MatchEvent(minute, MatchEventType.Goal, attacking.Club.Id,
-                        shooter == null ? "Goal" : shooter.FullName + " scores" +
-                        (assister == null ? string.Empty : " (assist: " + assister.FullName + ")")));
+                    Player goalkeeper = defending.PickGoalkeeper();
+                    double keeperQuality = goalkeeper == null ? 35 :
+                        goalkeeper.Attributes.Defending * 0.35 + goalkeeper.Attributes.Physical * 0.20 +
+                        goalkeeper.Attributes.Technique * 0.20 + goalkeeper.Attributes.Pace * 0.10 +
+                        goalkeeper.Attributes.Stamina * 0.15;
+                    double scoringChance = Clamp(0.42 +
+                        (attacking.AverageAttack - defending.AverageDefence) / 180.0 -
+                        keeperQuality / 260.0, 0.08, 0.62);
+                    if (random.NextDouble() < scoringChance)
+                    {
+                        scored = true;
+                        attacking.Goals++;
+                        if (shooter != null) attacking.GetStats(shooter).Goals++;
+                        Player assister = attacking.PickAssister(shooter, random);
+                        if (assister != null) attacking.GetStats(assister).Assists++;
+                        events.Add(new MatchEvent(minute, MatchEventType.Goal, attacking.Club.Id,
+                            shooter == null ? "Goal" : shooter.FullName + " scores" +
+                            (assister == null ? string.Empty : " (assist: " + assister.FullName + ")")));
+                    }
+                    else if (goalkeeper != null)
+                    {
+                        defending.Saves++;
+                        defending.GetStats(goalkeeper).Saves++;
+                        events.Add(new MatchEvent(minute, MatchEventType.Save, defending.Club.Id,
+                            goalkeeper.FullName + " makes a save"));
+                    }
                 }
-                else
-                {
+                if (!scored)
                     events.Add(new MatchEvent(minute, MatchEventType.Shot, attacking.Club.Id,
                         shooter == null ? "Shot" : shooter.FullName + " shoots"));
+
+                if (random.NextDouble() < 0.24)
+                {
+                    Player creator = attacking.PickCreator(random);
+                    if (creator != null)
+                    {
+                        attacking.GetStats(creator).KeyPasses++;
+                        events.Add(new MatchEvent(minute, MatchEventType.KeyPass, attacking.Club.Id,
+                            creator.FullName + " creates a chance"));
+                    }
+                }
+                if (random.NextDouble() < 0.28)
+                {
+                    Player tackler = defending.PickDefender(random);
+                    if (tackler != null)
+                    {
+                        defending.GetStats(tackler).Tackles++;
+                        events.Add(new MatchEvent(minute, MatchEventType.Tackle, defending.Club.Id,
+                            tackler.FullName + " wins the ball"));
+                    }
                 }
             }
 
-            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35;
+            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35 + attacking.Tactics.Width / 100;
             int minutePasses = random.Next(5, 13);
             attacking.PassesAttempted += minutePasses;
             attacking.PassesCompleted += (int)Math.Round(minutePasses * (0.72 + attacking.AveragePassing / 5000.0));
@@ -191,7 +231,7 @@ namespace Tactiqon.Simulation.Matches
                 PlayerStats stats = team.GetStats(player);
                 int minutes = stats.Minutes;
                 decimal rating = decimal.Round((decimal)(6.0 + stats.Goals * 1.05 + stats.Assists * 0.65 +
-                    stats.Tackles * 0.08 + stats.KeyPasses * 0.06 - stats.YellowCards * 0.35 -
+                    stats.Tackles * 0.08 + stats.KeyPasses * 0.06 + stats.Saves * 0.12 - stats.YellowCards * 0.35 -
                     stats.RedCards * 1.2 + (team.Goals > opponent.Goals ? 0.25 : team.Goals < opponent.Goals ? -0.25 : 0)),
                     1, MidpointRounding.AwayFromZero);
                 rating = Math.Max(1m, Math.Min(10m, rating));
@@ -205,7 +245,7 @@ namespace Tactiqon.Simulation.Matches
                         settings.MatchIntensity, settings.Seed ^ StableHash(player.Id));
                 }
                 output.Add(new MatchPlayerPerformance(player, minutes, stats.Goals, stats.Assists,
-                    stats.YellowCards, stats.RedCards, stats.Shots, stats.KeyPasses, stats.Tackles, rating));
+                    stats.YellowCards, stats.RedCards, stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves, rating));
             }
         }
 
@@ -225,13 +265,16 @@ namespace Tactiqon.Simulation.Matches
             public List<Player> Active { get; } = new List<Player>();
             public List<Player> AllMatchPlayers { get; } = new List<Player>();
             private readonly List<Player> _bench;
+            private readonly Dictionary<string, MatchPlayerInstruction> _instructions;
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
-            public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, PossessionWeight;
+            public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
             public double AverageAttack => Active.Count == 0 ? 0 :
-                Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0);
+                Active.Average(player => (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
+                    + (FocusFor(player) == MatchPlayerFocus.Attack ? 5 : FocusFor(player) == MatchPlayerFocus.Defend ? -3 : 0));
             public double AverageDefence => Active.Count == 0 ? 0 :
                 Active.Average(player => (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
-                + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04;
+                + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
+                + Active.Average(player => FocusFor(player) == MatchPlayerFocus.Defend ? 4 : FocusFor(player) == MatchPlayerFocus.Attack ? -2 : 0);
             public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing);
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
@@ -242,9 +285,23 @@ namespace Tactiqon.Simulation.Matches
                 AllMatchPlayers.AddRange(lineup.StartingEleven);
                 AllMatchPlayers.AddRange(lineup.Bench);
                 foreach (Player player in AllMatchPlayers) _stats.Add(player.Id, new PlayerStats());
+                _instructions = lineup.Instructions.ToDictionary(item => item.PlayerId, item => item, StringComparer.Ordinal);
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            private MatchPlayerFocus FocusFor(Player player) =>
+                _instructions.TryGetValue(player.Id, out MatchPlayerInstruction instruction)
+                    ? instruction.Focus : MatchPlayerFocus.Balanced;
+            public Player PickGoalkeeper() => Active.FirstOrDefault(player =>
+                player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0)
+                ?? Active.OrderByDescending(player => player.Attributes.Defending + player.Attributes.Physical).FirstOrDefault();
+            public Player PickCreator(Random random)
+            {
+                List<Player> candidates = Active.OrderByDescending(player =>
+                    player.Attributes.Passing + player.Attributes.Technique +
+                    (FocusFor(player) == MatchPlayerFocus.Roam ? 8 : 0)).Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
+                return candidates[random.Next(candidates.Count)];
+            }
             public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
             public void TickMinute()
             {
@@ -276,16 +333,19 @@ namespace Tactiqon.Simulation.Matches
                 if (candidates.Count == 0 || random.NextDouble() > 0.62) return null;
                 return candidates[random.Next(candidates.Count)];
             }
-            public Player PickDefender(Random random) => Active[random.Next(Active.Count)];
+            public Player PickDefender(Random random) => Active
+                .OrderByDescending(player => player.Attributes.Defending +
+                    (FocusFor(player) == MatchPlayerFocus.Press || FocusFor(player) == MatchPlayerFocus.Defend ? 8 : 0))
+                .Take(Math.Max(1, (Active.Count + 1) / 2)).ElementAt(random.Next(Math.Max(1, (Active.Count + 1) / 2)));
             public MatchTeamStatistics CreateStatistics(int possession) => new MatchTeamStatistics(
                 Club.Id, Goals, Shots, ShotsOnTarget, possession, Corners, Fouls, PassesAttempted,
-                Math.Min(PassesAttempted, PassesCompleted), YellowCards, RedCards);
+                Math.Min(PassesAttempted, PassesCompleted), YellowCards, RedCards, Saves);
         }
 
         private sealed class PlayerStats
         {
             public int Minutes = 0;
-            public int Goals, Assists, YellowCards, RedCards, Shots, KeyPasses, Tackles;
+            public int Goals, Assists, YellowCards, RedCards, Shots, KeyPasses, Tackles, Saves;
         }
     }
 }
