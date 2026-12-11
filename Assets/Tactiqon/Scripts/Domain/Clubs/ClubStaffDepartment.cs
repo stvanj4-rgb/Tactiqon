@@ -1,0 +1,29 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace Tactiqon.Domain.Clubs
+{
+    public sealed class ClubStaffDepartment
+    {
+        private readonly List<ClubStaffMember> _members = new List<ClubStaffMember>();
+        public IReadOnlyList<ClubStaffMember> Members => _members.AsReadOnly();
+        public long WeeklyWages => _members.Sum(member => member.WeeklyWage);
+        public double AverageQuality => _members.Count == 0 ? 0 : _members.Average(member => member.Quality);
+        public int Count(StaffRole role) => _members.Count(member => member.Role == role);
+        public void Hire(ClubStaffMember member, ClubFinances finances)
+        {
+            if (member == null || finances == null) throw new ArgumentNullException(member == null ? nameof(member) : nameof(finances));
+            if (_members.Any(item => item.Id == member.Id)) throw new InvalidOperationException("Staff member is already employed.");
+            if (!finances.CanAffordWeeklyWage(member.WeeklyWage)) throw new InvalidOperationException("Weekly wage budget exceeded.");
+            _members.Add(member); finances.SetStaffWages(WeeklyWages);
+        }
+        public void Fire(string staffId, ClubFinances finances)
+        {
+            ClubStaffMember member = _members.FirstOrDefault(item => item.Id == staffId);
+            if (member == null) throw new KeyNotFoundException("Staff member not found.");
+            _members.Remove(member); finances.SetStaffWages(WeeklyWages);
+        }
+        public ClubStaffMember Best(StaffRole role) => _members.Where(member => member.Role == role)
+            .OrderByDescending(member => member.Quality).FirstOrDefault();
+    }
+}
