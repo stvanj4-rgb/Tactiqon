@@ -1,7 +1,6 @@
 /* Runtime UI theme: explicit defaults for controls not fully styled in C#. */
 Label {
     color: rgb(244, 247, 251);
-    -unity-font-definition: resource("Arial");
 }
 Button {
     color: rgb(244, 247, 251);
