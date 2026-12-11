@@ -86,7 +86,7 @@ namespace Tactiqon.Simulation.Matches
                 pixels[y*size+x]=inside?Color.white:new Color(1,1,1,0);
             }
             texture.SetPixels(pixels); texture.Apply();
-            return Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(0.5f,0.5f),100f);
+            return Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(0.5f,0.5f),circle?size:1f);
         }
         private void OnDestroy()
         {
