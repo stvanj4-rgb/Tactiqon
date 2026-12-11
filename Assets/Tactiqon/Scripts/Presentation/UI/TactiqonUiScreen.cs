@@ -60,6 +60,14 @@ namespace Tactiqon.Presentation.UI
             AddShortcut(shortcuts, "Přestupy", () => navigate(TactiqonScreen.Transfers));
             AddShortcut(shortcuts, "Akademie", () => navigate(TactiqonScreen.Academy));
             page.Add(shortcuts);
+
+            page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 18));
+            var departments = TactiqonUiTheme.Row();
+            AddShortcut(departments, "Finance", () => navigate(TactiqonScreen.Finances));
+            AddShortcut(departments, "Soutěže", () => navigate(TactiqonScreen.Competitions));
+            AddShortcut(departments, "Statistiky", () => navigate(TactiqonScreen.Statistics));
+            AddShortcut(departments, "Nastavení", () => navigate(TactiqonScreen.Settings));
+            page.Add(departments);
             var notice = Card();
             notice.Add(TactiqonUiTheme.Heading("Manažerská schránka", 16));
             notice.Add(TactiqonUiTheme.MutedLabel("Novinky, úkoly vedení a důležitá upozornění se zobrazí zde."));
