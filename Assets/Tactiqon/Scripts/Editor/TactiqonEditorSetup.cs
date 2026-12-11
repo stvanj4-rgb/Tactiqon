@@ -5,28 +5,31 @@ using UnityEngine;
 namespace Tactiqon.Editor
 {
     /// <summary>
-    /// Applies project-level editor defaults so the developer does not need
-    /// to change the Input Handling setting manually.
+    /// Editor helpers for checking the Tactiqon input setup.
+    /// Input handling is intentionally not changed through PlayerSettings API:
+    /// Unity 6.7 moved these settings into Build Profiles and the old API is
+    /// not available in all supported editor configurations.
     /// </summary>
-    [InitializeOnLoad]
     internal static class TactiqonEditorSetup
     {
-        static TactiqonEditorSetup()
+        [MenuItem("Tactiqon/Check Input System Setup")]
+        private static void CheckInputSystemSetup()
         {
-            EditorApplication.delayCall += ConfigureInputBackend;
-        }
+            var inputSystemType = System.Type.GetType(
+                "UnityEngine.InputSystem.InputSystem, Unity.InputSystem");
 
-        private static void ConfigureInputBackend()
-        {
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            if (inputSystemType == null)
+            {
+                Debug.LogError(
+                    "[Tactiqon] Input System package is not available. " +
+                    "Check Packages/manifest.json and wait for Package Manager to finish resolving packages.");
                 return;
+            }
 
-            var requiredBackend = PlayerSettings.ActiveInputHandler.InputSystemPackage;
-            if (PlayerSettings.activeInputHandler == requiredBackend)
-                return;
-
-            PlayerSettings.activeInputHandler = requiredBackend;
-            Debug.Log("[Tactiqon] Input System enabled. Unity may need to restart the editor to apply the change.");
+            Debug.Log(
+                "[Tactiqon] Input System package is available. " +
+                "If the project still uses the legacy backend, open Edit > Project Settings > Player > Other Settings > Configuration " +
+                "and set Active Input Handling to Input System Package (New) or Both.");
         }
     }
 }
