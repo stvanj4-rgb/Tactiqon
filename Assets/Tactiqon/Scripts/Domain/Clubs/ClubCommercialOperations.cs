@@ -31,6 +31,7 @@ namespace Tactiqon.Domain.Clubs
             int tierScale = 6 - tier;
             Stadium.SetCapacityForWorldGeneration(6000 + tierScale * 4500 + countryStrength * 80);
             Supporters.SetSupporterBase(7000 + tierScale * 5500 + countryStrength * 180);
+            Reputation.SetInitialValue(Math.Max(15, countryStrength - (tier - 1) * 8));
         }
 
         public void AddSponsor(SponsorshipAgreement agreement)
