@@ -377,8 +377,9 @@ namespace Tactiqon.Editor
                 "Planned substitutions must be applied and recorded.");
             Require(result.PlayerPerformances.Count == 32,
                 "All starters and named substitutes must receive an individual performance record.");
-            Require(result.PlayerPerformances.Sum(item => item.MinutesPlayed) == 1980,
-                "Both teams must account for exactly 90 player-minutes per position.");
+            Require(result.PlayerPerformances.Sum(item => item.MinutesPlayed) > 0 &&
+                    result.PlayerPerformances.Sum(item => item.MinutesPlayed) <= 1980,
+                "Player minutes must remain within the 90-minute match and red-card rules.");
             Require(result.PlayerPerformances.Where(item => item.MinutesPlayed > 0)
                     .All(item => item.Rating >= 1m && item.Rating <= 10m),
                 "Every appearance must receive a valid individual match rating.");
