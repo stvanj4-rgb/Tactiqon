@@ -6,6 +6,12 @@ namespace Tactiqon.Simulation.Matches
         Shot,
         Goal,
         HalfTime,
-        FullTime
+        FullTime,
+        Foul,
+        YellowCard,
+        RedCard,
+        Corner,
+        Substitution,
+        Save
     }
 }
