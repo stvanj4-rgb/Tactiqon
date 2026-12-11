@@ -11,6 +11,7 @@ namespace Tactiqon.Presentation.UI
         private PanelSettings _panelSettings;
         private ITactiqonUiDataSource _dataSource;
         private TactiqonScreen _currentScreen = TactiqonScreen.Home;
+        private Rect _lastSafeArea;
         private VisualElement _pageHost;
         private VisualElement _root;
 
@@ -31,7 +32,24 @@ namespace Tactiqon.Presentation.UI
             _document.panelSettings = _panelSettings;
             _document.sortingOrder = 100;
             BuildShell();
+            ApplySafeArea();
             ShowScreen(TactiqonScreen.Home);
+        }
+
+        private void Update()
+        {
+            if (_lastSafeArea != Screen.safeArea) ApplySafeArea();
+        }
+
+        private void ApplySafeArea()
+        {
+            if (_root == null) return;
+            _lastSafeArea = Screen.safeArea;
+            Rect safe = _lastSafeArea;
+            _root.style.paddingLeft = safe.xMin;
+            _root.style.paddingRight = Mathf.Max(0, Screen.width - safe.xMax);
+            _root.style.paddingTop = Mathf.Max(0, Screen.height - safe.yMax);
+            _root.style.paddingBottom = safe.yMin;
         }
 
         public void SetDataSource(ITactiqonUiDataSource dataSource)
