@@ -12,6 +12,7 @@ using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
 using Tactiqon.Simulation.Players;
+using Tactiqon.Presentation.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -97,6 +98,18 @@ namespace Tactiqon.Editor
                 "The same world-generation seed must produce the same world size.");
             Require(repeated.Clubs["valtorra_t1_c01"].Name == generated.Clubs["valtorra_t1_c01"].Name,
                 "The same seed must produce stable club identities and names.");
+            var career = new CareerState("ui_validation_career", "valtorra_t1_c01", new DateTime(2026, 7, 1));
+            var competitions = new WorldCompetitionManager(generated, career.SeasonNumber);
+            var uiData = new TactiqonCareerUiDataSource(generated, career.ActiveClubId, competitions, career);
+            Require(uiData.FirstTeamPlayers.Count == 25, "Career UI adapter must expose the active first-team squad.");
+            Require(uiData.LeagueStandings.Count == 16, "Career UI adapter must expose the active league table.");
+            Require(!string.IsNullOrWhiteSpace(uiData.NextOpponent), "Career UI adapter must expose the next scheduled opponent.");
+            Require(uiData.ClubBalance > 0 && uiData.TransferBudget > 0,
+                "Career UI adapter must expose the club's actual financial state.");
+            string selectedPlayerId = uiData.FirstTeamPlayers[1].Id;
+            uiData.SelectPlayer(selectedPlayerId);
+            Require(uiData.SelectedPlayer != null && uiData.SelectedPlayer.Id == selectedPlayerId,
+                "Career UI adapter must preserve the selected player for the profile screen.");
         }
 
         private static void ValidateLeagueTablePoints()
