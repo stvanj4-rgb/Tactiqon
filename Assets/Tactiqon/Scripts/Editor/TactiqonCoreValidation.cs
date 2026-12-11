@@ -21,10 +21,12 @@ namespace Tactiqon.Editor
             try
             {
                 ValidateWorldStructure();
+                ValidateGeneratedWorld();
                 ValidateLeagueFormatsAndSchedules();
+                ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
-                Debug.Log("[Tactiqon] Core validation passed. World, schedules, match flow and player statistics are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, league schedules, match flow, tables and player career statistics are consistent.");
             }
             catch (Exception exception)
             {
@@ -51,6 +53,65 @@ namespace Tactiqon.Editor
                 Require(country.Leagues[0].Name == (country.Id == "valtorra" ? "Alsvik Liga" : "1. Liga"),
                     "Unexpected top-division name for " + country.Name + ".");
             }
+        }
+
+        private static void ValidateGeneratedWorld()
+        {
+            GeneratedFootballWorld generated = FootballWorldGenerator.Generate(20261211);
+            Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
+            Require(generated.PlayerCount == 8500, "The generated world must contain 8,500 first-team players.");
+
+            int totalLeaguePlaces = 0;
+            foreach (FootballCountry country in generated.World.Countries)
+            {
+                Require(country.Leagues.Count == 5, country.Name + " must have five league tiers.");
+                foreach (LeagueDefinition league in country.Leagues)
+                {
+                    int expectedCount = LeagueFormat.GetClubCount(league.Tier);
+                    Require(league.ClubIds.Count == expectedCount,
+                        league.Name + " has an incorrect number of clubs.");
+                    totalLeaguePlaces += league.ClubIds.Count;
+
+                    foreach (string clubId in league.ClubIds)
+                    {
+                        Require(generated.TryGetClub(clubId, out var club), "A league references a missing club: " + clubId);
+                        Require(club.Squad.Count == 25, club.Name + " must start with 25 first-team players.");
+                        Require(club.CountryId == country.Id, club.Name + " is assigned to the wrong country.");
+                        foreach (Player player in club.Squad)
+                        {
+                            Require(player.Attributes.Pace >= 1 && player.Attributes.Pace <= 100,
+                                "Player attributes must remain within the 1-100 range.");
+                            Require(player.CareerHistory != null, "Every player must have career history storage.");
+                        }
+                    }
+                }
+            }
+
+            Require(totalLeaguePlaces == 340, "The world league structure must contain 340 club places.");
+
+            GeneratedFootballWorld repeated = FootballWorldGenerator.Generate(20261211);
+            Require(repeated.ClubCount == generated.ClubCount && repeated.PlayerCount == generated.PlayerCount,
+                "The same world-generation seed must produce the same world size.");
+            Require(repeated.Clubs["valtorra_t1_c01"].Name == generated.Clubs["valtorra_t1_c01"].Name,
+                "The same seed must produce stable club identities and names.");
+        }
+
+        private static void ValidateLeagueTablePoints()
+        {
+            var table = new LeagueTable();
+            table.AddClub("table_a");
+            table.AddClub("table_b");
+            table.AddClub("table_c");
+            table.RecordMatch("table_a", "table_b", 2, 0);
+            table.RecordMatch("table_b", "table_c", 1, 1);
+
+            IReadOnlyList<LeagueTableEntry> standings = table.Standings;
+            Require(standings[0].ClubId == "table_a" && standings[0].Points == 3,
+                "A league win must award three points.");
+            Require(standings[1].ClubId == "table_b" && standings[1].Points == 1,
+                "A league draw must award one point.");
+            Require(standings[2].ClubId == "table_c" && standings[2].Points == 1,
+                "A club with one draw must receive one point.");
         }
 
         private static void ValidateLeagueFormatsAndSchedules()
