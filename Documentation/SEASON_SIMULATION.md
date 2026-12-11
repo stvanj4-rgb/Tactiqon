@@ -26,12 +26,12 @@ Retirement is evaluated individually from age and the player's retirement-resist
 - U19: ages 14–19. A player reaching 20 moves to an unlocked B-team, otherwise to the A-team if there is room; otherwise the player is released.
 - A-team and B-team: minimum age 15.
 - A-team maximum: 28. Other squads maximum: 25.
-- B-team is locked by default and must be explicitly created/unlocked. It is not automatically active at every club.
+- B-team is locked by default and must be explicitly created/unlocked. It is not automatically active at every club. The promotion, finance and facility conditions that authorize this unlock will be connected to the club-progression system in a later stage.
 - B-team match selection keeps the existing limit of three A-team players and excludes academy players.
 
 ## Annual academy intake
 
-Every club receives a deterministic six-player youth intake each processed season. New players are aged 12–18 and are assigned to U15 or U19 according to age. Intake is skipped for a squad that has reached its capacity. The same seed, club and season produce the same cohort IDs and player profiles.
+Every club receives an intake of up to six deterministic youth players each processed season. New players are aged 12–18 and are assigned to U15 or U19 according to age. Intake is skipped for a squad that has reached its capacity. The same seed, club and season produce the same cohort IDs and player profiles.
 
 ## Validation
 
