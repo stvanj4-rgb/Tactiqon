@@ -37,6 +37,20 @@ The initial generation uses broad strength bands to reflect the approved world d
 
 Individual clubs and players vary around their country's and league tier's baseline.
 
+## Academy and player development foundation
+
+The first connected youth-development layer is now present:
+
+- Every generated player receives an individual development profile with estimated attribute potential, development rate, peak age and decline resistance.
+- Seasonal development responds to training quality and playing time, with individual growth and age-related decline.
+- Every club owns separate first-team, B-team, U19 and U15 rosters.
+- U15 registration is limited to ages 12–15; U19 to 14–19; A-team and B-team players must be at least 15.
+- B-team match selection permits at most three first-team players and excludes academy players.
+- A deterministic annual academy cohort generator creates new fictional players aged 12–18.
+
+This is the domain/simulation foundation. The full season scheduler, academy scouting, training UI,
+contracts, promotions/releases and AI club decisions are still future work.
+
 ## Important boundaries
 
 This is a first-team world database prototype, not the finished simulation of the whole football ecosystem.
