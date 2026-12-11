@@ -37,9 +37,31 @@ namespace Tactiqon.Presentation.UI
             _dataSource = new TactiqonCareerUiDataSource(world, activeClubId, competitions, career);
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
-            _panelSettings.themeStyleSheet = Resources.Load<StyleSheet>("TactiqonRuntimeTheme");
-            if (_panelSettings.themeStyleSheet == null)
-                Debug.LogError("[Tactiqon] Runtime UI theme stylesheet could not be loaded from Resources/TactiqonRuntimeTheme.uss.");
+
+            // Keep the theme in the root Assets/Resources folder so Unity includes it
+            // in both editor play mode and player builds.
+            StyleSheet runtimeTheme = Resources.Load<StyleSheet>("TactiqonRuntimeTheme");
+            if (runtimeTheme == null)
+            {
+                foreach (StyleSheet candidate in Resources.LoadAll<StyleSheet>(string.Empty))
+                {
+                    if (candidate != null && candidate.name == "TactiqonRuntimeTheme")
+                    {
+                        runtimeTheme = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (runtimeTheme == null)
+            {
+                Debug.LogError("[Tactiqon] Missing runtime theme. Expected Assets/Resources/TactiqonRuntimeTheme.uss.");
+                Destroy(_panelSettings);
+                enabled = false;
+                return;
+            }
+
+            _panelSettings.themeStyleSheet = runtimeTheme;
             _document = gameObject.AddComponent<UIDocument>();
             _document.panelSettings = _panelSettings;
             _document.sortingOrder = 100;
