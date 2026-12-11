@@ -44,7 +44,6 @@ namespace Tactiqon.Domain.Clubs
         {
             if (string.IsNullOrWhiteSpace(payrollId)) throw new ArgumentException("Payroll id is required.", nameof(payrollId));
             long total = WeeklyWageTotal;
-            if (total == 0) return;
             Record(new FinancialTransaction("payroll_" + payrollId, date,
                 FinancialTransactionType.WagePayment, total, "Weekly player and staff payroll"));
         }
