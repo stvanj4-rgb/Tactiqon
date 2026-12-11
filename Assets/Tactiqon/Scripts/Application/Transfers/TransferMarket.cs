@@ -130,16 +130,18 @@ namespace Tactiqon.Application.Transfers
         {
             return _world.Players.Values.Where(player => player.IsActive &&
                 !_world.FreeAgents.ContainsKey(player.Id) && !player.Contract.IsExpired(date))
-                .OrderByDescending(EstimateMarketValue).ToList().AsReadOnly();
+                .OrderByDescending(player => EstimateMarketValue(player, date)).ToList().AsReadOnly();
         }
 
-        public static long EstimateMarketValue(Player player)
+        public static long EstimateMarketValue(Player player) => EstimateMarketValue(player, DateTime.UtcNow);
+
+        public static long EstimateMarketValue(Player player, DateTime valuationDate)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             int ability = (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
                 player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 7;
             double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 : player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
-            double contractFactor = 0.6 + Math.Min(36, player.Contract.RemainingDays(DateTime.UtcNow)) / 60.0;
+            double contractFactor = 0.6 + Math.Min(36, player.Contract.RemainingDays(valuationDate)) / 60.0;
             return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor * contractFactor));
         }
         private void EnsureWindow(DateTime date)
