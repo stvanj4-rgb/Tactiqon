@@ -125,6 +125,27 @@ namespace Tactiqon.Simulation.Matches
             }
         }
 
+        public MatchPitchFrame CreatePitchFrame()
+        {
+            if (_liveSession == null) throw new InvalidOperationException("Start the match before requesting a pitch frame.");
+            return MatchPitchProjector.CreateFrame(_homeLineup, _awayLineup, CurrentMinute,
+                _liveSession.Events, _liveSession.HomeActivePlayerIds, _liveSession.AwayActivePlayerIds,
+                _home.Id, _away.Id);
+        }
+
+        public MatchMomentumReport GetMomentum(int windowMinutes = 15)
+        {
+            if (_liveSession == null) throw new InvalidOperationException("Start the match before requesting momentum.");
+            return MatchMomentumAnalyzer.Analyze(Snapshot, _home.Id, _away.Id, windowMinutes);
+        }
+
+        public void ChangePlayerInstruction(bool homeTeam, MatchPlayerInstruction instruction)
+        {
+            EnsureCanMakeDecision();
+            if (instruction == null) throw new ArgumentNullException(nameof(instruction));
+            _liveSession.ChangePlayerInstruction(homeTeam, instruction);
+        }
+
         public void ChangeTactics(bool homeTeam, MatchTactics tactics)
         {
             EnsureCanMakeDecision();
