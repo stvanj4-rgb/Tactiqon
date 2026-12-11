@@ -10,6 +10,7 @@ namespace Tactiqon.Domain.Players
         public int Age { get; }
         public string PrimaryPosition { get; }
         public PlayerAttributes Attributes { get; }
+        public PlayerCareerHistory CareerHistory { get; }
 
         public Player(string id, string fullName, int age, string primaryPosition, PlayerAttributes attributes)
         {
@@ -22,6 +23,7 @@ namespace Tactiqon.Domain.Players
             Age = age;
             PrimaryPosition = primaryPosition;
             Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
+            CareerHistory = new PlayerCareerHistory();
         }
     }
 }
