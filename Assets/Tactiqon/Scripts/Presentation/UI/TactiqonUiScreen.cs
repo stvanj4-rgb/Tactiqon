@@ -314,6 +314,5 @@ namespace Tactiqon.Presentation.UI
                 default: return position;
             }
         }
-        }
     }
 }
