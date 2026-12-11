@@ -18,6 +18,8 @@ namespace Tactiqon.Simulation.Matches
         private readonly MatchLineup _awayLineup;
         private readonly MatchDaySettings _settings;
         private readonly MatchDaySimulator _simulator;
+        private readonly MatchTactics _startingHomeTactics;
+        private readonly MatchTactics _startingAwayTactics;
         private readonly List<MatchTacticalChange> _homeChanges = new List<MatchTacticalChange>();
         private readonly List<MatchTacticalChange> _awayChanges = new List<MatchTacticalChange>();
         private readonly List<PlannedSubstitution> _homeSubs = new List<PlannedSubstitution>();
@@ -41,8 +43,10 @@ namespace Tactiqon.Simulation.Matches
             _away = away ?? throw new ArgumentNullException(nameof(away));
             _homeLineup = homeLineup ?? throw new ArgumentNullException(nameof(homeLineup));
             _awayLineup = awayLineup ?? throw new ArgumentNullException(nameof(awayLineup));
-            HomeTactics = homeTactics ?? throw new ArgumentNullException(nameof(homeTactics));
-            AwayTactics = awayTactics ?? throw new ArgumentNullException(nameof(awayTactics));
+            _startingHomeTactics = homeTactics ?? throw new ArgumentNullException(nameof(homeTactics));
+            _startingAwayTactics = awayTactics ?? throw new ArgumentNullException(nameof(awayTactics));
+            HomeTactics = _startingHomeTactics;
+            AwayTactics = _startingAwayTactics;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _simulator = simulator ?? new MatchDaySimulator();
             if (_home.Id == _away.Id) throw new ArgumentException("A club cannot play against itself.");
@@ -102,7 +106,7 @@ namespace Tactiqon.Simulation.Matches
                 Result = _simulator.Simulate(_home, _away,
                     BuildLineup(_home, _homeLineup, _homeSubs),
                     BuildLineup(_away, _awayLineup, _awaySubs),
-                    HomeTactics, AwayTactics, _settings,
+                    _startingHomeTactics, _startingAwayTactics, _settings,
                     _homeChanges.OrderBy(change => change.Minute).ToList(),
                     _awayChanges.OrderBy(change => change.Minute).ToList());
                 State = MatchPlaybackState.FullTime;
