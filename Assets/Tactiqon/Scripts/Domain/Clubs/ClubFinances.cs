@@ -40,6 +40,20 @@ namespace Tactiqon.Domain.Clubs
                 TransferBudget += transaction.Amount;
             _transactions.Add(transaction);
         }
+        public void ProcessWeeklyWages(DateTime date, string payrollId)
+        {
+            if (string.IsNullOrWhiteSpace(payrollId)) throw new ArgumentException("Payroll id is required.", nameof(payrollId));
+            long total = WeeklyWageTotal;
+            if (total == 0) return;
+            Record(new FinancialTransaction("payroll_" + payrollId, date,
+                FinancialTransactionType.WagePayment, total, "Weekly player and staff payroll"));
+        }
+        public void RecordIncome(string id, DateTime date, FinancialTransactionType type, long amount, string description)
+        {
+            if (type != FinancialTransactionType.Sponsorship && type != FinancialTransactionType.PrizeMoney &&
+                type != FinancialTransactionType.OtherIncome) throw new ArgumentException("Transaction type is not an income type.", nameof(type));
+            Record(new FinancialTransaction(id, date, type, amount, description));
+        }
         public void AddTransferBudget(long amount)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
