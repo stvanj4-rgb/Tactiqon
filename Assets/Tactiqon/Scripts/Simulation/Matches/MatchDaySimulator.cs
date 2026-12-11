@@ -84,7 +84,6 @@ namespace Tactiqon.Simulation.Matches
                     throw new InvalidOperationException("A tactical change is already scheduled for this minute.");
                 plans.Add(new MatchTacticalChange(minute, tactics));
                 plans.Sort((a, b) => a.Minute.CompareTo(b.Minute));
-                if (homeTeam) _home.ApplyTactics(tactics); else _away.ApplyTactics(tactics);
             }
 
             public void ScheduleSubstitution(bool homeTeam, int minute, string playerOffId, string playerOnId)
