@@ -9,6 +9,7 @@ namespace Tactiqon.Simulation.Players
         public static PlayerDevelopmentReport AdvanceSeason(Player player, int minutesPlayed, int trainingQuality)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
+            if (!player.IsActive) throw new InvalidOperationException("A retired player cannot be developed.");
             if (minutesPlayed < 0) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
             if (trainingQuality < 1 || trainingQuality > 100) throw new ArgumentOutOfRangeException(nameof(trainingQuality));
 
@@ -16,9 +17,11 @@ namespace Tactiqon.Simulation.Players
             PlayerDevelopmentProfile profile = player.DevelopmentProfile;
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
-            int growthFactor = profile.DevelopmentRate * (45 + trainingQuality / 2 + exposure / 2) / 100;
-            bool declining = age > profile.PeakAge;
-            int declineFactor = declining ? Math.Max(1, (age - profile.PeakAge) * (140 - profile.DeclineResistance) / 12) : 0;
+            int growthFactor = profile.DevelopmentRate * (35 + trainingQuality / 2 + exposure / 2) / 100;
+            bool declining = age >= profile.PeakAge;
+            int declineFactor = declining
+                ? Math.Max(1, (age - profile.PeakAge + 1) * (140 - profile.DeclineResistance) / 14)
+                : 0;
 
             PlayerAttributes after = new PlayerAttributes(
                 Change(before.Pace, profile.PacePotential, growthFactor, declineFactor, declining),
@@ -33,14 +36,16 @@ namespace Tactiqon.Simulation.Players
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after, declining);
         }
 
-        private static int Change(int current, int potential, int growthFactor, int declineFactor, bool declining)
+        private static int Change(int current, int estimatedPotential, int growthFactor, int declineFactor, bool declining)
         {
             if (declining) return Math.Max(1, current - Math.Max(0, declineFactor / 4));
-            if (current >= potential) return current;
-            int distance = potential - current;
-            int increase = Math.Max(0, growthFactor / 45);
+
+            // Potential affects the pace of growth, but is deliberately not a hard ceiling.
+            int distance = estimatedPotential - current;
+            int increase = Math.Max(0, growthFactor / 55);
             if (distance > 12) increase++;
-            return Math.Min(100, current + Math.Min(distance, increase));
+            else if (distance < 0) increase = growthFactor >= 105 ? 1 : 0;
+            return Math.Min(100, current + increase);
         }
     }
 
