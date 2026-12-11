@@ -13,6 +13,8 @@ namespace Tactiqon.Simulation.Matches
         Corner,
         Substitution,
         Save,
-        TacticalChange
+        TacticalChange,
+        KeyPass,
+        Tackle
     }
 }
