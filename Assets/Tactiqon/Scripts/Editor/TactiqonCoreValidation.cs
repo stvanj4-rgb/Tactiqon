@@ -106,12 +106,15 @@ namespace Tactiqon.Editor
             table.RecordMatch("table_b", "table_c", 1, 1);
 
             IReadOnlyList<LeagueTableEntry> standings = table.Standings;
-            Require(standings[0].ClubId == "table_a" && standings[0].Points == 3,
-                "A league win must award three points.");
-            Require(standings[1].ClubId == "table_b" && standings[1].Points == 1,
-                "A league draw must award one point.");
-            Require(standings[2].ClubId == "table_c" && standings[2].Points == 1,
-                "A club with one draw must receive one point.");
+            LeagueTableEntry homeWinner = standings.Single(entry => entry.ClubId == "table_a");
+            LeagueTableEntry awayDraw = standings.Single(entry => entry.ClubId == "table_b");
+            LeagueTableEntry otherDraw = standings.Single(entry => entry.ClubId == "table_c");
+
+            Require(homeWinner.Points == 3, "A league win must award three points.");
+            Require(awayDraw.Points == 1, "A league draw must award one point.");
+            Require(otherDraw.Points == 1, "A club with one draw must receive one point.");
+            Require(standings[1].ClubId == "table_c" && standings[2].ClubId == "table_b",
+                "Equal points must be ordered by goal difference before goals scored.");
         }
 
         private static void ValidateLeagueFormatsAndSchedules()
