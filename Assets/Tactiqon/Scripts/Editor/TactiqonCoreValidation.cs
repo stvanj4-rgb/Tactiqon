@@ -581,15 +581,16 @@ namespace Tactiqon.Editor
             market.RenewContract(seller.Id, target.Id, transferDate, renewedEnd, 1800);
             Require(target.Contract.EndDate == renewedEnd && target.Contract.WeeklyWage == 1800,
                 "Clubs must be able to renew player contracts within their wage budget.");
+            Player closedWindowCandidate = seller.Squad[2];
+            bool closedWindowRejected = false;
+            try { market.MakeOffer("validation_offer_closed", closedWindowCandidate.Id, buyer.Id, 1000, new DateTime(2026, 9, 1)); }
+            catch (InvalidOperationException) { closedWindowRejected = true; }
+            Require(closedWindowRejected, "The transfer market must reject offers outside official windows.");
+
             Player expiring = seller.Squad[1];
             IReadOnlyList<Player> expired = market.ProcessExpiredContracts(new DateTime(2030, 7, 1));
             Require(expired.Contains(expiring) && world.FreeAgents.ContainsKey(expiring.Id),
                 "Expired contracts must automatically release players into the global free-agent market.");
-
-            bool closedWindowRejected = false;
-            try { market.MakeOffer("validation_offer_closed", seller.Squad[1].Id, buyer.Id, 1000, new DateTime(2026, 9, 1)); }
-            catch (InvalidOperationException) { closedWindowRejected = true; }
-            Require(closedWindowRejected, "The transfer market must reject offers outside official windows.");
 
             bool duplicatePayrollRejected = false;
             try { buyer.Finances.ProcessWeeklyWages(transferDate, "validation_payroll_01"); }
