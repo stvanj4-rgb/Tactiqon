@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
+namespace Tactiqon.Application.Transfers
+{
+    public sealed class TransferMarket
+    {
+        private readonly GeneratedFootballWorld _world;
+        private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
+        private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
+        public IReadOnlyCollection<TransferOffer> Offers => _offers.Values.ToList().AsReadOnly();
+        public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
+
+        public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date)
+        {
+            EnsureWindow(date);
+            Club buyer = GetClub(buyingClubId);
+            Club seller = FindOwner(playerId);
+            if (seller == null) throw new InvalidOperationException("Player is not currently contracted to a club.");
+            if (seller.Id == buyer.Id) throw new InvalidOperationException("A club cannot buy its own player.");
+            Player player = GetPlayer(playerId);
+            if (player.Contract.IsExpired(date)) throw new InvalidOperationException("The player's contract has expired; negotiate a free transfer instead.");
+            if (!buyer.Finances.CanAffordTransfer(fee)) throw new InvalidOperationException("Transfer budget or club balance is insufficient.");
+            if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage)) throw new InvalidOperationException("Weekly wage budget is insufficient.");
+            var offer = new TransferOffer(offerId, playerId, seller.Id, buyer.Id, fee, date);
+            if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
+            _offers.Add(offerId, offer); return offer;
+        }
+        public void AcceptOffer(string offerId)
+        {
+            TransferOffer offer = GetOffer(offerId);
+            offer.Accept();
+        }
+        public void RejectOffer(string offerId) => GetOffer(offerId).Reject();
+        public void CompleteTransfer(string offerId, ClubTeamType destinationTeam, DateTime date)
+        {
+            TransferOffer offer = GetOffer(offerId);
+            if (offer.Status != TransferOfferStatus.Accepted) throw new InvalidOperationException("The selling club must accept the offer first.");
+            EnsureWindow(date);
+            if (_completedTransfers.Contains(offer.Id)) throw new InvalidOperationException("Transfer already completed.");
+            Club buyer = GetClub(offer.BuyingClubId); Club seller = GetClub(offer.SellingClubId);
+            Player player = GetPlayer(offer.PlayerId);
+            if (FindOwner(player.Id)?.Id != seller.Id) throw new InvalidOperationException("Player no longer belongs to the selling club.");
+            if (!buyer.Finances.CanAffordTransfer(offer.Fee) || !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                throw new InvalidOperationException("Buying club can no longer afford this transfer.");
+            if (destinationTeam == ClubTeamType.BTeam && !buyer.Squads.IsBTeamUnlocked)
+                throw new InvalidOperationException("The buying club has not unlocked a B-team.");
+            if (buyer.Squads.GetPlayers(destinationTeam).Count >= (destinationTeam == ClubTeamType.FirstTeam ? 28 : 25))
+                throw new InvalidOperationException("The destination squad is full.");
+            if (destinationTeam == ClubTeamType.FirstTeam || destinationTeam == ClubTeamType.BTeam)
+                if (player.Age < 15) throw new InvalidOperationException("Player is too young for a senior squad.");
+            string transactionBase = "transfer_" + offer.Id;
+            buyer.Finances.Record(new FinancialTransaction(transactionBase + "_out", date,
+                FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName));
+            seller.Finances.Record(new FinancialTransaction(transactionBase + "_in", date,
+                FinancialTransactionType.TransferIncome, offer.Fee, "Transfer: " + player.FullName));
+            seller.Squads.RemovePlayer(player.Id);
+            buyer.Squads.AddPlayer(destinationTeam, player);
+            player.TransferContract(date, new DateTime(date.Year + 3, date.Month, Math.Min(date.Day, DateTime.DaysInMonth(date.Year + 3, date.Month))),
+                player.Contract.WeeklyWage);
+            player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage));
+            offer.Complete(); _completedTransfers.Add(offer.Id);
+            RecalculateWages(buyer); RecalculateWages(seller);
+        }
+        public void ReleasePlayer(string clubId, string playerId, DateTime date)
+        {
+            Club club = GetClub(clubId); Player player = GetPlayer(playerId);
+            if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
+            club.Squads.RemovePlayer(playerId); _world.RegisterFreeAgent(player);
+            player.RecordTransfer(new PlayerTransferRecord(date, clubId, null, 0, player.Contract.WeeklyWage));
+            RecalculateWages(club);
+        }
+        public void SignFreeAgent(string playerId, string clubId, ClubTeamType team, DateTime date, long weeklyWage)
+        {
+            EnsureWindow(date);
+            if (!_world.FreeAgents.TryGetValue(playerId, out Player player)) throw new InvalidOperationException("Player is not a free agent.");
+            Club club = GetClub(clubId);
+            if (!club.Finances.CanAffordWeeklyWage(weeklyWage)) throw new InvalidOperationException("Weekly wage budget exceeded.");
+            if (club.Squads.GetPlayers(team).Count >= (team == ClubTeamType.FirstTeam ? 28 : 25)) throw new InvalidOperationException("Destination squad is full.");
+            if ((team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam) && player.Age < 15) throw new InvalidOperationException("Player is too young for a senior squad.");
+            club.Squads.AddPlayer(team, player);
+            _world.RegisterSignedPlayer(playerId);
+            player.TransferContract(date, date.AddYears(2), weeklyWage);
+            player.RecordTransfer(new PlayerTransferRecord(date, null, clubId, 0, weeklyWage));
+            RecalculateWages(club);
+        }
+        public static long EstimateMarketValue(Player player)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            int ability = (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
+                player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 7;
+            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 : player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
+            double contractFactor = 0.6 + Math.Min(36, player.Contract.RemainingDays(DateTime.UtcNow)) / 60.0;
+            return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor * contractFactor));
+        }
+        private void EnsureWindow(DateTime date)
+        {
+            int year = date.Year;
+            if (!TransferWindow.Summer(year).IsOpen(date) && !TransferWindow.Winter(year).IsOpen(date))
+                throw new InvalidOperationException("The transfer market is closed.");
+        }
+        private Club GetClub(string id) => _world.TryGetClub(id, out Club club) ? club : throw new KeyNotFoundException("Club not found: " + id);
+        private Player GetPlayer(string id) => _world.Players.TryGetValue(id, out Player player) ? player : throw new KeyNotFoundException("Player not found: " + id);
+        private TransferOffer GetOffer(string id) => _offers.TryGetValue(id, out TransferOffer offer) ? offer : throw new KeyNotFoundException("Offer not found.");
+        private Club FindOwner(string playerId) => _world.Clubs.Values.FirstOrDefault(club => club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
+        private void RecalculateWages(Club club) => club.Finances.SetPlayerWages(club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
+    }
+}
