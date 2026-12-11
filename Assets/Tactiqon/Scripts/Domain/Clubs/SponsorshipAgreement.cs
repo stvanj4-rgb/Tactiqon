@@ -1,0 +1,53 @@
+using System;
+
+namespace Tactiqon.Domain.Clubs
+{
+    /// <summary>Time-limited sponsor contract with monthly instalments and result bonuses.</summary>
+    public sealed class SponsorshipAgreement
+    {
+        private int _lastPaidYear;
+        private int _lastPaidMonth;
+        public string Id { get; }
+        public string SponsorName { get; }
+        public DateTime StartDate { get; }
+        public DateTime EndDate { get; }
+        public long AnnualValue { get; }
+        public long WinBonus { get; }
+        public long CleanSheetBonus { get; }
+
+        public SponsorshipAgreement(string id, string sponsorName, DateTime startDate, DateTime endDate,
+            long annualValue, long winBonus = 0, long cleanSheetBonus = 0)
+        {
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(sponsorName))
+                throw new ArgumentException("Sponsor identity is required.");
+            if (endDate.Date < startDate.Date) throw new ArgumentException("Sponsor contract end date must follow its start date.");
+            if (annualValue < 0 || winBonus < 0 || cleanSheetBonus < 0)
+                throw new ArgumentOutOfRangeException(nameof(annualValue));
+            Id = id;
+            SponsorName = sponsorName;
+            StartDate = startDate.Date;
+            EndDate = endDate.Date;
+            AnnualValue = annualValue;
+            WinBonus = winBonus;
+            CleanSheetBonus = cleanSheetBonus;
+        }
+
+        public bool IsActive(DateTime date) => date.Date >= StartDate && date.Date <= EndDate;
+
+        public long MonthlyPayment(DateTime date)
+        {
+            if (!IsActive(date) || (_lastPaidYear == date.Year && _lastPaidMonth == date.Month)) return 0;
+            _lastPaidYear = date.Year;
+            _lastPaidMonth = date.Month;
+            return AnnualValue / 12;
+        }
+
+        public long MatchBonus(DateTime date, int goalsFor, int goalsAgainst)
+        {
+            if (!IsActive(date)) return 0;
+            long bonus = goalsFor > goalsAgainst ? WinBonus : 0;
+            if (goalsAgainst == 0) bonus = checked(bonus + CleanSheetBonus);
+            return bonus;
+        }
+    }
+}
