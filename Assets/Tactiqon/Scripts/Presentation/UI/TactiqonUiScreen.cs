@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine.UIElements;
 using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Clubs;
 
 namespace Tactiqon.Presentation.UI
 {
@@ -25,10 +26,10 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, navigate); break;
                 case TactiqonScreen.Academy: BuildSimple(page, "Akademie", "U19 • U15 • rozvoj talentů", "Přehled akademie", "Tréninkový plán", "Mladí hráči"); break;
-                case TactiqonScreen.Finances: BuildSimple(page, "Finance klubu", "Rozpočet, mzdy a příjmy", "Přehled rozpočtu", "Příjmy a výdaje", "Sponzorské smlouvy"); break;
+                case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
-                case TactiqonScreen.Statistics: BuildSimple(page, "Statistiky", "Výkony týmu a dlouhodobé rekordy", "Statistiky mužstva", "Hráčské žebříčky", "Historie klubu"); break;
-                case TactiqonScreen.Club: BuildSimple(page, "Klub", "Stadion, fanoušci a vedení", "Stadion a kapacita", "Fanoušci", "Zaměstnanci"); break;
+                case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
+                case TactiqonScreen.Club: BuildClub(page, data); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
             }
             return page;
@@ -150,6 +151,107 @@ namespace Tactiqon.Presentation.UI
                 " • Přestupy " + player.TransferCount));
             page.Add(history);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
+        }
+
+        private static void BuildFinances(VisualElement page, ITactiqonUiDataSource data)
+        {
+            page.Add(TactiqonUiTheme.Heading("Finance klubu", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Aktuální stav financí a skutečně zaúčtované transakce"));
+            var overview = Card(true);
+            overview.Add(TactiqonUiTheme.Heading((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", 24));
+            overview.Add(TactiqonUiTheme.MutedLabel("Zůstatek na účtu"));
+            var metrics = TactiqonUiTheme.Row();
+            metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.00") + " mil.", "Přestupový rozpočet"));
+            metrics.Add(Metric((data.WeeklyWageTotal / 1000m).ToString("0.0") + " tis.", "Týdenní mzdy"));
+            overview.Add(metrics);
+            overview.Add(TactiqonUiTheme.MutedLabel("Mzdový limit: " + data.WeeklyWageBudget.ToString("N0") + " € / týden"));
+            page.Add(overview);
+
+            page.Add(TactiqonUiTheme.Heading("Poslední transakce", 18));
+            if (data.RecentTransactions.Count == 0)
+            {
+                page.Add(TactiqonUiTheme.MutedLabel("Zatím nebyly zaúčtovány žádné transakce."));
+                return;
+            }
+
+            var transactions = Card();
+            foreach (FinancialTransaction transaction in data.RecentTransactions)
+            {
+                var row = TactiqonUiTheme.Row();
+                var description = new VisualElement();
+                description.style.flexGrow = 1;
+                description.Add(TactiqonUiTheme.Heading(transaction.Description, 14));
+                description.Add(TactiqonUiTheme.MutedLabel(transaction.Date.ToString("dd.MM.yyyy") + " • " + TransactionName(transaction.Type)));
+                var amount = new Label(transaction.Amount.ToString("N0") + " €");
+                amount.style.color = IsIncome(transaction.Type) ? TactiqonUiTheme.Green : TactiqonUiTheme.Orange;
+                row.Add(description);
+                row.Add(amount);
+                transactions.Add(row);
+            }
+            page.Add(transactions);
+        }
+
+        private static void BuildClub(VisualElement page, ITactiqonUiDataSource data)
+        {
+            page.Add(TactiqonUiTheme.Heading("Klub", 25));
+            var stadium = Card(true);
+            stadium.Add(TactiqonUiTheme.Heading(data.StadiumName, 19));
+            stadium.Add(TactiqonUiTheme.MutedLabel("Kapacita " + data.StadiumCapacity.ToString("N0") +
+                " míst • stav " + data.StadiumCondition + " %"));
+            page.Add(stadium);
+            var supporters = Card();
+            supporters.Add(TactiqonUiTheme.Heading("Fanoušci", 17));
+            supporters.Add(TactiqonUiTheme.MutedLabel("Základna " + data.SupporterBase.ToString("N0") +
+                " • nálada " + data.SupporterMood + " %"));
+            supporters.Add(TactiqonUiTheme.MutedLabel("Reputace klubu " + data.ClubReputation + " / 100"));
+            page.Add(supporters);
+        }
+
+        private static void BuildStatistics(VisualElement page, ITactiqonUiDataSource data)
+        {
+            page.Add(TactiqonUiTheme.Heading("Statistiky", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Aktuální kariérní statistiky hráčů A-týmu"));
+            var scorers = data.FirstTeamPlayers.OrderByDescending(player => player.CareerHistory.Goals)
+                .ThenByDescending(player => player.CareerHistory.Assists).Take(10).ToList();
+            var card = Card();
+            card.Add(TactiqonUiTheme.Heading("Nejlepší střelci", 17));
+            foreach (Player player in scorers)
+            {
+                var row = TactiqonUiTheme.Row();
+                var name = new Label(player.FullName);
+                name.style.flexGrow = 1;
+                name.style.color = TactiqonUiTheme.Text;
+                var goals = new Label(player.CareerHistory.Goals + " G  •  " + player.CareerHistory.Assists + " A");
+                goals.style.color = TactiqonUiTheme.Orange;
+                row.Add(name);
+                row.Add(goals);
+                card.Add(row);
+            }
+            page.Add(card);
+            page.Add(TactiqonUiTheme.MutedLabel("Statistiky se budou průběžně doplňovat po odehraných zápasech."));
+        }
+
+        private static string TransactionName(FinancialTransactionType type)
+        {
+            switch (type)
+            {
+                case FinancialTransactionType.TransferIncome: return "Příjem z přestupu";
+                case FinancialTransactionType.TransferExpense: return "Přestupový výdaj";
+                case FinancialTransactionType.WagePayment: return "Výplaty hráčů a zaměstnanců";
+                case FinancialTransactionType.StaffWage: return "Mzdy zaměstnanců";
+                case FinancialTransactionType.Sponsorship: return "Sponzoring";
+                case FinancialTransactionType.PrizeMoney: return "Odměna";
+                case FinancialTransactionType.OtherIncome: return "Ostatní příjem";
+                default: return "Ostatní výdaj";
+            }
+        }
+
+        private static bool IsIncome(FinancialTransactionType type)
+        {
+            return type == FinancialTransactionType.TransferIncome ||
+                type == FinancialTransactionType.Sponsorship ||
+                type == FinancialTransactionType.PrizeMoney ||
+                type == FinancialTransactionType.OtherIncome;
         }
 
         private static void BuildCompetitions(VisualElement page, ITactiqonUiDataSource data)
