@@ -59,7 +59,9 @@ namespace Tactiqon.Presentation.UI
         {
             get
             {
-                int index = _leagueSeason.Table.Standings.ToList().FindIndex(entry => entry.ClubId == _club.Id);
+                IReadOnlyList<LeagueTableEntry> standings = _leagueSeason.Table.Standings;
+                if (standings.All(entry => entry.Played == 0)) return 0;
+                int index = standings.ToList().FindIndex(entry => entry.ClubId == _club.Id);
                 return index < 0 ? 0 : index + 1;
             }
         }
