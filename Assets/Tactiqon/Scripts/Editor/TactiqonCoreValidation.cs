@@ -546,10 +546,27 @@ namespace Tactiqon.Editor
                 StaffRole.Scout, 85, 12, 2000);
             buyer.Staff.Hire(scout, buyer.Finances);
             ScoutingReport report = buyer.Scouting.Scout(target, scout, transferDate);
-            Require(report.PlayerId == target.Id && report.EstimatedAbilityMin <= report.EstimatedAbilityMax &&
+            Require(report != null, "A scouting report must be created.");
+            Require(report.PlayerId == target.Id && report.ScoutId == scout.Id &&
+                    report.ScoutQuality == scout.Quality,
+                "A scouting report must retain the correct player and scout identity and quality.");
+            Require(report.EstimatedAbilityMin <= report.EstimatedAbilityMax &&
                     report.EstimatedDevelopmentMin <= report.EstimatedDevelopmentMax &&
-                    buyer.Scouting.TryGetReport(target.Id, out ScoutingReport stored) && stored == report,
-                "Scouting reports must store a scout-quality-based ability and development estimate.");
+                    report.ScoutObservedAbility >= report.EstimatedAbilityMin &&
+                    report.ScoutObservedAbility <= report.EstimatedAbilityMax &&
+                    report.ScoutObservedPotential >= report.ScoutObservedAbility,
+                "Scouting reports must contain valid ability and development estimates.");
+            Require(buyer.Scouting.TryGetReport(target.Id, out ScoutingReport stored) &&
+                    object.ReferenceEquals(stored, report),
+                "Scouting reports must be retained in the club scouting archive.");
+            var lowerQualityScout = new ClubStaffMember("validation_scout_low", "Junior Scout",
+                StaffRole.Scout, 35, 2, 500);
+            buyer.Staff.Hire(lowerQualityScout, buyer.Finances);
+            ScoutingReport lowerQualityReport = buyer.Scouting.Scout(target, lowerQualityScout, transferDate);
+            Require(lowerQualityReport.ScoutQuality < report.ScoutQuality &&
+                    (lowerQualityReport.EstimatedAbilityMax - lowerQualityReport.EstimatedAbilityMin) >
+                    (report.EstimatedAbilityMax - report.EstimatedAbilityMin),
+                "Higher-quality scouts must produce more precise ability estimates.");
             bool outsiderScoutRejected = false;
             try
             {
