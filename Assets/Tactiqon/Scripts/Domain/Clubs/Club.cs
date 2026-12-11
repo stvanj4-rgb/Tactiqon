@@ -4,7 +4,7 @@ using Tactiqon.Domain.Players;
 
 namespace Tactiqon.Domain.Clubs
 {
-    /// <summary>Club identity and its current first-team squad.</summary>
+    /// <summary>Club identity and its current first-team and youth squads.</summary>
     public sealed class Club
     {
         public string Id { get; }
@@ -13,7 +13,7 @@ namespace Tactiqon.Domain.Clubs
         public ClubSquadSystem Squads { get; }
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
-        public Club(string id, string name, string countryId, IEnumerable<Player> squad)
+        public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Club id is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Club name is required.", nameof(name));
@@ -21,7 +21,7 @@ namespace Tactiqon.Domain.Clubs
             Id = id;
             Name = name;
             CountryId = countryId;
-            Squads = new ClubSquadSystem(squad);
+            Squads = new ClubSquadSystem(squad, bTeamUnlocked);
         }
     }
 }
