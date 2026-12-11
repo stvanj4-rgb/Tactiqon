@@ -178,6 +178,7 @@ namespace Tactiqon.Domain
         private readonly Dictionary<string, Player> _freeAgents = new Dictionary<string, Player>(StringComparer.Ordinal);
         private readonly Dictionary<string, Player> _retiredPlayers = new Dictionary<string, Player>(StringComparer.Ordinal);
         private readonly HashSet<int> _processedSeasons = new HashSet<int>();
+        private readonly HashSet<DateTime> _processedDays = new HashSet<DateTime>();
 
         public FootballWorld World { get; }
         public IReadOnlyDictionary<string, Club> Clubs => _clubs;
@@ -203,6 +204,17 @@ namespace Tactiqon.Domain
         public bool TryGetClub(string clubId, out Club club)
         {
             return _clubs.TryGetValue(clubId, out club);
+        }
+
+        public bool IsDayProcessed(DateTime date)
+        {
+            return _processedDays.Contains(date.Date);
+        }
+
+        internal void MarkDayProcessed(DateTime date)
+        {
+            if (!_processedDays.Add(date.Date))
+                throw new InvalidOperationException("This world date has already been processed.");
         }
 
         public bool IsSeasonProcessed(int seasonNumber)
