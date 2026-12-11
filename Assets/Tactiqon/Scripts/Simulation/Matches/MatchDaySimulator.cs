@@ -64,7 +64,7 @@ namespace Tactiqon.Simulation.Matches
             events.Add(new MatchEvent(90, MatchEventType.FullTime, null, "Full-time"));
             int totalPossession = home.PossessionWeight + away.PossessionWeight;
             int homePossession = totalPossession == 0 ? 50 :
-                Clamp((int)Math.Round(100.0 * home.PossessionWeight / totalPossession), 35, 65);
+                Clamp((int)Math.Round(100.0 * home.PossessionWeight / totalPossession), 20, 80);
             var performances = new List<MatchPlayerPerformance>();
             RecordPerformances(home, away, settings, performances);
             RecordPerformances(away, home, settings, performances);
