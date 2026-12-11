@@ -1,0 +1,26 @@
+/* Runtime UI theme: explicit defaults for controls not fully styled in C#. */
+Label {
+    color: rgb(244, 247, 251);
+}
+Button {
+    color: rgb(244, 247, 251);
+    background-color: rgb(23, 48, 74);
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+}
+Button:active {
+    background-color: rgb(255, 138, 31);
+}
+ScrollView {
+    background-color: rgb(7, 19, 33);
+}
+TextField, IntegerField, FloatField, DropdownField {
+    color: rgb(244, 247, 251);
+    background-color: rgb(16, 34, 56);
+}
