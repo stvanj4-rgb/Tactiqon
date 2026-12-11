@@ -13,15 +13,19 @@ namespace Tactiqon.Simulation.Matches
         public IReadOnlyList<MatchEvent> Events { get; }
         public IReadOnlyList<MatchPlayerPerformance> PlayerPerformances { get; }
         public IReadOnlyList<MatchSubstitutionRecord> Substitutions { get; }
+        public int HomePlayerCount { get; }
+        public int AwayPlayerCount { get; }
 
         internal MatchDayResult(string homeId, string awayId, int homeGoals, int awayGoals,
             MatchTeamStatistics home, MatchTeamStatistics away, List<MatchEvent> events,
-            List<MatchPlayerPerformance> performances, List<MatchSubstitutionRecord> substitutions)
+            List<MatchPlayerPerformance> performances, List<MatchSubstitutionRecord> substitutions, int homePlayerCount)
         {
             HomeClubId = homeId; AwayClubId = awayId; HomeGoals = homeGoals; AwayGoals = awayGoals;
             HomeStatistics = home; AwayStatistics = away;
             Events = events.AsReadOnly(); PlayerPerformances = performances.AsReadOnly();
             Substitutions = substitutions.AsReadOnly();
+            HomePlayerCount = homePlayerCount < 0 ? 0 : homePlayerCount > performances.Count ? performances.Count : homePlayerCount;
+            AwayPlayerCount = performances.Count - HomePlayerCount;
         }
     }
 
