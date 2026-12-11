@@ -27,6 +27,13 @@ namespace Tactiqon.Domain.Clubs
             PeakValue = Math.Max(PeakValue, Value);
         }
 
+        internal void SetInitialValue(int value)
+        {
+            if (value < 1 || value > 100) throw new ArgumentOutOfRangeException(nameof(value));
+            Value = value;
+            PeakValue = value;
+        }
+
         public void RecordPromotion() { Value = Clamp(Value + 4, 1, 100); PeakValue = Math.Max(PeakValue, Value); }
         public void RecordRelegation() { Value = Clamp(Value - 4, 1, 100); }
 
