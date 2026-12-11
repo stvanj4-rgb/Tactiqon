@@ -426,6 +426,7 @@ namespace Tactiqon.Simulation.Matches
             }
 
             public PlayerStats GetStats(Player player) => _stats[player.Id];
+            public IReadOnlyList<MatchPlayerInstruction> InstructionSnapshot => _instructions.Values.ToList().AsReadOnly();
             private int RoleAttackBonus(Player player)
             {
                 MatchPlayerRole role = RoleFor(player);
