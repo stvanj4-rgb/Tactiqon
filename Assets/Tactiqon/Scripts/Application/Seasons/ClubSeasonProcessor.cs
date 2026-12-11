@@ -17,6 +17,7 @@ namespace Tactiqon.Application.Seasons
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
 
             var retired = new List<Player>();
+            var releasedPlayers = new List<Player>();
             int developed = 0;
             int promoted = 0;
             int released = 0;
@@ -27,6 +28,15 @@ namespace Tactiqon.Application.Seasons
                 if (!player.IsActive) continue;
                 ClubTeamType team;
                 if (!club.Squads.TryGetTeam(player.Id, out team)) continue;
+
+                // Players who have reached the exceptional upper career age retire before ageing again.
+                if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
+                {
+                    player.Retire();
+                    club.Squads.RemovePlayer(player.Id);
+                    retired.Add(player);
+                    continue;
+                }
 
                 PlayerSeasonUsage usage;
                 if (usageByPlayer != null && usageByPlayer.TryGetValue(player.Id, out usage))
@@ -51,8 +61,13 @@ namespace Tactiqon.Application.Seasons
 
                 if (AcademyProgressionPolicy.Apply(club, player, team))
                 {
-                    if (club.Squads.TryGetTeam(player.Id, out _)) promoted++;
-                    else released++;
+                    if (club.Squads.TryGetTeam(player.Id, out _))
+                        promoted++;
+                    else
+                    {
+                        released++;
+                        releasedPlayers.Add(player);
+                    }
                 }
             }
 
@@ -67,7 +82,7 @@ namespace Tactiqon.Application.Seasons
                 added.Add(youth);
             }
 
-            return new ClubSeasonReport(club.Id, developed, promoted, released, retired, added);
+            return new ClubSeasonReport(club.Id, developed, promoted, released, retired, releasedPlayers, added);
         }
 
         private static PlayerSeasonUsage DefaultUsage(ClubTeamType team)
