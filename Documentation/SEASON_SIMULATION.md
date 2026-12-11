@@ -1,0 +1,38 @@
+# Tactiqon – Seasonal Player and Academy Simulation
+
+## Seasonal world processing
+
+`WorldSeasonProcessor` advances every club in the generated world once per season. It coordinates player development, individual retirement, academy age progression, promotion/release and new youth intake. A season number cannot be processed twice for the same generated world.
+
+## Player development
+
+Each active player has an individual development profile. Seasonal development uses:
+- age and individual peak age;
+- development rate and decline resistance;
+- training quality;
+- playing minutes.
+
+Estimated potential influences development speed but is not a hard attribute ceiling. Players can exceed an estimate or fail to reach it. Attributes remain within 1–100.
+
+A caller can supply `PlayerSeasonUsage` by player ID to override the baseline minutes and training quality. Players without explicit usage receive team-level AI defaults.
+
+## Career endings and archive
+
+Retirement is evaluated individually from age and the player's retirement-resistance profile. It becomes increasingly likely in the later thirties and early forties; age 45 is the exceptional upper boundary. Retired players are removed from active squads and preserved in the generated world's career archive.
+
+## Squad progression
+
+- U15: ages 12–15. A player reaching 16 moves to U19 if a place exists; otherwise the player is released.
+- U19: ages 14–19. A player reaching 20 moves to an unlocked B-team, otherwise to the A-team if there is room; otherwise the player is released.
+- A-team and B-team: minimum age 15.
+- A-team maximum: 28. Other squads maximum: 25.
+- B-team is locked by default and must be explicitly created/unlocked. It is not automatically active at every club.
+- B-team match selection keeps the existing limit of three A-team players and excludes academy players.
+
+## Annual academy intake
+
+Every club receives a deterministic six-player youth intake each processed season. New players are aged 12–18 and are assigned to U15 or U19 according to age. Intake is skipped for a squad that has reached its capacity. The same seed, club and season produce the same cohort IDs and player profiles.
+
+## Validation
+
+In Unity, run **Tactiqon → Run Core Validation**. The checks include squad rules, youth generation, player development, individual retirement, promotion routes and a complete season advance over a generated world.
