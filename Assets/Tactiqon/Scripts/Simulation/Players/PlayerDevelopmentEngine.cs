@@ -18,9 +18,9 @@ namespace Tactiqon.Simulation.Players
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
             int growthFactor = profile.DevelopmentRate * (35 + trainingQuality / 2 + exposure / 2) / 100;
-            bool declining = age >= profile.PeakAge;
+            bool declining = age > profile.PeakAge;
             int declineFactor = declining
-                ? Math.Max(1, (age - profile.PeakAge + 1) * (140 - profile.DeclineResistance) / 14)
+                ? Math.Max(1, (age - profile.PeakAge) * (140 - profile.DeclineResistance) / 14)
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
