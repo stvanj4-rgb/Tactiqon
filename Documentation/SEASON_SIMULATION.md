@@ -118,9 +118,9 @@ The match layer now includes a manager-facing control model in addition to deter
 ## Expanded match performance
 
 - Goalkeeper quality is evaluated for shots on target. Every on-target attempt is resolved as a goal or a recorded goalkeeper save.
-- Saves are recorded in team statistics and individual player performances.
+- Saves are recorded in team statistics, individual player performances and permanent season/career history.
 - Key passes and tackles are generated throughout the match and attributed to individual players.
-- Width and midfield/forward/defensive shape now affect the match simulation. Player stamina, current fitness, minutes played and tactical workload contribute to in-match fatigue.
+- Width and midfield/forward/defensive shape now affect the match simulation. Individual roles and focus instructions influence attacking, creative and defensive actions. Player stamina, current fitness, minutes played and tactical workload contribute to in-match fatigue and post-match condition/injury exposure.
 - Possession can now vary over a broader realistic range instead of being forced into a narrow 35-65 split.
 - Post-match reports and team analysis include saves, key passes, tackles, passing accuracy, discipline, key events and player-of-the-match rankings.
 
