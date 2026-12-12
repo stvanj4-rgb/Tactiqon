@@ -42,6 +42,7 @@ namespace Tactiqon.Editor
                 ValidateWorldCompetitionSaveSnapshot();
                 ValidateAcademyAndSquadRules();
                 ValidatePlayerDevelopment();
+                ValidateScoutingExperience();
                 ValidateSeasonalProgression();
                 ValidateWholeWorldSeason();
                 ValidateDailyPlayerAndClubSystems();
@@ -754,6 +755,31 @@ namespace Tactiqon.Editor
                 highExposure.Attributes.Stamina - 350;
             Require(highGrowth > lowGrowth,
                 "High-quality training and meaningful match exposure must produce more development than minimal training without match minutes.");
+        }
+
+        private static void ValidateScoutingExperience()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261220);
+            Club club = world.Clubs["valtorra_t1_c01"];
+            Player target = club.Squads.GetAllPlayers().First();
+            var juniorScout = new ClubStaffMember("junior_scout_validation",
+                "Junior Scout", StaffRole.Scout, 70, 0, 1000);
+            var veteranScout = new ClubStaffMember("veteran_scout_validation",
+                "Veteran Scout", StaffRole.Scout, 70, 20, 1000);
+            club.Staff.Hire(juniorScout, club.Finances);
+            club.Staff.Hire(veteranScout, club.Finances);
+
+            ScoutingReport juniorReport = club.Scouting.Scout(target, juniorScout,
+                new DateTime(2026, 12, 12));
+            ScoutingReport veteranReport = club.Scouting.Scout(target, veteranScout,
+                new DateTime(2026, 12, 13));
+            int juniorRange = juniorReport.EstimatedAbilityMax - juniorReport.EstimatedAbilityMin;
+            int veteranRange = veteranReport.EstimatedAbilityMax - veteranReport.EstimatedAbilityMin;
+            Require(veteranRange < juniorRange,
+                "An experienced scout must produce a more precise ability estimate than an equally skilled novice.");
+            Require(veteranReport.ScoutQuality == juniorReport.ScoutQuality &&
+                    veteranReport.ScoutId == veteranScout.Id,
+                "Scouting accuracy must reward experience without changing the scout's recorded quality or identity.");
         }
 
         private static void ValidateSeasonalProgression()
