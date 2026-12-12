@@ -27,6 +27,7 @@ namespace Tactiqon.Editor
         {
             try
             {
+                ValidateCareerSaveMetadata();
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
                 ValidateLeagueFormatsAndSchedules();
@@ -52,6 +53,45 @@ namespace Tactiqon.Editor
                 Debug.LogError("[Tactiqon] Core validation failed: " + exception.Message);
                 Debug.LogException(exception);
             }
+        }
+
+
+        private static void ValidateCareerSaveMetadata()
+        {
+            var original = new CareerState("save_validation", "valtorra_t1_c01",
+                new DateTime(2026, 8, 14));
+            original.AdvanceDay();
+            original.BeginNextSeason();
+            original.SetActiveClub("castelia_t1_c01");
+
+            CareerSaveMetadata captured = CareerSaveMetadata.Capture(original,
+                new DateTime(2026, 12, 12, 12, 30, 0, DateTimeKind.Utc));
+            CareerSaveMetadata restoredMetadata = CareerSaveMetadata.FromJson(captured.ToJson());
+            CareerState restored = restoredMetadata.RestoreCareerState();
+
+            Require(restored.CareerId == original.CareerId, "Career save metadata must preserve the career id.");
+            Require(restored.ActiveClubId == original.ActiveClubId, "Career save metadata must preserve the active club.");
+            Require(restored.SeasonNumber == original.SeasonNumber, "Career save metadata must preserve the season number.");
+            Require(restored.CurrentDate == original.CurrentDate, "Career save metadata must preserve the current date.");
+
+            bool rejectedVersion = false;
+            try
+            {
+                restoredMetadata.SchemaVersion = CareerSaveMetadata.CurrentSchemaVersion + 1;
+                restoredMetadata.Validate();
+            }
+            catch (NotSupportedException) { rejectedVersion = true; }
+            Require(rejectedVersion, "Career save metadata must reject unsupported schema versions.");
+
+            bool rejectedMissingClub = false;
+            try
+            {
+                restoredMetadata.SchemaVersion = CareerSaveMetadata.CurrentSchemaVersion;
+                restoredMetadata.ActiveClubId = "";
+                restoredMetadata.Validate();
+            }
+            catch (FormatException) { rejectedMissingClub = true; }
+            Require(rejectedMissingClub, "Career save metadata must reject a missing active club id.");
         }
 
         private static void ValidateWorldStructure()
