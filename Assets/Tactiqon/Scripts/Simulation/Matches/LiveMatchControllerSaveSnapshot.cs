@@ -39,6 +39,7 @@ namespace Tactiqon.Simulation.Matches
                 HomeClubId = home.Id, AwayClubId = away.Id,
                 HomeTeam = (int)homeLineup.Team, AwayTeam = (int)awayLineup.Team,
                 Seed = settings.Seed, SeasonNumber = settings.SeasonNumber,
+                SimulationVersion = settings.SimulationVersion,
                 MatchDate = settings.MatchDate.ToString("O", CultureInfo.InvariantCulture),
                 MatchIntensity = settings.MatchIntensity,
                 MatchId = string.IsNullOrWhiteSpace(settings.MatchId)
