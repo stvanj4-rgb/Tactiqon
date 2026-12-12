@@ -961,6 +961,17 @@ namespace Tactiqon.Editor
                 "Live player role and focus changes must update the player's projected tactical position.");
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
                 homeRecommendation.Bench[0].Id);
+            LiveMatchControllerSaveSnapshot liveCheckpoint = LiveMatchControllerSaveSnapshot.FromJson(
+                live.CaptureSaveSnapshot().ToJson());
+            var restoredLiveSimulator = new MatchDaySimulator();
+            LiveMatchController restoredLive = liveCheckpoint.Restore(world, restoredLiveSimulator);
+            Require(restoredLive.CurrentMinute == live.CurrentMinute &&
+                    restoredLive.State == live.State &&
+                    restoredLive.HomeGoals == live.HomeGoals && restoredLive.AwayGoals == live.AwayGoals &&
+                    restoredLive.LiveEvents.Count == live.LiveEvents.Count &&
+                    restoredLive.LiveHomeStatistics.PassesAttempted == live.LiveHomeStatistics.PassesAttempted &&
+                    restoredLive.CreatePitchFrame().Players.Count(player => player.IsOnPitch) == 22,
+                "A restored live-match checkpoint must replay to the same minute, score, events, statistics and active lineup.");
             int pausedMinute = live.CurrentMinute;
             int pausedEventCount = live.LiveEvents.Count;
             live.AdvanceFrame(10);
