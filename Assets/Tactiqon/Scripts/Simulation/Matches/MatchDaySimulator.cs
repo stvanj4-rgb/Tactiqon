@@ -136,7 +136,10 @@ namespace Tactiqon.Simulation.Matches
                 _away.TickMinute();
                 TeamRuntime attacking = _homeInPossession ? _home : _away;
                 TeamRuntime defending = _homeInPossession ? _away : _home;
-                if (SimulateTeamMinute(attacking, defending, minute, _random, _events))
+                bool possessionLost = _settings.SimulationVersion == 1
+                    ? SimulateTeamMinuteLegacy(attacking, defending, minute, _random, _events)
+                    : SimulateTeamMinute(attacking, defending, minute, _random, _events);
+                if (possessionLost)
                 {
                     attacking.ResetPossession();
                     defending.ResetPossession();
@@ -414,6 +417,122 @@ namespace Tactiqon.Simulation.Matches
                 events.Add(new MatchEvent(minute, MatchEventType.PossessionChange,
                     defending.Club.Id, defending.Club.Name + " wins possession"));
 
+            return possessionLost;
+        }
+
+        private static bool SimulateTeamMinuteLegacy(TeamRuntime attacking, TeamRuntime defending,
+            int minute, Random random, List<MatchEvent> events)
+        {
+            if (attacking.Active.Count == 0 || defending.Active.Count == 0) return true;
+            bool possessionLost = false;
+            bool shotTaken = false;
+            int tempo = attacking.Tactics.Tempo;
+            int mentality = attacking.Tactics.Mentality;
+            double chance = 0.06 + tempo * 0.00044 + mentality * 0.00024;
+            chance *= 1.0 + (attacking.AverageAttack - defending.AverageDefence) / 250.0;
+            chance *= 1.0 + attacking.Club.Dynamics.Chemistry / 500.0;
+            chance *= GetTeamMoralePerformanceMultiplier(attacking.Club.Dynamics.TeamMorale) /
+                GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
+            chance *= 0.90 + attacking.Tactics.Width / 500.0;
+            if (random.NextDouble() < Clamp(chance, 0.025, 0.18))
+            {
+                shotTaken = true;
+                possessionLost = true;
+                attacking.Shots++;
+                Player shooter = attacking.PickAttacker(random);
+                if (shooter != null) attacking.GetStats(shooter).Shots++;
+                bool onTarget = random.NextDouble() < 0.32 + attacking.AverageAttack / 500.0;
+                if (onTarget) attacking.ShotsOnTarget++;
+                bool scored = false;
+                if (onTarget)
+                {
+                    Player goalkeeper = defending.PickGoalkeeper();
+                    double keeperQuality = goalkeeper == null ? 35 :
+                        goalkeeper.Attributes.Defending * 0.35 + goalkeeper.Attributes.Physical * 0.20 +
+                        goalkeeper.Attributes.Technique * 0.20 + goalkeeper.Attributes.Pace * 0.10 +
+                        goalkeeper.Attributes.Stamina * 0.15;
+                    double scoringChance = Clamp(0.55 +
+                        (attacking.AverageAttack - defending.AverageDefence) / 200.0 -
+                        keeperQuality / 300.0, 0.08, 0.62);
+                    if (random.NextDouble() < scoringChance)
+                    {
+                        scored = true;
+                        attacking.Goals++;
+                        if (shooter != null) attacking.GetStats(shooter).Goals++;
+                        Player assister = attacking.PickAssister(shooter, random);
+                        if (assister != null) attacking.GetStats(assister).Assists++;
+                        events.Add(new MatchEvent(minute, MatchEventType.Goal, attacking.Club.Id,
+                            shooter == null ? "Goal" : shooter.FullName + " scores" +
+                            (assister == null ? string.Empty : " (assist: " + assister.FullName + ")")));
+                    }
+                    else if (goalkeeper != null)
+                    {
+                        defending.Saves++;
+                        defending.GetStats(goalkeeper).Saves++;
+                        events.Add(new MatchEvent(minute, MatchEventType.Save, defending.Club.Id,
+                            goalkeeper.FullName + " makes a save"));
+                    }
+                }
+                if (!scored)
+                    events.Add(new MatchEvent(minute, MatchEventType.Shot, attacking.Club.Id,
+                        shooter == null ? "Shot" : shooter.FullName + " shoots"));
+
+            }
+
+            if (!shotTaken && random.NextDouble() < 0.13)
+            {
+                Player creator = attacking.PickCreator(random);
+                if (creator != null)
+                {
+                    attacking.GetStats(creator).KeyPasses++;
+                    events.Add(new MatchEvent(minute, MatchEventType.KeyPass, attacking.Club.Id,
+                        creator.FullName + " creates a chance"));
+                }
+            }
+            if (!shotTaken && random.NextDouble() < 0.28)
+            {
+                possessionLost = true;
+                Player tackler = defending.PickDefender(random);
+                if (tackler != null)
+                {
+                    defending.GetStats(tackler).Tackles++;
+                    events.Add(new MatchEvent(minute, MatchEventType.Tackle, defending.Club.Id,
+                        tackler.FullName + " wins the ball"));
+                }
+            }
+
+            attacking.PossessionWeight += 1 + attacking.Tactics.Tempo / 35 + attacking.Tactics.Width / 100 + attacking.Lineup.Formation.Midfielders / 3;
+            int minutePasses = random.Next(5, 13);
+            attacking.PassesAttempted += minutePasses;
+            attacking.PassesCompleted += (int)Math.Round(minutePasses * (0.72 + attacking.AveragePassing / 5000.0));
+            if (!shotTaken && random.NextDouble() < 0.07) { attacking.Corners++; events.Add(new MatchEvent(minute, MatchEventType.Corner, attacking.Club.Id, "Corner")); }
+            if (random.NextDouble() < 0.12)
+            {
+                defending.Fouls++;
+                Player fouled = defending.PickDefender(random);
+                if (fouled != null)
+                {
+                    PlayerStats stats = defending.GetStats(fouled);
+                    if (random.NextDouble() < 0.13)
+                    {
+                        if (stats.YellowCards == 0)
+                        {
+                            stats.YellowCards++;
+                            defending.YellowCards++;
+                            events.Add(new MatchEvent(minute, MatchEventType.YellowCard, defending.Club.Id, fouled.FullName + " booked"));
+                        }
+                        else
+                        {
+                            stats.YellowCards++;
+                            stats.RedCards++;
+                            defending.YellowCards++;
+                            defending.SendOff(fouled);
+                            events.Add(new MatchEvent(minute, MatchEventType.RedCard, defending.Club.Id, fouled.FullName + " sent off"));
+                        }
+                    }
+                    else events.Add(new MatchEvent(minute, MatchEventType.Foul, defending.Club.Id, "Foul by " + fouled.FullName));
+                }
+            }
             return possessionLost;
         }
 
