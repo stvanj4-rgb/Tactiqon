@@ -27,14 +27,20 @@ namespace Tactiqon.Simulation.Matches
             MatchEvent latestAttackingAction = visibleEvents.FirstOrDefault(e =>
                 e.Type == MatchEventType.Shot || e.Type == MatchEventType.Goal ||
                 e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass);
+            MatchEvent latestPossessionChange = visibleEvents.FirstOrDefault(e =>
+                e.Type == MatchEventType.PossessionChange);
             int actionAge = latestAttackingAction == null ? int.MaxValue : minute - latestAttackingAction.Minute;
-            int possessionAge = latest != null && latest.Type == MatchEventType.PossessionChange
-                ? Math.Max(0, minute - latest.Minute) : 0;
-            float phaseStrength = latest != null && latest.Type == MatchEventType.PossessionChange
-                ? Clamp(0.20f + possessionAge * 0.12f, 0f, 1f)
-                : actionAge <= 4 ? 1f - actionAge / 5f : 0f;
-            MatchEvent phaseEvent = latest != null && latest.Type == MatchEventType.PossessionChange
-                ? latest : latestAttackingAction;
+            int possessionAge = latestPossessionChange == null
+                ? 0 : Math.Max(0, minute - latestPossessionChange.Minute);
+            float actionStrength = actionAge <= 4 ? 1f - actionAge / 5f : 0f;
+            float possessionStrength = latestPossessionChange == null
+                ? 0f : Clamp(0.20f + possessionAge * 0.12f, 0f, 1f);
+            float phaseStrength = Math.Max(actionStrength, possessionStrength);
+            MatchEvent phaseEvent = latestPossessionChange;
+            if (latestAttackingAction != null &&
+                (latestPossessionChange == null ||
+                 latestAttackingAction.Minute >= latestPossessionChange.Minute))
+                phaseEvent = latestAttackingAction;
             bool homeAttackingPhase = phaseStrength > 0f && phaseEvent != null && phaseEvent.TeamId != null &&
                 (homeClubId != null ? phaseEvent.TeamId == homeClubId :
                     (awayClubId == null || phaseEvent.TeamId != awayClubId));
