@@ -674,11 +674,11 @@ namespace Tactiqon.Editor
 
         private static void ValidateAcademyAndSquadRules()
         {
-            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort("validation_club", 1, 20, 7654);
+            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort("validation_club", "valtorra", 1, 20, 7654);
             Require(cohort.Count == 20, "An academy cohort must contain the requested number of players.");
             foreach (Player player in cohort)
                 Require(player.Age >= 12 && player.Age <= 18, "New academy players must be aged 12-18.");
-            IReadOnlyList<Player> repeated = AcademySeasonGenerator.GenerateCohort("validation_club", 1, 20, 7654);
+            IReadOnlyList<Player> repeated = AcademySeasonGenerator.GenerateCohort("validation_club", "valtorra", 1, 20, 7654);
             Require(repeated[0].Id == cohort[0].Id && repeated[0].FullName == cohort[0].FullName,
                 "Academy generation must be deterministic for the same seed.");
 
