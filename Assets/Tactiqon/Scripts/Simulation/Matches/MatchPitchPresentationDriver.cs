@@ -35,6 +35,8 @@ namespace Tactiqon.Simulation.Matches
         }
         public void SetCameraMode(MatchPitchCameraMode mode)
         { if(cameraRig!=null)cameraRig.SetMode(mode); }
+        public void SetPresentationVisible(bool visible)
+        { if(cameraRig!=null)cameraRig.SetPresentationVisible(visible); }
         private void Update()
         {
             if(_animator==null)return;
