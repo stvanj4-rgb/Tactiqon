@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
@@ -28,6 +29,14 @@ namespace Tactiqon.Presentation.UI
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
+        IReadOnlyList<Player> TransferTargets { get; }
+        IReadOnlyList<Player> FreeAgents { get; }
+        IReadOnlyList<TransferOffer> TransferOffers { get; }
+        bool IsTransferWindowOpen { get; }
+        string TransferWindowStatus { get; }
+        string GetPlayerClubName(string playerId);
+        bool MakeTransferOffer(string playerId);
+        bool SignFreeAgent(string playerId);
         IReadOnlyList<Player> U19Players { get; }
         IReadOnlyList<Player> U15Players { get; }
         Player SelectedPlayer { get; }
@@ -91,6 +100,14 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
+        public IReadOnlyList<Player> TransferTargets => new List<Player>();
+        public IReadOnlyList<Player> FreeAgents => new List<Player>();
+        public IReadOnlyList<TransferOffer> TransferOffers => new List<TransferOffer>();
+        public bool IsTransferWindowOpen => false;
+        public string TransferWindowStatus => "Kariéra zatím není načtena";
+        public string GetPlayerClubName(string playerId) => string.Empty;
+        public bool MakeTransferOffer(string playerId) => false;
+        public bool SignFreeAgent(string playerId) => false;
         public IReadOnlyList<Player> U19Players => new List<Player>();
         public IReadOnlyList<Player> U15Players => new List<Player>();
         public Player SelectedPlayer => null;
