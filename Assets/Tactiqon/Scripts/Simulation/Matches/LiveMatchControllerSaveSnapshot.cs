@@ -179,7 +179,7 @@ namespace Tactiqon.Simulation.Matches
             return controller;
         }
 
-        private static void ApplyDecisionsAtMinute(LiveMatchController controller, ref int index, int minute)
+        private void ApplyDecisionsAtMinute(LiveMatchController controller, ref int index, int minute)
         {
             while (index < Decisions.Length && Decisions[index].Minute == minute)
             {
