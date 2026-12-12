@@ -75,21 +75,24 @@ namespace Tactiqon.Application.Career
             foreach (PlayerSaveSnapshot playerData in ActivePlayers)
             {
                 Player player = playerData.RestorePlayer();
-                if (!active.TryAdd(player.Id, player))
+                if (active.ContainsKey(player.Id))
                     throw new FormatException("World snapshot contains duplicate active player IDs.");
+                active.Add(player.Id, player);
             }
             foreach (PlayerSaveSnapshot playerData in RetiredPlayers)
             {
                 Player player = playerData.RestorePlayer();
-                if (!retired.TryAdd(player.Id, player))
+                if (retired.ContainsKey(player.Id))
                     throw new FormatException("World snapshot contains duplicate retired player IDs.");
+                retired.Add(player.Id, player);
             }
 
             var freeAgents = new Dictionary<string, Player>(StringComparer.Ordinal);
             foreach (string id in FreeAgentIds)
             {
-                if (!active.TryGetValue(id, out Player player) || !freeAgents.TryAdd(id, player))
+                if (!active.TryGetValue(id, out Player player) || freeAgents.ContainsKey(id))
                     throw new FormatException("World snapshot contains an invalid free-agent reference.");
+                freeAgents.Add(id, player);
             }
 
             var world = new FootballWorld();
@@ -117,8 +120,9 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.U19Ids, active),
                     ResolvePlayers(clubData.U15Ids, active),
                     clubData.BTeamUnlocked);
-                if (!clubs.TryAdd(club.Id, club))
+                if (clubs.ContainsKey(club.Id))
                     throw new FormatException("World snapshot contains duplicate club IDs.");
+                clubs.Add(club.Id, club);
             }
 
             var processedDates = new List<DateTime>(ProcessedDays.Length);
