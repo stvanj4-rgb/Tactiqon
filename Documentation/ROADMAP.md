@@ -97,6 +97,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 ## Phase 10 — Expanded matchday experience and analytics
 - [x] Add normalized top-down 2D pitch frame models for players and ball.
 - [x] Add runtime-generated pitch surface, field markings, team markers and ball rendering.
+- [x] Add six-yard boxes, goal frames, penalty arcs and a clearer centre spot to the generated pitch.
 - [x] Add orthographic camera modes for full-pitch, tactical and ball-follow framing.
 - [x] Add presentation driver and interpolated pitch frames.
 - [x] Position pitch players by assigned role and apply individual attack, defend, press and roam focus shifts.
