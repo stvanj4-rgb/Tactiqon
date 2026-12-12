@@ -279,16 +279,18 @@ namespace Tactiqon.Simulation.Matches
             // determine whether the move progresses or breaks down.
             int possessionPhase = attacking.AdvancePossession();
             int attemptedPasses = random.Next(5, 10);
+            double midfieldEdge = (attacking.MidfieldControl - defending.MidfieldControl) * 0.0015;
             double passAccuracy = Clamp(0.72 +
-                (attacking.AveragePassing - 50) * 0.003 -
-                defending.Tactics.Pressing * 0.0012, 0.54, 0.93);
+                (attacking.AveragePassing - 50) * 0.003 +
+                midfieldEdge - defending.Tactics.Pressing * 0.0012, 0.54, 0.93);
             attacking.PassesAttempted += attemptedPasses;
             attacking.PassesCompleted += (int)Math.Round(attemptedPasses * passAccuracy);
             attacking.PossessionWeight++;
 
             double turnoverChance = Clamp(0.075 +
                 defending.Tactics.Pressing * 0.0017 +
-                (50 - attacking.AveragePassing) * 0.0012, 0.06, 0.30);
+                (50 - attacking.AveragePassing) * 0.0012 -
+                midfieldEdge, 0.06, 0.30);
             bool possessionLost = random.NextDouble() < turnoverChance;
 
             if (possessionLost)
@@ -308,7 +310,7 @@ namespace Tactiqon.Simulation.Matches
                 double lineExposure = (defending.Tactics.DefensiveLine - 50) *
                     (attacking.AveragePace - 50) * 0.000035;
                 double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015 +
-                    lineExposure;
+                    midfieldEdge * 0.65 + lineExposure;
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
                     attacking.Club.Dynamics.TeamMorale) /
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
@@ -620,6 +622,22 @@ namespace Tactiqon.Simulation.Matches
                 Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
             public int WideThreatCount => Active.Count(player =>
                 RoleFor(player) == MatchPlayerRole.Winger || RoleFor(player) == MatchPlayerRole.FullBack);
+            public double MidfieldControl
+            {
+                get
+                {
+                    List<Player> midfielders = Active.Where(player =>
+                        RoleFor(player) == MatchPlayerRole.DefensiveMidfielder ||
+                        RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                        RoleFor(player) == MatchPlayerRole.AttackingMidfielder).ToList();
+                    if (midfielders.Count == 0) return AveragePassing;
+                    return midfielders.Average(player =>
+                        (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.30 +
+                         player.Attributes.DecisionMaking * 0.15) *
+                        (1.0 - FatiguePenalty(player) / 100.0)) +
+                        (Lineup.Formation.Midfielders - 3) * 1.5;
+                }
+            }
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
@@ -741,16 +759,17 @@ namespace Tactiqon.Simulation.Matches
             }
             public Player PickAssister(Player shooter, Random random)
             {
+                Func<Player, double> score = player =>
+                    (player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0) +
+                    (FocusFor(player) == MatchPlayerFocus.Roam ? 4 : 0)) *
+                    (1.0 - FatiguePenalty(player) / 100.0);
                 List<Player> candidates = Active.Where(player => shooter == null || player.Id != shooter.Id)
-                    .OrderByDescending(player => player.Attributes.Passing * 0.65 +
-                        player.Attributes.Technique * 0.35 + (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
-                        RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0))
+                    .OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
                 if (candidates.Count == 0 || random.NextDouble() > 0.72) return null;
-                return PickWeightedPlayer(candidates, player =>
-                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
-                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
-                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0), random);
+                return PickWeightedPlayer(candidates, score, random);
             }
             public Player PickDefender(Random random)
             {
