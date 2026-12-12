@@ -1200,30 +1200,59 @@ namespace Tactiqon.Presentation.UI
                 targetsCard.Add(TactiqonUiTheme.MutedLabel("Nejdřív najmi alespoň jednoho skauta."));
             else if (data.ScoutingTargets.Count == 0)
                 targetsCard.Add(TactiqonUiTheme.MutedLabel("Momentálně nejsou dostupní žádní hráči k prozkoumání."));
-            foreach (Player player in data.ScoutingTargets.Take(25))
+            else
             {
-                var row = TactiqonUiTheme.Row();
-                row.style.alignItems = Align.Center;
-                var details = new VisualElement();
-                details.style.flexGrow = 1;
-                details.Add(TactiqonUiTheme.Heading(player.FullName, 14));
-                details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
-                    " • " + player.Age + " let • " + data.GetPlayerClubName(player.Id) +
-                    " • OVR " + Overall(player)));
-                row.Add(details);
-                bool hasReport = data.ScoutingReports.Any(report => report.PlayerId == player.Id);
-                row.Add(TactiqonUiTheme.ActionButton(hasReport ? "Obnovit report" : "Skautovat", () =>
+                var search = new TextField("Jméno, pozice nebo klub");
+                search.style.marginTop = 6;
+                targetsCard.Add(search);
+                var results = new VisualElement();
+                targetsCard.Add(results);
+                Action<string> renderTargets = query =>
                 {
-                    try
+                    results.Clear();
+                    IEnumerable<Player> filtered = data.ScoutingTargets.Where(player =>
                     {
-                        if (data.ScoutPlayer(player.Id)) navigate(TactiqonScreen.Scouting);
-                    }
-                    catch (InvalidOperationException exception)
+                        string clubName = data.GetPlayerClubName(player.Id);
+                        return string.IsNullOrWhiteSpace(query) ||
+                            player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            clubName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                    List<Player> matches = filtered.Take(25).ToList();
+                    if (matches.Count == 0)
                     {
-                        targetsCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        results.Add(TactiqonUiTheme.MutedLabel("Žádný hráč neodpovídá hledání."));
+                        return;
                     }
-                }));
-                targetsCard.Add(row);
+                    foreach (Player player in matches)
+                    {
+                        var row = TactiqonUiTheme.Row();
+                        row.style.alignItems = Align.Center;
+                        var details = new VisualElement();
+                        details.style.flexGrow = 1;
+                        details.Add(TactiqonUiTheme.Heading(player.FullName, 14));
+                        details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
+                            " • " + player.Age + " let • " + data.GetPlayerClubName(player.Id)));
+                        row.Add(details);
+                        bool hasReport = data.ScoutingReports.Any(report => report.PlayerId == player.Id);
+                        row.Add(TactiqonUiTheme.ActionButton(hasReport ? "Obnovit report" : "Skautovat", () =>
+                        {
+                            try
+                            {
+                                if (data.ScoutPlayer(player.Id)) navigate(TactiqonScreen.Scouting);
+                            }
+                            catch (InvalidOperationException exception)
+                            {
+                                results.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                            }
+                        }));
+                        results.Add(row);
+                    }
+                    if (filtered.Count() > matches.Count)
+                        results.Add(TactiqonUiTheme.MutedLabel("Zobrazeno 25 hráčů. Upřesni hledání pro další výsledky."));
+                };
+                search.RegisterValueChangedCallback(evt => renderTargets(evt.newValue));
+                renderTargets(string.Empty);
             }
             page.Add(targetsCard);
         }
