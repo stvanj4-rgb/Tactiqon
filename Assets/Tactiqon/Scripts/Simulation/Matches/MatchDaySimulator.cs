@@ -281,7 +281,6 @@ namespace Tactiqon.Simulation.Matches
                 defending.Tactics.Pressing * 0.0017 +
                 (50 - attacking.AveragePassing) * 0.0012, 0.06, 0.30);
             bool possessionLost = random.NextDouble() < turnoverChance;
-            bool shotTaken = false;
 
             if (possessionLost)
             {
@@ -301,7 +300,6 @@ namespace Tactiqon.Simulation.Matches
 
                 if (random.NextDouble() < chance)
                 {
-                    shotTaken = true;
                     possessionLost = true;
                     attacking.Shots++;
                     Player shooter = attacking.PickAttacker(random);
