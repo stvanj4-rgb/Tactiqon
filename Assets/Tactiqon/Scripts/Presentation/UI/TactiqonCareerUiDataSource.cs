@@ -81,7 +81,9 @@ namespace Tactiqon.Presentation.UI
         }
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
-        public Player SelectedPlayer => _club.Squad.FirstOrDefault(player => player.Id == _selectedPlayerId);
+        public IReadOnlyList<Player> U19Players => _club.Squads.GetPlayers(ClubTeamType.U19);
+        public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
+        public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
         public bool HasNextMatchday => FindNextFixture() != null;
         public string NextMatchdayLabel
@@ -324,8 +326,8 @@ namespace Tactiqon.Presentation.UI
 
         public void SelectPlayer(string playerId)
         {
-            if (!_club.Squad.Any(player => player.Id == playerId))
-                throw new ArgumentException("The selected player is not in the active first team.", nameof(playerId));
+            if (!_club.Squads.GetAllPlayers().Any(player => player.Id == playerId))
+                throw new ArgumentException("The selected player is not registered at the active club.", nameof(playerId));
             _selectedPlayerId = playerId;
         }
     }
