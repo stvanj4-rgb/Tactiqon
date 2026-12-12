@@ -1281,6 +1281,26 @@ namespace Tactiqon.Editor
 
         private static void ValidateClubCommercialOperations()
         {
+            GeneratedFootballWorld sponsorWorld = FootballWorldGenerator.Generate(20261218);
+            Club sponsorClub = sponsorWorld.Clubs["valtorra_t1_c01"];
+            var monthlySponsor = new SponsorshipAgreement("monthly_independent_validation",
+                "Independent Monthly Sponsor", new DateTime(2026, 8, 1),
+                new DateTime(2027, 7, 31), 1200000);
+            sponsorClub.Commercial.AddSponsor(monthlySponsor);
+            long sponsorBalance = sponsorClub.Finances.Balance;
+            var dailyProcessor = new WorldDailyProcessor();
+            dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 8, 3), 35, 70);
+            Require(sponsorClub.Finances.Balance == sponsorBalance + 100000 &&
+                    sponsorClub.Finances.Transactions.Any(item =>
+                        item.Id == "sponsor_month_monthly_independent_validation_202608"),
+                "Monthly sponsor instalments must be paid during world-day processing without a home match.");
+            dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 8, 4), 35, 70);
+            Require(sponsorClub.Finances.Balance == sponsorBalance + 100000,
+                "A sponsor must not receive a second instalment in the same calendar month.");
+            dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 9, 1), 35, 70);
+            Require(sponsorClub.Finances.Balance == sponsorBalance + 200000,
+                "A continuing sponsor contract must receive its next monthly instalment.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261217);
             Club home = world.Clubs["valtorra_t1_c01"];
             Club away = world.Clubs["castelia_t1_c01"];
