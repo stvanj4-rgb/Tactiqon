@@ -28,8 +28,7 @@ namespace Tactiqon.Application.Career
                 SeasonNumber = manager.SeasonNumber,
                 Leagues = manager.Leagues.Values.OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
-                PlayedWorldRounds = Enumerable.Range(1, 1000)
-                    .Where(manager.IsRoundPlayed).ToArray()
+                PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray()
             };
             snapshot.Validate();
             return snapshot;
@@ -382,7 +381,9 @@ namespace Tactiqon.Application.Career
             public MatchPlayerPerformance Restore(GeneratedFootballWorld world)
             {
                 Validate();
-                if (!world.Players.TryGetValue(PlayerId, out Player player))
+                Player player;
+                if (!world.Players.TryGetValue(PlayerId, out player) &&
+                    !world.RetiredPlayers.TryGetValue(PlayerId, out player))
                     throw new FormatException("Saved match performance references an unknown player.");
                 return new MatchPlayerPerformance(player, MinutesPlayed, Goals, Assists,
                     YellowCards, RedCards, Shots, KeyPasses, Tackles, Saves, (decimal)Rating);
