@@ -70,25 +70,8 @@ namespace Tactiqon.Application.Transfers
                 throw new ArgumentNullException(player == null ? nameof(player) :
                     sellingClub == null ? nameof(sellingClub) : nameof(buyingClub));
 
-            long marketValue = EstimateMarketValue(player, date);
-            int playerOverall = GetOverall(player);
-            double squadAverage = sellingClub.Squads.GetAllPlayers()
-                .Where(item => item.Id != player.Id)
-                .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
-            double importanceFactor = playerOverall >= squadAverage + 8 ? 1.25 :
-                playerOverall >= squadAverage + 3 ? 1.12 : 0.92;
-            int remainingDays = player.Contract.RemainingDays(date);
-            double contractFactor = remainingDays < 365 ? 0.85 : remainingDays < 730 ? 0.95 : 1.0;
-            double ageFactor = player.Age >= 32 ? 0.90 : player.Age >= 30 ? 0.96 : 1.0;
-            double requiredFee = marketValue * importanceFactor * contractFactor * ageFactor;
-
-            // Sport directors improve negotiations for their club: buyers secure lower thresholds,
-            // while a seller's experienced director protects the club's asking price.
-            ClubStaffMember buyerDirector = buyingClub.Staff.Best(StaffRole.DirectorOfFootball);
-            ClubStaffMember sellerDirector = sellingClub.Staff.Best(StaffRole.DirectorOfFootball);
-            if (buyerDirector != null) requiredFee *= 1.0 - (buyerDirector.Quality * 0.0008);
-            if (sellerDirector != null) requiredFee *= 1.0 + (sellerDirector.Quality * 0.0005);
-            return Math.Max(1000, (long)requiredFee);
+            return ApplyNegotiationFactors(player, sellingClub, buyingClub, date,
+                EstimateMarketValue(player, date));
         }
 
         public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date, int sellOnPercentage = 0, long addOnBonus = 0)
@@ -266,24 +249,22 @@ namespace Tactiqon.Application.Transfers
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
 
-            int ability = GetOverall(player);
-            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
-                player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
-
-            // Contract length is measured in whole months, capped at three years.
-            // Short contracts reduce the fee; long contracts protect the selling club's value.
-            int remainingMonths = player.Contract.RemainingDays(valuationDate) / 30;
-            double contractFactor = 0.6 + Math.Min(36, remainingMonths) / 60.0;
-
             PlayerDevelopmentProfile profile = player.DevelopmentProfile;
             int potential = (profile.PacePotential + profile.ShootingPotential +
                 profile.PassingPotential + profile.TechniquePotential + profile.DefendingPotential +
                 profile.PhysicalPotential + profile.StaminaPotential) / 7;
+            return CalculateMarketValue(player, valuationDate, GetOverall(player), potential);
+        }
+        private static long CalculateMarketValue(Player player, DateTime valuationDate,
+            int ability, int potential)
+        {
+            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
+                player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
+            int remainingMonths = player.Contract.RemainingDays(valuationDate) / 30;
+            double contractFactor = 0.6 + Math.Min(36, remainingMonths) / 60.0;
             int potentialGap = Math.Max(0, potential - ability);
             double potentialFactor = 1.0 + Math.Min(25, potentialGap) * 0.004;
 
-            // A meaningful sample of actual match ratings can raise or lower the valuation.
-            // Players without enough appearances keep a neutral performance factor.
             double performanceFactor = 1.0;
             if (player.CareerHistory.MatchesPlayed >= 10)
             {
@@ -294,6 +275,27 @@ namespace Tactiqon.Application.Transfers
             return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor *
                 contractFactor * potentialFactor * performanceFactor));
         }
+
+        private static long ApplyNegotiationFactors(Player player, Club sellingClub,
+            Club buyingClub, DateTime date, long marketValue)
+        {
+            int playerOverall = GetOverall(player);
+            double squadAverage = sellingClub.Squads.GetAllPlayers()
+                .Where(item => item.Id != player.Id)
+                .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
+            double importanceFactor = playerOverall >= squadAverage + 8 ? 1.25 :
+                playerOverall >= squadAverage + 3 ? 1.12 : 0.92;
+            int remainingDays = player.Contract.RemainingDays(date);
+            double contractFactor = remainingDays < 365 ? 0.85 : remainingDays < 730 ? 0.95 : 1.0;
+            double ageFactor = player.Age >= 32 ? 0.90 : player.Age >= 30 ? 0.96 : 1.0;
+            double requiredFee = marketValue * importanceFactor * contractFactor * ageFactor;
+            ClubStaffMember buyerDirector = buyingClub.Staff.Best(StaffRole.DirectorOfFootball);
+            ClubStaffMember sellerDirector = sellingClub.Staff.Best(StaffRole.DirectorOfFootball);
+            if (buyerDirector != null) requiredFee *= 1.0 - (buyerDirector.Quality * 0.0008);
+            if (sellerDirector != null) requiredFee *= 1.0 + (sellerDirector.Quality * 0.0005);
+            return Math.Max(1000, (long)requiredFee);
+        }
+
         private static void ValidateDestinationSquad(Club club, ClubTeamType team, Player player)
         {
             if (!Enum.IsDefined(typeof(ClubTeamType), team))
