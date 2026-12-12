@@ -1328,7 +1328,7 @@ namespace Tactiqon.Presentation.UI
             }
 
             page.Add(TactiqonUiTheme.MutedLabel(
-                "Kvalita a mzdy zaměstnanců jsou evidované. Přímý vliv jednotlivých rolí na trénink, regeneraci a další herní systémy bude potřeba napojit v další fázi."));
+                "Trenéři zvyšují sezonní rozvoj hráčů, trenér brankářů pomáhá brankářům a zdravotnický tým zlepšuje každodenní regeneraci."));
         }
 
         private static int StaffCapacityForUi(StaffRole role)
