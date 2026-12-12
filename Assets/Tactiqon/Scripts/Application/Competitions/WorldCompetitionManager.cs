@@ -231,6 +231,15 @@ namespace Tactiqon.Application.Competitions
             return _deferredManagedRound.Settings;
         }
 
+        /// <summary>Completes the deferred world round from its restored live controller.</summary>
+        public WorldCompetitionReport CompleteDeferredManagedMatch()
+        {
+            if (_deferredLiveController == null || !_deferredLiveController.IsComplete ||
+                _deferredLiveController.Result == null)
+                throw new InvalidOperationException("The attached managed live match has not reached full-time.");
+            return CompleteDeferredManagedMatch(_deferredLiveController.Result);
+        }
+
         /// <summary>Commits the user's authoritative live result and completes the world round.</summary>
         public WorldCompetitionReport CompleteDeferredManagedMatch(MatchDayResult result)
         {
