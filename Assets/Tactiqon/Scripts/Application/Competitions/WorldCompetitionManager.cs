@@ -40,6 +40,7 @@ namespace Tactiqon.Application.Competitions
 
         public int SeasonNumber => _seasonNumber;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
+        public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
         internal int DeferredRoundNumber => _deferredManagedRound == null ? 0 : _deferredManagedRound.Round;
         internal DateTime DeferredRoundDate => _deferredManagedRound == null ? default(DateTime) : _deferredManagedRound.MatchDate;
