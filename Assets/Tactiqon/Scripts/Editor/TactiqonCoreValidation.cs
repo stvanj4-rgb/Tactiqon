@@ -475,6 +475,48 @@ namespace Tactiqon.Editor
             Require(restoredLeague.Table.Standings.First(item => item.ClubId == result.HomeTeamId).Played == 1,
                 "Competition save must preserve standings and played-match totals.");
 
+            GeneratedFootballWorld deferredWorld = FootballWorldGenerator.Generate(73132);
+            Club managedClub = deferredWorld.Clubs["valtorra_t1_c01"];
+            LeagueDefinition managedDefinition = deferredWorld.World.Countries
+                .SelectMany(country => country.Leagues)
+                .First(item => item.ClubIds.Contains(managedClub.Id));
+            var deferredManager = new WorldCompetitionManager(deferredWorld, 1);
+            LeagueSeason deferredLeague = deferredManager.GetLeague(managedDefinition.Id);
+            int managedFixtureIndex = Enumerable.Range(0, deferredLeague.Fixtures.Count)
+                .First(index => deferredLeague.Fixtures[index].Round == 1 &&
+                    (deferredLeague.Fixtures[index].HomeClubId == managedClub.Id ||
+                     deferredLeague.Fixtures[index].AwayClubId == managedClub.Id));
+            LeagueFixture managedFixture = deferredLeague.Fixtures[managedFixtureIndex];
+            MatchLineup managedLineup = MatchSquadAnalyzer.CreateLineup(managedClub,
+                MatchSquadAnalyzer.RecommendFirstTeam(managedClub, MatchFormation.Create433()));
+            deferredManager.PlayRound(1, new DateTime(2026, 8, 14), 73132,
+                managedClub.Id, managedLineup, MatchTacticsPresets.Balanced(), true);
+            Club deferredHome = deferredWorld.Clubs[managedFixture.HomeClubId];
+            Club deferredAway = deferredWorld.Clubs[managedFixture.AwayClubId];
+            MatchLineup deferredHomeLineup = managedFixture.HomeClubId == managedClub.Id
+                ? managedLineup : MatchSquadAnalyzer.CreateLineup(deferredHome,
+                    MatchSquadAnalyzer.RecommendFirstTeam(deferredHome, MatchFormation.Create433()));
+            MatchLineup deferredAwayLineup = managedFixture.AwayClubId == managedClub.Id
+                ? managedLineup : MatchSquadAnalyzer.CreateLineup(deferredAway,
+                    MatchSquadAnalyzer.RecommendFirstTeam(deferredAway, MatchFormation.Create433()));
+            var deferredLive = new LiveMatchController(deferredHome, deferredAway,
+                deferredHomeLineup, deferredAwayLineup, MatchTacticsPresets.Balanced(),
+                MatchTacticsPresets.Balanced(), deferredManager.GetDeferredManagedMatchSettings());
+            deferredLive.Start();
+            deferredLive.AdvanceFrame(6);
+            deferredManager.RegisterDeferredLiveController(deferredLive);
+            WorldCompetitionSaveSnapshot deferredSaved = WorldCompetitionSaveSnapshot.FromJson(
+                WorldCompetitionSaveSnapshot.Capture(deferredManager).ToJson());
+            GeneratedFootballWorld deferredRestoredWorld = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(deferredWorld).ToJson()).RestoreWorld();
+            WorldCompetitionManager deferredRestored = deferredSaved.Restore(deferredRestoredWorld);
+            Require(deferredRestored.DeferredLiveController != null &&
+                    deferredRestored.DeferredLiveController.CurrentMinute == deferredLive.CurrentMinute &&
+                    deferredRestored.DeferredLiveController.LiveEvents.Count == deferredLive.LiveEvents.Count &&
+                    deferredRestored.DeferredLiveController.HomeGoals == deferredLive.HomeGoals &&
+                    deferredRestored.DeferredLiveController.AwayGoals == deferredLive.AwayGoals,
+                "A full competition checkpoint must preserve and restore a deferred live managed match.");
+
             bool rejectedFutureVersion = false;
             restoredData.SchemaVersion++;
             try { restoredData.Validate(); }
