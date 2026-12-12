@@ -330,5 +330,32 @@ namespace Tactiqon.Presentation.UI
                 throw new ArgumentException("The selected player is not registered at the active club.", nameof(playerId));
             _selectedPlayerId = playerId;
         }
+
+        public bool PromoteAcademyPlayer(string playerId)
+        {
+            Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
+            if (player == null || !_club.Squads.TryGetTeam(playerId, out ClubTeamType currentTeam))
+                return false;
+
+            if (currentTeam == ClubTeamType.U15)
+            {
+                if (player.Age < 14 || _club.Squads.GetPlayers(ClubTeamType.U19).Count >= 25)
+                    return false;
+                _club.Squads.MovePlayer(playerId, ClubTeamType.U19);
+                return true;
+            }
+
+            if (currentTeam == ClubTeamType.U19)
+            {
+                if (player.Age < 15 || _club.Squad.Count >= 28)
+                    return false;
+                _club.Squads.MovePlayer(playerId, ClubTeamType.FirstTeam);
+                _club.Finances.SetPlayerWages(_club.Squads.GetAllPlayers()
+                    .Sum(item => item.Contract.WeeklyWage));
+                return true;
+            }
+
+            return false;
+        }
     }
 }
