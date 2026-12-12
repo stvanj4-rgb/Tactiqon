@@ -14,11 +14,6 @@ namespace Tactiqon.Simulation.Matches
             IEnumerable<MatchPlayerInstruction> homeInstructions = null, IEnumerable<MatchPlayerInstruction> awayInstructions = null)
         {
             if (home == null || away == null) throw new ArgumentNullException("Both lineups are required.");
-            var players = new List<MatchPitchPlayerState>();
-            var homeActive = homeActiveIds == null ? new HashSet<string>(home.StartingEleven.Select(p => p.Id)) : new HashSet<string>(homeActiveIds);
-            var awayActive = awayActiveIds == null ? new HashSet<string>(away.StartingEleven.Select(p => p.Id)) : new HashSet<string>(awayActiveIds);
-            AddTeam(players, home, true, homeActive, minute, homeInstructions);
-            AddTeam(players, away, false, awayActive, minute, awayInstructions);
 
             MatchEvent latest = (events ?? Enumerable.Empty<MatchEvent>())
                 .Where(e => e.Minute <= minute &&
@@ -29,46 +24,61 @@ namespace Tactiqon.Simulation.Matches
 
             bool homePossession = latest == null || (homeClubId != null && latest.TeamId == homeClubId) ||
                 (homeClubId == null && (latest.TeamId == null || latest.TeamId != awayClubId));
-            float x = latest == null ? 0.5f : (homePossession ? 0.68f : 0.32f);
-            x += (float)Math.Sin(minute * 0.19) * 0.045f;
-            float y = latest == null ? 0.5f : 0.25f + ((latest.Minute * 17) % 50) / 100f;
-            y += (float)Math.Cos(minute * 0.23) * 0.055f;
+            float ballX = latest == null ? 0.5f : (homePossession ? 0.68f : 0.32f);
+            ballX += (float)Math.Sin(minute * 0.19) * 0.045f;
+            float ballY = latest == null ? 0.5f : 0.25f + ((latest.Minute * 17) % 50) / 100f;
+            ballY += (float)Math.Cos(minute * 0.23) * 0.055f;
 
-            return new MatchPitchFrame(minute, new MatchPitchPoint(x, y), players,
+            var players = new List<MatchPitchPlayerState>();
+            var homeActive = homeActiveIds == null
+                ? new HashSet<string>(home.StartingEleven.Select(p => p.Id))
+                : new HashSet<string>(homeActiveIds);
+            var awayActive = awayActiveIds == null
+                ? new HashSet<string>(away.StartingEleven.Select(p => p.Id))
+                : new HashSet<string>(awayActiveIds);
+
+            AddTeam(players, home, true, homeActive, minute, homeInstructions);
+            AddTeam(players, away, false, awayActive, minute, awayInstructions);
+
+            return new MatchPitchFrame(minute, new MatchPitchPoint(ballX, ballY), players,
                 null, latest?.Type, latest == null ? (int?)null : latest.Minute);
         }
 
-        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home, HashSet<string> active, int minute,
-            IEnumerable<MatchPlayerInstruction> liveInstructions)
+        private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home,
+            HashSet<string> active, int minute, IEnumerable<MatchPlayerInstruction> liveInstructions)
         {
             var instructions = lineup.Instructions.ToDictionary(i => i.PlayerId, i => i);
             if (liveInstructions != null)
                 foreach (var item in liveInstructions) instructions[item.PlayerId] = item;
 
-            var starters = lineup.StartingEleven;
-            int defenders = Math.Max(2, lineup.Formation.Defenders);
-            int midfielders = Math.Max(2, lineup.Formation.Midfielders);
-            int forwards = Math.Max(1, lineup.Formation.Forwards);
-            for (int i = 0; i < starters.Count; i++)
+            var roleAssignments = new List<Tuple<Player, MatchPlayerRole, MatchPlayerFocus>>();
+            foreach (Player player in lineup.StartingEleven)
             {
-                Player player = starters[i];
-                MatchPlayerRole role = instructions.TryGetValue(player.Id, out var instruction) ? instruction.Role : InferRole(player);
-                MatchPlayerFocus focus = instructions.TryGetValue(player.Id, out instruction) ? instruction.Focus : MatchPlayerFocus.Balanced;
-                float x = home ? 0.12f : 0.88f;
-                float y = 0.5f;
-                if (i == 0 || role == MatchPlayerRole.Goalkeeper) { x = home ? 0.055f : 0.945f; y = 0.5f; }
-                else
-                {
-                    int line = i <= defenders ? 0 : i <= defenders + midfielders ? 1 : 2;
-                    int slot = line == 0 ? i - 1 : line == 1 ? i - defenders - 1 : i - defenders - midfielders - 1;
-                    int count = line == 0 ? defenders : line == 1 ? midfielders : forwards;
-                    float depth = line == 0 ? 0.18f : line == 1 ? 0.36f : 0.58f;
-                    x = home ? depth : 1f - depth;
-                    y = (slot + 1f) / (count + 1f);
-                }
+                MatchPlayerInstruction instruction;
+                MatchPlayerRole role = instructions.TryGetValue(player.Id, out instruction)
+                    ? instruction.Role : InferRole(player);
+                MatchPlayerFocus focus = instruction == null
+                    ? MatchPlayerFocus.Balanced : instruction.Focus;
+                roleAssignments.Add(Tuple.Create(player, role, focus));
+            }
+
+            foreach (var assignment in roleAssignments)
+            {
+                Player player = assignment.Item1;
+                MatchPlayerRole role = assignment.Item2;
+                MatchPlayerFocus focus = assignment.Item3;
+                int slot = roleAssignments.Count(item => item.Item2 == role &&
+                    roleAssignments.IndexOf(item) < roleAssignments.IndexOf(assignment));
+                int count = roleAssignments.Count(item => item.Item2 == role);
+
+                float depth = GetRoleDepth(role);
                 float direction = home ? 1f : -1f;
-                x += direction * (float)Math.Sin(minute * 0.11 + i * 0.83) * 0.018f;
-                y += (float)Math.Cos(minute * 0.13 + i * 1.17) * 0.014f;
+                float focusShift = GetFocusShift(focus);
+                float x = (home ? depth : 1f - depth) + direction * focusShift;
+                float y = GetRoleLane(role, slot, count);
+                x += direction * (float)Math.Sin(minute * 0.11 + roleAssignments.IndexOf(assignment) * 0.83) * 0.012f;
+                y += (float)Math.Cos(minute * 0.13 + roleAssignments.IndexOf(assignment) * 1.17) * 0.01f;
+
                 output.Add(new MatchPitchPlayerState(player.Id, player.FullName, home, active.Contains(player.Id),
                     new MatchPitchPoint(x, y), role, focus));
             }
@@ -76,11 +86,49 @@ namespace Tactiqon.Simulation.Matches
             foreach (Player player in lineup.Bench)
             {
                 bool onPitch = active.Contains(player.Id);
+                MatchPlayerRole role = InferRole(player);
+                float depth = GetRoleDepth(role);
                 MatchPitchPoint position = onPitch
-                    ? new MatchPitchPoint(home ? 0.34f : 0.66f, 0.5f)
+                    ? new MatchPitchPoint(home ? depth : 1f - depth, GetRoleLane(role, 0, 1))
                     : new MatchPitchPoint(home ? 0.02f : 0.98f, 0.04f);
                 output.Add(new MatchPitchPlayerState(player.Id, player.FullName, home, onPitch,
-                    position, InferRole(player), MatchPlayerFocus.Balanced));
+                    position, role, MatchPlayerFocus.Balanced));
+            }
+        }
+
+        private static float GetRoleDepth(MatchPlayerRole role)
+        {
+            switch (role)
+            {
+                case MatchPlayerRole.Goalkeeper: return 0.055f;
+                case MatchPlayerRole.CentreBack: return 0.16f;
+                case MatchPlayerRole.FullBack: return 0.22f;
+                case MatchPlayerRole.DefensiveMidfielder: return 0.30f;
+                case MatchPlayerRole.CentralMidfielder: return 0.40f;
+                case MatchPlayerRole.AttackingMidfielder: return 0.49f;
+                case MatchPlayerRole.Winger: return 0.59f;
+                case MatchPlayerRole.Striker: return 0.66f;
+                default: return 0.40f;
+            }
+        }
+
+        private static float GetRoleLane(MatchPlayerRole role, int slot, int count)
+        {
+            if (role == MatchPlayerRole.Goalkeeper) return 0.5f;
+            if (role == MatchPlayerRole.Winger)
+                return count <= 1 ? 0.5f : (slot == 0 ? 0.12f : slot == count - 1 ? 0.88f : (slot + 1f) / (count + 1f));
+            return (slot + 1f) / (count + 1f);
+        }
+
+        private static float GetFocusShift(MatchPlayerFocus focus)
+        {
+            switch (focus)
+            {
+                case MatchPlayerFocus.Attack: return 0.055f;
+                case MatchPlayerFocus.Defend: return -0.045f;
+                case MatchPlayerFocus.Press: return 0.03f;
+                case MatchPlayerFocus.Roam: return 0.018f;
+                default: return 0f;
             }
         }
 
