@@ -11,6 +11,8 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - The first-team squad supports live name search, filtering by playing position and sorting by overall rating, name or age.
 - Player profiles present all seven current attributes as visual rating bars, show the player's estimated attribute ceilings and development tendency, and include match sharpness, fitness, morale and accumulated playing time.
 - The academy screen reads the active club's U19 and U15 squads, ranks prospects by estimated potential, shows age/position/OVR and opens the selected youth player's full profile.
+- The transfer market is connected to the active career's transfer service: it displays contracted players from other clubs and registered free agents, supports name/position search, submits financially validated transfer offers, signs eligible free agents into age-appropriate squads and lists outgoing offers with their current status.
+- Transfer actions respect the career date and the domain's summer/winter transfer windows; the screen shows the next window when the market is closed.
 - Eligible U15 players can be promoted into U19 and eligible U19 players into the first team; promotion buttons disable when age rules or squad capacity prevent the move, and first-team promotions recalculate the wage total.
 - Player statistics include separate leaderboards for goals, assists, average match rating and goalkeeper clean sheets/saves; empty leaderboards explain when no match records exist.
 - An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
@@ -35,4 +37,4 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - All primary actions use large touch targets.
 
 ## Important current limitation
-This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The camera-driven pitch is currently a runtime-generated tactical presentation embedded in the match hub; it is not yet a full broadcast-style 3D match scene. Player markers and event highlights are presentation-only and do not alter authoritative simulation outcomes.
+This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Some remaining career actions, including full offer-response negotiation, changing tactics, advancing a career and saving a game, still need their complete application workflows. The camera-driven pitch is currently a runtime-generated tactical presentation embedded in the match hub; it is not yet a full broadcast-style 3D match scene. Player markers and event highlights are presentation-only and do not alter authoritative simulation outcomes.
