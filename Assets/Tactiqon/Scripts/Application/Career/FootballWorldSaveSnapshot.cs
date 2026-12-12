@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+using UnityEngine;
+
+namespace Tactiqon.Application.Career
+{
+    /// <summary>
+    /// Saves the player identity graph, country/league structure, club identities and all squad links.
+    /// Club operational departments are intentionally handled by their own snapshot layers.
+    /// </summary>
+    [Serializable]
+    public sealed class FootballWorldSaveSnapshot
+    {
+        public int SchemaVersion = 1;
+        public int Seed;
+        public CountryData[] Countries;
+        public ClubData[] Clubs;
+        public PlayerSaveSnapshot[] ActivePlayers;
+        public PlayerSaveSnapshot[] RetiredPlayers;
+        public string[] FreeAgentIds;
+        public int[] ProcessedSeasons;
+        public string[] ProcessedDays;
+
+        public static FootballWorldSaveSnapshot Capture(GeneratedFootballWorld generated)
+        {
+            if (generated == null) throw new ArgumentNullException(nameof(generated));
+            var snapshot = new FootballWorldSaveSnapshot
+            {
+                Seed = generated.Seed,
+                Countries = generated.World.Countries.Select(CountryData.Capture).ToArray(),
+                Clubs = generated.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal)
+                    .Select(ClubData.Capture).ToArray(),
+                ActivePlayers = generated.Players.Values.OrderBy(player => player.Id, StringComparer.Ordinal)
+                    .Select(PlayerSaveSnapshot.Capture).ToArray(),
+                RetiredPlayers = generated.RetiredPlayers.Values.OrderBy(player => player.Id, StringComparer.Ordinal)
+                    .Select(PlayerSaveSnapshot.Capture).ToArray(),
+                FreeAgentIds = generated.FreeAgents.Keys.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+                ProcessedSeasons = generated.ProcessedSeasons.OrderBy(value => value).ToArray(),
+                ProcessedDays = generated.ProcessedDays.OrderBy(value => value)
+                    .Select(value => value.ToString("O", CultureInfo.InvariantCulture)).ToArray()
+            };
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public string ToJson()
+        {
+            Validate();
+            return JsonUtility.ToJson(this, false);
+        }
+
+        public static FootballWorldSaveSnapshot FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ArgumentException("World snapshot JSON is empty.", nameof(json));
+            FootballWorldSaveSnapshot snapshot;
+            try { snapshot = JsonUtility.FromJson<FootballWorldSaveSnapshot>(json); }
+            catch (Exception exception) { throw new FormatException("World snapshot JSON is invalid.", exception); }
+            if (snapshot == null) throw new FormatException("World snapshot is empty.");
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public GeneratedFootballWorld RestoreWorld()
+        {
+            Validate();
+            var active = new Dictionary<string, Player>(StringComparer.Ordinal);
+            var retired = new Dictionary<string, Player>(StringComparer.Ordinal);
+            foreach (PlayerSaveSnapshot playerData in ActivePlayers)
+            {
+                Player player = playerData.RestorePlayer();
+                if (!active.TryAdd(player.Id, player))
+                    throw new FormatException("World snapshot contains duplicate active player IDs.");
+            }
+            foreach (PlayerSaveSnapshot playerData in RetiredPlayers)
+            {
+                Player player = playerData.RestorePlayer();
+                if (!retired.TryAdd(player.Id, player))
+                    throw new FormatException("World snapshot contains duplicate retired player IDs.");
+            }
+
+            var freeAgents = new Dictionary<string, Player>(StringComparer.Ordinal);
+            foreach (string id in FreeAgentIds)
+            {
+                if (!active.TryGetValue(id, out Player player) || !freeAgents.TryAdd(id, player))
+                    throw new FormatException("World snapshot contains an invalid free-agent reference.");
+            }
+
+            var world = new FootballWorld();
+            var countriesById = new Dictionary<string, FootballCountry>(StringComparer.Ordinal);
+            foreach (CountryData countryData in Countries)
+            {
+                var country = new FootballCountry(countryData.Id, countryData.Name);
+                countriesById.Add(country.Id, country);
+                world.Countries.Add(country);
+                foreach (LeagueData leagueData in countryData.Leagues)
+                {
+                    var league = new LeagueDefinition(leagueData.Id, leagueData.Name,
+                        leagueData.CountryId, leagueData.Tier);
+                    league.ClubIds.AddRange(leagueData.ClubIds);
+                    country.Leagues.Add(league);
+                }
+            }
+
+            var clubs = new Dictionary<string, Club>(StringComparer.Ordinal);
+            foreach (ClubData clubData in Clubs)
+            {
+                Club club = new Club(clubData.Id, clubData.Name, clubData.CountryId,
+                    ResolvePlayers(clubData.FirstTeamIds, active),
+                    ResolvePlayers(clubData.BTeamIds, active),
+                    ResolvePlayers(clubData.U19Ids, active),
+                    ResolvePlayers(clubData.U15Ids, active),
+                    clubData.BTeamUnlocked);
+                if (!clubs.TryAdd(club.Id, club))
+                    throw new FormatException("World snapshot contains duplicate club IDs.");
+            }
+
+            var processedDates = new List<DateTime>(ProcessedDays.Length);
+            foreach (string value in ProcessedDays)
+                processedDates.Add(DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+
+            return new GeneratedFootballWorld(world, clubs, Seed, active, freeAgents,
+                retired, ProcessedSeasons, processedDates);
+        }
+
+        private static List<Player> ResolvePlayers(string[] ids, Dictionary<string, Player> players)
+        {
+            var result = new List<Player>(ids.Length);
+            foreach (string id in ids)
+            {
+                if (!players.TryGetValue(id, out Player player))
+                    throw new FormatException("Club roster references an unknown active player: " + id);
+                result.Add(player);
+            }
+            return result;
+        }
+
+        public void Validate()
+        {
+            if (SchemaVersion != 1) throw new FormatException("Unsupported football-world snapshot version.");
+            if (Countries == null || Clubs == null || ActivePlayers == null ||
+                RetiredPlayers == null || FreeAgentIds == null ||
+                ProcessedSeasons == null || ProcessedDays == null)
+                throw new FormatException("Football-world snapshot is missing required collections.");
+
+            var countryIds = new HashSet<string>(StringComparer.Ordinal);
+            var leagueIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (CountryData country in Countries)
+            {
+                if (country == null || string.IsNullOrWhiteSpace(country.Id) ||
+                    string.IsNullOrWhiteSpace(country.Name) || !countryIds.Add(country.Id) ||
+                    country.Leagues == null)
+                    throw new FormatException("Football-world snapshot contains invalid country data.");
+                foreach (LeagueData league in country.Leagues)
+                {
+                    if (league == null || string.IsNullOrWhiteSpace(league.Id) ||
+                        string.IsNullOrWhiteSpace(league.Name) || league.CountryId != country.Id ||
+                        league.Tier < 1 || league.Tier > 5 || league.ClubIds == null ||
+                        !leagueIds.Add(league.Id))
+                        throw new FormatException("Football-world snapshot contains invalid league data.");
+                }
+            }
+
+            var activeIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PlayerSaveSnapshot player in ActivePlayers)
+            {
+                if (player == null) throw new FormatException("World snapshot contains an empty active player.");
+                player.Validate();
+                if (player.CareerStatus != (int)PlayerCareerStatus.Active || !activeIds.Add(player.Id))
+                    throw new FormatException("World snapshot contains an invalid or duplicate active player.");
+            }
+            var retiredIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PlayerSaveSnapshot player in RetiredPlayers)
+            {
+                if (player == null) throw new FormatException("World snapshot contains an empty retired player.");
+                player.Validate();
+                if (player.CareerStatus != (int)PlayerCareerStatus.Retired ||
+                    activeIds.Contains(player.Id) || !retiredIds.Add(player.Id))
+                    throw new FormatException("World snapshot contains an invalid or duplicate retired player.");
+            }
+
+            var freeIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in FreeAgentIds)
+                if (string.IsNullOrWhiteSpace(id) || !activeIds.Contains(id) || !freeIds.Add(id))
+                    throw new FormatException("World snapshot contains an invalid free-agent ID.");
+
+            var clubIds = new HashSet<string>(StringComparer.Ordinal);
+            var rosterIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ClubData club in Clubs)
+            {
+                if (club == null || string.IsNullOrWhiteSpace(club.Id) ||
+                    string.IsNullOrWhiteSpace(club.Name) || !countryIds.Contains(club.CountryId) ||
+                    !clubIds.Add(club.Id))
+                    throw new FormatException("World snapshot contains invalid club data.");
+                club.Validate(activeIds, rosterIds);
+            }
+
+            foreach (CountryData country in Countries)
+                foreach (LeagueData league in country.Leagues)
+                    foreach (string clubId in league.ClubIds)
+                        if (!clubIds.Contains(clubId))
+                            throw new FormatException("A league references an unknown club.");
+
+            var seasons = new HashSet<int>();
+            foreach (int season in ProcessedSeasons)
+                if (season < 1 || !seasons.Add(season))
+                    throw new FormatException("Processed season data is invalid.");
+            var dates = new HashSet<DateTime>();
+            foreach (string dateText in ProcessedDays)
+            {
+                DateTime date;
+                if (!DateTime.TryParse(dateText, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out date) || !dates.Add(date.Date))
+                    throw new FormatException("Processed day data is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class CountryData
+        {
+            public string Id, Name;
+            public LeagueData[] Leagues;
+            public static CountryData Capture(FootballCountry country) => new CountryData
+            {
+                Id = country.Id, Name = country.Name,
+                Leagues = country.Leagues.Select(LeagueData.Capture).ToArray()
+            };
+        }
+
+        [Serializable]
+        public sealed class LeagueData
+        {
+            public string Id, Name, CountryId;
+            public int Tier;
+            public string[] ClubIds;
+            public static LeagueData Capture(LeagueDefinition league) => new LeagueData
+            {
+                Id = league.Id, Name = league.Name, CountryId = league.CountryId,
+                Tier = league.Tier, ClubIds = league.ClubIds.ToArray()
+            };
+        }
+
+        [Serializable]
+        public sealed class ClubData
+        {
+            public string Id, Name, CountryId;
+            public bool BTeamUnlocked;
+            public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
+            public static ClubData Capture(Club club) => new ClubData
+            {
+                Id = club.Id, Name = club.Name, CountryId = club.CountryId,
+                BTeamUnlocked = club.Squads.IsBTeamUnlocked,
+                FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
+                BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
+                U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
+                U15Ids = club.Squads.GetPlayers(ClubTeamType.U15).Select(player => player.Id).ToArray()
+            };
+
+            public void Validate(HashSet<string> activeIds, HashSet<string> allRosterIds)
+            {
+                if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
+                    throw new FormatException("Club snapshot is missing squad collections.");
+                ValidateTeam(FirstTeamIds, activeIds, allRosterIds, 28);
+                ValidateTeam(BTeamIds, activeIds, allRosterIds, 25);
+                ValidateTeam(U19Ids, activeIds, allRosterIds, 25);
+                ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
+                if (BTeamIds.Length > 0 && !BTeamUnlocked)
+                    throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
+            }
+
+            private static void ValidateTeam(string[] ids, HashSet<string> activeIds,
+                HashSet<string> allRosterIds, int maximum)
+            {
+                if (ids.Length > maximum) throw new FormatException("Saved club squad exceeds its maximum size.");
+                foreach (string id in ids)
+                    if (string.IsNullOrWhiteSpace(id) || !activeIds.Contains(id) || !allRosterIds.Add(id))
+                        throw new FormatException("Club squad contains an unknown or duplicate player ID.");
+            }
+        }
+    }
+}
