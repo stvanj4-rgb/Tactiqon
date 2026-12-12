@@ -1284,6 +1284,22 @@ namespace Tactiqon.Editor
 
         private static void ValidateClubCommercialOperations()
         {
+            var atomicFinance = new ClubFinances(1000, 500, 1000);
+            bool unaffordableExpenseRejected = false;
+            try
+            {
+                atomicFinance.Record(new FinancialTransaction("atomic_expense", new DateTime(2026, 8, 1),
+                    FinancialTransactionType.OtherExpense, 1500, "Unaffordable validation expense"));
+            }
+            catch (InvalidOperationException) { unaffordableExpenseRejected = true; }
+            Require(unaffordableExpenseRejected && atomicFinance.Balance == 1000 &&
+                    !atomicFinance.Transactions.Any(item => item.Id == "atomic_expense"),
+                "A rejected expense must not change the balance, transaction history or reserve its ID.");
+            atomicFinance.Record(new FinancialTransaction("atomic_expense", new DateTime(2026, 8, 1),
+                FinancialTransactionType.OtherExpense, 500, "Affordable retry"));
+            Require(atomicFinance.Balance == 500 && atomicFinance.Transactions.Count == 1,
+                "A transaction ID from a rejected expense must remain available for a valid retry.");
+
             GeneratedFootballWorld sponsorWorld = FootballWorldGenerator.Generate(20261218);
             Club sponsorClub = sponsorWorld.Clubs["valtorra_t1_c01"];
             var monthlySponsor = new SponsorshipAgreement("monthly_independent_validation",
