@@ -327,8 +327,6 @@ namespace Tactiqon.Presentation.UI
             }
             else
             {
-                var pitchMarkers = new System.Collections.Generic.Dictionary<string, VisualElement>();
-                VisualElement pitchBall = null;
                 Label scoreLabel = null;
                 Label phaseLabel = null;
                 Label homeShotsLabel = null;
@@ -359,94 +357,31 @@ namespace Tactiqon.Presentation.UI
                 if (data.LivePitchFrame != null)
                 {
                     var pitchCard = Card(true);
-                    pitchCard.Add(TactiqonUiTheme.MutedLabel("ŽIVÉ ROZESTAVENÍ • POHLED NA HŘIŠTĚ"));
-                    var pitch = new VisualElement();
-                    pitch.style.position = Position.Relative;
-                    pitch.style.height = 190;
-                    pitch.style.backgroundColor = new UnityEngine.Color(0.10f, 0.34f, 0.19f, 1f);
-                    pitch.style.borderTopWidth = 1;
-                    pitch.style.borderBottomWidth = 1;
-                    pitch.style.borderLeftWidth = 1;
-                    pitch.style.borderRightWidth = 1;
-                    pitch.style.borderTopColor = new UnityEngine.Color(0.82f, 0.91f, 0.82f, 0.9f);
-                    pitch.style.borderBottomColor = pitch.style.borderTopColor.value;
-                    pitch.style.borderLeftColor = pitch.style.borderTopColor.value;
-                    pitch.style.borderRightColor = pitch.style.borderTopColor.value;
-
-                    var halfway = new VisualElement();
-                    halfway.style.position = Position.Absolute;
-                    halfway.style.left = Length.Percent(50);
-                    halfway.style.top = 0;
-                    halfway.style.bottom = 0;
-                    halfway.style.width = 1;
-                    halfway.style.backgroundColor = new UnityEngine.Color(1, 1, 1, 0.7f);
-                    pitch.Add(halfway);
-
-                    var centre = new VisualElement();
-                    centre.style.position = Position.Absolute;
-                    centre.style.left = Length.Percent(40);
-                    centre.style.top = Length.Percent(24);
-                    centre.style.width = Length.Percent(20);
-                    centre.style.height = Length.Percent(52);
-                    centre.style.borderTopWidth = 1;
-                    centre.style.borderBottomWidth = 1;
-                    centre.style.borderLeftWidth = 1;
-                    centre.style.borderRightWidth = 1;
-                    centre.style.borderTopColor = new UnityEngine.Color(1, 1, 1, 0.65f);
-                    centre.style.borderBottomColor = centre.style.borderTopColor.value;
-                    centre.style.borderLeftColor = centre.style.borderTopColor.value;
-                    centre.style.borderRightColor = centre.style.borderTopColor.value;
-                    centre.style.borderTopLeftRadius = 999;
-                    centre.style.borderTopRightRadius = 999;
-                    centre.style.borderBottomLeftRadius = 999;
-                    centre.style.borderBottomRightRadius = 999;
-                    pitch.Add(centre);
-
-                    foreach (var player in data.LivePitchFrame.Players)
+                    pitchCard.Add(TactiqonUiTheme.MutedLabel("ŽIVÝ ANIMOVANÝ PŘENOS • 2D HŘIŠTĚ"));
+                    if (data.MatchPitchTexture != null)
                     {
-                        var marker = new VisualElement();
-                        marker.tooltip = player.PlayerName;
-                        marker.style.position = Position.Absolute;
-                        marker.style.left = Length.Percent(player.Position.X * 100f);
-                        marker.style.top = Length.Percent(player.Position.Y * 100f);
-                        marker.style.width = 12;
-                        marker.style.height = 12;
-                        marker.style.marginLeft = -6;
-                        marker.style.marginTop = -6;
-                        marker.style.display = player.IsOnPitch ? DisplayStyle.Flex : DisplayStyle.None;
-                        marker.style.backgroundColor = player.IsHome
-                            ? TactiqonUiTheme.Orange : new UnityEngine.Color(0.20f, 0.62f, 0.98f, 1f);
-                        marker.style.borderTopLeftRadius = 50;
-                        marker.style.borderTopRightRadius = 50;
-                        marker.style.borderBottomLeftRadius = 50;
-                        marker.style.borderBottomRightRadius = 50;
-                        marker.style.borderTopWidth = 1;
-                        marker.style.borderBottomWidth = 1;
-                        marker.style.borderLeftWidth = 1;
-                        marker.style.borderRightWidth = 1;
-                        marker.style.borderTopColor = UnityEngine.Color.white;
-                        marker.style.borderBottomColor = UnityEngine.Color.white;
-                        marker.style.borderLeftColor = UnityEngine.Color.white;
-                        marker.style.borderRightColor = UnityEngine.Color.white;
-                        pitch.Add(marker);
-                        pitchMarkers[player.PlayerId] = marker;
+                        var pitchFeed = new Image();
+                        pitchFeed.image = data.MatchPitchTexture;
+                        pitchFeed.scaleMode = ScaleMode.ScaleToFit;
+                        pitchFeed.style.width = Length.Percent(100);
+                        pitchFeed.style.height = 190;
+                        pitchFeed.style.backgroundColor = new UnityEngine.Color(0.035f, 0.11f, 0.075f, 1f);
+                        pitchCard.Add(pitchFeed);
+                    }
+                    else
+                    {
+                        pitchCard.Add(TactiqonUiTheme.MutedLabel("Animovaný přenos hřiště není dostupný."));
                     }
 
-                    pitchBall = new VisualElement();
-                    pitchBall.style.position = Position.Absolute;
-                    pitchBall.style.left = Length.Percent(data.LivePitchFrame.Ball.X * 100f);
-                    pitchBall.style.top = Length.Percent(data.LivePitchFrame.Ball.Y * 100f);
-                    pitchBall.style.width = 7;
-                    pitchBall.style.height = 7;
-                    pitchBall.style.marginLeft = -3;
-                    pitchBall.style.marginTop = -3;
-                    pitchBall.style.backgroundColor = UnityEngine.Color.white;
-                    pitchBall.style.borderTopLeftRadius = 50;
-                    pitchBall.style.borderTopRightRadius = 50;
-                    pitchBall.style.borderBottomLeftRadius = 50;
-                    pitchBall.style.borderBottomRightRadius = 50;
-                    pitch.Add(pitchBall);
-                    pitchCard.Add(pitch);
+                    var cameraModes = TactiqonUiTheme.Row();
+                    cameraModes.style.flexWrap = Wrap.Wrap;
+                    cameraModes.Add(TactiqonUiTheme.ActionButton("Celé hřiště", () =>
+                        data.SetMatchPitchCameraMode(MatchPitchCameraMode.FullPitch)));
+                    cameraModes.Add(TactiqonUiTheme.ActionButton("Sledovat míč", () =>
+                        data.SetMatchPitchCameraMode(MatchPitchCameraMode.FollowBall)));
+                    cameraModes.Add(TactiqonUiTheme.ActionButton("Taktický pohled", () =>
+                        data.SetMatchPitchCameraMode(MatchPitchCameraMode.Tactical)));
+                    pitchCard.Add(cameraModes);
                     page.Add(pitchCard);
                 }
 
@@ -753,24 +688,6 @@ namespace Tactiqon.Presentation.UI
                                 timeline.Add(eventRow);
                             }
                         }
-                        MatchPitchFrame frame = data.LivePitchFrame;
-                        if (frame != null)
-                        {
-                            foreach (MatchPitchPlayerState player in frame.Players)
-                            {
-                                if (!pitchMarkers.TryGetValue(player.PlayerId, out VisualElement marker))
-                                    continue;
-                                marker.style.display = player.IsOnPitch ? DisplayStyle.Flex : DisplayStyle.None;
-                                marker.style.left = Length.Percent(player.Position.X * 100f);
-                                marker.style.top = Length.Percent(player.Position.Y * 100f);
-                            }
-                            if (pitchBall != null)
-                            {
-                                pitchBall.style.left = Length.Percent(frame.Ball.X * 100f);
-                                pitchBall.style.top = Length.Percent(frame.Ball.Y * 100f);
-                            }
-                        }
-
                         if (data.MatchPlaybackIsHalfTime)
                         {
                             autoPlaybackRunning = false;
