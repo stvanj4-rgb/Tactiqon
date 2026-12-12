@@ -15,7 +15,7 @@ namespace Tactiqon.Domain.Players
         public bool IsInjured => InjuryDaysRemaining > 0;
         public bool IsMatchFit => !IsInjured && Fitness >= 35;
 
-        internal void ApplyMatch(DateTime matchDate, int minutes, int intensity, int fitnessCost, bool injured, int injuryDays)
+        public void ApplyMatch(DateTime matchDate, int minutes, int intensity, int fitnessCost, bool injured, int injuryDays)
         {
             Fitness = Clamp(Fitness - fitnessCost, 0, 100);
             MatchSharpness = Clamp(MatchSharpness + Math.Max(2, minutes / 12), 0, 100);
