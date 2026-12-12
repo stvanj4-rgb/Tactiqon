@@ -47,6 +47,7 @@ namespace Tactiqon.Editor
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
                 ValidateCareerCalendarProgression();
+                ValidateUnpaidPayrollPersistence();
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
@@ -886,6 +887,39 @@ namespace Tactiqon.Editor
             for (int day = 1; day <= 8; day++)
                 Require(world.IsDayProcessed(new DateTime(2026, 8, day)),
                     "Every calendar date between consecutive matchdays must be processed exactly once.");
+        }
+
+        private static void ValidateUnpaidPayrollPersistence()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261213);
+            Club club = world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal).First();
+            DateTime dueDate = new DateTime(2026, 8, 15);
+            long expectedWages = club.Finances.WeeklyWageTotal;
+            Require(expectedWages > 0, "The payroll arrears validation club must have weekly wages.");
+
+            club.Finances.Record(new FinancialTransaction("validation_empty_club_balance",
+                dueDate, FinancialTransactionType.OtherExpense, club.Finances.Balance,
+                "Validation: exhaust the club balance."));
+            var processor = new WorldWeeklyPayrollProcessor();
+            WorldWeeklyPayrollReport first = processor.ProcessWeek(world, dueDate);
+            string obligationId = "payroll_world_" + club.Id + "_" + dueDate.ToString("yyyyMMdd");
+            Require(first.ClubsUnpaid > 0 &&
+                club.Finances.OutstandingPayrollObligations.Count(item => item.Id == obligationId) == 1 &&
+                club.Finances.OutstandingPayrollObligations.Single(item => item.Id == obligationId).Amount == expectedWages,
+                "An unaffordable weekly payroll must create one dated obligation for the exact wage amount.");
+
+            WorldWeeklyPayrollReport repeated = processor.ProcessWeek(world, dueDate);
+            Require(repeated.ClubsUnpaid > 0 &&
+                club.Finances.OutstandingPayrollObligations.Count(item => item.Id == obligationId) == 1,
+                "Repeating the same payroll date must not duplicate an unpaid obligation.");
+
+            FootballWorldSaveSnapshot snapshot = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(world).ToJson());
+            GeneratedFootballWorld restored = snapshot.RestoreWorld();
+            OutstandingPayrollObligation restoredObligation =
+                restored.Clubs[club.Id].Finances.OutstandingPayrollObligations.Single(item => item.Id == obligationId);
+            Require(restoredObligation.Amount == expectedWages && restoredObligation.DueDate == dueDate,
+                "Unpaid payroll obligations must survive a complete world save and restore.");
         }
 
         private static void ValidateDetailedMatchdaySimulation()
