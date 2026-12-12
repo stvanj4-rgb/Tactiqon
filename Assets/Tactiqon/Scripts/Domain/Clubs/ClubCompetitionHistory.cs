@@ -40,6 +40,27 @@ namespace Tactiqon.Domain.Clubs
 
         public bool TryGetSeason(int seasonNumber, out ClubSeasonStatistics statistics) =>
             _seasons.TryGetValue(seasonNumber, out statistics);
+
+        internal IReadOnlyCollection<string> RecordedMatchIds => _recordedMatchIds;
+
+        internal void RestoreSeason(int seasonNumber, int matchesPlayed, int wins,
+            int draws, int losses, int goalsFor, int goalsAgainst, int cleanSheets)
+        {
+            if (seasonNumber < 1 || _seasons.ContainsKey(seasonNumber))
+                throw new InvalidOperationException("Saved club season is invalid or duplicated.");
+            if (matchesPlayed < 0 || wins < 0 || draws < 0 || losses < 0 ||
+                wins + draws + losses != matchesPlayed || goalsFor < 0 ||
+                goalsAgainst < 0 || cleanSheets < 0 || cleanSheets > matchesPlayed)
+                throw new ArgumentOutOfRangeException(nameof(matchesPlayed));
+            _seasons.Add(seasonNumber, ClubSeasonStatistics.Restore(seasonNumber,
+                matchesPlayed, wins, draws, losses, goalsFor, goalsAgainst, cleanSheets));
+        }
+
+        internal void RestoreRecordedMatchId(string matchId)
+        {
+            if (string.IsNullOrWhiteSpace(matchId) || !_recordedMatchIds.Add(matchId))
+                throw new InvalidOperationException("Saved club match history contains an invalid or duplicate match ID.");
+        }
     }
 
     public sealed class ClubSeasonStatistics
@@ -56,6 +77,21 @@ namespace Tactiqon.Domain.Clubs
         public int GoalDifference => GoalsFor - GoalsAgainst;
 
         internal ClubSeasonStatistics(int seasonNumber) { SeasonNumber = seasonNumber; }
+
+        internal static ClubSeasonStatistics Restore(int seasonNumber, int matchesPlayed,
+            int wins, int draws, int losses, int goalsFor, int goalsAgainst, int cleanSheets)
+        {
+            return new ClubSeasonStatistics(seasonNumber)
+            {
+                MatchesPlayed = matchesPlayed,
+                Wins = wins,
+                Draws = draws,
+                Losses = losses,
+                GoalsFor = goalsFor,
+                GoalsAgainst = goalsAgainst,
+                CleanSheets = cleanSheets
+            };
+        }
 
         internal void Record(int goalsFor, int goalsAgainst)
         {
