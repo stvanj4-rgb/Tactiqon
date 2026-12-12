@@ -303,7 +303,7 @@ namespace Tactiqon.Simulation.Matches
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
                 double chemistryFactor = attacking.Club.Dynamics.Chemistry / 1000.0;
                 double widthFactor = (attacking.Tactics.Width - 50) * 0.0005;
-                double chance = Clamp(0.13 + attacking.Tactics.Tempo * 0.0008 +
+                double chance = Clamp(0.16 + attacking.Tactics.Tempo * 0.0008 +
                     attacking.Tactics.Mentality * 0.00045 + chanceQuality +
                     chemistryFactor + widthFactor + (moraleFactor - 1.0) * 0.20, 0.10, 0.38);
 
@@ -332,7 +332,7 @@ namespace Tactiqon.Simulation.Matches
                             goalkeeper.Attributes.Stamina * 0.15;
                         double shooterQuality = shooter == null ? attacking.AverageAttack :
                             shooter.Attributes.Shooting * 0.65 + shooter.Attributes.Technique * 0.35;
-                        double scoringChance = Clamp(0.22 +
+                        double scoringChance = Clamp(0.24 +
                             (shooterQuality - keeperQuality) * 0.003 +
                             (attacking.AverageAttack - defending.AverageDefence) * 0.0012,
                             0.08, 0.42);
@@ -380,14 +380,14 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
-            if (random.NextDouble() < 0.15)
+            if (random.NextDouble() < 0.20)
             {
                 defending.Fouls++;
                 Player fouled = defending.PickDefender(random);
                 if (fouled != null)
                 {
                     PlayerStats stats = defending.GetStats(fouled);
-                    if (random.NextDouble() < 0.10)
+                    if (random.NextDouble() < 0.12)
                     {
                         if (stats.YellowCards == 0)
                         {
