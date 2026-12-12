@@ -115,5 +115,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Simulate the next round across all domestic leagues from the managed club's matchday action.
 - [x] Record all round results in league tables, club histories, player career records and condition through the existing match engine.
 - [x] Present the managed club's match as a paced 1x/2x/3x replay with a half-time stop and event timeline.
-- [ ] Connect the authoritative live manager controller, tactical decisions and substitutions directly to the match hub.
-- [ ] Embed the 2D pitch presentation and live statistics in the final match scene.
+- [x] Connect the authoritative live manager controller to the match hub without pre-simulating the managed fixture.
+- [x] Defer the managed fixture's league-table/history commit until its live session reaches full-time.
+- [x] Expose live score, statistics, timeline, playback speed, half-time and two tactical presets in the match hub.
+- [ ] Embed the 2D pitch presentation in the final match scene and add substitution/individual-instruction controls.

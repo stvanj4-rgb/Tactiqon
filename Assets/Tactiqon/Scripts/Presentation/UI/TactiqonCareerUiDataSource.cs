@@ -20,9 +20,7 @@ namespace Tactiqon.Presentation.UI
         private readonly LeagueSeason _leagueSeason;
         private readonly CareerState _career;
         private readonly WorldCompetitionManager _competitions;
-        private LiveMatchController _liveMatch;
-        private MatchDaySettings _liveMatchSettings;
-        private bool _managedIsHome;
+        private MatchPlaybackSession _matchPlayback;
         private WorldCompetitionReport _lastMatchdayReport;
         private string _matchHomeName;
         private string _matchAwayName;
@@ -87,21 +85,21 @@ namespace Tactiqon.Presentation.UI
                     fixture.Round + ". kolo • " + (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
             }
         }
-        public bool HasMatchPlayback => _liveMatch != null;
-        public bool MatchPlaybackIsComplete => _liveMatch != null && _liveMatch.IsComplete;
-        public bool MatchPlaybackIsHalfTime => _liveMatch != null &&
-            _liveMatch.State == MatchPlaybackState.HalfTime;
-        public int MatchPlaybackMinute => _liveMatch == null ? 0 : _liveMatch.CurrentMinute;
-        public int MatchPlaybackSpeed => _liveMatch == null ? 1 : _liveMatch.SpeedMultiplier;
-        public int MatchHomeGoals => _liveMatch == null ? 0 : _liveMatch.HomeGoals;
-        public int MatchAwayGoals => _liveMatch == null ? 0 : _liveMatch.AwayGoals;
-        public MatchTeamStatistics MatchHomeStatistics => _liveMatch?.LiveHomeStatistics;
-        public MatchTeamStatistics MatchAwayStatistics => _liveMatch?.LiveAwayStatistics;
+        public bool HasMatchPlayback => _matchPlayback != null;
+        public bool MatchPlaybackIsComplete => _matchPlayback != null && _matchPlayback.IsComplete;
+        public bool MatchPlaybackIsHalfTime => _matchPlayback != null &&
+            _matchPlayback.State == MatchPlaybackState.HalfTime;
+        public int MatchPlaybackMinute => _matchPlayback == null ? 0 : _matchPlayback.CurrentMinute;
+        public int MatchPlaybackSpeed => _matchPlayback == null ? 1 : _matchPlayback.SpeedMultiplier;
+        public int MatchHomeGoals => _matchPlayback == null ? 0 : _matchPlayback.HomeGoals;
+        public int MatchAwayGoals => _matchPlayback == null ? 0 : _matchPlayback.AwayGoals;
+        public MatchTeamStatistics MatchHomeStatistics => _matchPlayback?.FinalResult?.HomeStatistics;
+        public MatchTeamStatistics MatchAwayStatistics => _matchPlayback?.FinalResult?.AwayStatistics;
         public string MatchHomeName => _matchHomeName ?? string.Empty;
         public string MatchAwayName => _matchAwayName ?? string.Empty;
         public int LastMatchdayMatchCount => _lastMatchdayReport == null ? 0 : _lastMatchdayReport.MatchesPlayed;
-        public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _liveMatch == null
-            ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
+        public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _matchPlayback == null
+            ? Array.Empty<MatchEvent>() : _matchPlayback.VisibleEvents;
 
         public string NextOpponent
         {
@@ -135,11 +133,14 @@ namespace Tactiqon.Presentation.UI
             return _world.TryGetClub(clubId, out Club club) ? club.Name : clubId;
         }
 
-        /// <summary>Simulates the rest of the world round, then starts the managed fixture as a live match.</summary>
+        /// <summary>
+        /// Simulates the next complete world matchday, including every league, then exposes
+        /// the managed club's already-authoritative match as a paced presentation replay.
+        /// </summary>
         public void PlayNextMatchday()
         {
-            if (_liveMatch != null && !_liveMatch.IsComplete)
-                throw new InvalidOperationException("Finish the current live match before starting another matchday.");
+            if (_matchPlayback != null && !_matchPlayback.IsComplete)
+                throw new InvalidOperationException("Finish the current match presentation before starting another matchday.");
 
             int fixtureIndex = FindNextFixtureIndex();
             if (fixtureIndex < 0)
@@ -148,69 +149,46 @@ namespace Tactiqon.Presentation.UI
             LeagueFixture fixture = _leagueSeason.Fixtures[fixtureIndex];
             Club home = GetClub(fixture.HomeClubId);
             Club away = GetClub(fixture.AwayClubId);
-            _managedIsHome = fixture.HomeClubId == _club.Id;
             MatchFormation formation = MatchFormation.Create433();
-            MatchLineup managedLineup = BuildLineup(_club, formation);
-            Club opponent = _managedIsHome ? away : home;
-            MatchLineup opponentLineup = BuildLineup(opponent, formation);
-            MatchLineup homeLineup = _managedIsHome ? managedLineup : opponentLineup;
-            MatchLineup awayLineup = _managedIsHome ? opponentLineup : managedLineup;
+            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendFirstTeam(_club, formation);
+            MatchLineup managedLineup = MatchSquadAnalyzer.CreateLineup(_club, recommendation);
             var managedTactics = new MatchTactics(pressing: 58, tempo: 54, width: 52,
                 defensiveLine: 50, mentality: 55);
-            var opponentTactics = new MatchTactics(pressing: 48, tempo: 51, width: 50,
-                defensiveLine: 48, mentality: 50);
 
             int seed = unchecked(20261212 + fixture.Round * 7919 + _career.SeasonNumber * 104729);
             _lastMatchdayReport = _competitions.PlayRound(fixture.Round, _career.CurrentDate,
-                seed, _club.Id, managedLineup, managedTactics, deferManagedMatch: true);
-            _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
-            _matchHomeName = home.Name;
-            _matchAwayName = away.Name;
-            _liveMatch = new LiveMatchController(home, away, homeLineup, awayLineup,
-                _managedIsHome ? managedTactics : opponentTactics,
-                _managedIsHome ? opponentTactics : managedTactics,
-                _liveMatchSettings);
-            _liveMatch.Start();
-        }
+                seed, _club.Id, managedLineup, managedTactics);
 
-        private static MatchLineup BuildLineup(Club club, MatchFormation formation)
-        {
-            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendFirstTeam(club, formation);
-            return MatchSquadAnalyzer.CreateLineup(club, recommendation);
+            MatchDayResult managedResult = _lastMatchdayReport.Matches.FirstOrDefault(match =>
+                match.HomeClubId == _club.Id || match.AwayClubId == _club.Id);
+            if (managedResult == null)
+                throw new InvalidOperationException("The active club's match was not included in the simulated world round.");
+
+            _matchHomeName = GetClubName(managedResult.HomeClubId);
+            _matchAwayName = GetClubName(managedResult.AwayClubId);
+            _matchPlayback = new MatchPlaybackSession(managedResult);
+            _matchPlayback.Start();
         }
 
         public void AdvanceMatchPlayback(double realSeconds)
         {
-            if (_liveMatch == null)
-                throw new InvalidOperationException("There is no live match to advance.");
-            _liveMatch.AdvanceFrame(realSeconds);
-            if (_liveMatch.IsComplete && _lastMatchdayReport != null &&
-                !_competitions.IsRoundPlayed(_liveMatchSettings == null ? 0 :
-                    _lastMatchdayReport.Round))
-            {
-                _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(_liveMatch.Result);
-            }
+            if (_matchPlayback == null)
+                throw new InvalidOperationException("There is no match presentation to advance.");
+            _matchPlayback.AdvanceFrame(realSeconds);
         }
 
         public void ContinueAfterHalfTime()
         {
-            if (_liveMatch == null)
-                throw new InvalidOperationException("There is no live match to continue.");
-            _liveMatch.ContinueAfterHalfTime();
+            if (_matchPlayback == null)
+                throw new InvalidOperationException("There is no match presentation to continue.");
+            _matchPlayback.ContinueAfterHalfTime();
         }
 
         public void SetMatchPlaybackSpeed(int multiplier)
         {
-            if (_liveMatch == null)
-                throw new InvalidOperationException("There is no live match to adjust.");
-            _liveMatch.SetSpeed(multiplier);
-        }
-
-        public void ApplyMatchTactics(MatchTactics tactics)
-        {
-            if (_liveMatch == null)
-                throw new InvalidOperationException("There is no live match to manage.");
-            _liveMatch.ChangeTactics(_managedIsHome, tactics);
+            if (_matchPlayback == null)
+                throw new InvalidOperationException("There is no match presentation to adjust.");
+            _matchPlayback.SetSpeed(multiplier);
         }
 
         private int FindNextFixtureIndex()

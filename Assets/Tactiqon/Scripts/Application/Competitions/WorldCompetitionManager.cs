@@ -21,21 +21,6 @@ namespace Tactiqon.Application.Competitions
         private readonly Dictionary<string, LeagueSeason> _leagues =
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
-        private DeferredManagedRound _deferredManagedRound;
-
-        private sealed class DeferredManagedRound
-        {
-            public int Round;
-            public DateTime MatchDate;
-            public List<MatchDayResult> Results;
-            public LeagueSeason League;
-            public int FixtureIndex;
-            public Club Home;
-            public Club Away;
-            public MatchDaySettings Settings;
-            public double WeatherFactor;
-            public double MatchImportance;
-        }
 
         public int SeasonNumber => _seasonNumber;
         public int LeagueCount => _leagues.Count;
@@ -66,15 +51,11 @@ namespace Tactiqon.Application.Competitions
 
         public WorldCompetitionReport PlayRound(int round, DateTime matchDate, int seed,
             string managedClubId = null, MatchLineup managedLineup = null,
-            MatchTactics managedTactics = null, bool deferManagedMatch = false)
+            MatchTactics managedTactics = null)
         {
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (_playedWorldRounds.Contains(round))
                 throw new InvalidOperationException("This world competition round has already been played.");
-            if (_deferredManagedRound != null)
-                throw new InvalidOperationException("Complete the currently managed live match before starting another world round.");
-            if (deferManagedMatch && string.IsNullOrWhiteSpace(managedClubId))
-                throw new ArgumentException("A managed club is required when deferring its live match.", nameof(managedClubId));
             if (!string.IsNullOrWhiteSpace(managedClubId) &&
                 (!_world.TryGetClub(managedClubId, out _) || managedLineup == null || managedTactics == null))
                 throw new InvalidOperationException("A managed club requires a valid club id, lineup and tactics.");
@@ -92,25 +73,6 @@ namespace Tactiqon.Application.Competitions
 
                     Club home = GetClub(fixture.HomeClubId);
                     Club away = GetClub(fixture.AwayClubId);
-                    bool isManagedFixture = fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId;
-                    int matchSeed = seed ^ StableHash(definition.Id) ^ (index * 7919);
-                    var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 65,
-                        definition.Id + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index);
-                    if (isManagedFixture && deferManagedMatch)
-                    {
-                        if (_deferredManagedRound != null)
-                            throw new InvalidOperationException("Only one managed fixture can be deferred in a world round.");
-                        _deferredManagedRound = new DeferredManagedRound
-                        {
-                            Round = round, MatchDate = matchDate.Date, Results = results,
-                            League = league, FixtureIndex = index, Home = home, Away = away,
-                            Settings = settings,
-                            WeatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0,
-                            MatchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0
-                        };
-                        continue;
-                    }
-
                     MatchLineup homeLineup = fixture.HomeClubId == managedClubId
                         ? managedLineup : BuildAiLineup(home, seed ^ StableHash(home.Id) ^ index);
                     MatchLineup awayLineup = fixture.AwayClubId == managedClubId
@@ -120,6 +82,9 @@ namespace Tactiqon.Application.Competitions
                     MatchTactics awayTactics = fixture.AwayClubId == managedClubId
                         ? managedTactics : BuildAiTactics(away, home);
 
+                    int matchSeed = seed ^ StableHash(definition.Id) ^ (index * 7919);
+                    var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 65,
+                        definition.Id + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index);
                     MatchDayResult result = league.PlayDetailedFixture(index, home, away,
                         homeLineup, awayLineup, homeTactics, awayTactics, settings,
                         fixture.HomeClubId == managedClubId ? null : BuildAiTacticalChanges(homeTactics),
@@ -135,43 +100,13 @@ namespace Tactiqon.Application.Competitions
                 }
             }
 
-            if (fixturesProcessed == 0 && _deferredManagedRound == null)
+            if (fixturesProcessed == 0)
                 throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
-            if (!deferManagedMatch) _playedWorldRounds.Add(round);
+            _playedWorldRounds.Add(round);
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
         }
 
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
-
-        public MatchDaySettings GetDeferredManagedMatchSettings()
-        {
-            if (_deferredManagedRound == null)
-                throw new InvalidOperationException("There is no deferred managed match.");
-            return _deferredManagedRound.Settings;
-        }
-
-        /// <summary>Commits the user's authoritative live result and completes the world round.</summary>
-        public WorldCompetitionReport CompleteDeferredManagedMatch(MatchDayResult result)
-        {
-            DeferredManagedRound pending = _deferredManagedRound;
-            if (pending == null) throw new InvalidOperationException("There is no deferred managed match to complete.");
-            if (result == null) throw new ArgumentNullException(nameof(result));
-            if ((result.HomeClubId != pending.Home.Id) || (result.AwayClubId != pending.Away.Id))
-                throw new InvalidOperationException("The live result does not belong to the deferred fixture.");
-
-            MatchDayResult committed = pending.League.RecordDetailedFixtureResult(
-                pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings);
-            string matchId = pending.Settings.MatchId;
-            pending.Home.Commercial.ProcessHomeMatch(matchId, pending.MatchDate,
-                pending.Home.Finances, pending.Away.Commercial.Reputation.Value,
-                pending.MatchImportance, pending.WeatherFactor,
-                committed.HomeGoals, committed.AwayGoals);
-            pending.Results.Add(committed);
-            _playedWorldRounds.Add(pending.Round);
-            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
-            _deferredManagedRound = null;
-            return report;
-        }
 
         private Club GetClub(string clubId)
         {

@@ -8,8 +8,9 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Initial navigable screens: Home, Squad, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club and Settings.
 - Reusable cards, metrics, action buttons and player rows.
 - An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
-- The career match hub can simulate the next complete world matchday across all leagues, record the results, and present the managed club's match through a paced event replay.
-- Match replay supports 1x/2x/3x playback, five-minute advances, a half-time break and a chronological event timeline.
+- The career match hub simulates every other fixture in the selected world round, then runs the managed club's match through the authoritative minute-by-minute live controller.
+- Live match playback supports 1x/2x/3x speed, five-minute advances, a half-time break, live score/statistics, event timeline and two in-match tactical presets.
+- The managed fixture is committed to its league table and club histories only after full-time; it is not simulated a second time.
 - A clearly-labelled preview data source remains available when no career has been created.
 
 ## Career start
@@ -24,4 +25,4 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - All primary actions use large touch targets.
 
 ## Important current limitation
-This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The live match pitch also needs to be placed into a game scene and connected to the match UI.
+This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The existing 2D pitch presentation driver still needs to be instantiated in a dedicated match scene and connected to the live UI; substitutions and individual player instructions also need UI controls.

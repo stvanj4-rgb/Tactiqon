@@ -343,14 +343,14 @@ namespace Tactiqon.Presentation.UI
                 match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
                     data.LastMatchdayMatchCount));
 
-                if (data.MatchPlaybackIsComplete &&
-                    data.MatchHomeStatistics != null && data.MatchAwayStatistics != null)
+                if (data.MatchHomeStatistics != null && data.MatchAwayStatistics != null)
                 {
+                    match.Add(TactiqonUiTheme.MutedLabel("ŽIVÉ STATISTIKY"));
                     var matchStats = TactiqonUiTheme.Row();
                     matchStats.Add(Metric(data.MatchHomeStatistics.Shots.ToString(), "Střely domácích"));
                     matchStats.Add(Metric(data.MatchAwayStatistics.Shots.ToString(), "Střely hostů"));
-                    matchStats.Add(Metric(data.MatchHomeStatistics.Possession + " %", "Držení míče domácích"));
-                    matchStats.Add(Metric(data.MatchAwayStatistics.Possession + " %", "Držení míče hostů"));
+                    matchStats.Add(Metric(data.MatchHomeStatistics.Possession + " %", "Držení domácích"));
+                    matchStats.Add(Metric(data.MatchAwayStatistics.Possession + " %", "Držení hostů"));
                     match.Add(matchStats);
                 }
 
@@ -402,7 +402,23 @@ namespace Tactiqon.Presentation.UI
                         data.AdvanceMatchPlayback(10.0 / data.MatchPlaybackSpeed);
                         navigate(TactiqonScreen.Matches);
                     }, true));
-                    match.Add(TactiqonUiTheme.MutedLabel("Přenos lze kdykoliv pozastavit tím, že jej neposuneš. O poločase se automaticky zastaví."));
+                    var decisions = Card();
+                    decisions.Add(TactiqonUiTheme.Heading("Manažerské pokyny", 16));
+                    decisions.Add(TactiqonUiTheme.MutedLabel("Změny se projeví od následující herní minuty."));
+                    decisions.Add(TactiqonUiTheme.ActionButton("Vysoký presink a rychlé tempo", () =>
+                    {
+                        data.ApplyMatchTactics(new Tactiqon.Simulation.Matches.MatchTactics(
+                            pressing: 72, tempo: 68, width: 62, defensiveLine: 61, mentality: 66));
+                        navigate(TactiqonScreen.Matches);
+                    }));
+                    decisions.Add(TactiqonUiTheme.ActionButton("Kompaktní defenzivní blok", () =>
+                    {
+                        data.ApplyMatchTactics(new Tactiqon.Simulation.Matches.MatchTactics(
+                            pressing: 42, tempo: 44, width: 43, defensiveLine: 38, mentality: 34));
+                        navigate(TactiqonScreen.Matches);
+                    }));
+                    match.Add(decisions);
+                    match.Add(TactiqonUiTheme.MutedLabel("Přenos je řízen skutečnou minutovou simulací. O poločase se automaticky zastaví; výsledek se do tabulky zapíše až po závěrečném hvizdu."));
                 }
                 page.Add(match);
 

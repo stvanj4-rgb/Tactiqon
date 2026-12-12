@@ -48,7 +48,6 @@ namespace Tactiqon.Presentation.UI
         void AdvanceMatchPlayback(double realSeconds);
         void ContinueAfterHalfTime();
         void SetMatchPlaybackSpeed(int multiplier);
-        void ApplyMatchTactics(MatchTactics tactics);
         string GetClubName(string clubId);
         void SelectPlayer(string playerId);
     }
@@ -96,7 +95,6 @@ namespace Tactiqon.Presentation.UI
         public void AdvanceMatchPlayback(double realSeconds) { }
         public void ContinueAfterHalfTime() { }
         public void SetMatchPlaybackSpeed(int multiplier) { }
-        public void ApplyMatchTactics(MatchTactics tactics) { }
         public string GetClubName(string clubId) => clubId;
         public void SelectPlayer(string playerId) { }
     }
