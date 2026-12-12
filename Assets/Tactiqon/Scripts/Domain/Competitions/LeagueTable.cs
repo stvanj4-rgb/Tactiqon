@@ -23,6 +23,21 @@ namespace Tactiqon.Domain.Competitions
             }
         }
 
+        internal void RestoreEntry(string clubId, int played, int won, int drawn, int lost, int goalsFor, int goalsAgainst)
+        {
+            if (string.IsNullOrWhiteSpace(clubId) || _entries.ContainsKey(clubId))
+                throw new InvalidOperationException("Cannot restore an invalid or duplicate league table club.");
+            if (played < 0 || won < 0 || drawn < 0 || lost < 0 ||
+                won + drawn + lost != played || goalsFor < 0 || goalsAgainst < 0)
+                throw new FormatException("Saved league table entry is invalid.");
+            var entry = new LeagueTableEntry(clubId)
+            {
+                Played = played, Won = won, Drawn = drawn, Lost = lost,
+                GoalsFor = goalsFor, GoalsAgainst = goalsAgainst
+            };
+            _entries.Add(clubId, entry);
+        }
+
         public void AddClub(string clubId)
         {
             if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
