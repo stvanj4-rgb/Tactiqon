@@ -12,7 +12,7 @@ namespace Tactiqon.Presentation.UI
     /// <summary>First-run career setup: choose any generated club from the complete football world.</summary>
     internal static class TactiqonCareerSetupScreen
     {
-        public static VisualElement Build(GeneratedFootballWorld world, Action<string> onStartCareer)
+        public static VisualElement Build(GeneratedFootballWorld world, Action<string> onStartCareer, Action onContinueCareer = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (onStartCareer == null) throw new ArgumentNullException(nameof(onStartCareer));
@@ -21,6 +21,13 @@ namespace Tactiqon.Presentation.UI
             TactiqonUiTheme.StyleScreen(root);
             root.Add(TactiqonUiTheme.Heading("Nová kariéra", 26));
             root.Add(TactiqonUiTheme.MutedLabel("Vyber si klub a převezmi jeho vedení. K dispozici je všech 340 klubů v pěti fiktivních zemích."));
+            if (onContinueCareer != null)
+            {
+                var continueButton = TactiqonUiTheme.ActionButton(
+                    "Pokračovat v uložené kariéře", onContinueCareer, true);
+                continueButton.style.marginTop = 10;
+                root.Add(continueButton);
+            }
 
             var countryNames = world.World.Countries.Select(country => country.Name).ToList();
             var countryPicker = new DropdownField("Země", countryNames, 0);
