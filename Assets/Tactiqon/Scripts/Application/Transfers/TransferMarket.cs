@@ -43,8 +43,15 @@ namespace Tactiqon.Application.Transfers
                 }
 
                 Club buyer = GetClub(offer.BuyingClubId);
-                long requiredFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
+                if (!buyer.Finances.CanAffordTransfer(offer.Fee) ||
+                    !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                {
+                    offer.Reject();
+                    processed++;
+                    continue;
+                }
 
+                long requiredFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
                 if (offer.Fee >= requiredFee) offer.Accept();
                 else offer.Reject();
                 processed++;
@@ -141,18 +148,11 @@ namespace Tactiqon.Application.Transfers
             Club buyer = GetClub(offer.BuyingClubId); Club seller = GetClub(offer.SellingClubId);
             Player player = GetPlayer(offer.PlayerId);
             if (FindOwner(player.Id)?.Id != seller.Id) throw new InvalidOperationException("Player no longer belongs to the selling club.");
+            if (player.Contract.IsExpired(date))
+                throw new InvalidOperationException("The player's contract expired before the transfer could be completed.");
             if (!buyer.Finances.CanAffordTransfer(offer.Fee) || !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
                 throw new InvalidOperationException("Buying club can no longer afford this transfer.");
-            if (destinationTeam == ClubTeamType.BTeam && !buyer.Squads.IsBTeamUnlocked)
-                throw new InvalidOperationException("The buying club has not unlocked a B-team.");
-            if (buyer.Squads.GetPlayers(destinationTeam).Count >= (destinationTeam == ClubTeamType.FirstTeam ? 28 : 25))
-                throw new InvalidOperationException("The destination squad is full.");
-            if ((destinationTeam == ClubTeamType.FirstTeam || destinationTeam == ClubTeamType.BTeam) && player.Age < 15)
-                throw new InvalidOperationException("Player is too young for a senior squad.");
-            if (destinationTeam == ClubTeamType.U15 && (player.Age < 12 || player.Age >= 16))
-                throw new InvalidOperationException("Player does not meet U15 age rules.");
-            if (destinationTeam == ClubTeamType.U19 && (player.Age < 14 || player.Age >= 20))
-                throw new InvalidOperationException("Player does not meet U19 age rules.");
+            ValidateDestinationSquad(buyer, destinationTeam, player);
             string transactionBase = "transfer_" + offer.Id;
             buyer.Finances.Record(new FinancialTransaction(transactionBase + "_out", date,
                 FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName));
@@ -172,6 +172,10 @@ namespace Tactiqon.Application.Transfers
             Club club = GetClub(clubId);
             Player player = GetPlayer(playerId);
             if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
+            if (player.Contract.IsExpired(date))
+                throw new InvalidOperationException("An expired contract cannot be renewed; sign the player as a free agent instead.");
+            if (newEndDate.Date <= date.Date)
+                throw new ArgumentException("A renewed contract must remain valid after the renewal date.", nameof(newEndDate));
             long increase = Math.Max(0, newWeeklyWage - player.Contract.WeeklyWage);
             if (!club.Finances.CanAffordWeeklyWage(increase))
                 throw new InvalidOperationException("The new contract exceeds the weekly wage budget.");
@@ -212,9 +216,10 @@ namespace Tactiqon.Application.Transfers
             EnsureWindow(date);
             if (!_world.FreeAgents.TryGetValue(playerId, out Player player)) throw new InvalidOperationException("Player is not a free agent.");
             Club club = GetClub(clubId);
+            if (FindOwner(playerId) != null)
+                throw new InvalidOperationException("A registered free agent cannot already belong to a club.");
             if (!club.Finances.CanAffordWeeklyWage(weeklyWage)) throw new InvalidOperationException("Weekly wage budget exceeded.");
-            if (club.Squads.GetPlayers(team).Count >= (team == ClubTeamType.FirstTeam ? 28 : 25)) throw new InvalidOperationException("Destination squad is full.");
-            if ((team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam) && player.Age < 15) throw new InvalidOperationException("Player is too young for a senior squad.");
+            ValidateDestinationSquad(club, team, player);
             club.Squads.AddPlayer(team, player);
             _world.RegisterSignedPlayer(playerId);
             player.TransferContract(date, date.AddYears(2), weeklyWage);
@@ -239,6 +244,23 @@ namespace Tactiqon.Application.Transfers
             double contractFactor = 0.6 + Math.Min(36, player.Contract.RemainingDays(valuationDate)) / 60.0;
             return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor * contractFactor));
         }
+        private static void ValidateDestinationSquad(Club club, ClubTeamType team, Player player)
+        {
+            if (!Enum.IsDefined(typeof(ClubTeamType), team))
+                throw new ArgumentOutOfRangeException(nameof(team));
+            if (team == ClubTeamType.BTeam && !club.Squads.IsBTeamUnlocked)
+                throw new InvalidOperationException("The buying club has not unlocked a B-team.");
+            int capacity = team == ClubTeamType.FirstTeam ? 28 : 25;
+            if (club.Squads.GetPlayers(team).Count >= capacity)
+                throw new InvalidOperationException("The destination squad is full.");
+            if ((team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam) && player.Age < 15)
+                throw new InvalidOperationException("Player is too young for a senior squad.");
+            if (team == ClubTeamType.U15 && (player.Age < 12 || player.Age >= 16))
+                throw new InvalidOperationException("Player does not meet U15 age rules.");
+            if (team == ClubTeamType.U19 && (player.Age < 14 || player.Age >= 20))
+                throw new InvalidOperationException("Player does not meet U19 age rules.");
+        }
+
         private void EnsureWindow(DateTime date)
         {
             int year = date.Year;
