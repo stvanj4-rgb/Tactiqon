@@ -99,6 +99,42 @@ namespace Tactiqon.Presentation.UI
                     "1.–31. ledna " + (_career.CurrentDate.Year + 1));
         public IReadOnlyList<Player> U19Players => _club.Squads.GetPlayers(ClubTeamType.U19);
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
+        public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
+            .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
+            .OrderByDescending(OverallForScouting)
+            .ThenBy(player => player.Age)
+            .Take(40).ToList().AsReadOnly();
+        public IReadOnlyList<ClubStaffMember> Scouts => _club.Staff.Members
+            .Where(member => member.Role == StaffRole.Scout).ToList().AsReadOnly();
+        public IReadOnlyList<ScoutingReport> ScoutingReports => _club.Scouting.Reports
+            .OrderByDescending(report => report.ReportDate).ToList().AsReadOnly();
+
+        public bool HireScout()
+        {
+            if (_club.Staff.Count(StaffRole.Scout) >= 3) return false;
+            string id = "scout_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
+            int quality = Math.Min(90, 50 + (_club.Staff.Count(StaffRole.Scout) * 8));
+            var scout = new ClubStaffMember(id, "Nový skaut " + (_club.Staff.Count(StaffRole.Scout) + 1),
+                StaffRole.Scout, quality, 2, 3500 + (quality * 100));
+            _club.Staff.Hire(scout, _club.Finances);
+            return true;
+        }
+
+        public bool ScoutPlayer(string playerId)
+        {
+            if (_club.Staff.Best(StaffRole.Scout) == null) return false;
+            if (!_world.Players.TryGetValue(playerId, out Player player) ||
+                _club.Squads.GetAllPlayers().Any(owned => owned.Id == playerId)) return false;
+            _club.Scouting.Scout(player, _club.Staff.Best(StaffRole.Scout), _career.CurrentDate);
+            return true;
+        }
+
+        private static int OverallForScouting(Player player)
+        {
+            PlayerAttributes a = player.Attributes;
+            return (a.Pace + a.Shooting + a.Passing + a.Technique +
+                a.Defending + a.Physical + a.Stamina) / 7;
+        }
         public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
         public bool HasNextMatchday => FindNextFixture() != null;
