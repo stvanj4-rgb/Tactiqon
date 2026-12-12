@@ -4,6 +4,7 @@ using UnityEngine.UIElements;
 using Tactiqon.Application.Career;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
+using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
 {
@@ -20,6 +21,8 @@ namespace Tactiqon.Presentation.UI
         private VisualElement _root;
         private VisualElement _navigation;
         private GeneratedFootballWorld _world;
+        private MatchPitchPresentationDriver _matchPitchDriver;
+        private RenderTexture _matchPitchTexture;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
@@ -34,6 +37,7 @@ namespace Tactiqon.Presentation.UI
             DontDestroyOnLoad(gameObject);
             _world = FootballWorldGenerator.Generate(20261212);
             _dataSource = new TactiqonPreviewDataSource();
+            CreateMatchPitchPresentation();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
 
@@ -68,6 +72,32 @@ namespace Tactiqon.Presentation.UI
             BuildShell();
             ApplySafeArea();
             ShowCareerSetup();
+        }
+
+        private void CreateMatchPitchPresentation()
+        {
+            var pitchRoot = new GameObject("Tactiqon Animated Match Pitch");
+            pitchRoot.transform.SetParent(transform, false);
+            var pitchView = pitchRoot.AddComponent<MatchPitch2DView>();
+
+            var cameraObject = new GameObject("Tactiqon Match Pitch Camera");
+            cameraObject.transform.SetParent(transform, false);
+            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+            Camera pitchCamera = cameraObject.AddComponent<Camera>();
+            pitchCamera.clearFlags = CameraClearFlags.SolidColor;
+            pitchCamera.backgroundColor = new Color(0.035f, 0.11f, 0.075f, 1f);
+            pitchCamera.orthographic = true;
+            pitchCamera.nearClipPlane = 0.1f;
+            pitchCamera.farClipPlane = 100f;
+
+            _matchPitchTexture = new RenderTexture(1280, 720, 16, RenderTextureFormat.ARGB32);
+            _matchPitchTexture.name = "Tactiqon Live Match Pitch";
+            _matchPitchTexture.Create();
+            pitchCamera.targetTexture = _matchPitchTexture;
+
+            MatchPitchCameraRig cameraRig = cameraObject.AddComponent<MatchPitchCameraRig>();
+            _matchPitchDriver = gameObject.AddComponent<MatchPitchPresentationDriver>();
+            _matchPitchDriver.Configure(pitchView, cameraRig);
         }
 
         private void Update()
@@ -165,6 +195,7 @@ namespace Tactiqon.Presentation.UI
             var career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
                 new DateTime(2026, 7, 1));
             _dataSource = new TactiqonCareerUiDataSource(_world, activeClubId, competitions, career);
+            _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
             _navigation.style.display = DisplayStyle.Flex;
             ShowScreen(TactiqonScreen.Home);
         }
@@ -203,6 +234,11 @@ namespace Tactiqon.Presentation.UI
         private void OnDestroy()
         {
             if (_panelSettings != null) Destroy(_panelSettings);
+            if (_matchPitchTexture != null)
+            {
+                _matchPitchTexture.Release();
+                Destroy(_matchPitchTexture);
+            }
         }
     }
 }
