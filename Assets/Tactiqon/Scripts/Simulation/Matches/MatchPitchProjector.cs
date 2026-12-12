@@ -21,6 +21,7 @@ namespace Tactiqon.Simulation.Matches
                      e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass ||
                      e.Type == MatchEventType.Tackle || e.Type == MatchEventType.PossessionChange))
                 .OrderByDescending(e => e.Minute)
+                .ThenByDescending(e => e.Type == MatchEventType.PossessionChange ? 1 : 0)
                 .ToArray();
             MatchEvent latest = visibleEvents.FirstOrDefault();
             MatchEvent latestAttackingAction = visibleEvents.FirstOrDefault(e =>
