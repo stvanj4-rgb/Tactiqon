@@ -40,17 +40,8 @@ namespace Tactiqon.Application.Transfers
                     continue;
                 }
 
-                long marketValue = EstimateMarketValue(player, date);
-                int playerOverall = GetOverall(player);
-                double squadAverage = seller.Squads.GetAllPlayers()
-                    .Where(item => item.Id != player.Id)
-                    .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
-                double importanceFactor = playerOverall >= squadAverage + 8 ? 1.25 :
-                    playerOverall >= squadAverage + 3 ? 1.12 : 0.92;
-                int remainingDays = player.Contract.RemainingDays(date);
-                double contractFactor = remainingDays < 365 ? 0.85 : remainingDays < 730 ? 0.95 : 1.0;
-                double ageFactor = player.Age >= 32 ? 0.90 : player.Age >= 30 ? 0.96 : 1.0;
-                long requiredFee = Math.Max(1000, (long)(marketValue * importanceFactor * contractFactor * ageFactor));
+                Club buyer = GetClub(offer.BuyingClubId);
+                long requiredFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
 
                 if (offer.Fee >= requiredFee) offer.Accept();
                 else offer.Reject();
@@ -63,6 +54,33 @@ namespace Tactiqon.Application.Transfers
             (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
              player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical +
              player.Attributes.Stamina) / 7;
+
+        public static long EstimateMinimumAcceptedFee(Player player, Club sellingClub, Club buyingClub, DateTime date)
+        {
+            if (player == null || sellingClub == null || buyingClub == null)
+                throw new ArgumentNullException(player == null ? nameof(player) :
+                    sellingClub == null ? nameof(sellingClub) : nameof(buyingClub));
+
+            long marketValue = EstimateMarketValue(player, date);
+            int playerOverall = GetOverall(player);
+            double squadAverage = sellingClub.Squads.GetAllPlayers()
+                .Where(item => item.Id != player.Id)
+                .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
+            double importanceFactor = playerOverall >= squadAverage + 8 ? 1.25 :
+                playerOverall >= squadAverage + 3 ? 1.12 : 0.92;
+            int remainingDays = player.Contract.RemainingDays(date);
+            double contractFactor = remainingDays < 365 ? 0.85 : remainingDays < 730 ? 0.95 : 1.0;
+            double ageFactor = player.Age >= 32 ? 0.90 : player.Age >= 30 ? 0.96 : 1.0;
+            double requiredFee = marketValue * importanceFactor * contractFactor * ageFactor;
+
+            // Sport directors improve negotiations for their club: buyers secure lower thresholds,
+            // while a seller's experienced director protects the club's asking price.
+            ClubStaffMember buyerDirector = buyingClub.Staff.Best(StaffRole.DirectorOfFootball);
+            ClubStaffMember sellerDirector = sellingClub.Staff.Best(StaffRole.DirectorOfFootball);
+            if (buyerDirector != null) requiredFee *= 1.0 - (buyerDirector.Quality * 0.0008);
+            if (sellerDirector != null) requiredFee *= 1.0 + (sellerDirector.Quality * 0.0005);
+            return Math.Max(1000, (long)requiredFee);
+        }
 
         public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date, int sellOnPercentage = 0, long addOnBonus = 0)
         {
