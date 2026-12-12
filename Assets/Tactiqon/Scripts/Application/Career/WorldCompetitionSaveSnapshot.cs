@@ -80,8 +80,12 @@ namespace Tactiqon.Application.Career
             }
             var rounds = new HashSet<int>();
             foreach (int round in PlayedWorldRounds)
+            {
                 if (round < 1 || !rounds.Add(round))
                     throw new FormatException("Played world round list contains an invalid or duplicate round.");
+                if (Leagues.Any(league => !league.IsRoundFullyPlayed(round)))
+                    throw new FormatException("A completed world round contains an unplayed league fixture.");
+            }
         }
 
         [Serializable]
@@ -117,11 +121,23 @@ namespace Tactiqon.Application.Career
                     if (!clubIds.Add(entry.ClubId))
                         throw new FormatException("Saved league table contains duplicate clubs.");
                 }
+                if (Fixtures.Length != clubIds.Count * (clubIds.Count - 1))
+                    throw new FormatException("Saved league schedule does not contain a complete double round-robin.");
+                var pairings = new HashSet<string>(StringComparer.Ordinal);
+                var homeCounts = clubIds.ToDictionary(id => id, id => 0, StringComparer.Ordinal);
+                var awayCounts = clubIds.ToDictionary(id => id, id => 0, StringComparer.Ordinal);
                 foreach (FixtureData fixture in Fixtures)
                 {
                     if (fixture == null) throw new FormatException("Saved schedule contains an empty fixture.");
                     fixture.Validate(clubIds);
+                    if (!pairings.Add(fixture.HomeClubId + "|" + fixture.AwayClubId))
+                        throw new FormatException("Saved schedule contains a duplicate home-away pairing.");
+                    homeCounts[fixture.HomeClubId]++;
+                    awayCounts[fixture.AwayClubId]++;
                 }
+                foreach (string clubId in clubIds)
+                    if (homeCounts[clubId] != clubIds.Count - 1 || awayCounts[clubId] != clubIds.Count - 1)
+                        throw new FormatException("Saved schedule does not give every club balanced home and away fixtures.");
                 var indexes = new HashSet<int>();
                 foreach (MatchResultData result in Results)
                 {
@@ -151,6 +167,15 @@ namespace Tactiqon.Application.Career
                         values[3] != entry.Lost || values[4] != entry.GoalsFor || values[5] != entry.GoalsAgainst)
                         throw new FormatException("Saved league standings do not match the saved match results.");
                 }
+            }
+
+            public bool IsRoundFullyPlayed(int round)
+            {
+                var played = new HashSet<int>(Results.Select(item => item.FixtureIndex)
+                    .Concat(DetailedResults.Select(item => item.FixtureIndex)));
+                for (int i = 0; i < Fixtures.Length; i++)
+                    if (Fixtures[i].Round == round && !played.Contains(i)) return false;
+                return Fixtures.Any(item => item.Round == round);
             }
 
             private static void Apply(Dictionary<string, int[]> table, FixtureData fixture, int homeGoals, int awayGoals)
