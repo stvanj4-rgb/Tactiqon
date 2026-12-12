@@ -90,14 +90,77 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
+            var search = new TextField("Hledat hráče");
+            search.style.marginBottom = 8;
+            page.Add(search);
+
+            var filterRow = TactiqonUiTheme.Row();
+            var positionChoices = new System.Collections.Generic.List<string> { "Všechny pozice" };
+            positionChoices.AddRange(data.FirstTeamPlayers.Select(player => PositionName(player.PrimaryPosition))
+                .Distinct().OrderBy(position => position, StringComparer.Ordinal));
+            var positionFilter = new DropdownField("Pozice", positionChoices, 0);
+            positionFilter.style.flexGrow = 1;
+            var sortChoices = new System.Collections.Generic.List<string>
+                { "Celkové hodnocení", "Jméno", "Věk" };
+            var sortFilter = new DropdownField("Seřadit", sortChoices, 0);
+            sortFilter.style.flexGrow = 1;
+            filterRow.Add(positionFilter);
+            filterRow.Add(sortFilter);
+            page.Add(filterRow);
+
+            var resultCount = TactiqonUiTheme.MutedLabel(string.Empty);
+            resultCount.style.marginBottom = 8;
+            page.Add(resultCount);
             var card = Card();
-            foreach (Player player in data.FirstTeamPlayers.OrderBy(item => item.PrimaryPosition).ThenBy(item => item.FullName))
-                AddPlayer(card, player, () =>
-                {
-                    data.SelectPlayer(player.Id);
-                    navigate(TactiqonScreen.PlayerDetail);
-                });
             page.Add(card);
+
+            Action refreshPlayers = () =>
+            {
+                string query = (search.value ?? string.Empty).Trim();
+                string selectedPosition = positionFilter.value;
+                IEnumerable<Player> players = data.FirstTeamPlayers
+                    .Where(player => string.IsNullOrEmpty(query) ||
+                        player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Where(player => selectedPosition == "Všechny pozice" ||
+                        PositionName(player.PrimaryPosition) == selectedPosition);
+
+                switch (sortFilter.index)
+                {
+                    case 1:
+                        players = players.OrderBy(player => player.FullName, StringComparer.OrdinalIgnoreCase);
+                        break;
+                    case 2:
+                        players = players.OrderByDescending(player => player.Age)
+                            .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase);
+                        break;
+                    default:
+                        players = players.OrderByDescending(Overall)
+                            .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase);
+                        break;
+                }
+
+                var visiblePlayers = players.ToList();
+                card.Clear();
+                resultCount.text = "Zobrazeno " + visiblePlayers.Count + " z " +
+                    data.FirstTeamPlayers.Count + " hráčů";
+                if (visiblePlayers.Count == 0)
+                {
+                    card.Add(TactiqonUiTheme.MutedLabel("Žádný hráč neodpovídá zadanému hledání."));
+                    return;
+                }
+
+                foreach (Player player in visiblePlayers)
+                    AddPlayer(card, player, () =>
+                    {
+                        data.SelectPlayer(player.Id);
+                        navigate(TactiqonScreen.PlayerDetail);
+                    });
+            };
+
+            search.RegisterValueChangedCallback(_ => refreshPlayers());
+            positionFilter.RegisterValueChangedCallback(_ => refreshPlayers());
+            sortFilter.RegisterValueChangedCallback(_ => refreshPlayers());
+            refreshPlayers();
             page.Add(TactiqonUiTheme.ActionButton("Otevřít taktiku a sestavu", () => navigate(TactiqonScreen.Tactics), true));
         }
 
