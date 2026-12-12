@@ -678,8 +678,10 @@ namespace Tactiqon.Editor
             buyer.Staff.Hire(analyst, buyer.Finances);
             ScoutingReport analystReviewedReport = buyer.Scouting.Scout(target, scout, transferDate);
             Require((analystReviewedReport.EstimatedAbilityMax - analystReviewedReport.EstimatedAbilityMin) <
-                    (report.EstimatedAbilityMax - report.EstimatedAbilityMin),
-                "A high-quality analyst must improve scouting precision independently of scout quality.");
+                    (report.EstimatedAbilityMax - report.EstimatedAbilityMin) &&
+                    analystReviewedReport.AnalystQuality == analyst.Quality &&
+                    report.AnalystQuality == 0,
+                "A high-quality analyst must improve scouting precision and be recorded in the report.");
 
             long baselineAskingPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
             var buyerDirector = new ClubStaffMember("validation_buyer_director", "Buyer Director",
