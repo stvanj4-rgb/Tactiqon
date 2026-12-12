@@ -10,6 +10,11 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - A read-only `ITactiqonUiDataSource` contract for connecting the career/application layer.
 - A clearly-labelled preview data source is used until a real career/session provider is connected.
 
+## Career start
+- A new career begins with a club-selection screen rather than a hard-coded team.
+- The player can filter all 340 generated clubs by country and league, search by club name, inspect a simple squad-strength estimate and start with the selected club.
+- The world is generated once at startup and reused when the career is created.
+
 ## Mobile interaction
 - UI Toolkit buttons receive pointer/touch input through Unity's runtime panel.
 - Navigation remains reachable at the bottom of the screen.

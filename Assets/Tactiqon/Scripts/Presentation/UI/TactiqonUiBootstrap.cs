@@ -18,6 +18,8 @@ namespace Tactiqon.Presentation.UI
         private Rect _lastSafeArea;
         private VisualElement _pageHost;
         private VisualElement _root;
+        private VisualElement _navigation;
+        private GeneratedFootballWorld _world;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
@@ -30,11 +32,8 @@ namespace Tactiqon.Presentation.UI
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
-            const string activeClubId = "valtorra_t1_c01";
-            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
-            var competitions = new WorldCompetitionManager(world, 1);
-            var career = new CareerState("tactiqon_initial_career", activeClubId, new DateTime(2026, 7, 1));
-            _dataSource = new TactiqonCareerUiDataSource(world, activeClubId, competitions, career);
+            _world = FootballWorldGenerator.Generate(20261212);
+            _dataSource = new TactiqonPreviewDataSource();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
 
@@ -68,7 +67,7 @@ namespace Tactiqon.Presentation.UI
             _document.sortingOrder = 100;
             BuildShell();
             ApplySafeArea();
-            ShowScreen(TactiqonScreen.Home);
+            ShowCareerSetup();
         }
 
         private void Update()
@@ -141,7 +140,33 @@ namespace Tactiqon.Presentation.UI
             AddNavButton(nav, "Zápasy", TactiqonScreen.Matches);
             AddNavButton(nav, "Trh", TactiqonScreen.Transfers);
             AddNavButton(nav, "Klub", TactiqonScreen.Club);
-            _root.Add(nav);
+            _navigation = nav;
+            _navigation.style.display = DisplayStyle.None;
+            _root.Add(_navigation);
+        }
+
+        private void ShowCareerSetup()
+        {
+            if (_pageHost == null || _world == null) return;
+            _navigation.style.display = DisplayStyle.None;
+            _pageHost.Clear();
+            _pageHost.Add(TactiqonCareerSetupScreen.Build(_world, StartCareer));
+        }
+
+        private void StartCareer(string activeClubId)
+        {
+            if (_world == null || !_world.TryGetClub(activeClubId, out _))
+            {
+                Debug.LogError("[Tactiqon] Cannot start a career: selected club does not exist.");
+                return;
+            }
+
+            var competitions = new WorldCompetitionManager(_world, 1);
+            var career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
+                new DateTime(2026, 7, 1));
+            _dataSource = new TactiqonCareerUiDataSource(_world, activeClubId, competitions, career);
+            _navigation.style.display = DisplayStyle.Flex;
+            ShowScreen(TactiqonScreen.Home);
         }
 
         private void AddNavButton(VisualElement parent, string title, TactiqonScreen screen)
