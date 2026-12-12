@@ -158,16 +158,16 @@ namespace Tactiqon.Application.Career
                     CareerSaveMetadata legacy = CareerSaveMetadata.FromJson(legacyJson);
                     CareerState restoredLegacy = legacy.RestoreCareerState();
                     Directory.CreateDirectory(_directoryPath);
-                    string recoveryPath = path + ".recover";
+                    string legacyRecoveryPath = path + ".recover";
                     try
                     {
-                        File.WriteAllText(recoveryPath, legacyJson, new UTF8Encoding(false));
+                        File.WriteAllText(legacyRecoveryPath, legacyJson, new UTF8Encoding(false));
                         if (File.Exists(path)) File.Delete(path);
-                        File.Move(recoveryPath, path);
+                        File.Move(legacyRecoveryPath, path);
                     }
                     finally
                     {
-                        if (File.Exists(recoveryPath)) File.Delete(recoveryPath);
+                        if (File.Exists(legacyRecoveryPath)) File.Delete(legacyRecoveryPath);
                     }
                     return restoredLegacy;
                 }
