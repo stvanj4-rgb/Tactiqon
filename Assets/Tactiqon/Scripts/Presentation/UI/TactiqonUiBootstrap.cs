@@ -196,7 +196,7 @@ namespace Tactiqon.Presentation.UI
             if (_pageHost == null || _world == null) return;
             _navigation.style.display = DisplayStyle.None;
             _pageHost.Clear();
-            Action continueCareer = _saveStore != null && _saveStore.Exists(AutosaveSlot)
+            Action continueCareer = _saveStore != null && _saveStore.ExistsFull(AutosaveSlot)
                 ? (Action)ContinueCareer : null;
             _pageHost.Add(TactiqonCareerSetupScreen.Build(_world, StartCareer, continueCareer));
         }
