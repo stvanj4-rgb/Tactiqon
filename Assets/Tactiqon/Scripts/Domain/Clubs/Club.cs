@@ -21,7 +21,7 @@ namespace Tactiqon.Domain.Clubs
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false, ClubFinances finances = null)
-            : this(id, name, countryId, new ClubSquadSystem(squad, bTeamUnlocked), finances)
+            : this(id, name, countryId, new ClubSquadSystem(squad, bTeamUnlocked), finances, true)
         {
         }
 
@@ -30,12 +30,12 @@ namespace Tactiqon.Domain.Clubs
             IEnumerable<Player> u19, IEnumerable<Player> u15,
             bool bTeamUnlocked, ClubFinances finances = null)
             : this(id, name, countryId,
-                new ClubSquadSystem(firstTeam, bTeam, u19, u15, bTeamUnlocked), finances)
+                new ClubSquadSystem(firstTeam, bTeam, u19, u15, bTeamUnlocked), finances, false)
         {
         }
 
         private Club(string id, string name, string countryId,
-            ClubSquadSystem squadSystem, ClubFinances finances)
+            ClubSquadSystem squadSystem, ClubFinances finances, bool initializePlayerWages)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Club id is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Club name is required.", nameof(name));
@@ -50,7 +50,8 @@ namespace Tactiqon.Domain.Clubs
             Staff = new ClubStaffDepartment();
             Scouting = new ClubScoutingDepartment(Staff);
             Commercial = new ClubCommercialOperations(Name);
-            Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
+            if (initializePlayerWages)
+                Finances.SetPlayerWages(Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
         }
     }
 }
