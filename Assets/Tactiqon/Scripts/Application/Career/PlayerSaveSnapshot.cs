@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Tactiqon.Domain.Players;
+using UnityEngine;
+
+namespace Tactiqon.Application.Career
+{
+    /// <summary>
+    /// Versioned-independent DTO for preserving one player's complete persistent state.
+    /// References between players and clubs are deliberately stored as IDs elsewhere.
+    /// </summary>
+    [Serializable]
+    public sealed class PlayerSaveSnapshot
+    {
+        public string Id;
+        public string FullName;
+        public int Age;
+        public string PrimaryPosition;
+        public int CareerStatus;
+        public AttributeData Attributes;
+        public DevelopmentData Development;
+        public ConditionData Condition;
+        public ContractData Contract;
+        public SeasonData[] Seasons;
+        public TransferData[] Transfers;
+
+        public static PlayerSaveSnapshot Capture(Player player)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+
+            var snapshot = new PlayerSaveSnapshot
+            {
+                Id = player.Id,
+                FullName = player.FullName,
+                Age = player.Age,
+                PrimaryPosition = player.PrimaryPosition,
+                CareerStatus = (int)player.CareerStatus,
+                Attributes = AttributeData.Capture(player.Attributes),
+                Development = DevelopmentData.Capture(player.DevelopmentProfile),
+                Condition = ConditionData.Capture(player.Condition),
+                Contract = ContractData.Capture(player.Contract),
+                Seasons = new SeasonData[player.CareerHistory.Seasons.Count],
+                Transfers = new TransferData[player.TransferHistory.Count]
+            };
+
+            int index = 0;
+            foreach (PlayerSeasonStatistics season in player.CareerHistory.Seasons)
+                snapshot.Seasons[index++] = SeasonData.Capture(season);
+
+            index = 0;
+            foreach (PlayerTransferRecord transfer in player.TransferHistory)
+                snapshot.Transfers[index++] = TransferData.Capture(transfer);
+
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public string ToJson()
+        {
+            Validate();
+            return JsonUtility.ToJson(this, false);
+        }
+
+        public static PlayerSaveSnapshot FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ArgumentException("Player snapshot JSON is empty.", nameof(json));
+
+            PlayerSaveSnapshot snapshot;
+            try
+            {
+                snapshot = JsonUtility.FromJson<PlayerSaveSnapshot>(json);
+            }
+            catch (Exception exception)
+            {
+                throw new FormatException("Player snapshot JSON is invalid.", exception);
+            }
+
+            if (snapshot == null) throw new FormatException("Player snapshot is empty.");
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public Player RestorePlayer()
+        {
+            Validate();
+
+            var history = new PlayerCareerHistory();
+            foreach (SeasonData season in Seasons)
+                history.RestoreSeason(season.SeasonNumber, season.MatchesPlayed,
+                    season.MinutesPlayed, season.Goals, season.Assists, season.YellowCards,
+                    season.RedCards, season.Saves, season.CleanSheets,
+                    decimal.Parse(season.TotalRating, CultureInfo.InvariantCulture));
+
+            var transfers = new List<PlayerTransferRecord>(Transfers.Length);
+            foreach (TransferData transfer in Transfers)
+                transfers.Add(transfer.Restore());
+
+            return new Player(Id, FullName, Age, PrimaryPosition, Attributes.Restore(),
+                history, Development.Restore(), Condition.Restore(), Contract.Restore(),
+                transfers, (PlayerCareerStatus)CareerStatus);
+        }
+
+        public void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(FullName) ||
+                string.IsNullOrWhiteSpace(PrimaryPosition))
+                throw new FormatException("Player snapshot is missing required identity data.");
+            if (Age < 12 || Age > 45) throw new FormatException("Player snapshot has an invalid age.");
+            if (CareerStatus != (int)PlayerCareerStatus.Active &&
+                CareerStatus != (int)PlayerCareerStatus.Retired)
+                throw new FormatException("Player snapshot has an invalid career status.");
+            if (Attributes == null || Development == null || Condition == null || Contract == null)
+                throw new FormatException("Player snapshot is missing a required data section.");
+            if (Seasons == null || Transfers == null)
+                throw new FormatException("Player snapshot is missing history collections.");
+
+            var seasonIds = new HashSet<int>();
+            foreach (SeasonData season in Seasons)
+            {
+                if (season == null || season.SeasonNumber < 1 || !seasonIds.Add(season.SeasonNumber))
+                    throw new FormatException("Player snapshot contains an invalid or duplicate season.");
+                decimal rating;
+                if (!decimal.TryParse(season.TotalRating, NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out rating) || rating < 0m ||
+                    rating > season.MatchesPlayed * 10m)
+                    throw new FormatException("Player snapshot contains invalid season rating data.");
+                if (season.MatchesPlayed < 0 || season.MinutesPlayed < 0 || season.Goals < 0 ||
+                    season.Assists < 0 || season.YellowCards < 0 || season.RedCards < 0 ||
+                    season.Saves < 0 || season.CleanSheets < 0 ||
+                    season.CleanSheets > season.MatchesPlayed)
+                    throw new FormatException("Player snapshot contains invalid season statistics.");
+            }
+
+            foreach (TransferData transfer in Transfers)
+                if (transfer == null) throw new FormatException("Player snapshot contains an empty transfer record.");
+
+            Attributes.Validate();
+            Development.Validate();
+            Condition.Validate();
+            Contract.Validate();
+        }
+
+        [Serializable]
+        public sealed class AttributeData
+        {
+            public int Pace, Shooting, Passing, Technique, Defending, Physical, Stamina;
+            public static AttributeData Capture(PlayerAttributes value) => new AttributeData
+            {
+                Pace = value.Pace, Shooting = value.Shooting, Passing = value.Passing,
+                Technique = value.Technique, Defending = value.Defending,
+                Physical = value.Physical, Stamina = value.Stamina
+            };
+            public PlayerAttributes Restore() { Validate(); return new PlayerAttributes(Pace, Shooting, Passing, Technique, Defending, Physical, Stamina); }
+            public void Validate()
+            {
+                int[] values = { Pace, Shooting, Passing, Technique, Defending, Physical, Stamina };
+                foreach (int value in values)
+                    if (value < 1 || value > 100) throw new FormatException("Player attributes are outside the valid range.");
+            }
+        }
+
+        [Serializable]
+        public sealed class DevelopmentData
+        {
+            public int Pace, Shooting, Passing, Technique, Defending, Physical, Stamina;
+            public int DevelopmentRate, PeakAge, DeclineResistance, RetirementResistance;
+            public static DevelopmentData Capture(PlayerDevelopmentProfile value) => new DevelopmentData
+            {
+                Pace = value.PacePotential, Shooting = value.ShootingPotential,
+                Passing = value.PassingPotential, Technique = value.TechniquePotential,
+                Defending = value.DefendingPotential, Physical = value.PhysicalPotential,
+                Stamina = value.StaminaPotential, DevelopmentRate = value.DevelopmentRate,
+                PeakAge = value.PeakAge, DeclineResistance = value.DeclineResistance,
+                RetirementResistance = value.RetirementResistance
+            };
+            public PlayerDevelopmentProfile Restore()
+            {
+                Validate();
+                return PlayerDevelopmentProfile.Restore(Pace, Shooting, Passing, Technique,
+                    Defending, Physical, Stamina, DevelopmentRate, PeakAge,
+                    DeclineResistance, RetirementResistance);
+            }
+            public void Validate() { RestoreValidationOnly(); }
+            private void RestoreValidationOnly()
+            {
+                int[] values = { Pace, Shooting, Passing, Technique, Defending, Physical, Stamina };
+                foreach (int value in values)
+                    if (value < 1 || value > 100) throw new FormatException("Player potential is outside the valid range.");
+                if (DevelopmentRate < 1 || DevelopmentRate > 200 || PeakAge < 16 || PeakAge > 45 ||
+                    DeclineResistance < 1 || DeclineResistance > 200 ||
+                    RetirementResistance < 1 || RetirementResistance > 100)
+                    throw new FormatException("Player development profile is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class ConditionData
+        {
+            public int Fitness, Morale, MatchSharpness, InjuryDaysRemaining, MatchesPlayed, MinutesPlayed;
+            public string LastMatchDate;
+            public static ConditionData Capture(PlayerCondition value) => new ConditionData
+            {
+                Fitness = value.Fitness, Morale = value.Morale,
+                MatchSharpness = value.MatchSharpness, InjuryDaysRemaining = value.InjuryDaysRemaining,
+                MatchesPlayed = value.MatchesPlayed, MinutesPlayed = value.MinutesPlayed,
+                LastMatchDate = value.LastMatchDate.ToString("O", CultureInfo.InvariantCulture)
+            };
+            public PlayerCondition Restore()
+            {
+                Validate();
+                DateTime date = DateTime.Parse(LastMatchDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                return PlayerCondition.Restore(Fitness, Morale, MatchSharpness,
+                    InjuryDaysRemaining, MatchesPlayed, MinutesPlayed, date);
+            }
+            public void Validate()
+            {
+                if (Fitness < 0 || Fitness > 100 || Morale < 0 || Morale > 100 ||
+                    MatchSharpness < 0 || MatchSharpness > 100 || InjuryDaysRemaining < 0 ||
+                    MatchesPlayed < 0 || MinutesPlayed < 0)
+                    throw new FormatException("Player condition values are invalid.");
+                DateTime parsed;
+                if (!DateTime.TryParse(LastMatchDate, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out parsed))
+                    throw new FormatException("Player condition date is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class ContractData
+        {
+            public string StartDate, EndDate;
+            public long WeeklyWage;
+            public static ContractData Capture(PlayerContract value) => new ContractData
+            {
+                StartDate = value.StartDate.ToString("O", CultureInfo.InvariantCulture),
+                EndDate = value.EndDate.ToString("O", CultureInfo.InvariantCulture),
+                WeeklyWage = value.WeeklyWage
+            };
+            public PlayerContract Restore()
+            {
+                Validate();
+                return new PlayerContract(
+                    DateTime.Parse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                    DateTime.Parse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                    WeeklyWage);
+            }
+            public void Validate()
+            {
+                DateTime start, end;
+                if (WeeklyWage < 0 ||
+                    !DateTime.TryParse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out start) ||
+                    !DateTime.TryParse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out end) ||
+                    end.Date <= start.Date)
+                    throw new FormatException("Player contract data is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class SeasonData
+        {
+            public int SeasonNumber, MatchesPlayed, MinutesPlayed, Goals, Assists;
+            public int YellowCards, RedCards, Saves, CleanSheets;
+            public string TotalRating;
+            public static SeasonData Capture(PlayerSeasonStatistics value) => new SeasonData
+            {
+                SeasonNumber = value.SeasonNumber, MatchesPlayed = value.MatchesPlayed,
+                MinutesPlayed = value.MinutesPlayed, Goals = value.Goals, Assists = value.Assists,
+                YellowCards = value.YellowCards, RedCards = value.RedCards, Saves = value.Saves,
+                CleanSheets = value.CleanSheets,
+                TotalRating = value.TotalRating.ToString(CultureInfo.InvariantCulture)
+            };
+        }
+
+        [Serializable]
+        public sealed class TransferData
+        {
+            public string Date, FromClubId, ToClubId;
+            public long Fee, WeeklyWage, AddOnBonus;
+            public int SellOnPercentage;
+            public static TransferData Capture(PlayerTransferRecord value) => new TransferData
+            {
+                Date = value.Date.ToString("O", CultureInfo.InvariantCulture),
+                FromClubId = value.FromClubId, ToClubId = value.ToClubId,
+                Fee = value.Fee, WeeklyWage = value.WeeklyWage,
+                SellOnPercentage = value.SellOnPercentage, AddOnBonus = value.AddOnBonus
+            };
+            public PlayerTransferRecord Restore()
+            {
+                DateTime date;
+                if (!DateTime.TryParse(Date, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out date))
+                    throw new FormatException("Player transfer date is invalid.");
+                return new PlayerTransferRecord(date, FromClubId, ToClubId, Fee,
+                    WeeklyWage, SellOnPercentage, AddOnBonus);
+            }
+        }
+    }
+}
