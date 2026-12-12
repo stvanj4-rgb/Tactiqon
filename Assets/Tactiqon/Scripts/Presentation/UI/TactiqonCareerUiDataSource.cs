@@ -66,6 +66,13 @@ namespace Tactiqon.Presentation.UI
                 if (!_managedIsHome && _liveMatch.AwayClubId != _club.Id)
                     throw new InvalidOperationException("The restored live match does not contain the active career club.");
                 _managedLineup = _managedIsHome ? _liveMatch.HomeLineup : _liveMatch.AwayLineup;
+                IReadOnlyList<PlannedSubstitution> pendingSubs = _managedIsHome
+                    ? _liveMatch.HomePlannedSubstitutions : _liveMatch.AwayPlannedSubstitutions;
+                foreach (PlannedSubstitution pending in pendingSubs.Where(item => item.Minute > _liveMatch.CurrentMinute))
+                {
+                    _queuedSubstitutionOff.Add(pending.PlayerOffId);
+                    _queuedSubstitutionOn.Add(pending.PlayerOnId);
+                }
                 _matchHomeName = _world.Clubs[_liveMatch.HomeClubId].Name;
                 _matchAwayName = _world.Clubs[_liveMatch.AwayClubId].Name;
             }
