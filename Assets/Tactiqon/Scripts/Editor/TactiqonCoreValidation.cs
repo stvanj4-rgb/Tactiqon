@@ -1014,6 +1014,18 @@ namespace Tactiqon.Editor
                     result.AwayStatistics.PassesAttempted > 0 &&
                     result.HomeStatistics.Possession + result.AwayStatistics.Possession == 100,
                 "A 90-minute match must model one side in possession at a time, with realistic total passing volume and complementary possession shares.");
+            Require(result.HomeStatistics.PassesCompleted <= result.HomeStatistics.PassesAttempted &&
+                    result.AwayStatistics.PassesCompleted <= result.AwayStatistics.PassesAttempted &&
+                    result.HomeStatistics.PassesCompleted >= result.HomeStatistics.PassesAttempted * 0.50 &&
+                    result.AwayStatistics.PassesCompleted >= result.AwayStatistics.PassesAttempted * 0.50,
+                "Completed passes must remain within attempted passes and avoid implausibly low team completion rates.");
+            Require(result.PlayerPerformances.Sum(item => item.Goals) ==
+                    result.HomeGoals + result.AwayGoals &&
+                    result.PlayerPerformances.Sum(item => item.Assists) <=
+                    result.HomeGoals + result.AwayGoals &&
+                    result.PlayerPerformances.Select(item => item.Player.Id).Distinct().Count() ==
+                    result.PlayerPerformances.Count,
+                "Individual goal and assist contributions must reconcile with the score, with one performance record per player.");
             Require(result.Events.Any(item => item.Type == MatchEventType.KickOff) &&
                     result.Events.Any(item => item.Type == MatchEventType.HalfTime) &&
                     result.Events.Any(item => item.Type == MatchEventType.FullTime),
