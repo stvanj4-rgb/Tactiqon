@@ -71,7 +71,7 @@ namespace Tactiqon.Application.Transfers
                     sellingClub == null ? nameof(sellingClub) : nameof(buyingClub));
 
             return ApplyNegotiationFactors(player, sellingClub, buyingClub, date,
-                EstimateMarketValue(player, date));
+                EstimateMarketValue(player, date), GetOverall(player));
         }
 
         public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date, int sellOnPercentage = 0, long addOnBonus = 0)
@@ -267,7 +267,9 @@ namespace Tactiqon.Application.Transfers
                 throw new ArgumentNullException(player == null ? nameof(player) :
                     sellingClub == null ? nameof(sellingClub) : nameof(buyingClub));
             long marketValue = EstimateScoutedMarketValue(player, report, date);
-            return ApplyNegotiationFactors(player, sellingClub, buyingClub, date, marketValue);
+            int assessedAbility = (report.EstimatedAbilityMin + report.EstimatedAbilityMax) / 2;
+            return ApplyNegotiationFactors(player, sellingClub, buyingClub, date,
+                marketValue, assessedAbility);
         }
 
         public static long EstimateMarketValue(Player player, DateTime valuationDate)
@@ -302,9 +304,9 @@ namespace Tactiqon.Application.Transfers
         }
 
         private static long ApplyNegotiationFactors(Player player, Club sellingClub,
-            Club buyingClub, DateTime date, long marketValue)
+            Club buyingClub, DateTime date, long marketValue, int assessedAbility)
         {
-            int playerOverall = GetOverall(player);
+            int playerOverall = assessedAbility;
             double squadAverage = sellingClub.Squads.GetAllPlayers()
                 .Where(item => item.Id != player.Id)
                 .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
