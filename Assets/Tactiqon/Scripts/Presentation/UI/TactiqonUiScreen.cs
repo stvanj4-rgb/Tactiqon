@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEngine.UIElements;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Clubs;
+using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
 {
