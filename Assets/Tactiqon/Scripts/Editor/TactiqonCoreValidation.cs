@@ -359,6 +359,7 @@ namespace Tactiqon.Editor
             Player captain = financeTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
             financeTestClub.Dynamics.AdjustTeamMorale(9);
             financeTestClub.Dynamics.SetCaptain(captain.Id, financeTestClub.Squads.GetAllPlayers());
+            financeTestClub.CompetitionHistory.RecordMatch(1, "snapshot_match", 2, 1);
             FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(captured.ToJson()).RestoreWorld();
 
@@ -407,6 +408,12 @@ namespace Tactiqon.Editor
                 restoredFinanceClub.Dynamics.Chemistry == financeTestClub.Dynamics.Chemistry &&
                 restoredFinanceClub.Dynamics.CaptainPlayerId == captain.Id,
                 "World snapshot must preserve club morale, chemistry and captaincy.");
+            Require(restoredFinanceClub.CompetitionHistory.MatchesPlayed ==
+                financeTestClub.CompetitionHistory.MatchesPlayed &&
+                restoredFinanceClub.CompetitionHistory.Wins == financeTestClub.CompetitionHistory.Wins &&
+                restoredFinanceClub.CompetitionHistory.GoalsFor == financeTestClub.CompetitionHistory.GoalsFor &&
+                restoredFinanceClub.CompetitionHistory.HasRecorded("snapshot_match"),
+                "World snapshot must preserve permanent club season records and duplicate-match protection.");
 
             captured.Clubs[0].FirstTeamIds = new[] { "missing_player_id" };
             bool rejectedUnknownRosterReference = false;
