@@ -20,6 +20,17 @@ namespace Tactiqon.Domain.Clubs
             Expectations = expectations;
         }
 
+        internal void RestoreState(int supporterBase, int loyalty, int mood, int expectations)
+        {
+            if (supporterBase < 100 || loyalty < 1 || loyalty > 100 ||
+                mood < 1 || mood > 100 || expectations < 1 || expectations > 100)
+                throw new ArgumentOutOfRangeException(nameof(supporterBase));
+            SupporterBase = supporterBase;
+            Loyalty = loyalty;
+            Mood = mood;
+            Expectations = expectations;
+        }
+
         public int EstimateAttendance(ClubStadium stadium, int clubReputation, int opponentReputation,
             double matchImportance, double weatherFactor)
         {
