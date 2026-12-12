@@ -272,6 +272,13 @@ namespace Tactiqon.Editor
                         Require(generated.TryGetClub(clubId, out var club), "A league references a missing club: " + clubId);
                         Require(club.Squad.Count == 25, club.Name + " must start with 25 first-team players.");
                         Require(!club.Squads.IsBTeamUnlocked, "B-teams must not be automatically unlocked for every club.");
+                        Require(club.Finances.WeeklyWageTotal > 0 &&
+                                club.Finances.WeeklyWageBudget >= club.Finances.WeeklyWageTotal,
+                            club.Name + " must start with a wage budget that covers its generated squad.");
+                        Require(club.Finances.TransferBudget <= club.Finances.Balance &&
+                                club.Finances.Balance > club.Finances.WeeklyWageTotal * 4 +
+                                    club.Commercial.Stadium.MonthlyOperatingCost,
+                            club.Name + " must have a solvent starting balance after a month of payroll and stadium operations.");
                         foreach (Player player in club.Squad)
                         {
                             Require(player.Attributes.Pace >= 1 && player.Attributes.Pace <= 100,
