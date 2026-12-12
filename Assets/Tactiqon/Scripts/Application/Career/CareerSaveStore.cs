@@ -60,24 +60,71 @@ namespace Tactiqon.Application.Career
         public CareerState Load(string slotId)
         {
             string path = GetSlotPath(slotId);
-            if (!File.Exists(path))
+            string backupPath = path + ".bak";
+            if (!File.Exists(path) && !File.Exists(backupPath))
                 throw new FileNotFoundException("Career save slot does not exist.", path);
 
-            string json = File.ReadAllText(path, Encoding.UTF8);
-            return CareerSaveMetadata.FromJson(json).RestoreCareerState();
+            Exception primaryFailure = null;
+            if (File.Exists(path))
+            {
+                try
+                {
+                    string json = File.ReadAllText(path, Encoding.UTF8);
+                    return CareerSaveMetadata.FromJson(json).RestoreCareerState();
+                }
+                catch (Exception exception)
+                {
+                    primaryFailure = exception;
+                }
+            }
+
+            if (!File.Exists(backupPath))
+                throw new FormatException("The career save is unreadable and no backup is available.", primaryFailure);
+
+            try
+            {
+                string backupJson = File.ReadAllText(backupPath, Encoding.UTF8);
+                CareerState restored = CareerSaveMetadata.FromJson(backupJson).RestoreCareerState();
+
+                // Repair the primary slot only after the backup has passed full validation.
+                string recoveryPath = path + ".recover";
+                try
+                {
+                    File.WriteAllText(recoveryPath, backupJson, new UTF8Encoding(false));
+                    if (File.Exists(path)) File.Delete(path);
+                    File.Move(recoveryPath, path);
+                }
+                finally
+                {
+                    if (File.Exists(recoveryPath)) File.Delete(recoveryPath);
+                }
+
+                return restored;
+            }
+            catch (Exception backupFailure)
+            {
+                throw new FormatException("The career save and its backup are both unreadable.",
+                    primaryFailure == null ? backupFailure :
+                    new AggregateException(primaryFailure, backupFailure));
+            }
         }
 
         public bool Exists(string slotId)
         {
-            return File.Exists(GetSlotPath(slotId));
+            string path = GetSlotPath(slotId);
+            return File.Exists(path) || File.Exists(path + ".bak");
         }
 
         public bool Delete(string slotId)
         {
             string path = GetSlotPath(slotId);
-            if (!File.Exists(path)) return false;
-            File.Delete(path);
-            return true;
+            string backupPath = path + ".bak";
+            string temporaryPath = path + ".tmp";
+            bool existed = File.Exists(path) || File.Exists(backupPath) || File.Exists(temporaryPath);
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(backupPath)) File.Delete(backupPath);
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            return existed;
         }
 
         private string GetSlotPath(string slotId)
