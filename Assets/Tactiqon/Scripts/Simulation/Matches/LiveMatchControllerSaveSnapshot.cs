@@ -16,6 +16,8 @@ namespace Tactiqon.Simulation.Matches
     {
         public const int CurrentSchemaVersion = 1;
         public int SchemaVersion = CurrentSchemaVersion;
+        public const int CurrentSimulationVersion = 1;
+        public int SimulationVersion = CurrentSimulationVersion;
         public string HomeClubId, AwayClubId, MatchDate, MatchId;
         public int HomeTeam, AwayTeam, Seed, SeasonNumber, MatchIntensity;
         public string[] HomeStarters, HomeBench, AwayStarters, AwayBench;
@@ -65,6 +67,8 @@ namespace Tactiqon.Simulation.Matches
         {
             if (SchemaVersion != CurrentSchemaVersion)
                 throw new NotSupportedException("Unsupported live-match save schema version: " + SchemaVersion);
+            if (SimulationVersion != CurrentSimulationVersion)
+                throw new NotSupportedException("This live-match checkpoint was created by an incompatible simulation version.");
             DateTime date;
             if (string.IsNullOrWhiteSpace(HomeClubId) || string.IsNullOrWhiteSpace(AwayClubId) ||
                 HomeClubId == AwayClubId || !Enum.IsDefined(typeof(ClubTeamType), HomeTeam) ||
