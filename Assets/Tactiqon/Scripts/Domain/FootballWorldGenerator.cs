@@ -173,8 +173,8 @@ namespace Tactiqon.Domain
                 case 1: tierBase = 4500; ratingScale = 65; break;
                 case 2: tierBase = 2300; ratingScale = 40; break;
                 case 3: tierBase = 1100; ratingScale = 25; break;
-                case 4: tierBase = 500; ratingScale = 16; break;
-                case 5: tierBase = 180; ratingScale = 9; break;
+                case 4: tierBase = 250; ratingScale = 12; break;
+                case 5: tierBase = 80; ratingScale = 5; break;
                 default: throw new ArgumentOutOfRangeException(nameof(tier));
             }
             return Math.Max(100, (long)((tierBase + overall * ratingScale) * clubStandingFactor));
