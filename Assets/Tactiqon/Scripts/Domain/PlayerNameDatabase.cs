@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Tactiqon.Domain
 {
     /// <summary>Country-specific fictional player name pools shared by senior and academy generation.</summary>
+    [NoAutoStaticsCleanup]
     public static class PlayerNameDatabase
     {
         private sealed class NamePool
