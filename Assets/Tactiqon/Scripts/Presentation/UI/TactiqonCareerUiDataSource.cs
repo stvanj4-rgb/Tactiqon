@@ -227,6 +227,20 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
+        public bool CompleteAcceptedTransfer(string offerId)
+        {
+            TransferOffer offer = _transferMarket.Offers.FirstOrDefault(item => item.Id == offerId);
+            if (offer == null || offer.Status != TransferOfferStatus.Accepted || offer.BuyingClubId != _club.Id)
+                return false;
+            if (!_world.Players.TryGetValue(offer.PlayerId, out Player player))
+                throw new InvalidOperationException("The player from the accepted offer could not be found.");
+
+            ClubTeamType destination = player.Age <= 15 ? ClubTeamType.U15 :
+                player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
+            _transferMarket.CompleteTransfer(offerId, destination, _career.CurrentDate);
+            return true;
+        }
+
         public bool SignFreeAgent(string playerId)
         {
             Player player = _transferMarket.FreeAgents.FirstOrDefault(item => item.Id == playerId);
