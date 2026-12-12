@@ -20,7 +20,11 @@ namespace Tactiqon.Domain
             "Adam", "Adrian", "Aleks", "Alex", "Andrej", "Anton", "Aron", "Ben", "Boris", "Daniel",
             "David", "Denis", "Dominik", "Erik", "Filip", "Gabriel", "Jakub", "Jan", "Jonas", "Josef",
             "Lukas", "Marek", "Martin", "Matej", "Matyas", "Max", "Michal", "Milan", "Niklas", "Oliver",
-            "Pavel", "Petr", "Robin", "Samuel", "Simon", "Tomas", "Viktor", "William", "Jakub", "Nicolas"
+            "Pavel", "Petr", "Robin", "Samuel", "Simon", "Tomas", "Viktor", "William", "Nicolas", "Aaron",
+            "Albert", "Andreas", "Artur", "Bruno", "Damian", "Dario", "Edgar", "Emil", "Fabian", "Felix",
+            "Frederik", "Henrik", "Hugo", "Ivan", "Leon", "Leopold", "Linus", "Loris", "Marcel", "Matteo",
+            "Mikael", "Nathan", "Oskar", "Patrik", "Rafael", "Rene", "Sebastian", "Stefan", "Theo", "Tim",
+            "Valentin", "Vincent", "Alexis", "Bastian", "Cristian", "Dylan", "Elias", "Florian", "Joel", "Roman"
         };
 
         private static readonly string[] LastNames =
@@ -28,7 +32,12 @@ namespace Tactiqon.Domain
             "Anders", "Bauer", "Bennett", "Berg", "Berger", "Blazek", "Costa", "Dahl", "Dvorak", "Eriksen",
             "Fischer", "Garcia", "Hansen", "Horak", "Ivanov", "Jensen", "Keller", "Kovac", "Kowalski", "Kral",
             "Larsen", "Lind", "Lopez", "Marin", "Meyer", "Moretti", "Novak", "Ortega", "Petrov", "Rossi",
-            "Santos", "Schmidt", "Silva", "Svensson", "Varga", "Weber", "Zeman", "Zimmer", "Marcek", "Nowak"
+            "Santos", "Schmidt", "Silva", "Svensson", "Varga", "Weber", "Zeman", "Zimmer", "Marcek", "Nowak",
+            "Andric", "Baran", "Bartos", "Bianchi", "Borkowski", "Carlsen", "Cerny", "Christensen", "Conti", "Dahlberg",
+            "De Luca", "Dubois", "Farkas", "Fernandez", "Fontana", "Friedrich", "Gallo", "Gomes", "Gruber", "Hajek",
+            "Hoffmann", "Ilic", "Jankovic", "Karlsson", "Kovacik", "Kraus", "Lazic", "Lindberg", "Marques", "Matic",
+            "Muller", "Nagy", "Nielsen", "Pavlovic", "Popov", "Rasmussen", "Ricci", "Sanchez", "Schneider", "Svoboda",
+            "Todorov", "Vasquez", "Vukovic", "Wagner", "Walter", "Yilmaz", "Zoric", "Zupan", "Petrescu", "Kostic"
         };
 
         private static readonly string[] ClubRoots =
