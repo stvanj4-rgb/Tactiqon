@@ -42,9 +42,13 @@ namespace Tactiqon.Simulation.Players
                 throw new ArgumentOutOfRangeException(nameof(fitnessRecoveryBonus));
             if (!player.IsActive) return;
 
-            int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 + fitnessRecoveryBonus);
+            int ageRecoveryPenalty = Math.Max(0, player.Age - 30) / 10;
+            int staminaRecoveryBonus = player.Attributes.Stamina / 50;
+            int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 +
+                fitnessRecoveryBonus + staminaRecoveryBonus - ageRecoveryPenalty);
             int sharpnessLoss = trainingLoad < 20 ? 2 : 1;
-            int injuryRecovery = (medicalQuality >= 75 ? 2 : 1) + injuryRecoveryBonus;
+            int injuryRecovery = Math.Max(1, (medicalQuality >= 75 ? 2 : 1) +
+                injuryRecoveryBonus + staminaRecoveryBonus - ageRecoveryPenalty);
             int moraleChange = trainingLoad >= 35 && trainingLoad <= 75 ? 1 : 0;
             if (player.Condition.IsInjured) recovery = Math.Max(1, recovery / 2);
             player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery, moraleChange);
