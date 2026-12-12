@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine.UIElements;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
@@ -26,7 +27,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.PlayerDetail: BuildPlayerDetail(page, data, navigate); break;
                 case TactiqonScreen.Tactics: BuildTactics(page, navigate); break;
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
-                case TactiqonScreen.Transfers: BuildTransfers(page, navigate); break;
+                case TactiqonScreen.Transfers: BuildTransfers(page, data, navigate); break;
                 case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
@@ -965,16 +966,146 @@ namespace Tactiqon.Presentation.UI
                 profile.StaminaPotential) / 7;
         }
 
-        private static void BuildTransfers(VisualElement page, Action<TactiqonScreen> navigate)
+        private static void BuildTransfers(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Přestupový trh", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Vyhledávání hráčů, nabídky a smlouvy"));
-            var card = Card(true);
-            card.Add(TactiqonUiTheme.Heading("Přestupové okno", 18));
-            card.Add(TactiqonUiTheme.MutedLabel("Letní okno • přehled trhu a sledovaných hráčů"));
-            card.Add(TactiqonUiTheme.ActionButton("Prohlédnout soupisku", () => navigate(TactiqonScreen.Squad)));
-            page.Add(card);
-            BuildSimple(page, "Trh hráčů", "Vyhledávání podle pozice, věku a schopností", "Doporučení skautů", "Sledovaní hráči", "Historie přestupů");
+            page.Add(TactiqonUiTheme.MutedLabel("Hráči z celého světa, volní hráči a odeslané nabídky"));
+
+            var overview = Card(true);
+            overview.Add(TactiqonUiTheme.Heading("Přestupové okno", 18));
+            overview.Add(TactiqonUiTheme.MutedLabel(data.TransferWindowStatus));
+            var metrics = TactiqonUiTheme.Row();
+            metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.0") + " mil. €", "Přestupový rozpočet"));
+            metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
+            metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Odeslané nabídky"));
+            overview.Add(metrics);
+            overview.Add(TactiqonUiTheme.ActionButton("Moje soupiska", () => navigate(TactiqonScreen.Squad)));
+            page.Add(overview);
+
+            if (!data.IsTransferWindowOpen)
+            {
+                var closed = Card();
+                closed.Add(TactiqonUiTheme.MutedLabel("Nabídky a podpisy hráčů jsou dostupné pouze během přestupového okna. Trh můžeš procházet i mimo něj."));
+                page.Add(closed);
+            }
+
+            var searchCard = Card();
+            searchCard.Add(TactiqonUiTheme.Heading("Vyhledat hráče", 18));
+            var search = new TextField("Jméno nebo pozice");
+            search.style.marginTop = 6;
+            searchCard.Add(search);
+            page.Add(searchCard);
+
+            var contractedSection = Card();
+            contractedSection.Add(TactiqonUiTheme.Heading("Hráči pod smlouvou", 17));
+            var contractedResults = new VisualElement();
+            contractedSection.Add(contractedResults);
+            page.Add(contractedSection);
+
+            var freeSection = Card();
+            freeSection.Add(TactiqonUiTheme.Heading("Volní hráči", 17));
+            var freeResults = new VisualElement();
+            freeSection.Add(freeResults);
+            page.Add(freeSection);
+
+            var offersCard = Card();
+            offersCard.Add(TactiqonUiTheme.Heading("Odeslané nabídky", 17));
+            if (data.TransferOffers.Count == 0)
+                offersCard.Add(TactiqonUiTheme.MutedLabel("Zatím jsi neposlal žádnou přestupovou nabídku."));
+            else
+                foreach (TransferOffer offer in data.TransferOffers.OrderByDescending(item => item.OfferDate))
+                {
+                    var row = TactiqonUiTheme.Row();
+                    var details = new VisualElement();
+                    details.style.flexGrow = 1;
+                    details.Add(TactiqonUiTheme.Heading(data.GetClubName(offer.SellingClubId) +
+                        " • " + offer.Fee.ToString("N0") + " €", 14));
+                    details.Add(TactiqonUiTheme.MutedLabel("Stav: " + OfferStatusName(offer.Status) +
+                        " • " + offer.OfferDate.ToString("dd.MM.yyyy")));
+                    row.Add(details);
+                    offersCard.Add(row);
+                }
+            page.Add(offersCard);
+
+            Action<string> render = query =>
+            {
+                RenderTransferPlayerList(contractedResults, data.TransferTargets, query, data, false, navigate);
+                RenderTransferPlayerList(freeResults, data.FreeAgents, query, data, true, navigate);
+            };
+            search.RegisterValueChangedCallback(evt => render(evt.newValue));
+            render(string.Empty);
+        }
+
+        private static void RenderTransferPlayerList(VisualElement container, IReadOnlyList<Player> players,
+            string query, ITactiqonUiDataSource data, bool freeAgent, Action<TactiqonScreen> navigate)
+        {
+            container.Clear();
+            IEnumerable<Player> filtered = players.Where(player =>
+                string.IsNullOrWhiteSpace(query) ||
+                player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            List<Player> results = filtered.OrderByDescending(Overall).ThenBy(player => player.Age).Take(30).ToList();
+            if (results.Count == 0)
+            {
+                container.Add(TactiqonUiTheme.MutedLabel("Žádní hráči neodpovídají hledání."));
+                return;
+            }
+
+            foreach (Player player in results)
+            {
+                var row = TactiqonUiTheme.Row();
+                row.style.alignItems = Align.Center;
+                var details = new VisualElement();
+                details.style.flexGrow = 1;
+                details.style.minWidth = 0;
+                details.Add(TactiqonUiTheme.Heading(player.FullName, 14));
+                string clubName = freeAgent ? "Volný hráč" : data.GetPlayerClubName(player.Id);
+                long value = freeAgent ? 0 :
+                    Tactiqon.Application.Transfers.TransferMarket.EstimateMarketValue(player);
+                details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
+                    " • " + player.Age + " let • OVR " + Overall(player) + " • " + clubName));
+                if (!freeAgent)
+                    details.Add(TactiqonUiTheme.MutedLabel("Odhad ceny: " + value.ToString("N0") + " €"));
+                row.Add(details);
+
+                var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat" : "Nabídnout",
+                    () =>
+                    {
+                        try
+                        {
+                            bool success = freeAgent
+                                ? data.SignFreeAgent(player.Id)
+                                : data.MakeTransferOffer(player.Id);
+                            if (success) navigate(TactiqonScreen.Transfers);
+                        }
+                        catch (InvalidOperationException exception)
+                        {
+                            container.Clear();
+                            container.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        }
+                    });
+                action.SetEnabled(data.IsTransferWindowOpen &&
+                    (freeAgent || (value <= data.TransferBudget && value <= data.ClubBalance)));
+                row.Add(action);
+                container.Add(row);
+            }
+            if (players.Count > results.Count)
+                container.Add(TactiqonUiTheme.MutedLabel("Zobrazeno " + results.Count +
+                    " hráčů. Upřesni hledání pro další výsledky."));
+        }
+
+        private static string OfferStatusName(TransferOfferStatus status)
+        {
+            switch (status)
+            {
+                case TransferOfferStatus.Pending: return "Čeká na odpověď";
+                case TransferOfferStatus.Accepted: return "Přijata";
+                case TransferOfferStatus.Rejected: return "Odmítnuta";
+                case TransferOfferStatus.Completed: return "Dokončena";
+                case TransferOfferStatus.Cancelled: return "Zrušena";
+                default: return status.ToString();
+            }
         }
 
         private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
