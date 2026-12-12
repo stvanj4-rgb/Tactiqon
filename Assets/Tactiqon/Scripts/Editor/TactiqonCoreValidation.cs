@@ -1421,6 +1421,22 @@ namespace Tactiqon.Editor
             Require(target.Contract != null && target.Contract.WeeklyWage > 0 &&
                     TransferMarket.EstimateMarketValue(target) > 0,
                 "Generated players must have valid contracts and market values.");
+            Player valuationTestPlayer = CreateValidationPlayer("market_value_validation", 24);
+            long longContractValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
+                new DateTime(2026, 7, 15));
+            long shortContractValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
+                new DateTime(2028, 7, 15));
+            Require(longContractValue > shortContractValue,
+                "A longer remaining contract must increase a player's market value.");
+
+            for (int appearance = 0; appearance < 10; appearance++)
+                valuationTestPlayer.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 9.0m));
+            long strongPerformanceValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
+                new DateTime(2026, 7, 15));
+            Require(strongPerformanceValue > longContractValue &&
+                    valuationTestPlayer.CareerHistory.MatchesPlayed == 10,
+                "A sustained run of strong match ratings must improve a player's market value.");
             var contractGuard = new PlayerContract(transferDate,
                 transferDate.AddYears(1), 1200);
             bool negativeContractWageRejected = false;
