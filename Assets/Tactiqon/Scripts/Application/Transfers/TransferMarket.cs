@@ -89,7 +89,10 @@ namespace Tactiqon.Application.Transfers
         {
             TransferOffer offer = GetOffer(offerId);
             if (offer.Status != TransferOfferStatus.Accepted) throw new InvalidOperationException("The selling club must accept the offer first.");
-            EnsureWindow(date);
+            bool offerWasMadeInWindow = TransferWindow.Summer(offer.OfferDate.Year).IsOpen(offer.OfferDate) ||
+                TransferWindow.Winter(offer.OfferDate.Year).IsOpen(offer.OfferDate);
+            if (!offerWasMadeInWindow || date.Date < offer.OfferDate || date.Date > offer.OfferDate.AddDays(7))
+                throw new InvalidOperationException("The accepted offer is no longer within its completion period.");
             if (_completedTransfers.Contains(offer.Id)) throw new InvalidOperationException("Transfer already completed.");
             Club buyer = GetClub(offer.BuyingClubId); Club seller = GetClub(offer.SellingClubId);
             Player player = GetPlayer(offer.PlayerId);
