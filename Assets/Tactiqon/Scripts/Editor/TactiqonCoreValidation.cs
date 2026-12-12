@@ -1303,12 +1303,18 @@ namespace Tactiqon.Editor
 
             GeneratedFootballWorld stadiumWorld = FootballWorldGenerator.Generate(20261219);
             Club stadiumClub = stadiumWorld.Clubs["valtorra_t1_c01"];
+            for (int wear = 0; wear < 5; wear++)
+                stadiumClub.Commercial.Stadium.RecordMatchdayWear(stadiumClub.Commercial.Stadium.Capacity);
             var stadiumDailyProcessor = new WorldDailyProcessor();
             stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 2), 35, 70);
             long monthlyStadiumCost = stadiumClub.Commercial.Stadium.MonthlyOperatingCost;
             Require(stadiumClub.Finances.Transactions.Any(item =>
                     item.Id == "stadium_operations_202608" && item.Amount == monthlyStadiumCost),
                 "Monthly stadium operating costs must be recorded during world-day processing.");
+            Require(stadiumClub.Finances.Transactions.Any(item =>
+                    item.Id == "stadium_maintenance_automatic_202608") &&
+                    stadiumClub.Commercial.Stadium.Condition > 80,
+                "A worn stadium must receive affordable preventive maintenance.");
             stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 3), 35, 70);
             Require(stadiumClub.Finances.Transactions.Count(item =>
                     item.Id == "stadium_operations_202608") == 1,
@@ -1344,6 +1350,23 @@ namespace Tactiqon.Editor
             Require(home.Finances.Balance == before + report.TotalIncome &&
                     home.Commercial.Supporters.Mood > 60 && home.Commercial.Reputation.Value > 35,
                 "Matchday income, supporter mood and club reputation must update together.");
+            ClubFinancialSummary augustSummary = home.Finances.GetSummary(
+                new DateTime(2026, 8, 1), new DateTime(2026, 9, 1));
+            long augustIncome = home.Finances.Transactions.Where(item =>
+                item.Date >= new DateTime(2026, 8, 1) && item.Date < new DateTime(2026, 9, 1) &&
+                (item.Type == FinancialTransactionType.TransferIncome ||
+                 item.Type == FinancialTransactionType.Sponsorship ||
+                 item.Type == FinancialTransactionType.PrizeMoney ||
+                 item.Type == FinancialTransactionType.OtherIncome)).Sum(item => item.Amount);
+            long augustExpenses = home.Finances.Transactions.Where(item =>
+                item.Date >= new DateTime(2026, 8, 1) && item.Date < new DateTime(2026, 9, 1) &&
+                item.Type != FinancialTransactionType.TransferIncome &&
+                item.Type != FinancialTransactionType.Sponsorship &&
+                item.Type != FinancialTransactionType.PrizeMoney &&
+                item.Type != FinancialTransactionType.OtherIncome).Sum(item => item.Amount);
+            Require(augustSummary.Income == augustIncome && augustSummary.Expenses == augustExpenses &&
+                    augustSummary.NetResult == augustIncome - augustExpenses,
+                "Financial summaries must accurately aggregate income, expenses and net result for a date range.");
             int standardPriceAttendance = home.Commercial.Supporters.EstimateAttendance(
                 home.Commercial.Stadium, home.Commercial.Reputation.Value, away.Commercial.Reputation.Value, 1.0, 1.0);
             home.Commercial.Stadium.SetTicketPrices(55, 95, 40);
