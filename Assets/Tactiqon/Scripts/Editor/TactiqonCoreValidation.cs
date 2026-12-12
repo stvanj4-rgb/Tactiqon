@@ -353,6 +353,9 @@ namespace Tactiqon.Editor
         private static void ValidateFootballWorldSaveSnapshot()
         {
             GeneratedFootballWorld generated = FootballWorldGenerator.Generate(73129);
+            Club financeTestClub = generated.Clubs.Values.First();
+            financeTestClub.Finances.RecordIncome("snapshot_income", new DateTime(2026, 12, 12),
+                FinancialTransactionType.Sponsorship, 12500, "Snapshot validation income");
             FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(captured.ToJson()).RestoreWorld();
 
@@ -388,6 +391,15 @@ namespace Tactiqon.Editor
                 restored.World.Countries.SelectMany(country => country.Leagues)
                     .Sum(league => league.ClubIds.Count) == restored.ClubCount,
                 "The restored player registry and country/league/club links must remain complete.");
+
+            Club restoredFinanceClub = restored.Clubs[financeTestClub.Id];
+            Require(restoredFinanceClub.Finances.Balance == financeTestClub.Finances.Balance &&
+                restoredFinanceClub.Finances.TransferBudget == financeTestClub.Finances.TransferBudget &&
+                restoredFinanceClub.Finances.WeeklyWageBudget == financeTestClub.Finances.WeeklyWageBudget &&
+                restoredFinanceClub.Finances.WeeklyPlayerWages == financeTestClub.Finances.WeeklyPlayerWages &&
+                restoredFinanceClub.Finances.Transactions.Count == financeTestClub.Finances.Transactions.Count &&
+                restoredFinanceClub.Finances.Transactions[0].Id == "snapshot_income",
+                "World snapshot must preserve club balances, wage budgets and financial transaction history.");
 
             captured.Clubs[0].FirstTeamIds = new[] { "missing_player_id" };
             bool rejectedUnknownRosterReference = false;
