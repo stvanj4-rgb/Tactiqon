@@ -2,13 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Transfers;
 namespace Tactiqon.Application.Transfers
 {
-    public sealed class TransferMarket
+    [AutoStaticsCleanup]
+    public sealed partial class TransferMarket
     {
         private static readonly ConditionalWeakTable<GeneratedFootballWorld, TransferMarket> SharedMarkets = new ConditionalWeakTable<GeneratedFootballWorld, TransferMarket>();
         private readonly GeneratedFootballWorld _world;
