@@ -81,6 +81,11 @@ namespace Tactiqon.Application.Competitions
                 throw new FormatException("Saved deferred fixture references an unknown club.");
             var settings = new MatchDaySettings(liveMatch.Seed, _seasonNumber, matchDate,
                 liveMatch.MatchIntensity, liveMatch.MatchId);
+            DateTime liveMatchDate = DateTime.Parse(liveMatch.MatchDate,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.RoundtripKind);
+            if (liveMatchDate.Date != matchDate.Date)
+                throw new FormatException("Saved live match and deferred world round use different dates.");
             if (settings.MatchId != leagueId + "_season_" + _seasonNumber +
                 "_round_" + round + "_fixture_" + fixtureIndex)
                 throw new FormatException("Saved live controller does not match the deferred fixture identity.");
