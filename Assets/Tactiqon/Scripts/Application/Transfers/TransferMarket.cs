@@ -238,11 +238,34 @@ namespace Tactiqon.Application.Transfers
         public static long EstimateMarketValue(Player player, DateTime valuationDate)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
-            int ability = (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
-                player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 7;
-            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 : player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
-            double contractFactor = 0.6 + Math.Min(36, player.Contract.RemainingDays(valuationDate)) / 60.0;
-            return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor * contractFactor));
+
+            int ability = GetOverall(player);
+            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
+                player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
+
+            // Contract length is measured in whole months, capped at three years.
+            // Short contracts reduce the fee; long contracts protect the selling club's value.
+            int remainingMonths = player.Contract.RemainingDays(valuationDate) / 30;
+            double contractFactor = 0.6 + Math.Min(36, remainingMonths) / 60.0;
+
+            PlayerDevelopmentProfile profile = player.DevelopmentProfile;
+            int potential = (profile.PacePotential + profile.ShootingPotential +
+                profile.PassingPotential + profile.TechniquePotential + profile.DefendingPotential +
+                profile.PhysicalPotential + profile.StaminaPotential) / 7;
+            int potentialGap = Math.Max(0, potential - ability);
+            double potentialFactor = 1.0 + Math.Min(25, potentialGap) * 0.004;
+
+            // A meaningful sample of actual match ratings can raise or lower the valuation.
+            // Players without enough appearances keep a neutral performance factor.
+            double performanceFactor = 1.0;
+            if (player.CareerHistory.MatchesPlayed >= 10)
+            {
+                double ratingDelta = (double)player.CareerHistory.AverageRating - 7.0;
+                performanceFactor = Math.Max(0.85, Math.Min(1.15, 1.0 + ratingDelta * 0.05));
+            }
+
+            return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor *
+                contractFactor * potentialFactor * performanceFactor));
         }
         private static void ValidateDestinationSquad(Club club, ClubTeamType team, Player player)
         {
