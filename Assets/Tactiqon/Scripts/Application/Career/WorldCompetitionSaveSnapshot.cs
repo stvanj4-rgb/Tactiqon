@@ -133,6 +133,12 @@ namespace Tactiqon.Application.Career
                     playedRounds.Contains(Round) || liveMatch == null)
                     throw new FormatException("Deferred managed round metadata is invalid.");
                 liveMatch.Validate();
+                DateTime liveDate = DateTime.Parse(liveMatch.MatchDate,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.RoundtripKind);
+                if (liveDate.Date != date.Date || liveMatch.CurrentMinute < 0 ||
+                    (MatchPlaybackState)liveMatch.PlaybackState == MatchPlaybackState.FullTime)
+                    throw new FormatException("Live-match checkpoint does not match the deferred round date or active state.");
                 LeagueData managedLeague = leagues.SingleOrDefault(item => item.LeagueId == LeagueId);
                 if (managedLeague == null || FixtureIndex >= managedLeague.Fixtures.Length)
                     throw new FormatException("Deferred managed fixture does not exist in its saved league.");
