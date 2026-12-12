@@ -1475,6 +1475,16 @@ namespace Tactiqon.Editor
                 "Top-tier clubs must generate larger stadiums than lower-tier clubs.");
             Require(home.Commercial.Supporters.SupporterBase > world.Clubs["valtorra_t5_c01"].Commercial.Supporters.SupporterBase,
                 "Top-tier clubs must generate larger supporter bases than lower-tier clubs.");
+            Require(home.Commercial.Stadium.GeneralTicketPrice >
+                    world.Clubs["valtorra_t2_c01"].Commercial.Stadium.GeneralTicketPrice &&
+                    world.Clubs["valtorra_t2_c01"].Commercial.Stadium.GeneralTicketPrice >
+                    world.Clubs["valtorra_t3_c01"].Commercial.Stadium.GeneralTicketPrice &&
+                    world.Clubs["valtorra_t3_c01"].Commercial.Stadium.GeneralTicketPrice >
+                    world.Clubs["valtorra_t4_c01"].Commercial.Stadium.GeneralTicketPrice &&
+                    world.Clubs["valtorra_t4_c01"].Commercial.Stadium.GeneralTicketPrice >
+                    world.Clubs["valtorra_t5_c01"].Commercial.Stadium.GeneralTicketPrice,
+                "Ticket prices must reflect the purchasing power and level of each domestic division.");
+
 
             var sponsor = new SponsorshipAgreement("validation_sponsor_contract", "Validation Energy",
                 new DateTime(2026, 7, 1), new DateTime(2028, 6, 30), 1200000, 25000, 10000);
@@ -1518,7 +1528,7 @@ namespace Tactiqon.Editor
                 home.Commercial.Stadium, home.Commercial.Reputation.Value, away.Commercial.Reputation.Value, 1.0, 1.0);
             Require(highPriceAttendance < standardPriceAttendance,
                 "Higher ticket prices must reduce estimated attendance.");
-            home.Commercial.Stadium.SetTicketPrices(18, 35, 12);
+            home.Commercial.Stadium.SetTicketPrices(20, 42, 13);
 
             bool duplicateMatchRejected = false;
             try
