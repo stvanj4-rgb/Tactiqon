@@ -13,6 +13,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - The managed fixture is committed to its league table and club histories only after full-time; it is not simulated a second time.
 - Match management controls operate on the active live simulation: substitutions use currently active players and unused bench players, while individual roles and focus update the live pitch and event timeline.
 - Full-time now presents a post-match debrief with player of the match, top performers, team statistics and key events.
+- Automatic live playback can be started and paused; the score, clock, 2D pitch markers and event timeline update while the match runs, with an automatic stop at half-time and full-time.
 - A clearly-labelled preview data source remains available when no career has been created.
 
 ## Career start
