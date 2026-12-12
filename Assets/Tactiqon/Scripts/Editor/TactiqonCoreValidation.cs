@@ -735,8 +735,11 @@ namespace Tactiqon.Editor
             while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 progressionClub.Squads.AddPlayer(ClubTeamType.U19,
                     CreateValidationPlayer("u19_capacity_" + progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count, 17));
-            Player overageYouth = CreateValidationPlayer("u15_overflow_preservation", 16);
+            Player overageYouth = CreateValidationPlayer("u15_overflow_preservation", 15);
             progressionClub.Squads.AddPlayer(ClubTeamType.U15, overageYouth);
+            PlayerDevelopmentEngine.AdvanceSeason(overageYouth, 0, 1);
+            Require(overageYouth.Age == 16,
+                "The academy capacity scenario must age the registered U15 player into the promotion bracket.");
             bool promoted = AcademyProgressionPolicy.Apply(
                 progressionClub, overageYouth, ClubTeamType.U15);
             Require(!promoted &&
