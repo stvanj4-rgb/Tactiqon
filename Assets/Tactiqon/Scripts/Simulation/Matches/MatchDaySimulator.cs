@@ -295,8 +295,14 @@ namespace Tactiqon.Simulation.Matches
             else if (possessionPhase >= 2)
             {
                 double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015;
-                double chance = Clamp(0.13 + attacking.Tactics.Tempo * 0.0010 +
-                    attacking.Tactics.Mentality * 0.00055 + chanceQuality, 0.12, 0.38);
+                double moraleFactor = GetTeamMoralePerformanceMultiplier(
+                    attacking.Club.Dynamics.TeamMorale) /
+                    GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
+                double chemistryFactor = attacking.Club.Dynamics.Chemistry / 1000.0;
+                double widthFactor = (attacking.Tactics.Width - 50) * 0.0005;
+                double chance = Clamp(0.13 + attacking.Tactics.Tempo * 0.0008 +
+                    attacking.Tactics.Mentality * 0.00045 + chanceQuality +
+                    chemistryFactor + widthFactor + (moraleFactor - 1.0) * 0.20, 0.10, 0.38);
 
                 if (random.NextDouble() < chance)
                 {
