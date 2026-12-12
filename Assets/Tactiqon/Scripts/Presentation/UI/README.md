@@ -12,6 +12,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Player profiles present all seven current attributes as visual rating bars, show the player's estimated attribute ceilings and development tendency, and include match sharpness, fitness, morale and accumulated playing time.
 - The academy screen reads the active club's U19 and U15 squads, ranks prospects by estimated potential, shows age/position/OVR and opens the selected youth player's full profile.
 - The transfer market is connected to the active career's transfer service: it displays contracted players from other clubs and registered free agents, supports name/position search, submits financially validated transfer offers, signs eligible free agents into age-appropriate squads and lists outgoing offers with their current status.
+- The world-day simulation processes expired contracts and registers those players as free agents, so the free-agent market is populated naturally as careers progress.
 - Transfer actions respect the career date and the domain's summer/winter transfer windows; the screen shows the next window when the market is closed.
 - Eligible U15 players can be promoted into U19 and eligible U19 players into the first team; promotion buttons disable when age rules or squad capacity prevent the move, and first-team promotions recalculate the wage total.
 - Player statistics include separate leaderboards for goals, assists, average match rating and goalkeeper clean sheets/saves; empty leaderboards explain when no match records exist.
