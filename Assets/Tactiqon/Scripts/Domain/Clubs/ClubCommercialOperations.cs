@@ -43,6 +43,38 @@ namespace Tactiqon.Domain.Clubs
         }
 
         /// <summary>Settles active sponsor instalments once per calendar month, independently of fixtures.</summary>
+        /// <summary>Charges monthly stadium operations and performs affordable preventive maintenance.</summary>
+        public long ProcessMonthlyStadiumOperations(DateTime date, ClubFinances finances)
+        {
+            if (finances == null) throw new ArgumentNullException(nameof(finances));
+            long totalCost = 0;
+            string monthKey = date.ToString("yyyyMM");
+            string operationsId = "stadium_operations_" + monthKey;
+            if (!finances.Transactions.Any(item => item.Id == operationsId))
+            {
+                long operatingCost = Stadium.MonthlyOperatingCost;
+                if (finances.Balance >= operatingCost)
+                {
+                    finances.Record(new FinancialTransaction(operationsId, date,
+                        FinancialTransactionType.OtherExpense, operatingCost, "Monthly stadium operating costs"));
+                    totalCost = checked(totalCost + operatingCost);
+                }
+            }
+
+            string maintenanceId = "automatic_" + monthKey;
+            if (Stadium.Condition <= 80 &&
+                !finances.Transactions.Any(item => item.Id == "stadium_maintenance_" + maintenanceId))
+            {
+                long maintenanceCost = Stadium.MaintenanceCost;
+                if (finances.Balance >= maintenanceCost)
+                {
+                    Stadium.ApplyMaintenance(finances, date, maintenanceId);
+                    totalCost = checked(totalCost + maintenanceCost);
+                }
+            }
+            return totalCost;
+        }
+
         public long ProcessMonthlySponsorPayments(DateTime date, ClubFinances finances)
         {
             if (finances == null) throw new ArgumentNullException(nameof(finances));
