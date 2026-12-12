@@ -1,0 +1,408 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Application.Competitions;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Matches;
+using UnityEngine;
+
+namespace Tactiqon.Application.Career
+{
+    /// <summary>Persists domestic league schedules, standings and authoritative match records.</summary>
+    [Serializable]
+    public sealed class WorldCompetitionSaveSnapshot
+    {
+        public int SchemaVersion = 1;
+        public int SeasonNumber;
+        public LeagueData[] Leagues;
+        public int[] PlayedWorldRounds;
+
+        public static WorldCompetitionSaveSnapshot Capture(WorldCompetitionManager manager)
+        {
+            if (manager == null) throw new ArgumentNullException(nameof(manager));
+            if (manager.HasDeferredManagedRound)
+                throw new InvalidOperationException("Finish the managed live match before saving the competition state.");
+            var snapshot = new WorldCompetitionSaveSnapshot
+            {
+                SeasonNumber = manager.SeasonNumber,
+                Leagues = manager.Leagues.Values.OrderBy(item => item.LeagueId, StringComparer.Ordinal)
+                    .Select(LeagueData.Capture).ToArray(),
+                PlayedWorldRounds = Enumerable.Range(1, 1000)
+                    .Where(manager.IsRoundPlayed).ToArray()
+            };
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public string ToJson()
+        {
+            Validate();
+            return JsonUtility.ToJson(this, false);
+        }
+
+        public static WorldCompetitionSaveSnapshot FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ArgumentException("Competition snapshot JSON is empty.", nameof(json));
+            WorldCompetitionSaveSnapshot snapshot;
+            try { snapshot = JsonUtility.FromJson<WorldCompetitionSaveSnapshot>(json); }
+            catch (Exception exception) { throw new FormatException("Competition snapshot JSON is invalid.", exception); }
+            if (snapshot == null) throw new FormatException("Competition snapshot is empty.");
+            snapshot.Validate();
+            return snapshot;
+        }
+
+        public WorldCompetitionManager Restore(GeneratedFootballWorld world)
+        {
+            Validate();
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            var manager = new WorldCompetitionManager(world, SeasonNumber);
+            if (manager.LeagueCount != Leagues.Length)
+                throw new FormatException("Saved competition league count does not match the football world.");
+            foreach (LeagueData data in Leagues)
+                manager.RestoreLeague(data.Restore(world));
+            manager.RestorePlayedWorldRounds(PlayedWorldRounds);
+            return manager;
+        }
+
+        public void Validate()
+        {
+            if (SchemaVersion != 1) throw new FormatException("Unsupported world competition snapshot version.");
+            if (SeasonNumber < 1 || Leagues == null || PlayedWorldRounds == null)
+                throw new FormatException("World competition snapshot is missing required data.");
+            var leagueIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (LeagueData league in Leagues)
+            {
+                if (league == null) throw new FormatException("Competition snapshot contains an empty league.");
+                league.Validate();
+                if (!leagueIds.Add(league.LeagueId))
+                    throw new FormatException("Competition snapshot contains duplicate league IDs.");
+            }
+            var rounds = new HashSet<int>();
+            foreach (int round in PlayedWorldRounds)
+                if (round < 1 || !rounds.Add(round))
+                    throw new FormatException("Played world round list contains an invalid or duplicate round.");
+        }
+
+        [Serializable]
+        public sealed class LeagueData
+        {
+            public string LeagueId;
+            public FixtureData[] Fixtures;
+            public TableEntryData[] Standings;
+            public MatchResultData[] Results;
+            public MatchDayResultData[] DetailedResults;
+
+            public static LeagueData Capture(LeagueSeason season) => new LeagueData
+            {
+                LeagueId = season.LeagueId,
+                Fixtures = season.Fixtures.Select(FixtureData.Capture).ToArray(),
+                Standings = season.Table.Standings.Select(TableEntryData.Capture).ToArray(),
+                Results = season.Results.OrderBy(pair => pair.Key)
+                    .Select(pair => MatchResultData.Capture(pair.Key, pair.Value)).ToArray(),
+                DetailedResults = season.DetailedResults.OrderBy(pair => pair.Key)
+                    .Select(pair => MatchDayResultData.Capture(pair.Key, pair.Value)).ToArray()
+            };
+
+            public void Validate()
+            {
+                if (string.IsNullOrWhiteSpace(LeagueId) || Fixtures == null || Standings == null ||
+                    Results == null || DetailedResults == null || Fixtures.Length == 0 || Standings.Length < 2)
+                    throw new FormatException("Saved league season is incomplete.");
+                var clubIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (TableEntryData entry in Standings)
+                {
+                    if (entry == null) throw new FormatException("Saved league table contains an empty entry.");
+                    entry.Validate();
+                    if (!clubIds.Add(entry.ClubId))
+                        throw new FormatException("Saved league table contains duplicate clubs.");
+                }
+                foreach (FixtureData fixture in Fixtures)
+                {
+                    if (fixture == null) throw new FormatException("Saved schedule contains an empty fixture.");
+                    fixture.Validate(clubIds);
+                }
+                var indexes = new HashSet<int>();
+                foreach (MatchResultData result in Results)
+                {
+                    if (result == null) throw new FormatException("Saved result list contains an empty result.");
+                    result.Validate(Fixtures);
+                    if (!indexes.Add(result.FixtureIndex))
+                        throw new FormatException("A fixture has multiple saved results.");
+                }
+                foreach (MatchDayResultData result in DetailedResults)
+                {
+                    if (result == null) throw new FormatException("Saved detailed result list contains an empty result.");
+                    result.Validate(Fixtures);
+                    if (!indexes.Add(result.FixtureIndex))
+                        throw new FormatException("A fixture has multiple saved results.");
+                }
+
+                // Recompute standings from all saved results to reject inconsistent or tampered tables.
+                var expected = clubIds.ToDictionary(id => id, id => new int[6], StringComparer.Ordinal);
+                foreach (MatchResultData result in Results)
+                    Apply(expected, Fixtures[result.FixtureIndex], result.HomeGoals, result.AwayGoals);
+                foreach (MatchDayResultData result in DetailedResults)
+                    Apply(expected, Fixtures[result.FixtureIndex], result.HomeGoals, result.AwayGoals);
+                foreach (TableEntryData entry in Standings)
+                {
+                    int[] values = expected[entry.ClubId];
+                    if (values[0] != entry.Played || values[1] != entry.Won || values[2] != entry.Drawn ||
+                        values[3] != entry.Lost || values[4] != entry.GoalsFor || values[5] != entry.GoalsAgainst)
+                        throw new FormatException("Saved league standings do not match the saved match results.");
+                }
+            }
+
+            private static void Apply(Dictionary<string, int[]> table, FixtureData fixture, int homeGoals, int awayGoals)
+            {
+                int[] home = table[fixture.HomeClubId], away = table[fixture.AwayClubId];
+                home[0]++; away[0]++;
+                home[4] += homeGoals; home[5] += awayGoals;
+                away[4] += awayGoals; away[5] += homeGoals;
+                if (homeGoals > awayGoals) { home[1]++; away[3]++; }
+                else if (homeGoals < awayGoals) { away[1]++; home[3]++; }
+                else { home[2]++; away[2]++; }
+            }
+
+            public LeagueSeason Restore(GeneratedFootballWorld world)
+            {
+                Validate();
+                LeagueDefinition definition = world.World.Countries.SelectMany(country => country.Leagues)
+                    .FirstOrDefault(item => item.Id == LeagueId);
+                if (definition == null || !new HashSet<string>(definition.ClubIds, StringComparer.Ordinal)
+                    .SetEquals(Standings.Select(item => item.ClubId)))
+                    throw new FormatException("Saved league does not match the generated world's club membership.");
+                var fixtures = Fixtures.Select(item => item.Restore()).ToList();
+                var table = Standings.Select(item => item.Restore()).ToList();
+                var season = new LeagueSeason(LeagueId, fixtures, table);
+                foreach (MatchResultData result in Results)
+                    season.RestorePlayedFixture(result.FixtureIndex, result.Restore(), null);
+                foreach (MatchDayResultData result in DetailedResults)
+                    season.RestorePlayedFixture(result.FixtureIndex, null, result.Restore(world));
+                return season;
+            }
+        }
+
+        [Serializable]
+        public sealed class FixtureData
+        {
+            public int Round, Matchday;
+            public string HomeClubId, AwayClubId;
+            public bool IsReturnLeg;
+            public static FixtureData Capture(LeagueFixture fixture) => new FixtureData
+            {
+                Round = fixture.Round, Matchday = fixture.Matchday,
+                HomeClubId = fixture.HomeClubId, AwayClubId = fixture.AwayClubId,
+                IsReturnLeg = fixture.IsReturnLeg
+            };
+            public void Validate(HashSet<string> clubIds)
+            {
+                if (Round < 1 || Matchday < 1 || string.IsNullOrWhiteSpace(HomeClubId) ||
+                    string.IsNullOrWhiteSpace(AwayClubId) || HomeClubId == AwayClubId ||
+                    !clubIds.Contains(HomeClubId) || !clubIds.Contains(AwayClubId))
+                    throw new FormatException("Saved league fixture is invalid.");
+            }
+            public LeagueFixture Restore() => new LeagueFixture(Round, Matchday, HomeClubId, AwayClubId, IsReturnLeg);
+        }
+
+        [Serializable]
+        public sealed class TableEntryData
+        {
+            public string ClubId;
+            public int Played, Won, Drawn, Lost, GoalsFor, GoalsAgainst;
+            public static TableEntryData Capture(LeagueTableEntry entry) => new TableEntryData
+            {
+                ClubId = entry.ClubId, Played = entry.Played, Won = entry.Won,
+                Drawn = entry.Drawn, Lost = entry.Lost, GoalsFor = entry.GoalsFor,
+                GoalsAgainst = entry.GoalsAgainst
+            };
+            public void Validate()
+            {
+                if (string.IsNullOrWhiteSpace(ClubId) || Played < 0 || Won < 0 || Drawn < 0 ||
+                    Lost < 0 || Won + Drawn + Lost != Played || GoalsFor < 0 || GoalsAgainst < 0)
+                    throw new FormatException("Saved league table entry is invalid.");
+            }
+            public LeagueTableEntry Restore()
+            {
+                Validate();
+                return new LeagueTableEntry(ClubId)
+                {
+                    Played = Played, Won = Won, Drawn = Drawn, Lost = Lost,
+                    GoalsFor = GoalsFor, GoalsAgainst = GoalsAgainst
+                };
+            }
+        }
+
+        [Serializable]
+        public sealed class MatchResultData
+        {
+            public int FixtureIndex, HomeGoals, AwayGoals, HomeShots, AwayShots, HomePossession;
+            public string HomeTeamId, AwayTeamId;
+            public EventData[] Events;
+            public static MatchResultData Capture(int index, MatchResult result) => new MatchResultData
+            {
+                FixtureIndex = index, HomeTeamId = result.HomeTeamId, AwayTeamId = result.AwayTeamId,
+                HomeGoals = result.HomeGoals, AwayGoals = result.AwayGoals,
+                HomeShots = result.HomeShots, AwayShots = result.AwayShots,
+                HomePossession = result.HomePossession,
+                Events = result.Events.Select(EventData.Capture).ToArray()
+            };
+            public void Validate(FixtureData[] fixtures)
+            {
+                if (FixtureIndex < 0 || FixtureIndex >= fixtures.Length || HomeGoals < 0 || AwayGoals < 0 ||
+                    HomeShots < 0 || AwayShots < 0 || HomePossession < 0 || HomePossession > 100 ||
+                    HomeTeamId != fixtures[FixtureIndex].HomeClubId || AwayTeamId != fixtures[FixtureIndex].AwayClubId ||
+                    Events == null) throw new FormatException("Saved match result is invalid.");
+                foreach (EventData item in Events) if (item == null) throw new FormatException("Saved match contains an empty event."); else item.Validate();
+            }
+            public MatchResult Restore() => new MatchResult(HomeTeamId, AwayTeamId, HomeGoals, AwayGoals,
+                HomeShots, AwayShots, HomePossession, Events.Select(item => item.Restore()).ToList());
+        }
+
+        [Serializable]
+        public sealed class MatchDayResultData
+        {
+            public int FixtureIndex, HomeGoals, AwayGoals, HomePlayerCount;
+            public string HomeClubId, AwayClubId;
+            public TeamStatisticsData HomeStatistics, AwayStatistics;
+            public EventData[] Events;
+            public PerformanceData[] Performances;
+            public SubstitutionData[] Substitutions;
+
+            public static MatchDayResultData Capture(int index, MatchDayResult result) => new MatchDayResultData
+            {
+                FixtureIndex = index, HomeClubId = result.HomeClubId, AwayClubId = result.AwayClubId,
+                HomeGoals = result.HomeGoals, AwayGoals = result.AwayGoals, HomePlayerCount = result.HomePlayerCount,
+                HomeStatistics = TeamStatisticsData.Capture(result.HomeStatistics),
+                AwayStatistics = TeamStatisticsData.Capture(result.AwayStatistics),
+                Events = result.Events.Select(EventData.Capture).ToArray(),
+                Performances = result.PlayerPerformances.Select(PerformanceData.Capture).ToArray(),
+                Substitutions = result.Substitutions.Select(SubstitutionData.Capture).ToArray()
+            };
+
+            public void Validate(FixtureData[] fixtures)
+            {
+                if (FixtureIndex < 0 || FixtureIndex >= fixtures.Length || HomeGoals < 0 || AwayGoals < 0 ||
+                    HomeClubId != fixtures[FixtureIndex].HomeClubId || AwayClubId != fixtures[FixtureIndex].AwayClubId ||
+                    HomeStatistics == null || AwayStatistics == null || Events == null ||
+                    Performances == null || Substitutions == null || HomePlayerCount < 0 ||
+                    HomePlayerCount > Performances.Length)
+                    throw new FormatException("Saved detailed match result is invalid.");
+                HomeStatistics.Validate(HomeClubId, HomeGoals);
+                AwayStatistics.Validate(AwayClubId, AwayGoals);
+                foreach (EventData item in Events) { if (item == null) throw new FormatException("Empty match event."); item.Validate(); }
+                foreach (PerformanceData item in Performances) { if (item == null) throw new FormatException("Empty player performance."); item.Validate(); }
+                foreach (SubstitutionData item in Substitutions) { if (item == null) throw new FormatException("Empty substitution."); item.Validate(); }
+            }
+
+            public MatchDayResult Restore(GeneratedFootballWorld world)
+            {
+                ValidateForRestore();
+                var performances = Performances.Select(item => item.Restore(world)).ToList();
+                return new MatchDayResult(HomeClubId, AwayClubId, HomeGoals, AwayGoals,
+                    HomeStatistics.Restore(), AwayStatistics.Restore(),
+                    Events.Select(item => item.Restore()).ToList(), performances,
+                    Substitutions.Select(item => item.Restore()).ToList(), HomePlayerCount);
+            }
+
+            private void ValidateForRestore()
+            {
+                if (Performances == null || Events == null || Substitutions == null)
+                    throw new FormatException("Saved detailed match data is incomplete.");
+            }
+        }
+
+        [Serializable]
+        public sealed class TeamStatisticsData
+        {
+            public string TeamId;
+            public int Goals, Shots, ShotsOnTarget, Possession, Corners, Fouls,
+                PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves;
+            public static TeamStatisticsData Capture(MatchTeamStatistics value) => new TeamStatisticsData
+            {
+                TeamId = value.TeamId, Goals = value.Goals, Shots = value.Shots,
+                ShotsOnTarget = value.ShotsOnTarget, Possession = value.Possession,
+                Corners = value.Corners, Fouls = value.Fouls, PassesAttempted = value.PassesAttempted,
+                PassesCompleted = value.PassesCompleted, YellowCards = value.YellowCards,
+                RedCards = value.RedCards, Saves = value.Saves
+            };
+            public void Validate(string teamId, int goals)
+            {
+                if (TeamId != teamId || Goals != goals || Goals < 0 || Shots < 0 ||
+                    ShotsOnTarget < 0 || ShotsOnTarget > Shots || Possession < 0 || Possession > 100 ||
+                    Corners < 0 || Fouls < 0 || PassesAttempted < 0 || PassesCompleted < 0 ||
+                    PassesCompleted > PassesAttempted || YellowCards < 0 || RedCards < 0 || Saves < 0)
+                    throw new FormatException("Saved team match statistics are invalid.");
+            }
+            public MatchTeamStatistics Restore() => new MatchTeamStatistics(TeamId, Goals, Shots,
+                ShotsOnTarget, Possession, Corners, Fouls, PassesAttempted, PassesCompleted,
+                YellowCards, RedCards, Saves);
+        }
+
+        [Serializable]
+        public sealed class EventData
+        {
+            public int Minute, Type;
+            public string TeamId, Description;
+            public static EventData Capture(MatchEvent value) => new EventData
+            {
+                Minute = value.Minute, Type = (int)value.Type, TeamId = value.TeamId, Description = value.Description
+            };
+            public void Validate()
+            {
+                if (Minute < 0 || Minute > 120 || !Enum.IsDefined(typeof(MatchEventType), Type) ||
+                    string.IsNullOrWhiteSpace(TeamId) || Description == null)
+                    throw new FormatException("Saved match event is invalid.");
+            }
+            public MatchEvent Restore() => new MatchEvent(Minute, (MatchEventType)Type, TeamId, Description);
+        }
+
+        [Serializable]
+        public sealed class PerformanceData
+        {
+            public string PlayerId;
+            public int MinutesPlayed, Goals, Assists, YellowCards, RedCards, Shots, KeyPasses, Tackles, Saves;
+            public float Rating;
+            public static PerformanceData Capture(MatchPlayerPerformance value) => new PerformanceData
+            {
+                PlayerId = value.Player.Id, MinutesPlayed = value.MinutesPlayed, Goals = value.Goals,
+                Assists = value.Assists, YellowCards = value.YellowCards, RedCards = value.RedCards,
+                Shots = value.Shots, KeyPasses = value.KeyPasses, Tackles = value.Tackles,
+                Saves = value.Saves, Rating = (float)value.Rating
+            };
+            public void Validate()
+            {
+                if (string.IsNullOrWhiteSpace(PlayerId) || MinutesPlayed < 0 || MinutesPlayed > 120 ||
+                    Goals < 0 || Assists < 0 || YellowCards < 0 || RedCards < 0 ||
+                    Shots < 0 || KeyPasses < 0 || Tackles < 0 || Saves < 0 ||
+                    float.IsNaN(Rating) || float.IsInfinity(Rating) || Rating < 0 || Rating > 10)
+                    throw new FormatException("Saved player match performance is invalid.");
+            }
+            public MatchPlayerPerformance Restore(GeneratedFootballWorld world)
+            {
+                Validate();
+                if (!world.Players.TryGetValue(PlayerId, out Player player))
+                    throw new FormatException("Saved match performance references an unknown player.");
+                return new MatchPlayerPerformance(player, MinutesPlayed, Goals, Assists,
+                    YellowCards, RedCards, Shots, KeyPasses, Tackles, Saves, (decimal)Rating);
+            }
+        }
+
+        [Serializable]
+        public sealed class SubstitutionData
+        {
+            public int Minute;
+            public string PlayerOffId, PlayerOnId;
+            public static SubstitutionData Capture(MatchSubstitutionRecord value) => new SubstitutionData
+            { Minute = value.Minute, PlayerOffId = value.PlayerOffId, PlayerOnId = value.PlayerOnId };
+            public void Validate()
+            {
+                if (Minute < 1 || Minute > 120 || string.IsNullOrWhiteSpace(PlayerOffId) ||
+                    string.IsNullOrWhiteSpace(PlayerOnId) || PlayerOffId == PlayerOnId)
+                    throw new FormatException("Saved substitution is invalid.");
+            }
+            public MatchSubstitutionRecord Restore() => new MatchSubstitutionRecord(Minute, PlayerOffId, PlayerOnId);
+        }
+    }
+}
