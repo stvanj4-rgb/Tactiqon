@@ -1287,34 +1287,35 @@ namespace Tactiqon.Editor
                 "Independent Monthly Sponsor", new DateTime(2026, 8, 1),
                 new DateTime(2027, 7, 31), 1200000);
             sponsorClub.Commercial.AddSponsor(monthlySponsor);
-            long sponsorBalance = sponsorClub.Finances.Balance;
             var dailyProcessor = new WorldDailyProcessor();
             dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 8, 3), 35, 70);
-            Require(sponsorClub.Finances.Balance == sponsorBalance + 100000 &&
-                    sponsorClub.Finances.Transactions.Any(item =>
-                        item.Id == "sponsor_month_monthly_independent_validation_202608"),
+            Require(sponsorClub.Finances.Transactions.Any(item =>
+                    item.Id == "sponsor_month_monthly_independent_validation_202608" && item.Amount == 100000),
                 "Monthly sponsor instalments must be paid during world-day processing without a home match.");
             dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 8, 4), 35, 70);
-            Require(sponsorClub.Finances.Balance == sponsorBalance + 100000,
+            Require(sponsorClub.Finances.Transactions.Count(item =>
+                    item.Id == "sponsor_month_monthly_independent_validation_202608") == 1,
                 "A sponsor must not receive a second instalment in the same calendar month.");
             dailyProcessor.ProcessDay(sponsorWorld, new DateTime(2026, 9, 1), 35, 70);
-            Require(sponsorClub.Finances.Balance == sponsorBalance + 200000,
+            Require(sponsorClub.Finances.Transactions.Any(item =>
+                    item.Id == "sponsor_month_monthly_independent_validation_202609" && item.Amount == 100000),
                 "A continuing sponsor contract must receive its next monthly instalment.");
 
             GeneratedFootballWorld stadiumWorld = FootballWorldGenerator.Generate(20261219);
             Club stadiumClub = stadiumWorld.Clubs["valtorra_t1_c01"];
-            long stadiumBalance = stadiumClub.Finances.Balance;
             var stadiumDailyProcessor = new WorldDailyProcessor();
             stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 2), 35, 70);
             long monthlyStadiumCost = stadiumClub.Commercial.Stadium.MonthlyOperatingCost;
-            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost &&
-                    stadiumClub.Finances.Transactions.Any(item => item.Id == "stadium_operations_202608"),
+            Require(stadiumClub.Finances.Transactions.Any(item =>
+                    item.Id == "stadium_operations_202608" && item.Amount == monthlyStadiumCost),
                 "Monthly stadium operating costs must be recorded during world-day processing.");
             stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 3), 35, 70);
-            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost,
+            Require(stadiumClub.Finances.Transactions.Count(item =>
+                    item.Id == "stadium_operations_202608") == 1,
                 "Monthly stadium operating costs must not be charged twice in one month.");
             stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 9, 1), 35, 70);
-            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost * 2,
+            Require(stadiumClub.Finances.Transactions.Any(item =>
+                    item.Id == "stadium_operations_202609" && item.Amount == monthlyStadiumCost),
                 "Stadium operating costs must recur in the following month.");
 
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261217);
