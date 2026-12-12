@@ -207,6 +207,14 @@ namespace Tactiqon.Simulation.Matches
                 _awayLineup, _startingHomeTactics, _startingAwayTactics, _settings, _decisions);
         }
 
+        internal void RestoreClockProgress(double minuteProgress)
+        {
+            if (double.IsNaN(minuteProgress) || double.IsInfinity(minuteProgress) ||
+                minuteProgress < CurrentMinute || minuteProgress >= CurrentMinute + 1.000001)
+                throw new ArgumentOutOfRangeException(nameof(minuteProgress));
+            _minuteProgress = minuteProgress;
+        }
+
         private int NextDecisionMinute()
         {
             if (CurrentMinute >= 90) throw new InvalidOperationException("The match is complete.");
