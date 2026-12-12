@@ -11,10 +11,10 @@ namespace Tactiqon.Application.Seasons
             if (club == null || player == null) return false;
             if (currentTeam == ClubTeamType.U15 && player.Age >= 16)
             {
-                if (club.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
-                    club.Squads.MovePlayer(player.Id, ClubTeamType.U19);
-                else
-                    club.Squads.RemovePlayer(player.Id);
+                if (club.Squads.GetPlayers(ClubTeamType.U19).Count >= 25)
+                    return false;
+
+                club.Squads.MovePlayer(player.Id, ClubTeamType.U19);
                 return true;
             }
 
@@ -25,7 +25,8 @@ namespace Tactiqon.Application.Seasons
                 else if (club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count < 28)
                     club.Squads.MovePlayer(player.Id, ClubTeamType.FirstTeam);
                 else
-                    club.Squads.RemovePlayer(player.Id);
+                    return false;
+
                 return true;
             }
 
