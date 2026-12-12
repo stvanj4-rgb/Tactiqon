@@ -81,25 +81,12 @@ namespace Tactiqon.Application.Career
             if (!File.Exists(backupPath))
                 throw new FormatException("The career save is unreadable and no backup is available.", primaryFailure);
 
+            string backupJson;
+            CareerState restored;
             try
             {
-                string backupJson = File.ReadAllText(backupPath, Encoding.UTF8);
-                CareerState restored = CareerSaveMetadata.FromJson(backupJson).RestoreCareerState();
-
-                // Repair the primary slot only after the backup has passed full validation.
-                string recoveryPath = path + ".recover";
-                try
-                {
-                    File.WriteAllText(recoveryPath, backupJson, new UTF8Encoding(false));
-                    if (File.Exists(path)) File.Delete(path);
-                    File.Move(recoveryPath, path);
-                }
-                finally
-                {
-                    if (File.Exists(recoveryPath)) File.Delete(recoveryPath);
-                }
-
-                return restored;
+                backupJson = File.ReadAllText(backupPath, Encoding.UTF8);
+                restored = CareerSaveMetadata.FromJson(backupJson).RestoreCareerState();
             }
             catch (Exception backupFailure)
             {
@@ -107,6 +94,21 @@ namespace Tactiqon.Application.Career
                     primaryFailure == null ? backupFailure :
                     new AggregateException(primaryFailure, backupFailure));
             }
+
+            // Repair the primary slot only after the backup has passed full validation.
+            string recoveryPath = path + ".recover";
+            try
+            {
+                File.WriteAllText(recoveryPath, backupJson, new UTF8Encoding(false));
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(recoveryPath, path);
+            }
+            finally
+            {
+                if (File.Exists(recoveryPath)) File.Delete(recoveryPath);
+            }
+
+            return restored;
         }
 
         public bool Exists(string slotId)
