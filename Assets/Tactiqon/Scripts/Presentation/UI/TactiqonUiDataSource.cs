@@ -50,6 +50,7 @@ namespace Tactiqon.Presentation.UI
         Texture MatchPitchTexture { get; }
         void AttachMatchPitchPresentation(MatchPitchPresentationDriver driver, RenderTexture target);
         void SetMatchPitchCameraMode(MatchPitchCameraMode mode);
+        void SetMatchPitchPresentationVisible(bool visible);
         MatchDebrief MatchDebrief { get; }
         IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
         IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
@@ -109,6 +110,7 @@ namespace Tactiqon.Presentation.UI
         public Texture MatchPitchTexture => null;
         public void AttachMatchPitchPresentation(MatchPitchPresentationDriver driver, RenderTexture target) { }
         public void SetMatchPitchCameraMode(MatchPitchCameraMode mode) { }
+        public void SetMatchPitchPresentationVisible(bool visible) { }
         public MatchDebrief MatchDebrief => null;
         public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
         public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
