@@ -343,6 +343,17 @@ namespace Tactiqon.Presentation.UI
                 match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
                     data.LastMatchdayMatchCount));
 
+                if (data.MatchPlaybackIsComplete &&
+                    data.MatchHomeStatistics != null && data.MatchAwayStatistics != null)
+                {
+                    var matchStats = TactiqonUiTheme.Row();
+                    matchStats.Add(Metric(data.MatchHomeStatistics.Shots.ToString(), "Střely domácích"));
+                    matchStats.Add(Metric(data.MatchAwayStatistics.Shots.ToString(), "Střely hostů"));
+                    matchStats.Add(Metric(data.MatchHomeStatistics.Possession + " %", "Držení míče domácích"));
+                    matchStats.Add(Metric(data.MatchAwayStatistics.Possession + " %", "Držení míče hostů"));
+                    match.Add(matchStats);
+                }
+
                 if (data.MatchPlaybackIsHalfTime)
                 {
                     match.Add(TactiqonUiTheme.ActionButton("Pokračovat do 2. poločasu", () =>
@@ -388,7 +399,7 @@ namespace Tactiqon.Presentation.UI
                     match.Add(speeds);
                     match.Add(TactiqonUiTheme.ActionButton("Posunout o 5 minut", () =>
                     {
-                        data.AdvanceMatchPlayback(10.0);
+                        data.AdvanceMatchPlayback(10.0 / data.MatchPlaybackSpeed);
                         navigate(TactiqonScreen.Matches);
                     }, true));
                     match.Add(TactiqonUiTheme.MutedLabel("Přenos lze kdykoliv pozastavit tím, že jej neposuneš. O poločase se automaticky zastaví."));

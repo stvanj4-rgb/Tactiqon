@@ -93,6 +93,8 @@ namespace Tactiqon.Presentation.UI
         public int MatchPlaybackSpeed => _matchPlayback == null ? 1 : _matchPlayback.SpeedMultiplier;
         public int MatchHomeGoals => _matchPlayback == null ? 0 : _matchPlayback.HomeGoals;
         public int MatchAwayGoals => _matchPlayback == null ? 0 : _matchPlayback.AwayGoals;
+        public MatchTeamStatistics MatchHomeStatistics => _matchPlayback?.FinalResult?.HomeStatistics;
+        public MatchTeamStatistics MatchAwayStatistics => _matchPlayback?.FinalResult?.AwayStatistics;
         public string MatchHomeName => _matchHomeName ?? string.Empty;
         public string MatchAwayName => _matchAwayName ?? string.Empty;
         public int LastMatchdayMatchCount => _lastMatchdayReport == null ? 0 : _lastMatchdayReport.MatchesPlayed;

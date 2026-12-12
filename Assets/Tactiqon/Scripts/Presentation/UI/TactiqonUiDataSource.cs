@@ -38,6 +38,8 @@ namespace Tactiqon.Presentation.UI
         int MatchPlaybackSpeed { get; }
         int MatchHomeGoals { get; }
         int MatchAwayGoals { get; }
+        MatchTeamStatistics MatchHomeStatistics { get; }
+        MatchTeamStatistics MatchAwayStatistics { get; }
         string MatchHomeName { get; }
         string MatchAwayName { get; }
         int LastMatchdayMatchCount { get; }
@@ -83,6 +85,8 @@ namespace Tactiqon.Presentation.UI
         public int MatchPlaybackSpeed => 1;
         public int MatchHomeGoals => 0;
         public int MatchAwayGoals => 0;
+        public MatchTeamStatistics MatchHomeStatistics => null;
+        public MatchTeamStatistics MatchAwayStatistics => null;
         public string MatchHomeName => string.Empty;
         public string MatchAwayName => string.Empty;
         public int LastMatchdayMatchCount => 0;
