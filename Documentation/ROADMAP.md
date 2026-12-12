@@ -127,5 +127,6 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Refresh live shots, shots on target, possession, passing accuracy and recent momentum throughout automatic playback.
 - [x] Connect the animated camera-driven pitch scene to the live match hub with a render-texture feed and full-pitch, ball-follow and tactical camera modes.
 - [x] Add event-specific pitch highlights for goals, shots, saves, corners, key passes and tackles.
+- [x] Shape attacking support and defensive compactness from recent attacking events, with a short decay so the pitch returns to its base formation.
 - [x] Validate that live role/focus changes alter the projected tactical player position.
 - [ ] Add advanced match presentation controls and richer event-specific player/goal-area sequences.
