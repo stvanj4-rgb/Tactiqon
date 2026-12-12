@@ -345,6 +345,23 @@ namespace Tactiqon.Editor
                 new DateTime(2026, 8, 16), 45, 80);
             Require(daily.PlayersProcessed == 2 && daily.Chemistry >= 0 && daily.Chemistry <= 100,
                 "Daily processing must update every registered player and recalculate chemistry.");
+
+            Player restedWithoutStaff = CreateValidationPlayer("staff_recovery_comparison", 24);
+            Player restedWithStaff = CreateValidationPlayer("staff_recovery_comparison", 24);
+            PlayerConditionEngine.ApplyMatch(restedWithoutStaff, new DateTime(2026, 8, 15), 90, 70, 7788);
+            PlayerConditionEngine.ApplyMatch(restedWithStaff, new DateTime(2026, 8, 15), 90, 70, 7788);
+            var clubWithoutStaff = new Club("recovery_without_staff", "Recovery FC", "valtorra",
+                new[] { restedWithoutStaff });
+            var clubWithStaff = new Club("recovery_with_staff", "Staff Recovery FC", "valtorra",
+                new[] { restedWithStaff });
+            clubWithStaff.Staff.Hire(new ClubStaffMember("fitness_validation", "Fitness Coach",
+                StaffRole.FitnessCoach, 100, 10, 1000), clubWithStaff.Finances);
+            clubWithStaff.Staff.Hire(new ClubStaffMember("physio_validation", "Physio",
+                StaffRole.Physio, 100, 10, 1000), clubWithStaff.Finances);
+            ClubDailyProcessor.ProcessDay(clubWithoutStaff, new DateTime(2026, 8, 16), 45, 80);
+            ClubDailyProcessor.ProcessDay(clubWithStaff, new DateTime(2026, 8, 16), 45, 80);
+            Require(restedWithStaff.Condition.Fitness > restedWithoutStaff.Condition.Fitness,
+                "Fitness coaches must improve daily player fitness recovery.");
             IReadOnlyList<Player> selected = ClubDailyProcessor.SelectBestAvailable(club,
                 ClubTeamType.FirstTeam, 2);
             Require(selected.Count <= 2 && selected.All(item => item.Condition.IsMatchFit),
