@@ -22,10 +22,8 @@ namespace Tactiqon.Simulation.Matches
         public void SetTarget(MatchPitchFrame frame)
         {
             if (frame == null) return;
-
             _target = frame;
-            if (Current == null)
-                Current = frame;
+            if (Current == null) Current = frame;
         }
 
         public MatchPitchFrame Advance(float deltaSeconds)
@@ -38,10 +36,8 @@ namespace Tactiqon.Simulation.Matches
 
             var currentById = new Dictionary<string, MatchPitchPlayerState>();
             if (Current != null)
-            {
                 foreach (MatchPitchPlayerState player in Current.Players)
                     currentById[player.PlayerId] = player;
-            }
 
             var players = new List<MatchPitchPlayerState>(_target.Players.Count);
             foreach (MatchPitchPlayerState targetPlayer in _target.Players)
@@ -51,26 +47,14 @@ namespace Tactiqon.Simulation.Matches
                     ? MatchPitchPoint.Lerp(currentPlayer.Position, targetPlayer.Position, playerBlend)
                     : targetPlayer.Position;
 
-                players.Add(new MatchPitchPlayerState(
-                    targetPlayer.PlayerId,
-                    targetPlayer.PlayerName,
-                    targetPlayer.IsHome,
-                    targetPlayer.IsOnPitch,
-                    position,
-                    targetPlayer.Role,
-                    targetPlayer.Focus));
+                players.Add(new MatchPitchPlayerState(targetPlayer.PlayerId, targetPlayer.PlayerName,
+                    targetPlayer.IsHome, targetPlayer.IsOnPitch, position, targetPlayer.Role, targetPlayer.Focus));
             }
 
             MatchPitchPoint currentBall = Current == null ? _target.Ball : Current.Ball;
             MatchPitchPoint ball = MatchPitchPoint.Lerp(currentBall, _target.Ball, ballBlend);
-
-            Current = new MatchPitchFrame(
-                _target.Minute,
-                ball,
-                players,
-                _target.HighlightedPlayerId,
-                _target.HighlightedEvent);
-
+            Current = new MatchPitchFrame(_target.Minute, ball, players, _target.HighlightedPlayerId,
+                _target.HighlightedEvent, _target.HighlightedEventMinute);
             return Current;
         }
 
@@ -78,8 +62,6 @@ namespace Tactiqon.Simulation.Matches
         {
             if (deltaSeconds <= 0f) return 0f;
             if (transitionSeconds <= 0f) return 1f;
-
-            // Reach roughly 98% of a stationary target within the configured duration.
             return 1f - (float)Math.Exp(-4f * deltaSeconds / transitionSeconds);
         }
     }
