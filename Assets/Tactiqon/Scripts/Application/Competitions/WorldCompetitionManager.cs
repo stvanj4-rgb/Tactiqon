@@ -22,6 +22,7 @@ namespace Tactiqon.Application.Competitions
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
         private DeferredManagedRound _deferredManagedRound;
+        private LiveMatchController _deferredLiveController;
 
         private sealed class DeferredManagedRound
         {
@@ -39,6 +40,62 @@ namespace Tactiqon.Application.Competitions
 
         public int SeasonNumber => _seasonNumber;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
+        internal LiveMatchController DeferredLiveController => _deferredLiveController;
+        internal int DeferredRoundNumber => _deferredManagedRound == null ? 0 : _deferredManagedRound.Round;
+        internal DateTime DeferredRoundDate => _deferredManagedRound == null ? default(DateTime) : _deferredManagedRound.MatchDate;
+        internal string DeferredLeagueId => _deferredManagedRound == null ? null : _deferredManagedRound.League.LeagueId;
+        internal int DeferredFixtureIndex => _deferredManagedRound == null ? -1 : _deferredManagedRound.FixtureIndex;
+        internal double DeferredWeatherFactor => _deferredManagedRound == null ? 0 : _deferredManagedRound.WeatherFactor;
+        internal double DeferredMatchImportance => _deferredManagedRound == null ? 0 : _deferredManagedRound.MatchImportance;
+
+        public void RegisterDeferredLiveController(LiveMatchController controller)
+        {
+            if (_deferredManagedRound == null)
+                throw new InvalidOperationException("There is no deferred managed fixture to attach a live controller to.");
+            if (controller == null) throw new ArgumentNullException(nameof(controller));
+            LiveMatchControllerSaveSnapshot checkpoint = controller.CaptureSaveSnapshot();
+            if (checkpoint.MatchId != _deferredManagedRound.Settings.MatchId ||
+                checkpoint.HomeClubId != _deferredManagedRound.Home.Id ||
+                checkpoint.AwayClubId != _deferredManagedRound.Away.Id)
+                throw new InvalidOperationException("The live controller does not match the deferred world fixture.");
+            _deferredLiveController = controller;
+        }
+
+        internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
+            int fixtureIndex, double weatherFactor, double matchImportance,
+            LiveMatchControllerSaveSnapshot liveMatch)
+        {
+            if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
+                round < 1 || string.IsNullOrWhiteSpace(leagueId) ||
+                !_leagues.TryGetValue(leagueId, out LeagueSeason league) ||
+                fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count ||
+                double.IsNaN(weatherFactor) || double.IsInfinity(weatherFactor) || weatherFactor <= 0 ||
+                double.IsNaN(matchImportance) || double.IsInfinity(matchImportance) || matchImportance <= 0 ||
+                liveMatch == null)
+                throw new FormatException("Saved deferred managed fixture metadata is invalid.");
+            LeagueFixture fixture = league.Fixtures[fixtureIndex];
+            if (fixture.Round != round || league.IsFixturePlayed(fixtureIndex))
+                throw new FormatException("Saved deferred fixture is already played or belongs to another round.");
+            if (!_world.TryGetClub(fixture.HomeClubId, out Club home) ||
+                !_world.TryGetClub(fixture.AwayClubId, out Club away))
+                throw new FormatException("Saved deferred fixture references an unknown club.");
+            var settings = new MatchDaySettings(liveMatch.Seed, _seasonNumber, matchDate,
+                liveMatch.MatchIntensity, liveMatch.MatchId);
+            if (settings.MatchId != leagueId + "_season_" + _seasonNumber +
+                "_round_" + round + "_fixture_" + fixtureIndex)
+                throw new FormatException("Saved live controller does not match the deferred fixture identity.");
+            var results = new List<MatchDayResult>();
+            foreach (LeagueSeason item in _leagues.Values)
+            foreach (KeyValuePair<int, MatchDayResult> result in item.DetailedResults)
+                if (item.Fixtures[result.Key].Round == round) results.Add(result.Value);
+            _deferredManagedRound = new DeferredManagedRound
+            {
+                Round = round, MatchDate = matchDate.Date, Results = results,
+                League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
+                Settings = settings, WeatherFactor = weatherFactor, MatchImportance = matchImportance
+            };
+            _deferredLiveController = liveMatch.Restore(_world);
+        }
         internal IReadOnlyCollection<int> PlayedWorldRounds => _playedWorldRounds;
 
         internal void RestoreLeague(LeagueSeason league)
@@ -189,6 +246,7 @@ namespace Tactiqon.Application.Competitions
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
+            _deferredLiveController = null;
             return report;
         }
 
