@@ -516,6 +516,16 @@ namespace Tactiqon.Editor
                     deferredRestored.DeferredLiveController.HomeGoals == deferredLive.HomeGoals &&
                     deferredRestored.DeferredLiveController.AwayGoals == deferredLive.AwayGoals,
                 "A full competition checkpoint must preserve and restore a deferred live managed match.");
+            while (!deferredRestored.DeferredLiveController.IsComplete)
+            {
+                if (deferredRestored.DeferredLiveController.State == MatchPlaybackState.HalfTime)
+                    deferredRestored.DeferredLiveController.ContinueAfterHalfTime();
+                deferredRestored.DeferredLiveController.AdvanceFrame(180);
+            }
+            deferredRestored.CompleteDeferredManagedMatch();
+            Require(deferredRestored.IsRoundPlayed(1) &&
+                    deferredRestored.GetLeague(managedDefinition.Id).IsFixturePlayed(managedFixtureIndex),
+                "A restored live managed match must commit its result and complete the deferred world round.");
 
             bool rejectedFutureVersion = false;
             restoredData.SchemaVersion++;
