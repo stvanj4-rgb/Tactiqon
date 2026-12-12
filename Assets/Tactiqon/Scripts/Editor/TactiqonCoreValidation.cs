@@ -558,6 +558,8 @@ namespace Tactiqon.Editor
                     live.LiveHomeStatistics.PassesAttempted > 0,
                 "Half-time must preserve the first-half event timeline and statistics.");
             live.ChangeTactics(true, MatchTacticsPresets.CounterAttack());
+            live.QueueSubstitution(true, homeRecommendation.Bench[0].Id,
+                homeRecommendation.Bench[2].Id);
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[9].Id,
                 homeRecommendation.Bench[1].Id);
             live.ContinueAfterHalfTime();
@@ -565,7 +567,7 @@ namespace Tactiqon.Editor
             Require(live.State == MatchPlaybackState.Running && live.CurrentMinute == 45,
                 "The match must not re-enter half-time while advancing through the first seconds of the second half.");
             live.AdvanceFrame(29.9);
-            Require(live.IsComplete && live.Result != null && live.Result.Substitutions.Count == 2 &&
+            Require(live.IsComplete && live.Result != null && live.Result.Substitutions.Count == 3 &&
                     homeRecommendation.StartingEleven[0].CareerHistory.MatchesPlayed == appearancesBeforeLive + 1,
                 "Manager-controlled substitutions and tactical changes must be applied to the final match simulation.");
             Require(live.Result.Events.Count(item => item.Type == MatchEventType.TacticalChange) == 2,
@@ -574,9 +576,10 @@ namespace Tactiqon.Editor
                     MatchTimelineBuilder.Build(live.Result.Events, 90, true).Any(item => item.Type == MatchEventType.InstructionChange),
                 "Live individual instructions must be applied and recorded in the match timeline.");
             MatchPitchFrame fullTimePitch = live.CreatePitchFrame();
-            Require(fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[0].Id && player.IsOnPitch) &&
-                    fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[1].Id && player.IsOnPitch),
-                "Players entering through substitutions must be shown as active on the 2D pitch.");
+            Require(fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[0].Id && !player.IsOnPitch) &&
+                    fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[1].Id && player.IsOnPitch) &&
+                    fullTimePitch.Players.Any(player => player.PlayerId == homeRecommendation.Bench[2].Id && player.IsOnPitch),
+                "Live substitutions must support replacing a player who entered earlier and keep the final pitch state accurate.");
             Require(live.Snapshot.State == MatchPlaybackState.FullTime && !live.Snapshot.CanMakeDecisions,
                 "The live match HUD must lock manager decisions after full-time.");
 
