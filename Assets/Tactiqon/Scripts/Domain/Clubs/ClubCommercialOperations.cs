@@ -42,7 +42,6 @@ namespace Tactiqon.Domain.Clubs
             _sponsors.Add(agreement);
         }
 
-        /// <summary>Settles active sponsor instalments once per calendar month, independently of fixtures.</summary>
         /// <summary>Charges monthly stadium operations and performs affordable preventive maintenance.</summary>
         public long ProcessMonthlyStadiumOperations(DateTime date, ClubFinances finances)
         {
@@ -81,14 +80,22 @@ namespace Tactiqon.Domain.Clubs
             long total = 0;
             foreach (SponsorshipAgreement sponsor in _sponsors)
             {
-                long payment = sponsor.MonthlyPayment(date);
+                string transactionId = "sponsor_month_" + sponsor.Id + "_" + date.ToString("yyyyMM");
+                if (finances.Transactions.Any(item => item.Id == transactionId))
+                {
+                    // Recover the paid marker if a save contains the ledger entry but an older
+                    // or partially migrated sponsor state.
+                    if (sponsor.IsActive(date)) sponsor.MarkMonthlyPayment(date);
+                    continue;
+                }
+
+                long payment = sponsor.GetMonthlyPayment(date);
                 if (payment <= 0) continue;
 
-                // Keep the established transaction key so existing saves remain protected
-                // against a second instalment after this payment moves out of matchday logic.
-                finances.RecordIncome("sponsor_month_" + sponsor.Id + "_" + date.ToString("yyyyMM"),
-                    date, FinancialTransactionType.Sponsorship, payment,
-                    sponsor.SponsorName + " monthly instalment");
+                // Only mark the instalment as paid after the ledger accepts the income.
+                finances.RecordIncome(transactionId, date, FinancialTransactionType.Sponsorship,
+                    payment, sponsor.SponsorName + " monthly instalment");
+                sponsor.MarkMonthlyPayment(date);
                 total = checked(total + payment);
             }
             return total;
