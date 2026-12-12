@@ -134,7 +134,10 @@ namespace Tactiqon.Application.Career
             }
 
             foreach (TransferData transfer in Transfers)
+            {
                 if (transfer == null) throw new FormatException("Player snapshot contains an empty transfer record.");
+                transfer.Validate();
+            }
 
             Attributes.Validate();
             Development.Validate();
@@ -286,11 +289,20 @@ namespace Tactiqon.Application.Career
                 Fee = value.Fee, WeeklyWage = value.WeeklyWage,
                 SellOnPercentage = value.SellOnPercentage, AddOnBonus = value.AddOnBonus
             };
+            public void Validate()
+            {
+                DateTime parsedDate;
+                if (!DateTime.TryParse(Date, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out parsedDate) ||
+                    (string.IsNullOrWhiteSpace(FromClubId) && string.IsNullOrWhiteSpace(ToClubId)) ||
+                    Fee < 0 || WeeklyWage < 0 || SellOnPercentage < 0 ||
+                    SellOnPercentage > 100 || AddOnBonus < 0)
+                    throw new FormatException("Player transfer record is invalid.");
+            }
             public PlayerTransferRecord Restore()
             {
-                DateTime date;
-                if (!DateTime.TryParse(Date, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out date))
-                    throw new FormatException("Player transfer date is invalid.");
+                Validate();
+                DateTime date = DateTime.Parse(Date, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
                 return new PlayerTransferRecord(date, FromClubId, ToClubId, Fee,
                     WeeklyWage, SellOnPercentage, AddOnBonus);
             }
