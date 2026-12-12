@@ -1097,6 +1097,14 @@ namespace Tactiqon.Editor
             Require((kickoffPossession.TeamId == home.Id && kickoffFrame.Ball.X < 0.5f) ||
                     (kickoffPossession.TeamId == away.Id && kickoffFrame.Ball.X > 0.5f),
                 "The 2D pitch must show the correct team in possession from the opening kick-off.");
+            MatchPitchFrame sameMinuteShotFrame = MatchPitchProjector.CreateFrame(homeLineup, awayLineup,
+                12, new[]
+                {
+                    new MatchEvent(12, MatchEventType.PossessionChange, away.Id, away.Name + " wins possession"),
+                    new MatchEvent(12, MatchEventType.Shot, home.Id, "Home side shoots before losing the ball")
+                }, null, null, home.Id, away.Id);
+            Require(sameMinuteShotFrame.Ball.X > 0.5f,
+                "A shot must remain on the attacking side of the 2D pitch even when possession changes in the same minute.");
 
             var legacySimulator = new MatchDaySimulator();
             var legacySettings = new MatchDaySettings(20261213, 1,
