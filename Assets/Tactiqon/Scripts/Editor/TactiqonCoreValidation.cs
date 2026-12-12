@@ -1370,6 +1370,17 @@ namespace Tactiqon.Editor
             Require(target.Contract != null && target.Contract.WeeklyWage > 0 &&
                     TransferMarket.EstimateMarketValue(target) > 0,
                 "Generated players must have valid contracts and market values.");
+            var contractGuard = new PlayerContract(transferDate,
+                transferDate.AddYears(1), 1200);
+            bool negativeContractWageRejected = false;
+            try { contractGuard.Transfer(transferDate.AddDays(1),
+                transferDate.AddYears(2), -1); }
+            catch (ArgumentOutOfRangeException) { negativeContractWageRejected = true; }
+            Require(negativeContractWageRejected &&
+                    contractGuard.WeeklyWage == 1200 &&
+                    contractGuard.StartDate == transferDate &&
+                    contractGuard.EndDate == transferDate.AddYears(1),
+                "A rejected negative-wage contract transfer must leave the existing contract unchanged.");
             Require(market.GetContractedPlayersAvailable(transferDate).Count >= 8000,
                 "The global transfer market must expose contracted active players.");
             Require(seller.Finances.TransferBudget > world.Clubs["lutavsko_t5_c01"].Finances.TransferBudget &&
