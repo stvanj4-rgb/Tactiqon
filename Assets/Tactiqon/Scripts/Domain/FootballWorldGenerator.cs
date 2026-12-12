@@ -181,6 +181,8 @@ namespace Tactiqon.Domain
         public int PlayerCount => _players.Count + _retiredPlayers.Count;
         public int ActivePlayerCount => _players.Count;
         public int RetiredPlayerCount => _retiredPlayers.Count;
+        internal IReadOnlyCollection<int> ProcessedSeasons => _processedSeasons;
+        internal IReadOnlyCollection<DateTime> ProcessedDays => _processedDays;
 
         internal GeneratedFootballWorld(FootballWorld world, Dictionary<string, Club> clubs, int seed)
         {
