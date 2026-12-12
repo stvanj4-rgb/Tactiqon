@@ -454,6 +454,7 @@ namespace Tactiqon.Presentation.UI
                 {
                     match.Add(TactiqonUiTheme.MutedLabel("ŽIVÉ STATISTIKY"));
                     var matchStats = TactiqonUiTheme.Row();
+                    matchStats.style.flexDirection = FlexDirection.Column;
                     homeShotsLabel = TactiqonUiTheme.MutedLabel(data.MatchHomeStatistics.Shots +
                         " střel • " + data.MatchHomeStatistics.ShotsOnTarget + " na branku");
                     awayShotsLabel = TactiqonUiTheme.MutedLabel(data.MatchAwayStatistics.Shots +
