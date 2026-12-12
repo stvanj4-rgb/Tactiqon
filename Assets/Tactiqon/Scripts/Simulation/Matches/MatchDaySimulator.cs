@@ -604,7 +604,10 @@ namespace Tactiqon.Simulation.Matches
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
                 + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
                 * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012);
-            public double AveragePassing => Active.Count == 0 ? 0 : Active.Average(player => player.Attributes.Passing) + (Lineup.Formation.Midfielders - 3) * 1.5;
+            public double AveragePassing => Active.Count == 0 ? 0 :
+                Active.Average(player => (player.Attributes.Passing * 0.75 +
+                    player.Attributes.Technique * 0.25) * (1.0 - FatiguePenalty(player) / 100.0)) +
+                (Lineup.Formation.Midfielders - 3) * 1.5;
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
@@ -678,17 +681,15 @@ namespace Tactiqon.Simulation.Matches
                 ?? Active.OrderByDescending(player => player.Attributes.Defending + player.Attributes.Physical).FirstOrDefault();
             public Player PickCreator(Random random)
             {
-                List<Player> candidates = Active.OrderByDescending(player =>
-                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                Func<Player, double> score = player =>
+                    (player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
                     (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
                      RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
-                    (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0))
+                    (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0)) *
+                    (1.0 - FatiguePenalty(player) / 100.0);
+                List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
-                return PickWeightedPlayer(candidates, player =>
-                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
-                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
-                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
-                    (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0), random);
+                return PickWeightedPlayer(candidates, score, random);
             }
             public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
             public void ApplyInstruction(MatchPlayerInstruction instruction)
@@ -719,8 +720,9 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAttacker(Random random)
             {
                 Func<Player, double> score = player =>
-                    player.Attributes.Shooting * 0.60 + player.Attributes.Technique * 0.25 +
-                    player.Attributes.Pace * 0.15 + RoleAttackBonus(player) + FocusAttackBonus(player);
+                    (player.Attributes.Shooting * 0.60 + player.Attributes.Technique * 0.25 +
+                    player.Attributes.Pace * 0.15 + RoleAttackBonus(player) + FocusAttackBonus(player)) *
+                    (1.0 - FatiguePenalty(player) / 100.0);
                 List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
                 return PickWeightedPlayer(candidates, score, random);
@@ -741,8 +743,9 @@ namespace Tactiqon.Simulation.Matches
             public Player PickDefender(Random random)
             {
                 Func<Player, double> score = player =>
-                    player.Attributes.Defending * 0.55 + player.Attributes.Physical * 0.25 +
-                    player.Attributes.Stamina * 0.20 + RoleDefenceBonus(player) + FocusDefenceBonus(player);
+                    (player.Attributes.Defending * 0.55 + player.Attributes.Physical * 0.25 +
+                    player.Attributes.Stamina * 0.20 + RoleDefenceBonus(player) + FocusDefenceBonus(player)) *
+                    (1.0 - FatiguePenalty(player) / 100.0);
                 List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
                 return PickWeightedPlayer(candidates, score, random);
