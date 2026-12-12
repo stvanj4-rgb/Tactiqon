@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 using Tactiqon.Application.Competitions;
+using Tactiqon.Application.Transfers;
 using Tactiqon.Domain;
 
 namespace Tactiqon.Application.Career
@@ -10,11 +11,12 @@ namespace Tactiqon.Application.Career
     [Serializable]
     public sealed class CareerSaveEnvelope
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
         public int SchemaVersion = CurrentSchemaVersion;
         public CareerSaveMetadata Career;
         public FootballWorldSaveSnapshot World;
         public WorldCompetitionSaveSnapshot Competitions;
+        public TransferMarketSaveSnapshot Transfers;
 
         public static CareerSaveEnvelope Capture(CareerState career, GeneratedFootballWorld world,
             WorldCompetitionManager competitions, DateTime savedAtUtc)
@@ -31,7 +33,8 @@ namespace Tactiqon.Application.Career
             {
                 Career = CareerSaveMetadata.Capture(career, savedAtUtc),
                 World = FootballWorldSaveSnapshot.Capture(world),
-                Competitions = WorldCompetitionSaveSnapshot.Capture(competitions)
+                Competitions = WorldCompetitionSaveSnapshot.Capture(competitions),
+                Transfers = TransferMarketSaveSnapshot.Capture(TransferMarket.ForWorld(world))
             };
             envelope.Validate();
             return envelope;
@@ -59,11 +62,12 @@ namespace Tactiqon.Application.Career
         {
             if (SchemaVersion != CurrentSchemaVersion)
                 throw new NotSupportedException("Unsupported full career save schema version: " + SchemaVersion);
-            if (Career == null || World == null || Competitions == null)
+            if (Career == null || World == null || Competitions == null || Transfers == null)
                 throw new FormatException("Full career save is missing one or more required sections.");
             Career.Validate();
             World.Validate();
             Competitions.Validate();
+            Transfers.Validate(World);
             if (Career.SeasonNumber != Competitions.SeasonNumber)
                 throw new FormatException("Career metadata and competition snapshot use different seasons.");
             if (!World.Clubs.Any(club => club.Id == Career.ActiveClubId))
@@ -92,6 +96,13 @@ namespace Tactiqon.Application.Career
         {
             Validate();
             return Competitions.Restore(restoredWorld);
+        }
+
+        public TransferMarket RestoreTransferMarket(GeneratedFootballWorld restoredWorld)
+        {
+            Validate();
+            if (restoredWorld == null) throw new ArgumentNullException(nameof(restoredWorld));
+            return Transfers.Restore(restoredWorld);
         }
     }
 }
