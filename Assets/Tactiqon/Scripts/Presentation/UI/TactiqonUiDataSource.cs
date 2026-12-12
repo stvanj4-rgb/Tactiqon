@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
 using Tactiqon.Simulation.Matches;
@@ -46,6 +47,9 @@ namespace Tactiqon.Presentation.UI
         int LastMatchdayMatchCount { get; }
         IReadOnlyList<MatchEvent> MatchPlaybackEvents { get; }
         MatchPitchFrame LivePitchFrame { get; }
+        Texture MatchPitchTexture { get; }
+        void AttachMatchPitchPresentation(MatchPitchPresentationDriver driver, RenderTexture target);
+        void SetMatchPitchCameraMode(MatchPitchCameraMode mode);
         MatchDebrief MatchDebrief { get; }
         IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
         IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
@@ -102,6 +106,9 @@ namespace Tactiqon.Presentation.UI
         public int LastMatchdayMatchCount => 0;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => new List<MatchEvent>();
         public MatchPitchFrame LivePitchFrame => null;
+        public Texture MatchPitchTexture => null;
+        public void AttachMatchPitchPresentation(MatchPitchPresentationDriver driver, RenderTexture target) { }
+        public void SetMatchPitchCameraMode(MatchPitchCameraMode mode) { }
         public MatchDebrief MatchDebrief => null;
         public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
         public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
