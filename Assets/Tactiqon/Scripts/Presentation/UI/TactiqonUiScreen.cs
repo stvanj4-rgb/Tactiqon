@@ -118,7 +118,7 @@ namespace Tactiqon.Presentation.UI
             {
                 string query = (search.value ?? string.Empty).Trim();
                 string selectedPosition = positionFilter.value;
-                IEnumerable<Player> players = data.FirstTeamPlayers
+                var players = data.FirstTeamPlayers
                     .Where(player => string.IsNullOrEmpty(query) ||
                         player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                     .Where(player => selectedPosition == "Všechny pozice" ||
