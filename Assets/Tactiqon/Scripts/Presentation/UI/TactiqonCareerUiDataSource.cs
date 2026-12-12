@@ -101,9 +101,8 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
         public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
-            .OrderByDescending(OverallForScouting)
-            .ThenBy(player => player.Age)
-            .Take(40).ToList().AsReadOnly();
+            .OrderBy(player => player.FullName)
+            .ToList().AsReadOnly();
         public IReadOnlyList<ClubStaffMember> Scouts => _club.Staff.Members
             .Where(member => member.Role == StaffRole.Scout).ToList().AsReadOnly();
         public IReadOnlyList<ScoutingReport> ScoutingReports => _club.Scouting.Reports
@@ -138,12 +137,6 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
-        private static int OverallForScouting(Player player)
-        {
-            PlayerAttributes a = player.Attributes;
-            return (a.Pace + a.Shooting + a.Passing + a.Technique +
-                a.Defending + a.Physical + a.Stamina) / 7;
-        }
         public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
         public bool HasNextMatchday => FindNextFixture() != null;
