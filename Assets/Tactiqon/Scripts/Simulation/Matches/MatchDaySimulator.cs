@@ -363,6 +363,7 @@ namespace Tactiqon.Simulation.Matches
                     if (!onTarget && random.NextDouble() < 0.24)
                     {
                         attacking.Corners++;
+                        possessionLost = false;
                         events.Add(new MatchEvent(minute, MatchEventType.Corner, attacking.Club.Id,
                             "The shot is deflected behind for a corner"));
                     }
