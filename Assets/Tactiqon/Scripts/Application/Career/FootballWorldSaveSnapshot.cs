@@ -96,11 +96,9 @@ namespace Tactiqon.Application.Career
             }
 
             var world = new FootballWorld();
-            var countriesById = new Dictionary<string, FootballCountry>(StringComparer.Ordinal);
             foreach (CountryData countryData in Countries)
             {
                 var country = new FootballCountry(countryData.Id, countryData.Name);
-                countriesById.Add(country.Id, country);
                 world.Countries.Add(country);
                 foreach (LeagueData leagueData in countryData.Leagues)
                 {
@@ -206,12 +204,14 @@ namespace Tactiqon.Application.Career
             }
 
             var leagueClubIds = new HashSet<string>(StringComparer.Ordinal);
+            var clubCountryIds = Clubs.ToDictionary(club => club.Id, club => club.CountryId, StringComparer.Ordinal);
             foreach (CountryData country in Countries)
                 foreach (LeagueData league in country.Leagues)
                     foreach (string clubId in league.ClubIds)
                     {
-                        if (!clubIds.Contains(clubId) || !leagueClubIds.Add(clubId))
-                            throw new FormatException("A league references an unknown or duplicate club.");
+                        if (!clubIds.Contains(clubId) || !leagueClubIds.Add(clubId) ||
+                            clubCountryIds[clubId] != country.Id)
+                            throw new FormatException("A league references an unknown, duplicate or foreign-country club.");
                     }
 
             if (leagueClubIds.Count != clubIds.Count)
