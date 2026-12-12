@@ -900,12 +900,13 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            AddAcademyGroup(page, "U19", data.U19Players, data, navigate);
-            AddAcademyGroup(page, "U15", data.U15Players, data, navigate);
+            AddAcademyGroup(page, "U19", data.U19Players, ClubTeamType.U19, data, navigate);
+            AddAcademyGroup(page, "U15", data.U15Players, ClubTeamType.U15, data, navigate);
         }
 
         private static void AddAcademyGroup(VisualElement page, string title,
-            IReadOnlyList<Player> players, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
+            IReadOnlyList<Player> players, ClubTeamType sourceTeam,
+            ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             var card = Card();
             card.Add(TactiqonUiTheme.Heading(title + " • " + players.Count + " hráčů", 17));
@@ -932,11 +933,25 @@ namespace Tactiqon.Presentation.UI
                     PositionName(player.PrimaryPosition) + " • OVR " + Overall(player) +
                     " • potenciál " + EstimatedPotential(player)));
                 row.Add(details);
-                row.Add(TactiqonUiTheme.ActionButton("Profil", () =>
+                var actions = TactiqonUiTheme.Row();
+                var profileButton = TactiqonUiTheme.ActionButton("Profil", () =>
                 {
                     data.SelectPlayer(player.Id);
                     navigate(TactiqonScreen.PlayerDetail);
-                }));
+                });
+                actions.Add(profileButton);
+
+                bool canPromote = sourceTeam == ClubTeamType.U19
+                    ? player.Age >= 15 && data.FirstTeamPlayers.Count < 28
+                    : player.Age >= 14 && data.U19Players.Count < 25;
+                var promoteButton = TactiqonUiTheme.ActionButton("Povýšit", () =>
+                {
+                    if (data.PromoteAcademyPlayer(player.Id))
+                        navigate(TactiqonScreen.Academy);
+                });
+                promoteButton.SetEnabled(canPromote);
+                actions.Add(promoteButton);
+                row.Add(actions);
                 card.Add(row);
             }
             page.Add(card);
