@@ -138,7 +138,7 @@ namespace Tactiqon.Domain.Clubs
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("Payroll obligation ID is required.", nameof(id));
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
-            if (_transactionIds.Contains("payroll_" + id) ||
+            if (_transactionIds.Contains(id) ||
                 _outstandingPayrollObligations.Any(item => item.Id == id))
                 return false;
             _outstandingPayrollObligations.Add(new OutstandingPayrollObligation(id, dueDate, amount));
