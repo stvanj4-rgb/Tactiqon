@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using Tactiqon.Application.Career;
+using Tactiqon.Domain;
+
+namespace Tactiqon.Application.Seasons
+{
+    /// <summary>
+    /// Keeps the career date and world-wide daily simulation in sync between weekly league matchdays.
+    /// The first call processes the career's starting date; later calls advance seven days.
+    /// </summary>
+    public sealed class CareerCalendarProcessor
+    {
+        private readonly WorldDailyProcessor _dailyProcessor;
+
+        public CareerCalendarProcessor(WorldDailyProcessor dailyProcessor = null)
+        {
+            _dailyProcessor = dailyProcessor ?? new WorldDailyProcessor();
+        }
+
+        public IReadOnlyList<WorldDailyReport> PrepareNextMatchday(
+            GeneratedFootballWorld world, CareerState career, int trainingLoad, int medicalQuality)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (career == null) throw new ArgumentNullException(nameof(career));
+
+            var reports = new List<WorldDailyReport>();
+            int daysToAdvance = world.IsDayProcessed(career.CurrentDate) ? 7 : 0;
+
+            if (daysToAdvance == 0)
+            {
+                reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality));
+                return reports.AsReadOnly();
+            }
+
+            for (int day = 0; day < daysToAdvance; day++)
+            {
+                DateTime nextDate = career.CurrentDate.AddDays(1);
+                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality);
+                career.AdvanceDay();
+                reports.Add(report);
+            }
+
+            return reports.AsReadOnly();
+        }
+    }
+}
