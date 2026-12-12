@@ -32,16 +32,19 @@ namespace Tactiqon.Simulation.Players
                 injuryRisk, injured, injuryDays);
         }
 
-        public static void RecoverDay(Player player, int trainingLoad, int medicalQuality)
+        public static void RecoverDay(Player player, int trainingLoad, int medicalQuality,
+            int fitnessRecoveryBonus = 0, int injuryRecoveryBonus = 0)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (trainingLoad < 0 || trainingLoad > 100) throw new ArgumentOutOfRangeException(nameof(trainingLoad));
             if (medicalQuality < 1 || medicalQuality > 100) throw new ArgumentOutOfRangeException(nameof(medicalQuality));
+            if (fitnessRecoveryBonus < 0 || injuryRecoveryBonus < 0)
+                throw new ArgumentOutOfRangeException(nameof(fitnessRecoveryBonus));
             if (!player.IsActive) return;
 
-            int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25);
+            int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 + fitnessRecoveryBonus);
             int sharpnessLoss = trainingLoad < 20 ? 2 : 1;
-            int injuryRecovery = medicalQuality >= 75 ? 2 : 1;
+            int injuryRecovery = (medicalQuality >= 75 ? 2 : 1) + injuryRecoveryBonus;
             int moraleChange = trainingLoad >= 35 && trainingLoad <= 75 ? 1 : 0;
             if (player.Condition.IsInjured) recovery = Math.Max(1, recovery / 2);
             player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery, moraleChange);
