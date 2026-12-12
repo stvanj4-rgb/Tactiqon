@@ -1,43 +1,86 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
+
 namespace Tactiqon.Simulation.Matches
 {
-    /// <summary>Frame interpolation helper suitable for Update/LateUpdate in a Unity view.</summary>
+    /// <summary>
+    /// Smoothly follows changing simulation frames without restarting the transition
+    /// whenever the presentation driver supplies a newer target.
+    /// </summary>
     public sealed class MatchPitchAnimator
     {
-        private MatchPitchFrame _from;
-        private MatchPitchFrame _to;
-        private float _elapsed;
+        private MatchPitchFrame _target;
         private readonly MatchPitchAnimationSettings _settings;
+
         public MatchPitchFrame Current { get; private set; }
-        public MatchPitchAnimator(MatchPitchAnimationSettings settings=null)
-        { _settings=settings??new MatchPitchAnimationSettings(); }
+
+        public MatchPitchAnimator(MatchPitchAnimationSettings settings = null)
+        {
+            _settings = settings ?? new MatchPitchAnimationSettings();
+        }
+
         public void SetTarget(MatchPitchFrame frame)
         {
-            if(frame==null)return;
-            _from=Current??frame; _to=frame; _elapsed=0f;
-            if(Current==null)Current=frame;
+            if (frame == null) return;
+
+            _target = frame;
+            if (Current == null)
+                Current = frame;
         }
+
         public MatchPitchFrame Advance(float deltaSeconds)
         {
-            if(_to==null)return Current;
-            _elapsed += deltaSeconds<0?0:deltaSeconds;
-            float duration=_settings.PlayerTransitionSeconds;
-            float t=duration<=0?1f:_elapsed/duration;
-            var oldById=(_from?.Players??_to.Players).ToDictionary(p=>p.PlayerId);
-            var next=new List<MatchPitchPlayerState>();
-            foreach(var p in _to.Players)
+            if (_target == null) return Current;
+
+            float delta = deltaSeconds < 0f ? 0f : deltaSeconds;
+            float playerBlend = GetBlend(delta, _settings.PlayerTransitionSeconds);
+            float ballBlend = GetBlend(delta, _settings.BallTransitionSeconds);
+
+            var currentById = new Dictionary<string, MatchPitchPlayerState>();
+            if (Current != null)
             {
-                MatchPitchPlayerState old;
-                MatchPitchPoint pos=oldById.TryGetValue(p.PlayerId,out old)
-                    ? MatchPitchPoint.Lerp(old.Position,p.Position,t) : p.Position;
-                next.Add(new MatchPitchPlayerState(p.PlayerId,p.PlayerName,p.IsHome,p.IsOnPitch,pos,p.Role,p.Focus));
+                foreach (MatchPitchPlayerState player in Current.Players)
+                    currentById[player.PlayerId] = player;
             }
-            MatchPitchPoint ball=MatchPitchPoint.Lerp(_from?.Ball??_to.Ball,_to.Ball,
-                _settings.BallTransitionSeconds<=0?1f:_elapsed/_settings.BallTransitionSeconds);
-            Current=new MatchPitchFrame(_to.Minute,ball,next,_to.HighlightedPlayerId,_to.HighlightedEvent);
-            if(t>=1f)_from=_to;
+
+            var players = new List<MatchPitchPlayerState>(_target.Players.Count);
+            foreach (MatchPitchPlayerState targetPlayer in _target.Players)
+            {
+                MatchPitchPlayerState currentPlayer;
+                MatchPitchPoint position = currentById.TryGetValue(targetPlayer.PlayerId, out currentPlayer)
+                    ? MatchPitchPoint.Lerp(currentPlayer.Position, targetPlayer.Position, playerBlend)
+                    : targetPlayer.Position;
+
+                players.Add(new MatchPitchPlayerState(
+                    targetPlayer.PlayerId,
+                    targetPlayer.PlayerName,
+                    targetPlayer.IsHome,
+                    targetPlayer.IsOnPitch,
+                    position,
+                    targetPlayer.Role,
+                    targetPlayer.Focus));
+            }
+
+            MatchPitchPoint currentBall = Current == null ? _target.Ball : Current.Ball;
+            MatchPitchPoint ball = MatchPitchPoint.Lerp(currentBall, _target.Ball, ballBlend);
+
+            Current = new MatchPitchFrame(
+                _target.Minute,
+                ball,
+                players,
+                _target.HighlightedPlayerId,
+                _target.HighlightedEvent);
+
             return Current;
+        }
+
+        private static float GetBlend(float deltaSeconds, float transitionSeconds)
+        {
+            if (deltaSeconds <= 0f) return 0f;
+            if (transitionSeconds <= 0f) return 1f;
+
+            // Reach roughly 98% of a stationary target within the configured duration.
+            return 1f - (float)Math.Exp(-4f * deltaSeconds / transitionSeconds);
         }
     }
 }
