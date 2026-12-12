@@ -18,18 +18,31 @@ namespace Tactiqon.Application.Career
         public int SeasonNumber;
         public LeagueData[] Leagues;
         public int[] PlayedWorldRounds;
+        public DeferredRoundData DeferredRound;
+        public LiveMatchControllerSaveSnapshot LiveMatch;
 
         public static WorldCompetitionSaveSnapshot Capture(WorldCompetitionManager manager)
         {
             if (manager == null) throw new ArgumentNullException(nameof(manager));
-            if (manager.HasDeferredManagedRound)
-                throw new InvalidOperationException("Finish the managed live match before saving the competition state.");
+            if (manager.HasDeferredManagedRound && manager.DeferredLiveController == null)
+                throw new InvalidOperationException("Register the active live match controller before saving a deferred managed round.");
             var snapshot = new WorldCompetitionSaveSnapshot
             {
                 SeasonNumber = manager.SeasonNumber,
                 Leagues = manager.Leagues.Values.OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
-                PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray()
+                PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
+                DeferredRound = manager.HasDeferredManagedRound ? new DeferredRoundData
+                {
+                    Round = manager.DeferredRoundNumber,
+                    MatchDate = manager.DeferredRoundDate.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+                    LeagueId = manager.DeferredLeagueId,
+                    FixtureIndex = manager.DeferredFixtureIndex,
+                    WeatherFactor = manager.DeferredWeatherFactor,
+                    MatchImportance = manager.DeferredMatchImportance
+                } : null,
+                LiveMatch = manager.HasDeferredManagedRound
+                    ? manager.DeferredLiveController.CaptureSaveSnapshot() : null
             };
             snapshot.Validate();
             return snapshot;
@@ -63,6 +76,15 @@ namespace Tactiqon.Application.Career
             foreach (LeagueData data in Leagues)
                 manager.RestoreLeague(data.Restore(world));
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
+            if (DeferredRound != null)
+            {
+                DateTime date = DateTime.Parse(DeferredRound.MatchDate,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.RoundtripKind);
+                manager.RestoreDeferredManagedRound(DeferredRound.Round, date,
+                    DeferredRound.LeagueId, DeferredRound.FixtureIndex,
+                    DeferredRound.WeatherFactor, DeferredRound.MatchImportance, LiveMatch);
+            }
             return manager;
         }
 
@@ -79,6 +101,9 @@ namespace Tactiqon.Application.Career
                 if (!leagueIds.Add(league.LeagueId))
                     throw new FormatException("Competition snapshot contains duplicate league IDs.");
             }
+            if ((DeferredRound == null) != (LiveMatch == null))
+                throw new FormatException("Deferred round metadata and live-match checkpoint must be stored together.");
+            if (DeferredRound != null) DeferredRound.Validate(Leagues, PlayedWorldRounds, LiveMatch);
             var rounds = new HashSet<int>();
             foreach (int round in PlayedWorldRounds)
             {
@@ -86,6 +111,56 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Played world round list contains an invalid or duplicate round.");
                 if (Leagues.Any(league => !league.IsRoundFullyPlayed(round)))
                     throw new FormatException("A completed world round contains an unplayed league fixture.");
+            }
+        }
+
+        [Serializable]
+        public sealed class DeferredRoundData
+        {
+            public int Round, FixtureIndex;
+            public string MatchDate, LeagueId;
+            public double WeatherFactor, MatchImportance;
+
+            public void Validate(LeagueData[] leagues, int[] playedRounds,
+                LiveMatchControllerSaveSnapshot liveMatch)
+            {
+                DateTime date;
+                if (Round < 1 || FixtureIndex < 0 || string.IsNullOrWhiteSpace(LeagueId) ||
+                    !DateTime.TryParse(MatchDate, System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind, out date) ||
+                    double.IsNaN(WeatherFactor) || double.IsInfinity(WeatherFactor) || WeatherFactor <= 0 ||
+                    double.IsNaN(MatchImportance) || double.IsInfinity(MatchImportance) || MatchImportance <= 0 ||
+                    playedRounds.Contains(Round) || liveMatch == null)
+                    throw new FormatException("Deferred managed round metadata is invalid.");
+                liveMatch.Validate();
+                LeagueData managedLeague = leagues.SingleOrDefault(item => item.LeagueId == LeagueId);
+                if (managedLeague == null || FixtureIndex >= managedLeague.Fixtures.Length)
+                    throw new FormatException("Deferred managed fixture does not exist in its saved league.");
+                FixtureData fixture = managedLeague.Fixtures[FixtureIndex];
+                if (fixture.Round != Round || liveMatch.HomeClubId != fixture.HomeClubId ||
+                    liveMatch.AwayClubId != fixture.AwayClubId ||
+                    liveMatch.MatchId != LeagueId + "_season_" + liveMatch.SeasonNumber +
+                        "_round_" + Round + "_fixture_" + FixtureIndex)
+                    throw new FormatException("Live-match checkpoint does not match the deferred league fixture.");
+                var resultIndexes = leagues.ToDictionary(item => item.LeagueId,
+                    item => new HashSet<int>(item.Results.Select(result => result.FixtureIndex)
+                        .Concat(item.DetailedResults.Select(result => result.FixtureIndex))),
+                    StringComparer.Ordinal);
+                if (resultIndexes[LeagueId].Contains(FixtureIndex))
+                    throw new FormatException("Deferred managed fixture already has a saved result.");
+                foreach (LeagueData league in leagues)
+                {
+                    int[] missing = Enumerable.Range(0, league.Fixtures.Length)
+                        .Where(index => league.Fixtures[index].Round == Round &&
+                            !resultIndexes[league.LeagueId].Contains(index)).ToArray();
+                    if (league.LeagueId == LeagueId)
+                    {
+                        if (missing.Length != 1 || missing[0] != FixtureIndex)
+                            throw new FormatException("Managed league round has unexpected missing fixtures.");
+                    }
+                    else if (missing.Length != 0)
+                        throw new FormatException("Another league has unfinished fixtures in the deferred world round.");
+                }
             }
         }
 
