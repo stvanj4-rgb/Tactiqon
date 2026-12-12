@@ -900,12 +900,12 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            AddAcademyGroup(page, "U19", data.U19Players, navigate);
-            AddAcademyGroup(page, "U15", data.U15Players, navigate);
+            AddAcademyGroup(page, "U19", data.U19Players, data, navigate);
+            AddAcademyGroup(page, "U15", data.U15Players, data, navigate);
         }
 
         private static void AddAcademyGroup(VisualElement page, string title,
-            IReadOnlyList<Player> players, Action<TactiqonScreen> navigate)
+            IReadOnlyList<Player> players, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             var card = Card();
             card.Add(TactiqonUiTheme.Heading(title + " • " + players.Count + " hráčů", 17));
@@ -934,7 +934,7 @@ namespace Tactiqon.Presentation.UI
                 row.Add(details);
                 row.Add(TactiqonUiTheme.ActionButton("Profil", () =>
                 {
-                    // The profile route is opened by the screen builder's caller.
+                    data.SelectPlayer(player.Id);
                     navigate(TactiqonScreen.PlayerDetail);
                 }));
                 card.Add(row);
