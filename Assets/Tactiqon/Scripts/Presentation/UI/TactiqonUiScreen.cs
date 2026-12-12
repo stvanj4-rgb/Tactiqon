@@ -681,6 +681,7 @@ namespace Tactiqon.Presentation.UI
                     }
                 }
                 page.Add(timeline);
+                int displayedEventCount = data.MatchPlaybackEvents.Count;
 
                 if (autoPlaybackButton != null)
                 {
@@ -705,6 +706,27 @@ namespace Tactiqon.Presentation.UI
                         scoreLabel.text = data.MatchHomeGoals + " : " + data.MatchAwayGoals;
                         phaseLabel.text = data.MatchPlaybackMinute + ". MINUTA  •  " +
                             data.MatchPlaybackMinute + " / 90";
+                        if (data.MatchPlaybackEvents.Count != displayedEventCount)
+                        {
+                            displayedEventCount = data.MatchPlaybackEvents.Count;
+                            timeline.Clear();
+                            timeline.Add(TactiqonUiTheme.Heading("Časová osa utkání", 17));
+                            foreach (MatchEvent item in data.MatchPlaybackEvents.Reverse().Take(10))
+                            {
+                                var eventRow = TactiqonUiTheme.Row();
+                                var minute = new Label(item.Minute + "'");
+                                minute.style.minWidth = 34;
+                                minute.style.color = TactiqonUiTheme.Orange;
+                                minute.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                                var description = new Label(item.Description);
+                                description.style.flexGrow = 1;
+                                description.style.whiteSpace = WhiteSpace.Normal;
+                                description.style.color = TactiqonUiTheme.Text;
+                                eventRow.Add(minute);
+                                eventRow.Add(description);
+                                timeline.Add(eventRow);
+                            }
+                        }
                         MatchPitchFrame frame = data.LivePitchFrame;
                         if (frame != null)
                         {
