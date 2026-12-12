@@ -118,4 +118,5 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Connect the authoritative live manager controller to the match hub without pre-simulating the managed fixture.
 - [x] Defer the managed fixture's league-table/history commit until its live session reaches full-time.
 - [x] Expose live score, statistics, timeline, playback speed, half-time and two tactical presets in the match hub.
-- [ ] Embed the 2D pitch presentation in the final match scene and add substitution/individual-instruction controls.
+- [x] Embed the live 2D player/ball position snapshot in the match hub UI.
+- [ ] Connect the animated camera-driven pitch scene and add substitution/individual-instruction controls.

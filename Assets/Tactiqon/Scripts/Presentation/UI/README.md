@@ -9,7 +9,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Reusable cards, metrics, action buttons and player rows.
 - An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
 - The career match hub simulates every other fixture in the selected world round, then runs the managed club's match through the authoritative minute-by-minute live controller.
-- Live match playback supports 1x/2x/3x speed, five-minute advances, a half-time break, live score/statistics, event timeline and two in-match tactical presets.
+- Live match playback supports 1x/2x/3x speed, five-minute advances, a half-time break, live score/statistics, an embedded 2D tactical pitch, event timeline and two in-match tactical presets.
 - The managed fixture is committed to its league table and club histories only after full-time; it is not simulated a second time.
 - A clearly-labelled preview data source remains available when no career has been created.
 

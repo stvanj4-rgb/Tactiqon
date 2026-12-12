@@ -102,6 +102,7 @@ namespace Tactiqon.Presentation.UI
         public int LastMatchdayMatchCount => _lastMatchdayReport == null ? 0 : _lastMatchdayReport.MatchesPlayed;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _liveMatch == null
             ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
+        public MatchPitchFrame LivePitchFrame => _liveMatch == null ? null : _liveMatch.CreatePitchFrame();
 
         public string NextOpponent
         {

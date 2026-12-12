@@ -44,6 +44,7 @@ namespace Tactiqon.Presentation.UI
         string MatchAwayName { get; }
         int LastMatchdayMatchCount { get; }
         IReadOnlyList<MatchEvent> MatchPlaybackEvents { get; }
+        MatchPitchFrame LivePitchFrame { get; }
         void PlayNextMatchday();
         void AdvanceMatchPlayback(double realSeconds);
         void ContinueAfterHalfTime();
@@ -92,6 +93,7 @@ namespace Tactiqon.Presentation.UI
         public string MatchAwayName => string.Empty;
         public int LastMatchdayMatchCount => 0;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => new List<MatchEvent>();
+        public MatchPitchFrame LivePitchFrame => null;
         public void PlayNextMatchday() { }
         public void AdvanceMatchPlayback(double realSeconds) { }
         public void ContinueAfterHalfTime() { }
