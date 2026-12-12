@@ -72,7 +72,7 @@ namespace Tactiqon.Application.Seasons
             }
 
             int cohortSeed = StableSeed(seed, club.Id, seasonNumber);
-            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort(club.Id, seasonNumber, 6, cohortSeed);
+            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort(club.Id, club.CountryId, seasonNumber, 6, cohortSeed);
             var added = new List<Player>();
             foreach (Player youth in cohort)
             {
