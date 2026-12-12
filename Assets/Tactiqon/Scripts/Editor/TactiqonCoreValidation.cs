@@ -30,6 +30,7 @@ namespace Tactiqon.Editor
             {
                 ValidateCareerSaveMetadata();
                 ValidateCareerSaveStore();
+                ValidateFullCareerSaveStore();
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
                 ValidateLeagueFormatsAndSchedules();
@@ -57,6 +58,51 @@ namespace Tactiqon.Editor
             {
                 Debug.LogError("[Tactiqon] Core validation failed: " + exception.Message);
                 Debug.LogException(exception);
+            }
+        }
+
+
+        private static void ValidateFullCareerSaveStore()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "TactiqonFullSaveValidation_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                GeneratedFootballWorld world = FootballWorldGenerator.Generate(73131);
+                string activeClubId = world.Clubs.Keys.OrderBy(id => id, StringComparer.Ordinal).First();
+                var career = new CareerState("full_save_validation", activeClubId, 1,
+                    new DateTime(2026, 8, 14));
+                var competitions = new WorldCompetitionManager(world, career.SeasonNumber);
+                LeagueSeason league = competitions.Leagues.Values.First();
+                MatchResult result = league.PlayFixture(0,
+                    new MatchSimulationSettings(12345, 1.0, 1.0));
+                var store = new CareerSaveStore(directory);
+                store.SaveFull(career, world, competitions, "full_slot",
+                    new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc));
+
+                CareerSaveEnvelope loaded = store.LoadFull("full_slot");
+                GeneratedFootballWorld restoredWorld = loaded.RestoreWorld();
+                WorldCompetitionManager restoredCompetitions = loaded.RestoreCompetitions(restoredWorld);
+                Require(loaded.RestoreCareerState().CareerId == career.CareerId,
+                    "Full career save must preserve career metadata.");
+                Require(restoredWorld.Clubs.Count == world.Clubs.Count,
+                    "Full career save must preserve the generated football world.");
+                LeagueSeason restoredLeague = restoredCompetitions.GetLeague(league.LeagueId);
+                Require(restoredLeague.IsFixturePlayed(0) &&
+                    restoredLeague.Results[0].HomeGoals == result.HomeGoals &&
+                    restoredLeague.Results[0].AwayGoals == result.AwayGoals,
+                    "Full career save must restore league results and standings.");
+
+                string slotPath = Path.Combine(directory, "full_slot.json");
+                string backupPath = slotPath + ".bak";
+                File.Copy(slotPath, backupPath, true);
+                File.WriteAllText(slotPath, "{broken");
+                loaded = store.LoadFull("full_slot");
+                Require(loaded.Career.CareerId == career.CareerId && File.Exists(backupPath),
+                    "Full career save must recover from a corrupted primary file using its backup.");
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, true);
             }
         }
 
