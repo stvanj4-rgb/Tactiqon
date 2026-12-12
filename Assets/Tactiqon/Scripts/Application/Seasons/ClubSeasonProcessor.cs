@@ -48,7 +48,9 @@ namespace Tactiqon.Application.Seasons
                     usage = DefaultUsage(team);
                 }
 
-                PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed, usage.TrainingQuality);
+                int staffTrainingBonus = TrainingBonus(club, player);
+                int effectiveTrainingQuality = Math.Min(100, usage.TrainingQuality + staffTrainingBonus);
+                PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed, effectiveTrainingQuality);
                 developed++;
 
                 if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
@@ -83,6 +85,26 @@ namespace Tactiqon.Application.Seasons
             }
 
             return new ClubSeasonReport(club.Id, developed, promoted, released, retired, releasedPlayers, added);
+        }
+
+        private static int TrainingBonus(Club club, Player player)
+        {
+            int bonus = 0;
+            ClubStaffMember headCoach = club.Staff.Best(StaffRole.HeadCoach);
+            ClubStaffMember assistant = club.Staff.Best(StaffRole.AssistantCoach);
+            ClubStaffMember fitnessCoach = club.Staff.Best(StaffRole.FitnessCoach);
+            if (headCoach != null) bonus += Math.Max(0, headCoach.Quality - 50) / 5;
+            if (assistant != null) bonus += Math.Max(0, assistant.Quality - 50) / 12;
+            if (fitnessCoach != null) bonus += Math.Max(0, fitnessCoach.Quality - 50) / 10;
+
+            if (player.PrimaryPosition == "Goalkeeper")
+            {
+                ClubStaffMember goalkeeperCoach = club.Staff.Best(StaffRole.GoalkeepingCoach);
+                if (goalkeeperCoach != null)
+                    bonus += Math.Max(0, goalkeeperCoach.Quality - 50) / 6;
+            }
+
+            return bonus;
         }
 
         private static PlayerSeasonUsage DefaultUsage(ClubTeamType team)
