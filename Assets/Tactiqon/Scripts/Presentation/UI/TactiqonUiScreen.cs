@@ -327,20 +327,27 @@ namespace Tactiqon.Presentation.UI
             }
             else
             {
+                var pitchMarkers = new System.Collections.Generic.Dictionary<string, VisualElement>();
+                VisualElement pitchBall = null;
+                Label scoreLabel = null;
+                Label phaseLabel = null;
+                Button autoPlaybackButton = null;
+                bool autoPlaybackRunning = false;
                 var match = Card(true);
                 match.Add(TactiqonUiTheme.MutedLabel("ZÁPASOVÝ PŘENOS"));
                 match.Add(TactiqonUiTheme.Heading(data.MatchHomeName + "  –  " + data.MatchAwayName, 18));
-                var score = new Label(data.MatchHomeGoals + " : " + data.MatchAwayGoals);
-                score.style.fontSize = 36;
-                score.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
-                score.style.color = TactiqonUiTheme.Orange;
-                score.style.marginTop = 4;
-                score.style.marginBottom = 4;
-                match.Add(score);
+                scoreLabel = new Label(data.MatchHomeGoals + " : " + data.MatchAwayGoals);
+                scoreLabel.style.fontSize = 36;
+                scoreLabel.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                scoreLabel.style.color = TactiqonUiTheme.Orange;
+                scoreLabel.style.marginTop = 4;
+                scoreLabel.style.marginBottom = 4;
+                match.Add(scoreLabel);
 
                 string phase = data.MatchPlaybackIsComplete ? "KONEC ZÁPASU" :
                     data.MatchPlaybackIsHalfTime ? "POLOČAS" : data.MatchPlaybackMinute + ". MINUTA";
-                match.Add(TactiqonUiTheme.MutedLabel(phase + "  •  " + data.MatchPlaybackMinute + " / 90"));
+                phaseLabel = TactiqonUiTheme.MutedLabel(phase + "  •  " + data.MatchPlaybackMinute + " / 90");
+                match.Add(phaseLabel);
                 match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
                     data.LastMatchdayMatchCount));
 
@@ -392,7 +399,6 @@ namespace Tactiqon.Presentation.UI
 
                     foreach (var player in data.LivePitchFrame.Players)
                     {
-                        if (!player.IsOnPitch) continue;
                         var marker = new VisualElement();
                         marker.tooltip = player.PlayerName;
                         marker.style.position = Position.Absolute;
@@ -402,6 +408,7 @@ namespace Tactiqon.Presentation.UI
                         marker.style.height = 12;
                         marker.style.marginLeft = -6;
                         marker.style.marginTop = -6;
+                        marker.style.display = player.IsOnPitch ? DisplayStyle.Flex : DisplayStyle.None;
                         marker.style.backgroundColor = player.IsHome
                             ? TactiqonUiTheme.Orange : new UnityEngine.Color(0.20f, 0.62f, 0.98f, 1f);
                         marker.style.borderTopLeftRadius = 50;
@@ -417,22 +424,23 @@ namespace Tactiqon.Presentation.UI
                         marker.style.borderLeftColor = UnityEngine.Color.white;
                         marker.style.borderRightColor = UnityEngine.Color.white;
                         pitch.Add(marker);
+                        pitchMarkers[player.PlayerId] = marker;
                     }
 
-                    var ball = new VisualElement();
-                    ball.style.position = Position.Absolute;
-                    ball.style.left = Length.Percent(data.LivePitchFrame.Ball.X * 100f);
-                    ball.style.top = Length.Percent(data.LivePitchFrame.Ball.Y * 100f);
-                    ball.style.width = 7;
-                    ball.style.height = 7;
-                    ball.style.marginLeft = -3;
-                    ball.style.marginTop = -3;
-                    ball.style.backgroundColor = UnityEngine.Color.white;
-                    ball.style.borderTopLeftRadius = 50;
-                    ball.style.borderTopRightRadius = 50;
-                    ball.style.borderBottomLeftRadius = 50;
-                    ball.style.borderBottomRightRadius = 50;
-                    pitch.Add(ball);
+                    pitchBall = new VisualElement();
+                    pitchBall.style.position = Position.Absolute;
+                    pitchBall.style.left = Length.Percent(data.LivePitchFrame.Ball.X * 100f);
+                    pitchBall.style.top = Length.Percent(data.LivePitchFrame.Ball.Y * 100f);
+                    pitchBall.style.width = 7;
+                    pitchBall.style.height = 7;
+                    pitchBall.style.marginLeft = -3;
+                    pitchBall.style.marginTop = -3;
+                    pitchBall.style.backgroundColor = UnityEngine.Color.white;
+                    pitchBall.style.borderTopLeftRadius = 50;
+                    pitchBall.style.borderTopRightRadius = 50;
+                    pitchBall.style.borderBottomLeftRadius = 50;
+                    pitchBall.style.borderBottomRightRadius = 50;
+                    pitch.Add(pitchBall);
                     pitchCard.Add(pitch);
                     page.Add(pitchCard);
                 }
@@ -547,6 +555,15 @@ namespace Tactiqon.Presentation.UI
                         data.AdvanceMatchPlayback(10.0 / data.MatchPlaybackSpeed);
                         navigate(TactiqonScreen.Matches);
                     }, true));
+                    autoPlaybackButton = TactiqonUiTheme.ActionButton("▶ Spustit automatický přenos", () =>
+                    {
+                        if (data.MatchPlaybackIsHalfTime)
+                            data.ContinueAfterHalfTime();
+                        autoPlaybackRunning = !autoPlaybackRunning;
+                        autoPlaybackButton.text = autoPlaybackRunning
+                            ? "⏸ Pozastavit přenos" : "▶ Pokračovat v přenosu";
+                    });
+                    match.Add(autoPlaybackButton);
                     var decisions = Card();
                     decisions.Add(TactiqonUiTheme.Heading("Manažerské pokyny", 16));
                     decisions.Add(TactiqonUiTheme.MutedLabel("Změny se projeví od následující herní minuty."));
@@ -664,6 +681,61 @@ namespace Tactiqon.Presentation.UI
                     }
                 }
                 page.Add(timeline);
+
+                if (autoPlaybackButton != null)
+                {
+                    page.schedule.Execute(() =>
+                    {
+                        if (!autoPlaybackRunning) return;
+                        if (data.MatchPlaybackIsHalfTime)
+                        {
+                            autoPlaybackRunning = false;
+                            autoPlaybackButton.text = "▶ Pokračovat po poločase";
+                            phaseLabel.text = "POLOČAS  •  45 / 90";
+                            return;
+                        }
+                        if (data.MatchPlaybackIsComplete)
+                        {
+                            autoPlaybackRunning = false;
+                            navigate(TactiqonScreen.Matches);
+                            return;
+                        }
+
+                        data.AdvanceMatchPlayback(0.2);
+                        scoreLabel.text = data.MatchHomeGoals + " : " + data.MatchAwayGoals;
+                        phaseLabel.text = data.MatchPlaybackMinute + ". MINUTA  •  " +
+                            data.MatchPlaybackMinute + " / 90";
+                        MatchPitchFrame frame = data.LivePitchFrame;
+                        if (frame != null)
+                        {
+                            foreach (MatchPitchPlayerState player in frame.Players)
+                            {
+                                if (!pitchMarkers.TryGetValue(player.PlayerId, out VisualElement marker))
+                                    continue;
+                                marker.style.display = player.IsOnPitch ? DisplayStyle.Flex : DisplayStyle.None;
+                                marker.style.left = Length.Percent(player.Position.X * 100f);
+                                marker.style.top = Length.Percent(player.Position.Y * 100f);
+                            }
+                            if (pitchBall != null)
+                            {
+                                pitchBall.style.left = Length.Percent(frame.Ball.X * 100f);
+                                pitchBall.style.top = Length.Percent(frame.Ball.Y * 100f);
+                            }
+                        }
+
+                        if (data.MatchPlaybackIsHalfTime)
+                        {
+                            autoPlaybackRunning = false;
+                            autoPlaybackButton.text = "▶ Pokračovat po poločase";
+                            phaseLabel.text = "POLOČAS  •  45 / 90";
+                        }
+                        else if (data.MatchPlaybackIsComplete)
+                        {
+                            autoPlaybackRunning = false;
+                            navigate(TactiqonScreen.Matches);
+                        }
+                    }).Every(100);
+                }
             }
 
             var navigation = Card();
