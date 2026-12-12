@@ -97,6 +97,30 @@ namespace Tactiqon.Application.Transfers
             if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
             _offers.Add(offerId, offer); return offer;
         }
+        public void RestoreOffers(IEnumerable<TransferOffer> offers)
+        {
+            if (offers == null) throw new ArgumentNullException(nameof(offers));
+            var restored = offers.ToList();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (TransferOffer offer in restored)
+            {
+                if (offer == null || string.IsNullOrWhiteSpace(offer.Id) ||
+                    !_world.Players.ContainsKey(offer.PlayerId) ||
+                    !_world.Clubs.ContainsKey(offer.SellingClubId) ||
+                    !_world.Clubs.ContainsKey(offer.BuyingClubId) ||
+                    offer.SellingClubId == offer.BuyingClubId || !ids.Add(offer.Id))
+                    throw new FormatException("Restored transfer market contains an invalid or duplicate offer.");
+            }
+            _offers.Clear();
+            _completedTransfers.Clear();
+            foreach (TransferOffer offer in restored)
+            {
+                _offers.Add(offer.Id, offer);
+                if (offer.Status == TransferOfferStatus.Completed)
+                    _completedTransfers.Add(offer.Id);
+            }
+        }
+
         public void AcceptOffer(string offerId)
         {
             TransferOffer offer = GetOffer(offerId);
