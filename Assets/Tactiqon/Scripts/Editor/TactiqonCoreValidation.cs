@@ -37,6 +37,7 @@ namespace Tactiqon.Editor
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
                 ValidatePlayerSaveSnapshot();
+                ValidateFootballWorldSaveSnapshot();
                 ValidateAcademyAndSquadRules();
                 ValidatePlayerDevelopment();
                 ValidateSeasonalProgression();
@@ -347,6 +348,69 @@ namespace Tactiqon.Editor
             try { captured.ToJson(); }
             catch (FormatException) { rejectedInvalidAge = true; }
             Require(rejectedInvalidAge, "Player snapshots must reject invalid player ages before serialization.");
+        }
+
+        private static void ValidateFootballWorldSaveSnapshot()
+        {
+            GeneratedFootballWorld generated = FootballWorldGenerator.Generate(73129);
+            Club sourceClub = generated.Clubs.Values.First();
+            Player freeAgent = sourceClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
+            Player retired = sourceClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[1];
+            sourceClub.Squads.RemovePlayer(freeAgent.Id);
+            generated.RegisterFreeAgent(freeAgent);
+            sourceClub.Squads.RemovePlayer(retired.Id);
+            retired.Retire();
+            generated.ArchiveRetiredPlayer(retired);
+            generated.MarkDayProcessed(new DateTime(2026, 12, 12));
+            generated.MarkSeasonProcessed(1);
+
+            FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(captured.ToJson()).RestoreWorld();
+
+            Require(restored.Seed == generated.Seed && restored.ClubCount == generated.ClubCount &&
+                restored.World.Countries.Count == generated.World.Countries.Count,
+                "World snapshot must preserve the world seed, countries and club count.");
+            Require(restored.ActivePlayerCount == generated.ActivePlayerCount &&
+                restored.RetiredPlayerCount == generated.RetiredPlayerCount &&
+                restored.FreeAgents.Count == generated.FreeAgents.Count,
+                "World snapshot must preserve active, retired and free-agent registries.");
+            Require(restored.IsDayProcessed(new DateTime(2026, 12, 12)) &&
+                restored.IsSeasonProcessed(1),
+                "World snapshot must preserve already processed days and seasons.");
+
+            foreach (KeyValuePair<string, Club> clubEntry in generated.Clubs)
+            {
+                Require(restored.Clubs.ContainsKey(clubEntry.Key),
+                    "World snapshot must preserve every club.");
+                Club restoredClub = restored.Clubs[clubEntry.Key];
+                foreach (ClubTeamType team in Enum.GetValues(typeof(ClubTeamType)))
+                {
+                    IReadOnlyList<Player> originalPlayers = clubEntry.Value.Squads.GetPlayers(team);
+                    IReadOnlyList<Player> restoredPlayers = restoredClub.Squads.GetPlayers(team);
+                    Require(originalPlayers.Count == restoredPlayers.Count,
+                        "World snapshot must preserve the size of every club squad.");
+                    for (int i = 0; i < originalPlayers.Count; i++)
+                    {
+                        Require(originalPlayers[i].Id == restoredPlayers[i].Id &&
+                            ReferenceEquals(restored.Players[restoredPlayers[i].Id], restoredPlayers[i]),
+                            "All squad references must resolve to the one restored global player instance.");
+                    }
+                }
+            }
+
+            Require(restored.FreeAgents.ContainsKey(freeAgent.Id) &&
+                ReferenceEquals(restored.Players[freeAgent.Id], restored.FreeAgents[freeAgent.Id]),
+                "Free agents must reference the same objects as the global active-player registry.");
+            Require(restored.RetiredPlayers.ContainsKey(retired.Id) &&
+                !restored.Players.ContainsKey(retired.Id),
+                "Retired players must be archived separately from the active registry.");
+
+            captured.Clubs[0].FirstTeamIds = new[] { "missing_player_id" };
+            bool rejectedUnknownRosterReference = false;
+            try { captured.Validate(); }
+            catch (FormatException) { rejectedUnknownRosterReference = true; }
+            Require(rejectedUnknownRosterReference,
+                "World snapshots must reject club rosters that reference unknown players.");
         }
 
         private static void ValidateAcademyAndSquadRules()
