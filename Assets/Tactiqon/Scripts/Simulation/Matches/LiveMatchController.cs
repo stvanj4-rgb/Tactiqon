@@ -26,6 +26,10 @@ namespace Tactiqon.Simulation.Matches
         private readonly List<PlannedSubstitution> _awaySubs = new List<PlannedSubstitution>();
         private readonly List<LiveMatchDecisionData> _decisions = new List<LiveMatchDecisionData>();
 
+        public string HomeClubId => _home.Id;
+        public string AwayClubId => _away.Id;
+        public MatchLineup HomeLineup => _homeLineup;
+        public MatchLineup AwayLineup => _awayLineup;
         public MatchPlaybackState State { get; private set; } = MatchPlaybackState.Ready;
         public int CurrentMinute { get; private set; }
         public int SpeedMultiplier { get; private set; } = 1;
