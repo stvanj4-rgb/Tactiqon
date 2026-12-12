@@ -55,6 +55,34 @@ namespace Tactiqon.Simulation.Matches
                 new Vector3(pitchWidth / 2 - pitchWidth * 0.16f, pitchHeight * 0.22f, 0),
                 new Vector3(pitchWidth / 2, pitchHeight * 0.22f, 0));
 
+            float boxHalfHeight = pitchHeight * 0.22f;
+            float sixYardHalfHeight = pitchHeight * 0.105f;
+            float boxDepth = pitchWidth * 0.16f;
+            float sixYardDepth = pitchWidth * 0.055f;
+            float homeGoalX = -pitchWidth / 2;
+            float awayGoalX = pitchWidth / 2;
+            DrawLine("Home Six Yard Box", new Vector3(homeGoalX, -sixYardHalfHeight, 0),
+                new Vector3(homeGoalX + sixYardDepth, -sixYardHalfHeight, 0),
+                new Vector3(homeGoalX + sixYardDepth, sixYardHalfHeight, 0),
+                new Vector3(homeGoalX, sixYardHalfHeight, 0));
+            DrawLine("Away Six Yard Box", new Vector3(awayGoalX, -sixYardHalfHeight, 0),
+                new Vector3(awayGoalX - sixYardDepth, -sixYardHalfHeight, 0),
+                new Vector3(awayGoalX - sixYardDepth, sixYardHalfHeight, 0),
+                new Vector3(awayGoalX, sixYardHalfHeight, 0));
+            DrawLine("Home Goal Frame", new Vector3(homeGoalX, -pitchHeight * 0.075f, 0),
+                new Vector3(homeGoalX - pitchWidth * 0.025f, -pitchHeight * 0.075f, 0),
+                new Vector3(homeGoalX - pitchWidth * 0.025f, pitchHeight * 0.075f, 0),
+                new Vector3(homeGoalX, pitchHeight * 0.075f, 0));
+            DrawLine("Away Goal Frame", new Vector3(awayGoalX, -pitchHeight * 0.075f, 0),
+                new Vector3(awayGoalX + pitchWidth * 0.025f, -pitchHeight * 0.075f, 0),
+                new Vector3(awayGoalX + pitchWidth * 0.025f, pitchHeight * 0.075f, 0),
+                new Vector3(awayGoalX, pitchHeight * 0.075f, 0));
+            DrawLine("Home Penalty Arc", CirclePoints(
+                new Vector3(homeGoalX + boxDepth, 0, 0), pitchHeight * 0.12f, 32));
+            DrawLine("Away Penalty Arc", CirclePoints(
+                new Vector3(awayGoalX - boxDepth, 0, 0), pitchHeight * 0.12f, 32));
+            DrawLine("Centre Spot", CirclePoints(Vector3.zero, 0.45f, 16));
+
             var ballObject = new GameObject("Match Ball");
             ballObject.transform.SetParent(transform, false);
             _ball = ballObject.AddComponent<SpriteRenderer>();
