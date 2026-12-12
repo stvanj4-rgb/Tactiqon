@@ -55,6 +55,7 @@ namespace Tactiqon.Simulation.Matches
             private int _homeTacticIndex, _awayTacticIndex;
             private bool _finalized;
             private bool _homeInPossession;
+            private int _counterAttackWindow;
 
             public int CurrentMinute { get; private set; }
             public int HomeGoals => _home.Goals;
@@ -142,14 +143,17 @@ namespace Tactiqon.Simulation.Matches
                 _away.TickMinute();
                 TeamRuntime attacking = _homeInPossession ? _home : _away;
                 TeamRuntime defending = _homeInPossession ? _away : _home;
+                bool counterAttack = _counterAttackWindow > 0;
                 bool possessionLost = _settings.SimulationVersion == 1
                     ? SimulateTeamMinuteLegacy(attacking, defending, minute, _random, _events)
-                    : SimulateTeamMinute(attacking, defending, minute, _random, _events);
+                    : SimulateTeamMinute(attacking, defending, minute, _random, _events, counterAttack);
+                if (_counterAttackWindow > 0) _counterAttackWindow--;
                 if (possessionLost)
                 {
                     attacking.ResetPossession();
                     defending.ResetPossession();
                     _homeInPossession = !_homeInPossession;
+                    _counterAttackWindow = 2;
                 }
                 if (minute == 90) FinalizeMatch();
             }
@@ -270,7 +274,7 @@ namespace Tactiqon.Simulation.Matches
         }
 
         private static bool SimulateTeamMinute(TeamRuntime attacking, TeamRuntime defending,
-            int minute, Random random, List<MatchEvent> events)
+            int minute, Random random, List<MatchEvent> events, bool counterAttack)
         {
             if (attacking.Active.Count == 0 || defending.Active.Count == 0) return true;
 
@@ -312,8 +316,13 @@ namespace Tactiqon.Simulation.Matches
                 double widePressure = Math.Max(0, attacking.Tactics.Width - 50) *
                     attacking.WideThreatCount * 0.00012;
                 double wideCoverage = (defending.DefensiveWidthCoverage - 50) * 0.00045;
+                double counterAttackBonus = counterAttack
+                    ? (attacking.AveragePace - 50) * 0.00035 +
+                      (defending.Tactics.DefensiveLine - 50) * 0.0002 +
+                      attacking.Tactics.Tempo * 0.0001
+                    : 0;
                 double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015 +
-                    midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage;
+                    midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage + counterAttackBonus;
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
                     attacking.Club.Dynamics.TeamMorale) /
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
