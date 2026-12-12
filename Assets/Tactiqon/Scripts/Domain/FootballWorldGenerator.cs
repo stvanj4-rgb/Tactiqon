@@ -15,31 +15,6 @@ namespace Tactiqon.Domain
     [NoAutoStaticsCleanup]
     public static class FootballWorldGenerator
     {
-        private static readonly string[] FirstNames =
-        {
-            "Adam", "Adrian", "Aleks", "Alex", "Andrej", "Anton", "Aron", "Ben", "Boris", "Daniel",
-            "David", "Denis", "Dominik", "Erik", "Filip", "Gabriel", "Jakub", "Jan", "Jonas", "Josef",
-            "Lukas", "Marek", "Martin", "Matej", "Matyas", "Max", "Michal", "Milan", "Niklas", "Oliver",
-            "Pavel", "Petr", "Robin", "Samuel", "Simon", "Tomas", "Viktor", "William", "Nicolas", "Aaron",
-            "Albert", "Andreas", "Artur", "Bruno", "Damian", "Dario", "Edgar", "Emil", "Fabian", "Felix",
-            "Frederik", "Henrik", "Hugo", "Ivan", "Leon", "Leopold", "Linus", "Loris", "Marcel", "Matteo",
-            "Mikael", "Nathan", "Oskar", "Patrik", "Rafael", "Rene", "Sebastian", "Stefan", "Theo", "Tim",
-            "Valentin", "Vincent", "Alexis", "Bastian", "Cristian", "Dylan", "Elias", "Florian", "Joel", "Roman"
-        };
-
-        private static readonly string[] LastNames =
-        {
-            "Anders", "Bauer", "Bennett", "Berg", "Berger", "Blazek", "Costa", "Dahl", "Dvorak", "Eriksen",
-            "Fischer", "Garcia", "Hansen", "Horak", "Ivanov", "Jensen", "Keller", "Kovac", "Kowalski", "Kral",
-            "Larsen", "Lind", "Lopez", "Marin", "Meyer", "Moretti", "Novak", "Ortega", "Petrov", "Rossi",
-            "Santos", "Schmidt", "Silva", "Svensson", "Varga", "Weber", "Zeman", "Zimmer", "Marcek", "Nowak",
-            "Andric", "Baran", "Bartos", "Bianchi", "Borkowski", "Carlsen", "Cerny", "Christensen", "Conti", "Dahlberg",
-            "De Luca", "Dubois", "Farkas", "Fernandez", "Fontana", "Friedrich", "Gallo", "Gomes", "Gruber", "Hajek",
-            "Hoffmann", "Ilic", "Jankovic", "Karlsson", "Kovacik", "Kraus", "Lazic", "Lindberg", "Marques", "Matic",
-            "Muller", "Nagy", "Nielsen", "Pavlovic", "Popov", "Rasmussen", "Ricci", "Sanchez", "Schneider", "Svoboda",
-            "Todorov", "Vasquez", "Vukovic", "Wagner", "Walter", "Yilmaz", "Zoric", "Zupan", "Petrescu", "Kostic"
-        };
-
         private static readonly string[] ClubRoots =
         {
             "Alvik", "Brenford", "Caldora", "Dunhaven", "Eldwick", "Falken", "Glenford", "Haver", "Ironvale",
@@ -147,7 +122,7 @@ namespace Tactiqon.Domain
                 int stamina = Attribute(random, level, position == "Full Back" || position.Contains("Midfielder") ? 7 : 0);
 
                 var attributes = new PlayerAttributes(pace, shooting, passing, technique, defending, physical, stamina);
-                string name = CreateUniquePlayerName(random, usedPlayerNames);
+                string name = PlayerNameDatabase.CreateUniqueName(random, countryId, usedPlayerNames);
                 squad.Add(new Player(playerId, name, age, position, attributes));
             }
 
@@ -178,18 +153,6 @@ namespace Tactiqon.Domain
             candidate = ClubRoots[rootIndex] + " " + ClubSuffixes[suffixIndex] + " " + countryId.Substring(0, 2).ToUpperInvariant() + tier + (index + 1);
             used.Add(candidate);
             return candidate;
-        }
-
-        private static string CreateUniquePlayerName(Random random, HashSet<string> used)
-        {
-            string first = FirstNames[random.Next(FirstNames.Length)];
-            string last = LastNames[random.Next(LastNames.Length)];
-            string candidate = first + " " + last;
-            if (used.Add(candidate)) return candidate;
-
-            int suffix = 2;
-            while (!used.Add(candidate + " " + suffix)) suffix++;
-            return candidate + " " + suffix;
         }
 
         private static int Clamp(int value, int min, int max)
