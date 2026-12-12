@@ -120,6 +120,12 @@ namespace Tactiqon.Application.Career
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
                     clubData.CaptainPlayerId, club.Squads.GetAllPlayers());
+                foreach (CompetitionSeasonData season in clubData.CompetitionSeasons)
+                    club.CompetitionHistory.RestoreSeason(season.SeasonNumber,
+                        season.MatchesPlayed, season.Wins, season.Draws, season.Losses,
+                        season.GoalsFor, season.GoalsAgainst, season.CleanSheets);
+                foreach (string matchId in clubData.RecordedMatchIds)
+                    club.CompetitionHistory.RestoreRecordedMatchId(matchId);
                 if (clubs.ContainsKey(club.Id))
                     throw new FormatException("World snapshot contains duplicate club IDs.");
                 clubs.Add(club.Id, club);
@@ -271,6 +277,8 @@ namespace Tactiqon.Application.Career
             public string CaptainPlayerId;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
             public FinanceData Finances;
+            public CompetitionSeasonData[] CompetitionSeasons;
+            public string[] RecordedMatchIds;
             public static ClubData Capture(Club club) => new ClubData
             {
                 Id = club.Id, Name = club.Name, CountryId = club.CountryId,
@@ -282,7 +290,11 @@ namespace Tactiqon.Application.Career
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
                 U15Ids = club.Squads.GetPlayers(ClubTeamType.U15).Select(player => player.Id).ToArray(),
-                Finances = FinanceData.Capture(club.Finances)
+                Finances = FinanceData.Capture(club.Finances),
+                CompetitionSeasons = club.CompetitionHistory.Seasons
+                    .Select(CompetitionSeasonData.Capture).ToArray(),
+                RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
+                    .OrderBy(id => id, StringComparer.Ordinal).ToArray()
             };
 
             public void Validate(HashSet<string> activeIds, HashSet<string> allRosterIds)
@@ -291,6 +303,24 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Club snapshot is missing squad collections.");
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
+                if (CompetitionSeasons == null || RecordedMatchIds == null)
+                    throw new FormatException("Club snapshot is missing competition history.");
+                var seasonNumbers = new HashSet<int>();
+                int recordedMatches = 0;
+                foreach (CompetitionSeasonData season in CompetitionSeasons)
+                {
+                    if (season == null) throw new FormatException("Club competition history contains an empty season.");
+                    season.Validate();
+                    if (!seasonNumbers.Add(season.SeasonNumber))
+                        throw new FormatException("Club competition history contains duplicate seasons.");
+                    recordedMatches += season.MatchesPlayed;
+                }
+                var matchIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string matchId in RecordedMatchIds)
+                    if (string.IsNullOrWhiteSpace(matchId) || !matchIds.Add(matchId))
+                        throw new FormatException("Club competition history contains invalid or duplicate match IDs.");
+                if (recordedMatches != matchIds.Count)
+                    throw new FormatException("Club competition match records do not match the season totals.");
                 if (TeamMorale < 0 || TeamMorale > 100 || Chemistry < 0 || Chemistry > 100)
                     throw new FormatException("Saved club dynamics are invalid.");
                 if (!string.IsNullOrWhiteSpace(CaptainPlayerId) &&
@@ -303,6 +333,35 @@ namespace Tactiqon.Application.Career
                 ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
                 if (BTeamIds.Length > 0 && !BTeamUnlocked)
                     throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
+            }
+
+            [Serializable]
+            public sealed class CompetitionSeasonData
+            {
+                public int SeasonNumber, MatchesPlayed, Wins, Draws, Losses;
+                public int GoalsFor, GoalsAgainst, CleanSheets;
+
+                public static CompetitionSeasonData Capture(ClubSeasonStatistics season) =>
+                    new CompetitionSeasonData
+                    {
+                        SeasonNumber = season.SeasonNumber,
+                        MatchesPlayed = season.MatchesPlayed,
+                        Wins = season.Wins,
+                        Draws = season.Draws,
+                        Losses = season.Losses,
+                        GoalsFor = season.GoalsFor,
+                        GoalsAgainst = season.GoalsAgainst,
+                        CleanSheets = season.CleanSheets
+                    };
+
+                public void Validate()
+                {
+                    if (SeasonNumber < 1 || MatchesPlayed < 0 || Wins < 0 || Draws < 0 ||
+                        Losses < 0 || Wins + Draws + Losses != MatchesPlayed ||
+                        GoalsFor < 0 || GoalsAgainst < 0 || CleanSheets < 0 ||
+                        CleanSheets > MatchesPlayed)
+                        throw new FormatException("Club competition season data is invalid.");
+                }
             }
 
             [Serializable]
