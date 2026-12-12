@@ -38,6 +38,19 @@ namespace Tactiqon.Domain.Clubs
             Chemistry = Clamp((cohesion + TeamMorale) / 2, 0, 100);
         }
 
+        internal void RestoreState(int teamMorale, int chemistry,
+            string captainPlayerId, IEnumerable<Player> squad)
+        {
+            if (teamMorale < 0 || teamMorale > 100 || chemistry < 0 || chemistry > 100)
+                throw new ArgumentOutOfRangeException(nameof(teamMorale));
+            TeamMorale = teamMorale;
+            Chemistry = chemistry;
+            if (!string.IsNullOrWhiteSpace(captainPlayerId))
+                SetCaptain(captainPlayerId, squad);
+            else
+                CaptainPlayerId = null;
+        }
+
         public void AdjustTeamMorale(int amount)
         {
             TeamMorale = Clamp(TeamMorale + amount, 0, 100);
