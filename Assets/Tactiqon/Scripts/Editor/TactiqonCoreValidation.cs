@@ -739,6 +739,21 @@ namespace Tactiqon.Editor
                 "Every player must retain attributes and an individual development profile.");
             Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
                 "Development must preserve valid attribute ranges.");
+
+            Player lowExposure = CreateValidationPlayer("development_exposure_comparison", 19);
+            Player highExposure = CreateValidationPlayer("development_exposure_comparison", 19);
+            PlayerDevelopmentEngine.AdvanceSeason(lowExposure, 0, 20);
+            PlayerDevelopmentEngine.AdvanceSeason(highExposure, 2400, 90);
+            int lowGrowth = lowExposure.Attributes.Pace + lowExposure.Attributes.Shooting +
+                lowExposure.Attributes.Passing + lowExposure.Attributes.Technique +
+                lowExposure.Attributes.Defending + lowExposure.Attributes.Physical +
+                lowExposure.Attributes.Stamina - 350;
+            int highGrowth = highExposure.Attributes.Pace + highExposure.Attributes.Shooting +
+                highExposure.Attributes.Passing + highExposure.Attributes.Technique +
+                highExposure.Attributes.Defending + highExposure.Attributes.Physical +
+                highExposure.Attributes.Stamina - 350;
+            Require(highGrowth > lowGrowth,
+                "High-quality training and meaningful match exposure must produce more development than minimal training without match minutes.");
         }
 
         private static void ValidateSeasonalProgression()
