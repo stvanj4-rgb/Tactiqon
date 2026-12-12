@@ -11,7 +11,7 @@ namespace Tactiqon.Presentation.UI
 {
     internal enum TactiqonScreen
     {
-        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club, Settings, Departments
+        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Finances, Competitions, Statistics, Club, Settings, Departments
     }
 
     internal static class TactiqonUiScreenBuilder
@@ -29,6 +29,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, data, navigate); break;
                 case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
+                case TactiqonScreen.Scouting: BuildScouting(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
@@ -1130,6 +1131,90 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        private static void BuildScouting(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Skauting", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Objevuj hráče z celého světa a získávej přesnější odhady jejich schopností a potenciálu."));
+
+            var staffCard = Card(true);
+            staffCard.Add(TactiqonUiTheme.Heading("Skautský tým", 18));
+            staffCard.Add(TactiqonUiTheme.MutedLabel(data.Scouts.Count + " / 3 skauti"));
+            if (data.Scouts.Count == 0)
+                staffCard.Add(TactiqonUiTheme.MutedLabel("Zatím nemáš žádného skauta. Bez skauta nelze vytvářet hráčské reporty."));
+            foreach (ClubStaffMember scout in data.Scouts.OrderByDescending(item => item.Quality))
+                staffCard.Add(TactiqonUiTheme.MutedLabel(scout.Name + " • kvalita " + scout.Quality +
+                    " • mzda " + scout.WeeklyWage.ToString("N0") + " € / týden"));
+            if (data.Scouts.Count < 3)
+            {
+                var hire = TactiqonUiTheme.ActionButton("Najmout skauta", () =>
+                {
+                    try
+                    {
+                        if (data.HireScout()) navigate(TactiqonScreen.Scouting);
+                    }
+                    catch (InvalidOperationException exception)
+                    {
+                        staffCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                    }
+                });
+                staffCard.Add(hire);
+                staffCard.Add(TactiqonUiTheme.MutedLabel("Nový skaut stojí 3 500–5 500 € týdně podle kvality."));
+            }
+            page.Add(staffCard);
+
+            var reportsCard = Card();
+            reportsCard.Add(TactiqonUiTheme.Heading("Skautské zprávy", 18));
+            if (data.ScoutingReports.Count == 0)
+                reportsCard.Add(TactiqonUiTheme.MutedLabel("Zatím nemáš žádné zprávy. Vyber hráče níže a nech skauta připravit první report."));
+            foreach (ScoutingReport report in data.ScoutingReports)
+            {
+                var reportRow = new VisualElement();
+                reportRow.Add(TactiqonUiTheme.Heading(report.PlayerName + " • " + PositionName(report.Position), 14));
+                reportRow.Add(TactiqonUiTheme.MutedLabel("Aktuální úroveň: " +
+                    report.EstimatedAbilityMin + "–" + report.EstimatedAbilityMax +
+                    " • Rozvoj: " + report.EstimatedDevelopmentMin + "–" +
+                    report.EstimatedDevelopmentMax));
+                reportRow.Add(TactiqonUiTheme.MutedLabel("Skaut: " + report.ScoutQuality +
+                    " kvality • " + report.ReportDate.ToString("dd.MM.yyyy")));
+                reportsCard.Add(reportRow);
+            }
+            page.Add(reportsCard);
+
+            var targetsCard = Card();
+            targetsCard.Add(TactiqonUiTheme.Heading("Hráči k prozkoumání", 18));
+            if (data.Scouts.Count == 0)
+                targetsCard.Add(TactiqonUiTheme.MutedLabel("Nejdřív najmi alespoň jednoho skauta."));
+            else if (data.ScoutingTargets.Count == 0)
+                targetsCard.Add(TactiqonUiTheme.MutedLabel("Momentálně nejsou dostupní žádní hráči k prozkoumání."));
+            foreach (Player player in data.ScoutingTargets.Take(25))
+            {
+                var row = TactiqonUiTheme.Row();
+                row.style.alignItems = Align.Center;
+                var details = new VisualElement();
+                details.style.flexGrow = 1;
+                details.Add(TactiqonUiTheme.Heading(player.FullName, 14));
+                details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
+                    " • " + player.Age + " let • " + data.GetPlayerClubName(player.Id) +
+                    " • OVR " + Overall(player)));
+                row.Add(details);
+                bool hasReport = data.ScoutingReports.Any(report => report.PlayerId == player.Id);
+                row.Add(TactiqonUiTheme.ActionButton(hasReport ? "Obnovit report" : "Skautovat", () =>
+                {
+                    try
+                    {
+                        if (data.ScoutPlayer(player.Id)) navigate(TactiqonScreen.Scouting);
+                    }
+                    catch (InvalidOperationException exception)
+                    {
+                        targetsCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                    }
+                }));
+                targetsCard.Add(row);
+            }
+            page.Add(targetsCard);
+        }
+
         private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 25));
@@ -1145,6 +1230,7 @@ namespace Tactiqon.Presentation.UI
             squad.Add(TactiqonUiTheme.Heading("Sportovní úsek", 17));
             AddShortcut(squad, "Taktika a sestava", () => navigate(TactiqonScreen.Tactics));
             AddShortcut(squad, "Akademie", () => navigate(TactiqonScreen.Academy));
+            AddShortcut(squad, "Skauting", () => navigate(TactiqonScreen.Scouting));
             AddShortcut(squad, "Přestupový trh", () => navigate(TactiqonScreen.Transfers));
             page.Add(squad);
 
