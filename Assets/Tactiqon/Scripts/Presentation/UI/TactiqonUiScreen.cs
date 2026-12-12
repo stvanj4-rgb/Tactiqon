@@ -1143,8 +1143,21 @@ namespace Tactiqon.Presentation.UI
             if (data.Scouts.Count == 0)
                 staffCard.Add(TactiqonUiTheme.MutedLabel("Zatím nemáš žádného skauta. Bez skauta nelze vytvářet hráčské reporty."));
             foreach (ClubStaffMember scout in data.Scouts.OrderByDescending(item => item.Quality))
-                staffCard.Add(TactiqonUiTheme.MutedLabel(scout.Name + " • kvalita " + scout.Quality +
+            {
+                var scoutRow = TactiqonUiTheme.Row();
+                scoutRow.style.alignItems = Align.Center;
+                var scoutDetails = new VisualElement();
+                scoutDetails.style.flexGrow = 1;
+                scoutDetails.Add(TactiqonUiTheme.Heading(scout.Name, 14));
+                scoutDetails.Add(TactiqonUiTheme.MutedLabel("Kvalita " + scout.Quality +
                     " • mzda " + scout.WeeklyWage.ToString("N0") + " € / týden"));
+                scoutRow.Add(scoutDetails);
+                scoutRow.Add(TactiqonUiTheme.ActionButton("Propustit", () =>
+                {
+                    if (data.FireScout(scout.Id)) navigate(TactiqonScreen.Scouting);
+                }));
+                staffCard.Add(scoutRow);
+            }
             if (data.Scouts.Count < 3)
             {
                 var hire = TactiqonUiTheme.ActionButton("Najmout skauta", () =>
@@ -1159,7 +1172,7 @@ namespace Tactiqon.Presentation.UI
                     }
                 });
                 staffCard.Add(hire);
-                staffCard.Add(TactiqonUiTheme.MutedLabel("Nový skaut stojí 3 500–5 500 € týdně podle kvality."));
+                staffCard.Add(TactiqonUiTheme.MutedLabel("Nový skaut stojí 3 500–5 100 € týdně podle kvality."));
             }
             page.Add(staffCard);
 
