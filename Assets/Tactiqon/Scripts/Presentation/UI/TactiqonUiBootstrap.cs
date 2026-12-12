@@ -94,6 +94,7 @@ namespace Tactiqon.Presentation.UI
             _matchPitchTexture.name = "Tactiqon Live Match Pitch";
             _matchPitchTexture.Create();
             pitchCamera.targetTexture = _matchPitchTexture;
+            pitchCamera.enabled = false;
 
             MatchPitchCameraRig cameraRig = cameraObject.AddComponent<MatchPitchCameraRig>();
             _matchPitchDriver = gameObject.AddComponent<MatchPitchPresentationDriver>();
@@ -226,6 +227,8 @@ namespace Tactiqon.Presentation.UI
         private void ShowScreen(TactiqonScreen screen)
         {
             _currentScreen = screen;
+            _dataSource.SetMatchPitchPresentationVisible(screen == TactiqonScreen.Matches &&
+                _dataSource.HasMatchPlayback);
             if (_pageHost == null) return;
             _pageHost.Clear();
             _pageHost.Add(TactiqonUiScreenBuilder.Build(screen, _dataSource, ShowScreen));
