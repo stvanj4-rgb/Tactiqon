@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Tactiqon.Application.Career;
+using Tactiqon.Application.Transfers;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
@@ -21,6 +23,7 @@ namespace Tactiqon.Presentation.UI
         private readonly LeagueSeason _leagueSeason;
         private readonly CareerState _career;
         private readonly WorldCompetitionManager _competitions;
+        private readonly TransferMarket _transferMarket;
         private LiveMatchController _liveMatch;
         private MatchPitchPresentationDriver _pitchPresentation;
         private RenderTexture _pitchTexture;
@@ -43,6 +46,7 @@ namespace Tactiqon.Presentation.UI
             _club = activeClub;
             _competitions = competitions ?? throw new ArgumentNullException(nameof(competitions));
             _career = career ?? throw new ArgumentNullException(nameof(career));
+            _transferMarket = new TransferMarket(_world);
 
             _leagueDefinition = _world.World.Countries
                 .SelectMany(country => country.Leagues)
@@ -81,6 +85,18 @@ namespace Tactiqon.Presentation.UI
         }
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
+        public IReadOnlyList<Player> TransferTargets => _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
+            .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
+            .Take(250).ToList().AsReadOnly();
+        public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
+        public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers.ToList().AsReadOnly();
+        public bool IsTransferWindowOpen => TransferWindow.Summer(_career.CurrentDate.Year).IsOpen(_career.CurrentDate) ||
+            TransferWindow.Winter(_career.CurrentDate.Year).IsOpen(_career.CurrentDate);
+        public string TransferWindowStatus => IsTransferWindowOpen
+            ? "Přestupové okno je otevřené"
+            : "Přestupové okno je zavřené • další okno " +
+                (_career.CurrentDate.Month < 7 ? "1.–31. ledna " + _career.CurrentDate.Year :
+                    "1. července – 31. srpna " + _career.CurrentDate.Year);
         public IReadOnlyList<Player> U19Players => _club.Squads.GetPlayers(ClubTeamType.U19);
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
         public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
@@ -192,6 +208,34 @@ namespace Tactiqon.Presentation.UI
         {
             int index = FindNextFixtureIndex();
             return index < 0 ? null : _leagueSeason.Fixtures[index];
+        }
+
+        public string GetPlayerClubName(string playerId)
+        {
+            Club owner = _world.Clubs.Values.FirstOrDefault(club =>
+                club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
+            return owner == null ? string.Empty : owner.Name;
+        }
+
+        public bool MakeTransferOffer(string playerId)
+        {
+            Player player = _world.Players.TryGetValue(playerId, out Player found) ? found : null;
+            if (player == null || string.IsNullOrEmpty(GetPlayerClubName(playerId))) return false;
+            long fee = TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
+            string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
+            _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate);
+            return true;
+        }
+
+        public bool SignFreeAgent(string playerId)
+        {
+            Player player = _transferMarket.FreeAgents.FirstOrDefault(item => item.Id == playerId);
+            if (player == null) return false;
+            ClubTeamType team = player.Age <= 15 ? ClubTeamType.U15 :
+                player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
+            long wage = Math.Max(1, player.Contract.WeeklyWage);
+            _transferMarket.SignFreeAgent(playerId, _club.Id, team, _career.CurrentDate, wage);
+            return true;
         }
 
         public string GetClubName(string clubId)
