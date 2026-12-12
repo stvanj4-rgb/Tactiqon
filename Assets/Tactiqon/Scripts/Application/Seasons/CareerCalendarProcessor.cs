@@ -12,6 +12,9 @@ namespace Tactiqon.Application.Seasons
     public sealed class CareerCalendarProcessor
     {
         private readonly WorldDailyProcessor _dailyProcessor;
+        private readonly WorldWeeklyPayrollProcessor _payrollProcessor = new WorldWeeklyPayrollProcessor();
+
+        public WorldWeeklyPayrollReport LastPayrollReport { get; private set; }
 
         public CareerCalendarProcessor(WorldDailyProcessor dailyProcessor = null)
         {
@@ -30,6 +33,7 @@ namespace Tactiqon.Application.Seasons
             if (daysToAdvance == 0)
             {
                 reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality));
+                LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
                 return reports.AsReadOnly();
             }
 
@@ -41,6 +45,7 @@ namespace Tactiqon.Application.Seasons
                 reports.Add(report);
             }
 
+            LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
             return reports.AsReadOnly();
         }
     }
