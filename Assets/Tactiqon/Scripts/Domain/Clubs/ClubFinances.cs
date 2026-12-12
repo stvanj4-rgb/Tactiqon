@@ -15,6 +15,51 @@ namespace Tactiqon.Domain.Clubs
         public long WeeklyWageTotal => WeeklyPlayerWages + WeeklyStaffWages;
         public long RemainingWeeklyWageBudget => WeeklyWageBudget - WeeklyWageTotal;
         public IReadOnlyList<FinancialTransaction> Transactions => _transactions.AsReadOnly();
+        public long TotalIncome => SumTransactions(IsIncome);
+        public long TotalExpenses => SumTransactions(transaction => !IsIncome(transaction));
+        public long NetResult => checked(TotalIncome - TotalExpenses);
+
+        public ClubFinancialSummary GetSummary(DateTime fromInclusive, DateTime toExclusive)
+        {
+            DateTime start = fromInclusive.Date;
+            DateTime end = toExclusive.Date;
+            if (end <= start) throw new ArgumentException("Summary end date must follow its start date.", nameof(toExclusive));
+
+            long income = 0;
+            long expenses = 0;
+            int incomeCount = 0;
+            int expenseCount = 0;
+            foreach (FinancialTransaction transaction in _transactions)
+            {
+                if (transaction.Date < start || transaction.Date >= end) continue;
+                if (IsIncome(transaction))
+                {
+                    income = checked(income + transaction.Amount);
+                    incomeCount++;
+                }
+                else
+                {
+                    expenses = checked(expenses + transaction.Amount);
+                    expenseCount++;
+                }
+            }
+            return new ClubFinancialSummary(start, end, income, expenses, incomeCount, expenseCount);
+        }
+
+        private long SumTransactions(Func<FinancialTransaction, bool> predicate)
+        {
+            long total = 0;
+            foreach (FinancialTransaction transaction in _transactions)
+                if (predicate(transaction)) total = checked(total + transaction.Amount);
+            return total;
+        }
+
+        private static bool IsIncome(FinancialTransaction transaction) =>
+            transaction.Type == FinancialTransactionType.TransferIncome ||
+            transaction.Type == FinancialTransactionType.Sponsorship ||
+            transaction.Type == FinancialTransactionType.PrizeMoney ||
+            transaction.Type == FinancialTransactionType.OtherIncome;
+
         public ClubFinances(long balance = 5000000, long transferBudget = 1000000, long weeklyWageBudget = 100000)
         {
             if (balance < 0 || transferBudget < 0 || weeklyWageBudget < 0) throw new ArgumentOutOfRangeException(nameof(balance));
