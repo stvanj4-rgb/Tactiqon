@@ -45,12 +45,24 @@ namespace Tactiqon.Domain.Clubs
 
         public bool IsActive(DateTime date) => date.Date >= StartDate && date.Date <= EndDate;
 
-        public long MonthlyPayment(DateTime date)
+        public long GetMonthlyPayment(DateTime date)
         {
             if (!IsActive(date) || (_lastPaidYear == date.Year && _lastPaidMonth == date.Month)) return 0;
+            return AnnualValue / 12;
+        }
+
+        internal void MarkMonthlyPayment(DateTime date)
+        {
+            if (!IsActive(date)) throw new InvalidOperationException("An inactive sponsorship cannot be marked as paid.");
             _lastPaidYear = date.Year;
             _lastPaidMonth = date.Month;
-            return AnnualValue / 12;
+        }
+
+        public long MonthlyPayment(DateTime date)
+        {
+            long payment = GetMonthlyPayment(date);
+            if (payment > 0) MarkMonthlyPayment(date);
+            return payment;
         }
 
         public long MatchBonus(DateTime date, int goalsFor, int goalsAgainst)
