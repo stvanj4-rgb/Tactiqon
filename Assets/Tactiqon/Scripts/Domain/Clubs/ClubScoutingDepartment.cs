@@ -36,7 +36,9 @@ namespace Tactiqon.Domain.Clubs
             int developmentProjection = Clamp(estimatedPotential - currentAbility, 1, 100);
 
             // Higher-quality scouts produce narrower ranges; lower-quality scouts expose more uncertainty.
-            int uncertainty = Math.Max(2, 26 - (scout.Quality * 24 / 100));
+            // Experience improves judgement beyond raw scouting ability, with diminishing returns.
+            int experienceBonus = Math.Min(6, scout.ExperienceYears / 5);
+            int uncertainty = Math.Max(2, 26 - (scout.Quality * 24 / 100) - experienceBonus);
             // Analysts independently review scouting data and reduce uncertainty without replacing scout expertise.
             ClubStaffMember analyst = _staff.Best(StaffRole.Analyst);
             if (analyst != null) uncertainty = Math.Max(1, uncertainty - (analyst.Quality / 15));
