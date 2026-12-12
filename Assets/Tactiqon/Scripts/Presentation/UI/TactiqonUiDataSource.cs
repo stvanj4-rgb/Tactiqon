@@ -66,6 +66,7 @@ namespace Tactiqon.Presentation.UI
         void ApplyMatchTactics(MatchTactics tactics);
         string GetClubName(string clubId);
         void SelectPlayer(string playerId);
+        bool PromoteAcademyPlayer(string playerId);
     }
 
     /// <summary>Clearly-labelled fallback data used only when no career has been created.</summary>
@@ -128,5 +129,6 @@ namespace Tactiqon.Presentation.UI
         public void ApplyMatchTactics(MatchTactics tactics) { }
         public string GetClubName(string clubId) => clubId;
         public void SelectPlayer(string playerId) { }
+        public bool PromoteAcademyPlayer(string playerId) => false;
     }
 }
