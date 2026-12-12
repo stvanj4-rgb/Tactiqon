@@ -19,7 +19,9 @@ namespace Tactiqon.Application.Seasons
 
             // Contract expiry is a world-level lifecycle event, not a UI action.
             // Process it daily so expired players become available to every club as free agents.
-            new TransferMarket(world).ProcessExpiredContracts(date);
+            TransferMarket transferMarket = TransferMarket.ForWorld(world);
+            transferMarket.ProcessExpiredContracts(date);
+            transferMarket.ProcessPendingOffers(date);
 
             var reports = new List<ClubDailyReport>();
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
