@@ -52,6 +52,22 @@ namespace Tactiqon.Domain.Players
         {
             return _seasons.TryGetValue(seasonNumber, out statistics);
         }
+
+        internal void RestoreSeason(int seasonNumber, int matchesPlayed, int minutesPlayed,
+            int goals, int assists, int yellowCards, int redCards, int saves, int cleanSheets,
+            decimal totalRating)
+        {
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            if (_seasons.ContainsKey(seasonNumber))
+                throw new InvalidOperationException("Season statistics already exist.");
+            if (matchesPlayed < 0 || minutesPlayed < 0 || goals < 0 || assists < 0 ||
+                yellowCards < 0 || redCards < 0 || saves < 0 || cleanSheets < 0 ||
+                cleanSheets > matchesPlayed || totalRating < 0m || totalRating > matchesPlayed * 10m)
+                throw new ArgumentOutOfRangeException(nameof(matchesPlayed));
+            _seasons.Add(seasonNumber, PlayerSeasonStatistics.Restore(seasonNumber,
+                matchesPlayed, minutesPlayed, goals, assists, yellowCards, redCards,
+                saves, cleanSheets, totalRating));
+        }
     }
 
     /// <summary>Statistics accumulated during one season.</summary>
@@ -74,6 +90,24 @@ namespace Tactiqon.Domain.Players
         internal PlayerSeasonStatistics(int seasonNumber)
         {
             SeasonNumber = seasonNumber;
+        }
+
+        internal static PlayerSeasonStatistics Restore(int seasonNumber, int matchesPlayed,
+            int minutesPlayed, int goals, int assists, int yellowCards, int redCards,
+            int saves, int cleanSheets, decimal totalRating)
+        {
+            return new PlayerSeasonStatistics(seasonNumber)
+            {
+                MatchesPlayed = matchesPlayed,
+                MinutesPlayed = minutesPlayed,
+                Goals = goals,
+                Assists = assists,
+                YellowCards = yellowCards,
+                RedCards = redCards,
+                Saves = saves,
+                CleanSheets = cleanSheets,
+                TotalRating = totalRating
+            };
         }
 
         internal void Record(PlayerMatchContribution contribution)
