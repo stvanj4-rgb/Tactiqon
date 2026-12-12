@@ -14,6 +14,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Match management controls operate on the active live simulation: substitutions use currently active players and unused bench players, while individual roles and focus update the live pitch and event timeline.
 - Full-time now presents a post-match debrief with player of the match, top performers, team statistics and key events.
 - Automatic live playback can be started and paused; the score, clock, 2D pitch markers, event timeline, live shots, shots on target, possession, passing accuracy and recent momentum update while the match runs, with an automatic stop at half-time and full-time.
+- The match hub now displays the animated camera-driven pitch through a runtime render texture, with full-pitch, ball-follow and tactical camera modes. The pitch camera is disabled outside the active match hub to avoid unnecessary rendering.
 - A clearly-labelled preview data source remains available when no career has been created.
 
 ## Career start
