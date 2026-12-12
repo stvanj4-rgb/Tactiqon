@@ -118,6 +118,8 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.U19Ids, active),
                     ResolvePlayers(clubData.U15Ids, active),
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
+                club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
+                    clubData.CaptainPlayerId, club.Squads.GetAllPlayers());
                 if (clubs.ContainsKey(club.Id))
                     throw new FormatException("World snapshot contains duplicate club IDs.");
                 clubs.Add(club.Id, club);
@@ -265,12 +267,17 @@ namespace Tactiqon.Application.Career
         {
             public string Id, Name, CountryId;
             public bool BTeamUnlocked;
+            public int TeamMorale, Chemistry;
+            public string CaptainPlayerId;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
             public FinanceData Finances;
             public static ClubData Capture(Club club) => new ClubData
             {
                 Id = club.Id, Name = club.Name, CountryId = club.CountryId,
                 BTeamUnlocked = club.Squads.IsBTeamUnlocked,
+                TeamMorale = club.Dynamics.TeamMorale,
+                Chemistry = club.Dynamics.Chemistry,
+                CaptainPlayerId = club.Dynamics.CaptainPlayerId,
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
@@ -284,6 +291,12 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Club snapshot is missing squad collections.");
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
+                if (TeamMorale < 0 || TeamMorale > 100 || Chemistry < 0 || Chemistry > 100)
+                    throw new FormatException("Saved club dynamics are invalid.");
+                if (!string.IsNullOrWhiteSpace(CaptainPlayerId) &&
+                    !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
+                        .Contains(CaptainPlayerId, StringComparer.Ordinal))
+                    throw new FormatException("Saved captain is not registered at this club.");
                 ValidateTeam(FirstTeamIds, activeIds, allRosterIds, 28);
                 ValidateTeam(BTeamIds, activeIds, allRosterIds, 25);
                 ValidateTeam(U19Ids, activeIds, allRosterIds, 25);
