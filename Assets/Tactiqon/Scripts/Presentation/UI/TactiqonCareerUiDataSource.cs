@@ -27,6 +27,9 @@ namespace Tactiqon.Presentation.UI
         private string _matchHomeName;
         private string _matchAwayName;
         private string _selectedPlayerId;
+        private MatchLineup _managedLineup;
+        private readonly HashSet<string> _queuedSubstitutionOff = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _queuedSubstitutionOn = new HashSet<string>(StringComparer.Ordinal);
 
         public TactiqonCareerUiDataSource(GeneratedFootballWorld world, string activeClubId,
             WorldCompetitionManager competitions, CareerState career)
@@ -104,6 +107,34 @@ namespace Tactiqon.Presentation.UI
             ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
         public MatchPitchFrame LivePitchFrame => _liveMatch == null ? null : _liveMatch.CreatePitchFrame();
 
+        public IReadOnlyList<Player> MatchSubstitutionOutOptions
+        {
+            get
+            {
+                if (_liveMatch == null || _managedLineup == null) return Array.Empty<Player>();
+                HashSet<string> activeIds = new HashSet<string>(LivePitchFrame.Players
+                    .Where(player => player.IsHome == _managedIsHome && player.IsOnPitch)
+                    .Select(player => player.PlayerId), StringComparer.Ordinal);
+                return _managedLineup.StartingEleven.Concat(_managedLineup.Bench)
+                    .Where(player => activeIds.Contains(player.Id) && !_queuedSubstitutionOff.Contains(player.Id))
+                    .ToList().AsReadOnly();
+            }
+        }
+        public IReadOnlyList<Player> MatchSubstitutionInOptions
+        {
+            get
+            {
+                if (_liveMatch == null || _managedLineup == null) return Array.Empty<Player>();
+                HashSet<string> activeIds = new HashSet<string>(LivePitchFrame.Players
+                    .Where(player => player.IsHome == _managedIsHome && player.IsOnPitch)
+                    .Select(player => player.PlayerId), StringComparer.Ordinal);
+                return _managedLineup.Bench
+                    .Where(player => !activeIds.Contains(player.Id) && !_queuedSubstitutionOn.Contains(player.Id))
+                    .ToList().AsReadOnly();
+            }
+        }
+        public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
+
         public string NextOpponent
         {
             get
@@ -165,6 +196,9 @@ namespace Tactiqon.Presentation.UI
             _lastMatchdayReport = _competitions.PlayRound(fixture.Round, _career.CurrentDate,
                 seed, _club.Id, managedLineup, managedTactics, deferManagedMatch: true);
             _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
+            _managedLineup = managedLineup;
+            _queuedSubstitutionOff.Clear();
+            _queuedSubstitutionOn.Clear();
             _matchHomeName = home.Name;
             _matchAwayName = away.Name;
             _liveMatch = new LiveMatchController(home, away, homeLineup, awayLineup,
@@ -212,6 +246,25 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
+        }
+
+        public void QueueMatchSubstitution(string playerOffId, string playerOnId)
+        {
+            if (_liveMatch == null)
+                throw new InvalidOperationException("There is no live match to manage.");
+            _liveMatch.QueueSubstitution(_managedIsHome, playerOffId, playerOnId);
+            _queuedSubstitutionOff.Add(playerOffId);
+            _queuedSubstitutionOn.Add(playerOnId);
+        }
+
+        public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus)
+        {
+            if (_liveMatch == null)
+                throw new InvalidOperationException("There is no live match to manage.");
+            if (!MatchInstructionPlayers.Any(player => player.Id == playerId))
+                throw new InvalidOperationException("Choose a player who is currently on the pitch.");
+            _liveMatch.ChangePlayerInstruction(_managedIsHome,
+                new MatchPlayerInstruction(playerId, role, focus));
         }
 
         private int FindNextFixtureIndex()

@@ -512,6 +512,69 @@ namespace Tactiqon.Presentation.UI
                         navigate(TactiqonScreen.Matches);
                     }));
                     match.Add(decisions);
+
+                    var management = Card();
+                    management.Add(TactiqonUiTheme.Heading("Střídání", 16));
+                    management.Add(TactiqonUiTheme.MutedLabel("Střídání se zařadí na nejbližší herní minutu."));
+                    if (data.MatchSubstitutionOutOptions.Count > 0 && data.MatchSubstitutionInOptions.Count > 0)
+                    {
+                        var outgoing = data.MatchSubstitutionOutOptions.ToList();
+                        var incoming = data.MatchSubstitutionInOptions.ToList();
+                        var outgoingChoices = outgoing.Select(player => player.FullName + " • " +
+                            PositionName(player.PrimaryPosition)).ToList();
+                        var incomingChoices = incoming.Select(player => player.FullName + " • " +
+                            PositionName(player.PrimaryPosition)).ToList();
+                        var outgoingField = new DropdownField("Hráč ze hřiště", outgoingChoices, 0);
+                        var incomingField = new DropdownField("Hráč z lavičky", incomingChoices, 0);
+                        outgoingField.style.marginBottom = 6;
+                        incomingField.style.marginBottom = 8;
+                        management.Add(outgoingField);
+                        management.Add(incomingField);
+                        management.Add(TactiqonUiTheme.ActionButton("Potvrdit střídání", () =>
+                        {
+                            Player off = outgoing[outgoingField.index];
+                            Player on = incoming[incomingField.index];
+                            data.QueueMatchSubstitution(off.Id, on.Id);
+                            navigate(TactiqonScreen.Matches);
+                        }, true));
+                    }
+                    else
+                    {
+                        management.Add(TactiqonUiTheme.MutedLabel("Momentálně není k dispozici další platné střídání."));
+                    }
+                    page.Add(management);
+
+                    var instructions = Card();
+                    instructions.Add(TactiqonUiTheme.Heading("Individuální pokyny", 16));
+                    instructions.Add(TactiqonUiTheme.MutedLabel("Změna role a herního zaměření vybraného hráče."));
+                    if (data.MatchInstructionPlayers.Count > 0)
+                    {
+                        var instructionPlayers = data.MatchInstructionPlayers.ToList();
+                        var playerChoices = instructionPlayers.Select(player => player.FullName).ToList();
+                        var playerField = new DropdownField("Hráč", playerChoices, 0);
+                        var roleLabels = new[] { "Brankář", "Stoper", "Krajní obránce", "Defenzivní záložník",
+                            "Střední záložník", "Ofenzivní záložník", "Křídelník", "Útočník" };
+                        var focusLabels = new[] { "Vyvážený", "Útočný", "Defenzivní", "Držet pozici", "Volný pohyb", "Presink" };
+                        var roleField = new DropdownField("Role", roleLabels.ToList(), 0);
+                        var focusField = new DropdownField("Zaměření", focusLabels.ToList(), 0);
+                        playerField.style.marginBottom = 6;
+                        roleField.style.marginBottom = 6;
+                        focusField.style.marginBottom = 8;
+                        instructions.Add(playerField);
+                        instructions.Add(roleField);
+                        instructions.Add(focusField);
+                        instructions.Add(TactiqonUiTheme.ActionButton("Uložit individuální pokyn", () =>
+                        {
+                            data.ApplyMatchPlayerInstruction(instructionPlayers[playerField.index].Id,
+                                (MatchPlayerRole)roleField.index, (MatchPlayerFocus)focusField.index);
+                            navigate(TactiqonScreen.Matches);
+                        }, true));
+                    }
+                    else
+                    {
+                        instructions.Add(TactiqonUiTheme.MutedLabel("Žádný hráč není momentálně k dispozici."));
+                    }
+                    page.Add(instructions);
                     match.Add(TactiqonUiTheme.MutedLabel("Přenos je řízen skutečnou minutovou simulací. O poločase se automaticky zastaví; výsledek se do tabulky zapíše až po závěrečném hvizdu."));
                 }
                 page.Add(match);

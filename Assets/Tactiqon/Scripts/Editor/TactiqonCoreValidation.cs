@@ -549,6 +549,9 @@ namespace Tactiqon.Editor
                 "The interactive match clock must remain still while paused.");
             live.Resume();
             live.AdvanceFrame(20);
+            Require(live.CreatePitchFrame().Players.Any(player =>
+                    player.PlayerId == homeRecommendation.Bench[0].Id && player.IsOnPitch),
+                "A queued first-half substitution must place the incoming player on the pitch.");
             Require(live.State == MatchPlaybackState.HalfTime && live.CurrentMinute == 45,
                 "The interactive controller must stop at half-time.");
             Require(live.LiveEvents.Any(item => item.Type == MatchEventType.HalfTime) &&

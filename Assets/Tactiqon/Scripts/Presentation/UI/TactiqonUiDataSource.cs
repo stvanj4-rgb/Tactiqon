@@ -45,6 +45,11 @@ namespace Tactiqon.Presentation.UI
         int LastMatchdayMatchCount { get; }
         IReadOnlyList<MatchEvent> MatchPlaybackEvents { get; }
         MatchPitchFrame LivePitchFrame { get; }
+        IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
+        IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
+        IReadOnlyList<Player> MatchInstructionPlayers { get; }
+        void QueueMatchSubstitution(string playerOffId, string playerOnId);
+        void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus);
         void PlayNextMatchday();
         void AdvanceMatchPlayback(double realSeconds);
         void ContinueAfterHalfTime();
@@ -94,6 +99,11 @@ namespace Tactiqon.Presentation.UI
         public int LastMatchdayMatchCount => 0;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => new List<MatchEvent>();
         public MatchPitchFrame LivePitchFrame => null;
+        public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
+        public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
+        public IReadOnlyList<Player> MatchInstructionPlayers => new List<Player>();
+        public void QueueMatchSubstitution(string playerOffId, string playerOnId) { }
+        public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus) { }
         public void PlayNextMatchday() { }
         public void AdvanceMatchPlayback(double realSeconds) { }
         public void ContinueAfterHalfTime() { }

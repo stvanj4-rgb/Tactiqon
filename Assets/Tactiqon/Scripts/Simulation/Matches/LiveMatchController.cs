@@ -173,11 +173,14 @@ namespace Tactiqon.Simulation.Matches
             MatchLineup lineup = homeTeam ? _homeLineup : _awayLineup;
             List<PlannedSubstitution> plans = homeTeam ? _homeSubs : _awaySubs;
             if (plans.Count >= 5) throw new InvalidOperationException("Five substitutions have already been scheduled.");
-            if (!lineup.StartingEleven.Any(player => player.Id == playerOffId) ||
-                !lineup.Bench.Any(player => player.Id == playerOnId))
-                throw new InvalidOperationException("Choose a starter to replace and an eligible player from the bench.");
-            if (plans.Any(plan => plan.PlayerOffId == playerOffId || plan.PlayerOnId == playerOnId))
-                throw new InvalidOperationException("A player cannot be involved in more than one planned substitution.");
+            IReadOnlyList<string> activeIds = homeTeam
+                ? _liveSession.HomeActivePlayerIds : _liveSession.AwayActivePlayerIds;
+            if (!activeIds.Contains(playerOffId) || !lineup.Bench.Any(player => player.Id == playerOnId) ||
+                activeIds.Contains(playerOnId))
+                throw new InvalidOperationException("Choose a player currently on the pitch and an unused player from the bench.");
+            if (plans.Any(plan => plan.PlayerOffId == playerOffId || plan.PlayerOnId == playerOnId ||
+                plan.PlayerOffId == playerOnId))
+                throw new InvalidOperationException("A player cannot be substituted off twice or re-enter after being replaced.");
             int minute = NextDecisionMinute();
             if (plans.Any(plan => plan.Minute == minute))
             {
