@@ -27,6 +27,24 @@ namespace Tactiqon.Domain.Players
             DeclineResistance = declineResistance; RetirementResistance = retirementResistance;
         }
 
+        internal static PlayerDevelopmentProfile Restore(int pace, int shooting, int passing,
+            int technique, int defending, int physical, int stamina, int developmentRate,
+            int peakAge, int declineResistance, int retirementResistance)
+        {
+            int[] potentials = { pace, shooting, passing, technique, defending, physical, stamina };
+            foreach (int value in potentials)
+                if (value < 1 || value > 100) throw new ArgumentOutOfRangeException(nameof(pace));
+            if (developmentRate < 1 || developmentRate > 200 ||
+                peakAge < 16 || peakAge > 45 ||
+                declineResistance < 1 || declineResistance > 200 ||
+                retirementResistance < 1 || retirementResistance > 100)
+                throw new ArgumentOutOfRangeException(nameof(developmentRate));
+
+            return new PlayerDevelopmentProfile(pace, shooting, passing, technique,
+                defending, physical, stamina, developmentRate, peakAge,
+                declineResistance, retirementResistance);
+        }
+
         public static PlayerDevelopmentProfile CreateFor(string playerId, PlayerAttributes attributes)
         {
             if (string.IsNullOrWhiteSpace(playerId)) throw new ArgumentException("Player id is required.", nameof(playerId));
