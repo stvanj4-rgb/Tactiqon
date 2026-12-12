@@ -23,6 +23,18 @@ namespace Tactiqon.Domain.Clubs
             SetTicketPrices(18, 35, 12);
         }
 
+        internal void RestoreState(string name, int capacity, int condition,
+            int generalTicketPrice, int premiumTicketPrice, int familyTicketPrice)
+        {
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Stadium name is required.", nameof(name));
+            if (capacity < 1000 || capacity > 150000 || condition < 1 || condition > 100)
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+            Name = name;
+            Capacity = capacity;
+            Condition = condition;
+            SetTicketPrices(generalTicketPrice, premiumTicketPrice, familyTicketPrice);
+        }
+
         public void SetTicketPrices(int general, int premium, int family)
         {
             if (general < 1 || premium < general || family < 1)
