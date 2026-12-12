@@ -294,25 +294,66 @@ namespace Tactiqon.Presentation.UI
         private static void BuildStatistics(VisualElement page, ITactiqonUiDataSource data)
         {
             page.Add(TactiqonUiTheme.Heading("Statistiky", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Aktuální kariérní statistiky hráčů A-týmu"));
-            var scorers = data.FirstTeamPlayers.OrderByDescending(player => player.CareerHistory.Goals)
-                .ThenByDescending(player => player.CareerHistory.Assists).Take(10).ToList();
+            page.Add(TactiqonUiTheme.MutedLabel("Výkony hráčů A-týmu v aktuální kariéře"));
+
+            AddPlayerRanking(page, "Nejlepší střelci",
+                data.FirstTeamPlayers.Where(player => player.CareerHistory.Goals > 0)
+                    .OrderByDescending(player => player.CareerHistory.Goals)
+                    .ThenByDescending(player => player.CareerHistory.Assists),
+                player => player.CareerHistory.Goals + " G  •  " + player.CareerHistory.Assists + " A");
+
+            AddPlayerRanking(page, "Nejlepší nahrávači",
+                data.FirstTeamPlayers.Where(player => player.CareerHistory.Assists > 0)
+                    .OrderByDescending(player => player.CareerHistory.Assists)
+                    .ThenByDescending(player => player.CareerHistory.Goals),
+                player => player.CareerHistory.Assists + " A  •  " + player.CareerHistory.Goals + " G");
+
+            AddPlayerRanking(page, "Nejlépe hodnocení hráči",
+                data.FirstTeamPlayers.Where(player => player.CareerHistory.MatchesPlayed > 0)
+                    .OrderByDescending(player => player.CareerHistory.AverageRating)
+                    .ThenByDescending(player => player.CareerHistory.MatchesPlayed),
+                player => player.CareerHistory.AverageRating.ToString("0.00") + " • " +
+                    player.CareerHistory.MatchesPlayed + " záp.");
+
+            AddPlayerRanking(page, "Brankářské statistiky",
+                data.FirstTeamPlayers.Where(player => player.PrimaryPosition == "Goalkeeper" &&
+                    (player.CareerHistory.CleanSheets > 0 || player.CareerHistory.Saves > 0))
+                    .OrderByDescending(player => player.CareerHistory.CleanSheets)
+                    .ThenByDescending(player => player.CareerHistory.Saves),
+                player => player.CareerHistory.CleanSheets + " čistých kont • " +
+                    player.CareerHistory.Saves + " zákroků");
+
+            page.Add(TactiqonUiTheme.MutedLabel("Žebříčky se plní podle skutečně zaznamenaných výkonů. Hráči bez odehraného zápasu se do hodnocení průměrné známky nezařazují."));
+        }
+
+        private static void AddPlayerRanking(VisualElement parent, string title,
+            IEnumerable<Player> players, Func<Player, string> valueText)
+        {
             var card = Card();
-            card.Add(TactiqonUiTheme.Heading("Nejlepší střelci", 17));
-            foreach (Player player in scorers)
+            card.Add(TactiqonUiTheme.Heading(title, 17));
+            List<Player> leaders = players.Take(10).ToList();
+            if (leaders.Count == 0)
             {
-                var row = TactiqonUiTheme.Row();
-                var name = new Label(player.FullName);
-                name.style.flexGrow = 1;
-                name.style.color = TactiqonUiTheme.Text;
-                var goals = new Label(player.CareerHistory.Goals + " G  •  " + player.CareerHistory.Assists + " A");
-                goals.style.color = TactiqonUiTheme.Orange;
-                row.Add(name);
-                row.Add(goals);
-                card.Add(row);
+                card.Add(TactiqonUiTheme.MutedLabel("Zatím nejsou k dispozici žádné záznamy."));
             }
-            page.Add(card);
-            page.Add(TactiqonUiTheme.MutedLabel("Statistiky se budou průběžně doplňovat po odehraných zápasech."));
+            else
+            {
+                int rank = 1;
+                foreach (Player player in leaders)
+                {
+                    var row = TactiqonUiTheme.Row();
+                    var name = new Label(rank + ".  " + player.FullName);
+                    name.style.flexGrow = 1;
+                    name.style.color = TactiqonUiTheme.Text;
+                    var value = new Label(valueText(player));
+                    value.style.color = TactiqonUiTheme.Orange;
+                    row.Add(name);
+                    row.Add(value);
+                    card.Add(row);
+                    rank++;
+                }
+            }
+            parent.Add(card);
         }
 
         private static string TransactionName(FinancialTransactionType type)
