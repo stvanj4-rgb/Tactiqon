@@ -729,6 +729,20 @@ namespace Tactiqon.Editor
             Require(lockedRejected, "B-team registration must be blocked until the team is unlocked.");
             locked.CreateBTeam();
             locked.AddPlayer(ClubTeamType.BTeam, CreateValidationPlayer("unlocked_b", 18));
+
+            GeneratedFootballWorld progressionWorld = FootballWorldGenerator.Generate(20261221);
+            Club progressionClub = progressionWorld.Clubs["valtorra_t1_c01"];
+            while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
+                progressionClub.Squads.AddPlayer(ClubTeamType.U19,
+                    CreateValidationPlayer("u19_capacity_" + progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count, 17));
+            Player overageYouth = CreateValidationPlayer("u15_overflow_preservation", 16);
+            progressionClub.Squads.AddPlayer(ClubTeamType.U15, overageYouth);
+            bool promoted = AcademyProgressionPolicy.Apply(
+                progressionClub, overageYouth, ClubTeamType.U15);
+            Require(!promoted &&
+                    progressionClub.Squads.GetPlayers(ClubTeamType.U15).Any(player => player.Id == overageYouth.Id) &&
+                    progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count == 25,
+                "An over-age academy player must never be discarded when the destination youth squad is full.");
         }
 
         private static void ValidatePlayerDevelopment()
