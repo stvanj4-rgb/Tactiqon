@@ -11,7 +11,7 @@ namespace Tactiqon.Application.Career
     [Serializable]
     public sealed class CareerSaveEnvelope
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 1;
         public int SchemaVersion = CurrentSchemaVersion;
         public CareerSaveMetadata Career;
         public FootballWorldSaveSnapshot World;
@@ -62,8 +62,11 @@ namespace Tactiqon.Application.Career
         {
             if (SchemaVersion != CurrentSchemaVersion)
                 throw new NotSupportedException("Unsupported full career save schema version: " + SchemaVersion);
-            if (Career == null || World == null || Competitions == null || Transfers == null)
+            if (Career == null || World == null || Competitions == null)
                 throw new FormatException("Full career save is missing one or more required sections.");
+            // Older schema-v1 career files predate transfer snapshots; keep them loadable.
+            if (Transfers == null)
+                Transfers = new TransferMarketSaveSnapshot { Offers = Array.Empty<TransferMarketSaveSnapshot.OfferData>() };
             Career.Validate();
             World.Validate();
             Competitions.Validate();
