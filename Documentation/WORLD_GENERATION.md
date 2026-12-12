@@ -27,6 +27,18 @@ The deterministic world generator creates:
 3. Marevia – below Valtorra, with a credible upper tier.
 4. Lutavsko – weakest overall.
 
+## Country-specific player names
+
+Senior squads and academy intake use the same country-specific name database:
+
+- Valtorra: English and Scandinavian first names and surnames.
+- Castelia: Spanish first names and surnames.
+- Germínie: German first names and surnames.
+- Marevia: Italian and Balkan first names and surnames.
+- Lutavsko: Czech, Polish and Ukrainian first names and surnames.
+
+The country ID is passed into both senior-player generation and every annual academy cohort, so youth players follow the same national naming style as their club.
+
 ## Player and academy simulation
 
 The connected seasonal simulation is documented in [SEASON_SIMULATION.md](SEASON_SIMULATION.md). It includes individual development, age-related decline, individual retirement, squad progression, yearly youth intake and a world-wide season processor.
