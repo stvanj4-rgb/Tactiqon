@@ -40,6 +40,11 @@ namespace Tactiqon.Presentation.UI
         bool CompleteAcceptedTransfer(string offerId);
         IReadOnlyList<Player> U19Players { get; }
         IReadOnlyList<Player> U15Players { get; }
+        IReadOnlyList<Player> ScoutingTargets { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.ScoutingReport> ScoutingReports { get; }
+        bool HireScout();
+        bool ScoutPlayer(string playerId);
         Player SelectedPlayer { get; }
         IReadOnlyList<LeagueTableEntry> LeagueStandings { get; }
         bool HasNextMatchday { get; }
@@ -112,6 +117,11 @@ namespace Tactiqon.Presentation.UI
         public bool CompleteAcceptedTransfer(string offerId) => false;
         public IReadOnlyList<Player> U19Players => new List<Player>();
         public IReadOnlyList<Player> U15Players => new List<Player>();
+        public IReadOnlyList<Player> ScoutingTargets => new List<Player>();
+        public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
+        public IReadOnlyList<Tactiqon.Domain.Clubs.ScoutingReport> ScoutingReports => new List<Tactiqon.Domain.Clubs.ScoutingReport>();
+        public bool HireScout() => false;
+        public bool ScoutPlayer(string playerId) => false;
         public Player SelectedPlayer => null;
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => new List<LeagueTableEntry>();
         public bool HasNextMatchday => false;
