@@ -672,6 +672,14 @@ namespace Tactiqon.Editor
                     (lowerQualityReport.EstimatedAbilityMax - lowerQualityReport.EstimatedAbilityMin) >
                     (report.EstimatedAbilityMax - report.EstimatedAbilityMin),
                 "Higher-quality scouts must produce more precise ability estimates.");
+
+            var analyst = new ClubStaffMember("validation_analyst", "Senior Analyst",
+                StaffRole.Analyst, 100, 10, 1000);
+            buyer.Staff.Hire(analyst, buyer.Finances);
+            ScoutingReport analystReviewedReport = buyer.Scouting.Scout(target, scout, transferDate);
+            Require((analystReviewedReport.EstimatedAbilityMax - analystReviewedReport.EstimatedAbilityMin) <
+                    (report.EstimatedAbilityMax - report.EstimatedAbilityMin),
+                "A high-quality analyst must improve scouting precision independently of scout quality.");
             bool outsiderScoutRejected = false;
             try
             {
