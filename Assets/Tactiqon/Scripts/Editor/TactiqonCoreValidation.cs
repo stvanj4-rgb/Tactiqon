@@ -839,6 +839,8 @@ namespace Tactiqon.Editor
                 MatchSquadAnalyzer.RecommendFirstTeam(away, formation));
             var tactics = new MatchTactics(pressing: 55, tempo: 52, width: 50,
                 defensiveLine: 50, mentality: 54);
+            Player trackedHomePlayer = homeLineup.StartingEleven[0];
+            int homePlayerMatchesBefore = trackedHomePlayer.CareerHistory.MatchesPlayed;
 
             WorldCompetitionReport partial = competitions.PlayRound(1,
                 new DateTime(2026, 8, 15), 20261215, home.Id, homeLineup, tactics,
@@ -870,6 +872,8 @@ namespace Tactiqon.Editor
                 "The live result must be recorded in both clubs' permanent histories.");
             Require(home.Commercial.MatchdayReports.Count == 1,
                 "The managed home club must receive one matchday financial report after full-time.");
+            Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
+                "The live match must record player career statistics exactly once at full-time.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
