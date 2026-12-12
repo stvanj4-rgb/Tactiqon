@@ -410,6 +410,10 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
+            if (possessionLost)
+                events.Add(new MatchEvent(minute, MatchEventType.PossessionChange,
+                    defending.Club.Id, defending.Club.Name + " wins possession"));
+
             return possessionLost;
         }
 
