@@ -1460,6 +1460,12 @@ namespace Tactiqon.Editor
             market.ReleasePlayer(buyer.Id, target.Id, transferDate);
             Require(world.FreeAgents.ContainsKey(target.Id),
                 "Released players must enter the world free-agent registry.");
+            bool invalidDestinationRejected = false;
+            try { market.SignFreeAgent(target.Id, seller.Id, (ClubTeamType)999, transferDate, 1500); }
+            catch (ArgumentOutOfRangeException) { invalidDestinationRejected = true; }
+            Require(invalidDestinationRejected && world.FreeAgents.ContainsKey(target.Id) &&
+                    !seller.Squads.GetAllPlayers().Any(player => player.Id == target.Id),
+                "An invalid squad destination must not remove a free agent or partially register a signing.");
             market.SignFreeAgent(target.Id, seller.Id, ClubTeamType.FirstTeam, transferDate, 1500);
             Require(!world.FreeAgents.ContainsKey(target.Id) &&
                     seller.Squad.Any(player => player.Id == target.Id) &&
@@ -1469,6 +1475,15 @@ namespace Tactiqon.Editor
             market.RenewContract(seller.Id, target.Id, transferDate, renewedEnd, 1800);
             Require(target.Contract.EndDate == renewedEnd && target.Contract.WeeklyWage == 1800,
                 "Clubs must be able to renew player contracts within their wage budget.");
+            bool expiredRenewalRejected = false;
+            try
+            {
+                market.RenewContract(seller.Id, target.Id, new DateTime(2032, 1, 1),
+                    new DateTime(2033, 6, 30), 1800);
+            }
+            catch (InvalidOperationException) { expiredRenewalRejected = true; }
+            Require(expiredRenewalRejected && target.Contract.EndDate == renewedEnd,
+                "Expired contracts must not be renewed through the standard renewal flow.");
             Player closedWindowCandidate = seller.Squad[2];
             bool closedWindowRejected = false;
             try { market.MakeOffer("validation_offer_closed", closedWindowCandidate.Id, buyer.Id, 1000, new DateTime(2026, 9, 1)); }
