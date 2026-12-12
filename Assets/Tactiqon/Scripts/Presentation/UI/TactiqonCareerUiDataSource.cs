@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using Tactiqon.Application.Career;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
@@ -21,6 +22,8 @@ namespace Tactiqon.Presentation.UI
         private readonly CareerState _career;
         private readonly WorldCompetitionManager _competitions;
         private LiveMatchController _liveMatch;
+        private MatchPitchPresentationDriver _pitchPresentation;
+        private RenderTexture _pitchTexture;
         private MatchDaySettings _liveMatchSettings;
         private bool _managedIsHome;
         private WorldCompetitionReport _lastMatchdayReport;
@@ -107,6 +110,25 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _liveMatch == null
             ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
         public MatchPitchFrame LivePitchFrame => _liveMatch == null ? null : _liveMatch.CreatePitchFrame();
+        public Texture MatchPitchTexture => _pitchTexture;
+
+        public void AttachMatchPitchPresentation(MatchPitchPresentationDriver driver, RenderTexture target)
+        {
+            _pitchPresentation = driver;
+            _pitchTexture = target;
+            if (_liveMatch != null && _pitchPresentation != null)
+                _pitchPresentation.Bind(_liveMatch);
+        }
+
+        public void SetMatchPitchCameraMode(MatchPitchCameraMode mode)
+        {
+            _pitchPresentation?.SetCameraMode(mode);
+        }
+
+        private void RefreshMatchPitchPresentation()
+        {
+            _pitchPresentation?.RefreshFromController();
+        }
         public MatchDebrief MatchDebrief => _liveMatch == null || !_liveMatch.IsComplete
             ? null : MatchDebriefBuilder.Build(_liveMatch.Result);
 
@@ -209,6 +231,7 @@ namespace Tactiqon.Presentation.UI
                 _managedIsHome ? opponentTactics : managedTactics,
                 _liveMatchSettings);
             _liveMatch.Start();
+            if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
         }
 
         private static MatchLineup BuildLineup(Club club, MatchFormation formation)
@@ -222,6 +245,7 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to advance.");
             _liveMatch.AdvanceFrame(realSeconds);
+            RefreshMatchPitchPresentation();
             if (_liveMatch.IsComplete && _lastMatchdayReport != null &&
                 !_competitions.IsRoundPlayed(_liveMatchSettings == null ? 0 :
                     _lastMatchdayReport.Round))
@@ -235,6 +259,7 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to continue.");
             _liveMatch.ContinueAfterHalfTime();
+            RefreshMatchPitchPresentation();
         }
 
         public void SetMatchPlaybackSpeed(int multiplier)
@@ -249,6 +274,7 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
+            RefreshMatchPitchPresentation();
         }
 
         public void QueueMatchSubstitution(string playerOffId, string playerOnId)
@@ -256,6 +282,7 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
             _liveMatch.QueueSubstitution(_managedIsHome, playerOffId, playerOnId);
+            RefreshMatchPitchPresentation();
             _queuedSubstitutionOff.Add(playerOffId);
             _queuedSubstitutionOn.Add(playerOnId);
         }
@@ -268,6 +295,7 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("Choose a player who is currently on the pitch.");
             _liveMatch.ChangePlayerInstruction(_managedIsHome,
                 new MatchPlayerInstruction(playerId, role, focus));
+            RefreshMatchPitchPresentation();
         }
 
         private int FindNextFixtureIndex()
