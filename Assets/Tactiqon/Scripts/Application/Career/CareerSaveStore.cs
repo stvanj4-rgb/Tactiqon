@@ -234,6 +234,11 @@ namespace Tactiqon.Application.Career
             return SlotArtifactsExist(fullPath) || SlotArtifactsExist(metadataPath);
         }
 
+        public bool ExistsFull(string slotId)
+        {
+            return SlotArtifactsExist(GetSlotPath(slotId));
+        }
+
         public bool Delete(string slotId)
         {
             string fullPath = GetSlotPath(slotId);
