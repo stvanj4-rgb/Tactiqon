@@ -44,6 +44,7 @@ namespace Tactiqon.Editor
                 ValidateTransfersAndClubOperations();
                 ValidateClubCommercialOperations();
                 ValidateWorldCompetitionRound();
+                ValidateDeferredLiveWorldRound();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics, substitutions and individual instructions, 2D pitch presentation, live timeline and momentum, post-match debrief and balance analysis, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
@@ -817,6 +818,58 @@ namespace Tactiqon.Editor
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected && competitions.IsRoundPlayed(1),
                 "A world competition round must not be processed twice.");
+        }
+
+        private static void ValidateDeferredLiveWorldRound()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261215);
+            var competitions = new WorldCompetitionManager(world, 1);
+            LeagueDefinition leagueDefinition = world.World.Countries
+                .SelectMany(country => country.Leagues).First();
+            LeagueSeason league = competitions.GetLeague(leagueDefinition.Id);
+            int fixtureIndex = Enumerable.Range(0, league.Fixtures.Count)
+                .First(index => league.Fixtures[index].Round == 1);
+            LeagueFixture fixture = league.Fixtures[fixtureIndex];
+            Club home = world.Clubs[fixture.HomeClubId];
+            Club away = world.Clubs[fixture.AwayClubId];
+            MatchFormation formation = MatchFormation.Create433();
+            MatchLineup homeLineup = MatchSquadAnalyzer.CreateLineup(home,
+                MatchSquadAnalyzer.RecommendFirstTeam(home, formation));
+            MatchLineup awayLineup = MatchSquadAnalyzer.CreateLineup(away,
+                MatchSquadAnalyzer.RecommendFirstTeam(away, formation));
+            var tactics = new MatchTactics(pressing: 55, tempo: 52, width: 50,
+                defensiveLine: 50, mentality: 54);
+
+            WorldCompetitionReport partial = competitions.PlayRound(1,
+                new DateTime(2026, 8, 15), 20261215, home.Id, homeLineup, tactics,
+                deferManagedMatch: true);
+            Require(partial.MatchesPlayed == 169 && !competitions.IsRoundPlayed(1),
+                "A deferred live fixture must leave exactly one match uncommitted in the world round.");
+            Require(!league.IsFixturePlayed(fixtureIndex),
+                "The managed fixture must not enter the league table before live full-time.");
+
+            var live = new LiveMatchController(home, away, homeLineup, awayLineup,
+                tactics, new MatchTactics(48, 50, 50, 48, 50),
+                competitions.GetDeferredManagedMatchSettings());
+            live.Start();
+            int safety = 0;
+            while (!live.IsComplete && safety++ < 100)
+            {
+                if (live.State == MatchPlaybackState.HalfTime) live.ContinueAfterHalfTime();
+                else live.AdvanceFrame(2.0);
+            }
+            Require(live.IsComplete && live.Result != null,
+                "The managed match must reach full-time through the live controller.");
+
+            WorldCompetitionReport completed = competitions.CompleteDeferredManagedMatch(live.Result);
+            Require(completed.MatchesPlayed == 170 && competitions.IsRoundPlayed(1),
+                "Full-time must commit the managed result and complete the world round.");
+            Require(league.IsFixturePlayed(fixtureIndex) && league.DetailedResults.ContainsKey(fixtureIndex),
+                "The managed live result must be recorded exactly once in the league season.");
+            Require(home.CompetitionHistory.MatchesPlayed == 1 && away.CompetitionHistory.MatchesPlayed == 1,
+                "The live result must be recorded in both clubs' permanent histories.");
+            Require(home.Commercial.MatchdayReports.Count == 1,
+                "The managed home club must receive one matchday financial report after full-time.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
