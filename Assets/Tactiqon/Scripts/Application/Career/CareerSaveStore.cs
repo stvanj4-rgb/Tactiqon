@@ -236,7 +236,8 @@ namespace Tactiqon.Application.Career
 
         public bool ExistsFull(string slotId)
         {
-            return SlotArtifactsExist(GetSlotPath(slotId));
+            string path = GetSlotPath(slotId);
+            return File.Exists(path) || File.Exists(path + ".bak");
         }
 
         public bool Delete(string slotId)
