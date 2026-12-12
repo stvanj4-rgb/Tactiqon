@@ -100,6 +100,10 @@ namespace Tactiqon.Editor
                     restoredMarket.Offers.Single(item => item.Id == pendingOffer.Id).Status == TransferOfferStatus.Rejected &&
                     restoredMarket.Offers.Single(item => item.Id == acceptedOffer.Id).Status == TransferOfferStatus.Accepted,
                     "Restored transfer offers must retain their response dates and independent states.");
+                restoredMarket.CompleteTransfer(acceptedOffer.Id, ClubTeamType.FirstTeam, offerDate);
+                Require(restoredMarket.Offers.Single(item => item.Id == acceptedOffer.Id).Status == TransferOfferStatus.Completed &&
+                    restoredWorld.Clubs[transferBuyer.Id].Squad.Any(player => player.Id == acceptedOffer.PlayerId),
+                    "An accepted offer must remain completable after restoring the career.");
                 Require(loaded.RestoreCareerState().CareerId == career.CareerId,
                     "Full career save must preserve career metadata.");
                 Require(restoredWorld.Clubs.Count == world.Clubs.Count,
