@@ -93,6 +93,16 @@ namespace Tactiqon.Domain.Clubs
             return report;
         }
 
+        internal IReadOnlyCollection<string> ProcessedMatchIds => _processedMatches;
+
+        internal void RestoreMatchdayReport(MatchdayFinancialReport report)
+        {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            if (string.IsNullOrWhiteSpace(report.MatchId) || !_processedMatches.Add(report.MatchId))
+                throw new InvalidOperationException("Saved matchday reports contain an invalid or duplicate match ID.");
+            _reports.Add(report);
+        }
+
         public bool HasProcessedMatch(string matchId) => _processedMatches.Contains(matchId);
     }
 }
