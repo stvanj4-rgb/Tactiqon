@@ -11,7 +11,7 @@ namespace Tactiqon.Presentation.UI
 {
     internal enum TactiqonScreen
     {
-        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Finances, Competitions, Statistics, Club, Settings, Departments
+        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Staff, Finances, Competitions, Statistics, Club, Settings, Departments
     }
 
     internal static class TactiqonUiScreenBuilder
@@ -30,6 +30,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Transfers: BuildTransfers(page, data, navigate); break;
                 case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
                 case TactiqonScreen.Scouting: BuildScouting(page, data, navigate); break;
+                case TactiqonScreen.Staff: BuildStaff(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
@@ -1257,6 +1258,111 @@ namespace Tactiqon.Presentation.UI
             page.Add(targetsCard);
         }
 
+        private static void BuildStaff(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Personál klubu", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Spravuj trenéry, zdravotníky, skauty a další členy klubového vedení."));
+
+            var finances = Card(true);
+            finances.Add(TactiqonUiTheme.Heading("Mzdový přehled", 17));
+            finances.Add(TactiqonUiTheme.MutedLabel("Mzdy personálu: " +
+                data.StaffMembers.Sum(member => member.WeeklyWage).ToString("N0") + " € / týden"));
+            finances.Add(TactiqonUiTheme.MutedLabel("Zbývá z mzdového rozpočtu: " +
+                Math.Max(0, data.WeeklyWageBudget - data.WeeklyWageTotal).ToString("N0") + " € / týden"));
+            finances.Add(TactiqonUiTheme.MutedLabel("Celkem zaměstnanců: " + data.StaffMembers.Count));
+            page.Add(finances);
+
+            var roles = new[]
+            {
+                StaffRole.HeadCoach, StaffRole.AssistantCoach, StaffRole.GoalkeepingCoach,
+                StaffRole.FitnessCoach, StaffRole.Physio, StaffRole.Scout,
+                StaffRole.DirectorOfFootball, StaffRole.Analyst
+            };
+            foreach (StaffRole role in roles)
+            {
+                int count = data.StaffMembers.Count(member => member.Role == role);
+                int capacity = StaffCapacityForUi(role);
+                var card = Card();
+                card.Add(TactiqonUiTheme.Heading(StaffRoleLabel(role), 16));
+                card.Add(TactiqonUiTheme.MutedLabel(count + " / " + capacity + " zaměstnanců"));
+
+                foreach (ClubStaffMember member in data.StaffMembers.Where(item => item.Role == role)
+                    .OrderByDescending(item => item.Quality))
+                {
+                    var row = TactiqonUiTheme.Row();
+                    row.style.alignItems = Align.Center;
+                    var details = new VisualElement();
+                    details.style.flexGrow = 1;
+                    details.Add(TactiqonUiTheme.Heading(member.Name, 14));
+                    details.Add(TactiqonUiTheme.MutedLabel("Kvalita " + member.Quality +
+                        " • zkušenosti " + member.ExperienceYears + " let"));
+                    details.Add(TactiqonUiTheme.MutedLabel(member.WeeklyWage.ToString("N0") + " € / týden"));
+                    row.Add(details);
+                    row.Add(TactiqonUiTheme.ActionButton("Propustit", () =>
+                    {
+                        if (data.FireStaff(member.Id)) navigate(TactiqonScreen.Staff);
+                    }));
+                    card.Add(row);
+                }
+
+                if (count < capacity)
+                {
+                    card.Add(TactiqonUiTheme.ActionButton("Najmout", () =>
+                    {
+                        try
+                        {
+                            if (data.HireStaff(role)) navigate(TactiqonScreen.Staff);
+                        }
+                        catch (InvalidOperationException exception)
+                        {
+                            card.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        }
+                    }));
+                }
+                else
+                {
+                    card.Add(TactiqonUiTheme.MutedLabel("Kapacita této pozice je naplněna."));
+                }
+                page.Add(card);
+            }
+
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Kvalita a mzdy zaměstnanců jsou evidované. Přímý vliv jednotlivých rolí na trénink, regeneraci a další herní systémy bude potřeba napojit v další fázi."));
+        }
+
+        private static int StaffCapacityForUi(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach: return 1;
+                case StaffRole.AssistantCoach: return 2;
+                case StaffRole.GoalkeepingCoach: return 1;
+                case StaffRole.FitnessCoach: return 1;
+                case StaffRole.Physio: return 2;
+                case StaffRole.Scout: return 3;
+                case StaffRole.DirectorOfFootball: return 1;
+                case StaffRole.Analyst: return 2;
+                default: return 0;
+            }
+        }
+
+        private static string StaffRoleLabel(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach: return "Hlavní trenér";
+                case StaffRole.AssistantCoach: return "Asistenti trenéra";
+                case StaffRole.GoalkeepingCoach: return "Trenér brankářů";
+                case StaffRole.FitnessCoach: return "Kondiční trenér";
+                case StaffRole.Physio: return "Fyzioterapeuti";
+                case StaffRole.Scout: return "Skauti";
+                case StaffRole.DirectorOfFootball: return "Sportovní ředitel";
+                case StaffRole.Analyst: return "Analytici";
+                default: return role.ToString();
+            }
+        }
+
         private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 25));
@@ -1273,6 +1379,7 @@ namespace Tactiqon.Presentation.UI
             AddShortcut(squad, "Taktika a sestava", () => navigate(TactiqonScreen.Tactics));
             AddShortcut(squad, "Akademie", () => navigate(TactiqonScreen.Academy));
             AddShortcut(squad, "Skauting", () => navigate(TactiqonScreen.Scouting));
+            AddShortcut(squad, "Personál klubu", () => navigate(TactiqonScreen.Staff));
             AddShortcut(squad, "Přestupový trh", () => navigate(TactiqonScreen.Transfers));
             page.Add(squad);
 
