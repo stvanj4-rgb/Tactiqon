@@ -108,6 +108,80 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<ScoutingReport> ScoutingReports => _club.Scouting.Reports
             .OrderByDescending(report => report.ReportDate).ToList().AsReadOnly();
 
+        public IReadOnlyList<ClubStaffMember> StaffMembers => _club.Staff.Members
+            .OrderBy(member => member.Role).ThenByDescending(member => member.Quality).ToList().AsReadOnly();
+
+        public bool HireStaff(StaffRole role)
+        {
+            if (role == StaffRole.Scout) return HireScout();
+            int capacity = StaffCapacity(role);
+            if (capacity <= 0 || _club.Staff.Count(role) >= capacity) return false;
+
+            int currentCount = _club.Staff.Count(role);
+            int quality = Math.Min(92, 55 + (currentCount * 7));
+            long wage = StaffBaseWage(role) + (quality * 100L);
+            string id = "staff_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
+            var member = new ClubStaffMember(id, StaffRoleName(role) + " " + (currentCount + 1),
+                role, quality, 2 + currentCount, wage);
+            _club.Staff.Hire(member, _club.Finances);
+            return true;
+        }
+
+        public bool FireStaff(string staffId)
+        {
+            ClubStaffMember member = _club.Staff.Members.FirstOrDefault(item => item.Id == staffId);
+            if (member == null) return false;
+            _club.Staff.Fire(staffId, _club.Finances);
+            return true;
+        }
+
+        private static int StaffCapacity(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach: return 1;
+                case StaffRole.AssistantCoach: return 2;
+                case StaffRole.GoalkeepingCoach: return 1;
+                case StaffRole.FitnessCoach: return 1;
+                case StaffRole.Physio: return 2;
+                case StaffRole.Scout: return 3;
+                case StaffRole.DirectorOfFootball: return 1;
+                case StaffRole.Analyst: return 2;
+                default: return 0;
+            }
+        }
+
+        private static long StaffBaseWage(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach: return 10000;
+                case StaffRole.AssistantCoach: return 6000;
+                case StaffRole.GoalkeepingCoach: return 5500;
+                case StaffRole.FitnessCoach: return 6000;
+                case StaffRole.Physio: return 5000;
+                case StaffRole.DirectorOfFootball: return 9000;
+                case StaffRole.Analyst: return 5000;
+                default: return 3500;
+            }
+        }
+
+        private static string StaffRoleName(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach: return "Hlavní trenér";
+                case StaffRole.AssistantCoach: return "Asistent trenéra";
+                case StaffRole.GoalkeepingCoach: return "Trenér brankářů";
+                case StaffRole.FitnessCoach: return "Kondiční trenér";
+                case StaffRole.Physio: return "Fyzioterapeut";
+                case StaffRole.Scout: return "Skaut";
+                case StaffRole.DirectorOfFootball: return "Sportovní ředitel";
+                case StaffRole.Analyst: return "Analytik";
+                default: return role.ToString();
+            }
+        }
+
         public bool HireScout()
         {
             if (_club.Staff.Count(StaffRole.Scout) >= 3) return false;
@@ -123,9 +197,7 @@ namespace Tactiqon.Presentation.UI
         {
             ClubStaffMember scout = _club.Staff.Members.FirstOrDefault(member =>
                 member.Id == scoutId && member.Role == StaffRole.Scout);
-            if (scout == null) return false;
-            _club.Staff.Fire(scoutId, _club.Finances);
-            return true;
+            return scout != null && FireStaff(scoutId);
         }
 
         public bool ScoutPlayer(string playerId)
