@@ -21,6 +21,21 @@ namespace Tactiqon.Domain.Clubs
         public IReadOnlyList<Player> Squad => Squads.GetPlayers(ClubTeamType.FirstTeam);
 
         public Club(string id, string name, string countryId, IEnumerable<Player> squad, bool bTeamUnlocked = false, ClubFinances finances = null)
+            : this(id, name, countryId, new ClubSquadSystem(squad, bTeamUnlocked), finances)
+        {
+        }
+
+        internal Club(string id, string name, string countryId,
+            IEnumerable<Player> firstTeam, IEnumerable<Player> bTeam,
+            IEnumerable<Player> u19, IEnumerable<Player> u15,
+            bool bTeamUnlocked, ClubFinances finances = null)
+            : this(id, name, countryId,
+                new ClubSquadSystem(firstTeam, bTeam, u19, u15, bTeamUnlocked), finances)
+        {
+        }
+
+        private Club(string id, string name, string countryId,
+            ClubSquadSystem squadSystem, ClubFinances finances)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Club id is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Club name is required.", nameof(name));
@@ -28,7 +43,7 @@ namespace Tactiqon.Domain.Clubs
             Id = id;
             Name = name;
             CountryId = countryId;
-            Squads = new ClubSquadSystem(squad, bTeamUnlocked);
+            Squads = squadSystem ?? throw new ArgumentNullException(nameof(squadSystem));
             Dynamics = new ClubDynamics();
             CompetitionHistory = new ClubCompetitionHistory();
             Finances = finances ?? new ClubFinances();
