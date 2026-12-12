@@ -459,9 +459,9 @@ namespace Tactiqon.Presentation.UI
                     awayShotsLabel = TactiqonUiTheme.MutedLabel(data.MatchAwayStatistics.Shots +
                         " střel • " + data.MatchAwayStatistics.ShotsOnTarget + " na branku");
                     homePossessionLabel = TactiqonUiTheme.MutedLabel(data.MatchHomeStatistics.Possession +
-                        " % držení • " + data.MatchHomeStatistics.PassAccuracy.ToString("0.0") + " % přihrávek");
+                        " % držení • " + PassingAccuracy(data.MatchHomeStatistics).ToString("0.0") + " % přihrávek");
                     awayPossessionLabel = TactiqonUiTheme.MutedLabel(data.MatchAwayStatistics.Possession +
-                        " % držení • " + data.MatchAwayStatistics.PassAccuracy.ToString("0.0") + " % přihrávek");
+                        " % držení • " + PassingAccuracy(data.MatchAwayStatistics).ToString("0.0") + " % přihrávek");
                     matchStats.Add(homeShotsLabel);
                     matchStats.Add(awayShotsLabel);
                     matchStats.Add(homePossessionLabel);
@@ -791,6 +791,12 @@ namespace Tactiqon.Presentation.UI
             navigation.Add(TactiqonUiTheme.ActionButton("Ligová tabulka", () => navigate(TactiqonScreen.Competitions)));
             navigation.Add(TactiqonUiTheme.ActionButton("Statistiky hráčů", () => navigate(TactiqonScreen.Statistics)));
             page.Add(navigation);
+        }
+
+        private static float PassingAccuracy(MatchTeamStatistics statistics)
+        {
+            return statistics == null || statistics.PassesAttempted <= 0 ? 0f :
+                (float)statistics.PassesCompleted * 100f / statistics.PassesAttempted;
         }
 
         private static void UpdateLiveMatchAnalysis(ITactiqonUiDataSource data,
