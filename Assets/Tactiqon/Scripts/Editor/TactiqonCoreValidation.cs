@@ -36,6 +36,7 @@ namespace Tactiqon.Editor
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
+                ValidatePlayerSaveSnapshot();
                 ValidateAcademyAndSquadRules();
                 ValidatePlayerDevelopment();
                 ValidateSeasonalProgression();
@@ -281,6 +282,71 @@ namespace Tactiqon.Editor
             Require(history.YellowCards == 1 && history.CleanSheets == 1 && history.Seasons.Count == 2,
                 "Career cards, clean sheets or season history were not preserved.");
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
+        }
+
+        private static void ValidatePlayerSaveSnapshot()
+        {
+            Player player = CreateValidationPlayer("snapshot_player", 24);
+            player.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 2, 1, 1, 0, true, 8.7m, 4));
+            player.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(45, 0, 0, 0, 0, false, 6.8m, 2));
+            player.CareerHistory.RecordMatch(2,
+                new PlayerMatchContribution(90, 1, 2, 0, 0, false, 9.1m, 3));
+            player.Contract.Renew(new DateTime(2030, 6, 30), 4200);
+            player.Condition.AdjustMorale(13);
+            player.Condition.ApplyMatch(new DateTime(2026, 11, 3), 90, 85, 18, true, 12);
+            player.RecordTransfer(new PlayerTransferRecord(new DateTime(2025, 7, 1),
+                "club_before", "club_after", 125000, 4200, 10, 25000));
+            player.Retire();
+
+            PlayerSaveSnapshot captured = PlayerSaveSnapshot.Capture(player);
+            Player restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
+
+            Require(restored.Id == player.Id && restored.FullName == player.FullName &&
+                restored.Age == player.Age && restored.PrimaryPosition == player.PrimaryPosition,
+                "Player snapshot must preserve player identity.");
+            Require(restored.CareerStatus == player.CareerStatus,
+                "Player snapshot must preserve active or retired career status.");
+            Require(restored.Attributes.Pace == player.Attributes.Pace &&
+                restored.Attributes.Shooting == player.Attributes.Shooting &&
+                restored.Attributes.Passing == player.Attributes.Passing &&
+                restored.Attributes.Technique == player.Attributes.Technique &&
+                restored.Attributes.Defending == player.Attributes.Defending &&
+                restored.Attributes.Physical == player.Attributes.Physical &&
+                restored.Attributes.Stamina == player.Attributes.Stamina,
+                "Player snapshot must preserve all current attributes.");
+            Require(restored.DevelopmentProfile.PacePotential == player.DevelopmentProfile.PacePotential &&
+                restored.DevelopmentProfile.DevelopmentRate == player.DevelopmentProfile.DevelopmentRate &&
+                restored.DevelopmentProfile.PeakAge == player.DevelopmentProfile.PeakAge,
+                "Player snapshot must preserve the individual development profile.");
+            Require(restored.Contract.StartDate == player.Contract.StartDate &&
+                restored.Contract.EndDate == player.Contract.EndDate &&
+                restored.Contract.WeeklyWage == player.Contract.WeeklyWage,
+                "Player snapshot must preserve contract dates and wages.");
+            Require(restored.Condition.Fitness == player.Condition.Fitness &&
+                restored.Condition.Morale == player.Condition.Morale &&
+                restored.Condition.MatchSharpness == player.Condition.MatchSharpness &&
+                restored.Condition.InjuryDaysRemaining == player.Condition.InjuryDaysRemaining &&
+                restored.Condition.LastMatchDate == player.Condition.LastMatchDate,
+                "Player snapshot must preserve physical and mental condition.");
+            Require(restored.CareerHistory.MatchesPlayed == player.CareerHistory.MatchesPlayed &&
+                restored.CareerHistory.Goals == player.CareerHistory.Goals &&
+                restored.CareerHistory.Assists == player.CareerHistory.Assists &&
+                restored.CareerHistory.AverageRating == player.CareerHistory.AverageRating &&
+                restored.CareerHistory.Seasons.Count == player.CareerHistory.Seasons.Count,
+                "Player snapshot must preserve season-by-season career statistics.");
+            Require(restored.TransferHistory.Count == 1 &&
+                restored.TransferHistory[0].Fee == player.TransferHistory[0].Fee &&
+                restored.TransferHistory[0].FromClubId == player.TransferHistory[0].FromClubId &&
+                restored.TransferHistory[0].ToClubId == player.TransferHistory[0].ToClubId,
+                "Player snapshot must preserve transfer history.");
+
+            bool rejectedInvalidAge = false;
+            captured.Age = 99;
+            try { captured.ToJson(); }
+            catch (FormatException) { rejectedInvalidAge = true; }
+            Require(rejectedInvalidAge, "Player snapshots must reject invalid player ages before serialization.");
         }
 
         private static void ValidateAcademyAndSquadRules()
