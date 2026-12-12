@@ -87,6 +87,11 @@ namespace Tactiqon.Editor
                 var store = new CareerSaveStore(directory);
                 store.SaveFull(career, world, competitions, "full_slot",
                     new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc));
+                store.Save(career, "full_slot",
+                    new DateTime(2026, 12, 12, 12, 1, 0, DateTimeKind.Utc));
+                Require(store.Load("full_slot").CareerId == career.CareerId &&
+                    store.LoadFull("full_slot").Career.CareerId == career.CareerId,
+                    "Metadata-only and full career saves must coexist without overwriting each other.");
 
                 CareerSaveEnvelope loaded = store.LoadFull("full_slot");
                 GeneratedFootballWorld restoredWorld = loaded.RestoreWorld();
@@ -192,7 +197,7 @@ namespace Tactiqon.Editor
                 loaded = store.Load("slot_1");
                 Require(loaded.CurrentDate == career.CurrentDate, "Saving an existing slot must replace its previous state.");
 
-                string slotPath = Path.Combine(directory, "slot_1.json");
+                string slotPath = Path.Combine(directory, "slot_1.json.metadata");
                 string backupPath = slotPath + ".bak";
                 File.Copy(slotPath, backupPath, true);
                 File.WriteAllText(slotPath, "{corrupt");
