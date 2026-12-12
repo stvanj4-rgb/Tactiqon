@@ -46,6 +46,7 @@ namespace Tactiqon.Editor
                 ValidateWholeWorldSeason();
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
+                ValidateCareerCalendarProgression();
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
@@ -839,6 +840,27 @@ namespace Tactiqon.Editor
             try { processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80); }
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected, "A world date must not be processed twice.");
+        }
+
+        private static void ValidateCareerCalendarProgression()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
+            var career = new CareerState("calendar_validation", "valtorra_t1_c01",
+                new DateTime(2026, 8, 1));
+            var calendar = new CareerCalendarProcessor();
+
+            IReadOnlyList<WorldDailyReport> firstMatchday =
+                calendar.PrepareNextMatchday(world, career, 55, 80);
+            Require(firstMatchday.Count == 1 && career.CurrentDate == new DateTime(2026, 8, 1),
+                "The first matchday must process the career start date without skipping it.");
+
+            IReadOnlyList<WorldDailyReport> secondMatchday =
+                calendar.PrepareNextMatchday(world, career, 55, 80);
+            Require(secondMatchday.Count == 7 && career.CurrentDate == new DateTime(2026, 8, 8),
+                "A subsequent matchday must advance and process exactly seven calendar days.");
+            for (int day = 1; day <= 8; day++)
+                Require(world.IsDayProcessed(new DateTime(2026, 8, day)),
+                    "Every calendar date between consecutive matchdays must be processed exactly once.");
         }
 
         private static void ValidateDetailedMatchdaySimulation()
