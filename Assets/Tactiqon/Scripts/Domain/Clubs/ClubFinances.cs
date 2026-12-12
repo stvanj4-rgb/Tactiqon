@@ -145,6 +145,31 @@ namespace Tactiqon.Domain.Clubs
             return true;
         }
 
+        /// <summary>
+        /// Pays due payroll arrears in due-date order whenever the club can afford
+        /// the full outstanding amount. The original obligation ID becomes the
+        /// transaction ID, preventing the same arrears from being paid twice.
+        /// </summary>
+        public int SettleOutstandingPayrollObligations(DateTime paymentDate)
+        {
+            DateTime date = paymentDate.Date;
+            int settled = 0;
+            foreach (OutstandingPayrollObligation obligation in _outstandingPayrollObligations
+                .Where(item => item.DueDate <= date)
+                .OrderBy(item => item.DueDate)
+                .ThenBy(item => item.Id, StringComparer.Ordinal)
+                .ToArray())
+            {
+                if (obligation.Amount > Balance) continue;
+                Record(new FinancialTransaction(obligation.Id, date,
+                    FinancialTransactionType.WagePayment, obligation.Amount,
+                    "Settlement of overdue weekly payroll"));
+                _outstandingPayrollObligations.Remove(obligation);
+                settled++;
+            }
+            return settled;
+        }
+
         public void ProcessWeeklyWages(DateTime date, string payrollId)
         {
             if (string.IsNullOrWhiteSpace(payrollId)) throw new ArgumentException("Payroll id is required.", nameof(payrollId));
