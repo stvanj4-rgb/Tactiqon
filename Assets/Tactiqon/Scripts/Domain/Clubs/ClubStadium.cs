@@ -66,6 +66,8 @@ namespace Tactiqon.Domain.Clubs
             Capacity += additionalSeats;
         }
 
+        public long MonthlyOperatingCost => Math.Max(1000, (long)Capacity * 2);
+
         public long MaintenanceCost => Math.Max(1000, (long)Capacity * (101 - Condition) / 180);
 
         public void ApplyMaintenance(ClubFinances finances, DateTime date, string maintenanceId)
