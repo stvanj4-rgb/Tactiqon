@@ -505,11 +505,13 @@ namespace Tactiqon.Editor
             deferredLive.Start();
             deferredLive.AdvanceFrame(6);
             deferredManager.RegisterDeferredLiveController(deferredLive);
-            WorldCompetitionSaveSnapshot deferredSaved = WorldCompetitionSaveSnapshot.FromJson(
-                WorldCompetitionSaveSnapshot.Capture(deferredManager).ToJson());
-            GeneratedFootballWorld deferredRestoredWorld = FootballWorldSaveSnapshot.FromJson(
-                FootballWorldSaveSnapshot.Capture(deferredWorld).ToJson()).RestoreWorld();
-            WorldCompetitionManager deferredRestored = deferredSaved.Restore(deferredRestoredWorld);
+            var deferredCareer = new CareerState("live_match_save_validation",
+                managedClub.Id, 1, new DateTime(2026, 8, 14));
+            CareerSaveEnvelope deferredEnvelope = CareerSaveEnvelope.FromJson(
+                CareerSaveEnvelope.Capture(deferredCareer, deferredWorld, deferredManager,
+                    new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc)).ToJson());
+            GeneratedFootballWorld deferredRestoredWorld = deferredEnvelope.RestoreWorld();
+            WorldCompetitionManager deferredRestored = deferredEnvelope.RestoreCompetitions(deferredRestoredWorld);
             Require(deferredRestored.DeferredLiveController != null &&
                     deferredRestored.DeferredLiveController.CurrentMinute == deferredLive.CurrentMinute &&
                     deferredRestored.DeferredLiveController.LiveEvents.Count == deferredLive.LiveEvents.Count &&
