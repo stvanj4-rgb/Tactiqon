@@ -129,12 +129,10 @@ namespace Tactiqon.Editor
                 File.WriteAllText(slotPath, "{corrupt");
                 Require(store.Exists("slot_1"), "A recoverable backup must keep the save slot available.");
                 loaded = store.Load("slot_1");
-                Require(loaded.CurrentDate == career.CurrentDate && !File.Exists(backupPath),
-                    "Loading a corrupt primary save must restore the validated backup.");
+                Require(loaded.CurrentDate == career.CurrentDate && File.Exists(backupPath),
+                    "Loading a corrupt primary save must restore the validated backup without discarding it.");
 
                 File.Delete(slotPath);
-                File.Copy(backupPath, slotPath, true);
-                File.Move(slotPath, backupPath);
                 Require(store.Exists("slot_1"), "A backup-only slot must still be discoverable.");
                 loaded = store.Load("slot_1");
                 Require(loaded.CurrentDate == career.CurrentDate && File.Exists(slotPath),
