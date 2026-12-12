@@ -7,6 +7,8 @@ namespace Tactiqon.Domain.Clubs
     {
         private readonly List<FinancialTransaction> _transactions = new List<FinancialTransaction>();
         private readonly HashSet<string> _transactionIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<OutstandingPayrollObligation> _outstandingPayrollObligations =
+            new List<OutstandingPayrollObligation>();
         public long Balance { get; private set; }
         public long TransferBudget { get; private set; }
         public long WeeklyWageBudget { get; private set; }
@@ -15,6 +17,8 @@ namespace Tactiqon.Domain.Clubs
         public long WeeklyWageTotal => WeeklyPlayerWages + WeeklyStaffWages;
         public long RemainingWeeklyWageBudget => WeeklyWageBudget - WeeklyWageTotal;
         public IReadOnlyList<FinancialTransaction> Transactions => _transactions.AsReadOnly();
+        public IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations =>
+            _outstandingPayrollObligations.AsReadOnly();
         public long TotalIncome => SumTransactions(IsIncome);
         public long TotalExpenses => SumTransactions(transaction => !IsIncome(transaction));
         public long NetResult => checked(TotalIncome - TotalExpenses);
@@ -68,7 +72,8 @@ namespace Tactiqon.Domain.Clubs
 
         internal ClubFinances(long balance, long transferBudget, long weeklyWageBudget,
             long weeklyPlayerWages, long weeklyStaffWages,
-            IEnumerable<FinancialTransaction> transactions)
+            IEnumerable<FinancialTransaction> transactions,
+            IEnumerable<OutstandingPayrollObligation> outstandingPayrollObligations = null)
             : this(balance, transferBudget, weeklyWageBudget)
         {
             if (weeklyPlayerWages < 0 || weeklyStaffWages < 0)
@@ -82,6 +87,20 @@ namespace Tactiqon.Domain.Clubs
                 if (!_transactionIds.Add(transaction.Id))
                     throw new InvalidOperationException("Saved financial transactions contain duplicate IDs.");
                 _transactions.Add(transaction);
+            }
+            if (outstandingPayrollObligations != null)
+            {
+                var obligationIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (OutstandingPayrollObligation obligation in outstandingPayrollObligations)
+                {
+                    if (obligation == null)
+                        throw new ArgumentException("Saved payroll obligations cannot contain null entries.", nameof(outstandingPayrollObligations));
+                    if (!obligationIds.Add(obligation.Id))
+                        throw new InvalidOperationException("Saved payroll obligations contain duplicate IDs.");
+                    if (_transactionIds.Contains("payroll_" + obligation.Id))
+                        throw new InvalidOperationException("A payroll obligation cannot also be recorded as paid.");
+                    _outstandingPayrollObligations.Add(obligation);
+                }
             }
         }
         public bool CanAffordTransfer(long fee) => fee >= 0 && fee <= TransferBudget && fee <= Balance;
@@ -114,6 +133,18 @@ namespace Tactiqon.Domain.Clubs
             TransferBudget = nextTransferBudget;
             _transactions.Add(transaction);
         }
+        public bool RecordUnpaidPayroll(string id, DateTime dueDate, long amount)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new ArgumentException("Payroll obligation ID is required.", nameof(id));
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (_transactionIds.Contains("payroll_" + id) ||
+                _outstandingPayrollObligations.Any(item => item.Id == id))
+                return false;
+            _outstandingPayrollObligations.Add(new OutstandingPayrollObligation(id, dueDate, amount));
+            return true;
+        }
+
         public void ProcessWeeklyWages(DateTime date, string payrollId)
         {
             if (string.IsNullOrWhiteSpace(payrollId)) throw new ArgumentException("Payroll id is required.", nameof(payrollId));
