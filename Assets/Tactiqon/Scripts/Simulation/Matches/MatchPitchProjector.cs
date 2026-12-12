@@ -49,23 +49,31 @@ namespace Tactiqon.Simulation.Matches
 
             bool homePossession = latest == null || (homeClubId != null && latest.TeamId == homeClubId) ||
                 (homeClubId == null && (latest.TeamId == null || latest.TeamId != awayClubId));
-            float direction = homePossession ? 1f : -1f;
+            MatchEvent ballEvent = latestAttackingAction != null &&
+                (latestPossessionChange == null ||
+                 latestAttackingAction.Minute >= latestPossessionChange.Minute)
+                ? latestAttackingAction : latestPossessionChange ?? latest;
+            bool ballHomePossession = ballEvent == null || ballEvent.TeamId == null
+                ? homePossession
+                : homeClubId != null ? ballEvent.TeamId == homeClubId
+                : awayClubId == null || ballEvent.TeamId != awayClubId;
+            float direction = ballHomePossession ? 1f : -1f;
             float ballX = 0.5f;
-            if (latest != null)
+            if (ballEvent != null)
             {
-                if (latest.Type == MatchEventType.PossessionChange)
-                    ballX = (homePossession ? 0.40f : 0.60f) +
+                if (ballEvent.Type == MatchEventType.PossessionChange)
+                    ballX = (ballHomePossession ? 0.40f : 0.60f) +
                         direction * Math.Min(0.18f, possessionAge * 0.035f);
-                else if (latest.Type == MatchEventType.KeyPass)
-                    ballX = (homePossession ? 0.72f : 0.28f) +
+                else if (ballEvent.Type == MatchEventType.KeyPass)
+                    ballX = (ballHomePossession ? 0.72f : 0.28f) +
                         direction * Math.Min(0.10f, actionAge * 0.025f);
-                else if (latest.Type == MatchEventType.Shot || latest.Type == MatchEventType.Goal ||
-                         latest.Type == MatchEventType.Save || latest.Type == MatchEventType.Corner)
-                    ballX = homePossession ? 0.88f : 0.12f;
+                else if (ballEvent.Type == MatchEventType.Shot || ballEvent.Type == MatchEventType.Goal ||
+                         ballEvent.Type == MatchEventType.Corner)
+                    ballX = ballHomePossession ? 0.88f : 0.12f;
                 else
-                    ballX = homePossession ? 0.43f : 0.57f;
+                    ballX = ballHomePossession ? 0.43f : 0.57f;
             }
-            float ballY = latest == null ? 0.5f : 0.25f + ((latest.Minute * 17) % 50) / 100f;
+            float ballY = ballEvent == null ? 0.5f : 0.25f + ((ballEvent.Minute * 17) % 50) / 100f;
 
             var players = new List<MatchPitchPlayerState>();
             var homeActive = homeActiveIds == null
