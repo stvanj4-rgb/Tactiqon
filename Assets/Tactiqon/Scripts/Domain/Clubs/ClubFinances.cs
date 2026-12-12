@@ -14,7 +14,7 @@ namespace Tactiqon.Domain.Clubs
         public long WeeklyWageBudget { get; private set; }
         public long WeeklyPlayerWages { get; private set; }
         public long WeeklyStaffWages { get; private set; }
-        public long WeeklyWageTotal => WeeklyPlayerWages + WeeklyStaffWages;
+        public long WeeklyWageTotal => checked(WeeklyPlayerWages + WeeklyStaffWages);
         public long RemainingWeeklyWageBudget => WeeklyWageBudget - WeeklyWageTotal;
         public IReadOnlyList<FinancialTransaction> Transactions => _transactions.AsReadOnly();
         public IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations =>
@@ -104,9 +104,20 @@ namespace Tactiqon.Domain.Clubs
             }
         }
         public bool CanAffordTransfer(long fee) => fee >= 0 && fee <= TransferBudget && fee <= Balance;
-        public bool CanAffordWeeklyWage(long wage) => wage >= 0 && WeeklyWageTotal + wage <= WeeklyWageBudget;
-        public void SetPlayerWages(long total) { if (total < 0) throw new ArgumentOutOfRangeException(nameof(total)); WeeklyPlayerWages = total; }
-        public void SetStaffWages(long total) { if (total < 0) throw new ArgumentOutOfRangeException(nameof(total)); WeeklyStaffWages = total; }
+        public bool CanAffordWeeklyWage(long wage) => wage >= 0 && WeeklyWageTotal <= WeeklyWageBudget &&
+            wage <= WeeklyWageBudget - WeeklyWageTotal;
+        public void SetPlayerWages(long total)
+        {
+            if (total < 0) throw new ArgumentOutOfRangeException(nameof(total));
+            checked { _ = total + WeeklyStaffWages; }
+            WeeklyPlayerWages = total;
+        }
+        public void SetStaffWages(long total)
+        {
+            if (total < 0) throw new ArgumentOutOfRangeException(nameof(total));
+            checked { _ = WeeklyPlayerWages + total; }
+            WeeklyStaffWages = total;
+        }
         public void Record(FinancialTransaction transaction)
         {
             if (transaction == null) throw new ArgumentNullException(nameof(transaction));
