@@ -72,8 +72,8 @@ namespace Tactiqon.Editor
                 var career = new CareerState("full_save_validation", activeClubId, 1,
                     new DateTime(2026, 8, 14));
                 var competitions = new WorldCompetitionManager(world, career.SeasonNumber);
-                Club transferSeller = world.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal).First();
-                Club transferBuyer = world.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal).Skip(1).First();
+                Club transferSeller = world.Clubs["valtorra_t1_c01"];
+                Club transferBuyer = world.Clubs["castelia_t1_c01"];
                 var transferMarket = TransferMarket.ForWorld(world);
                 DateTime offerDate = new DateTime(2026, 8, 14);
                 TransferOffer pendingOffer = transferMarket.MakeOffer("save_pending_offer",
