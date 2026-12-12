@@ -27,7 +27,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Tactics: BuildTactics(page, navigate); break;
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, navigate); break;
-                case TactiqonScreen.Academy: BuildSimple(page, "Akademie", "U19 • U15 • rozvoj talentů", "Přehled akademie", "Tréninkový plán", "Mladí hráči"); break;
+                case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
@@ -873,6 +873,81 @@ namespace Tactiqon.Presentation.UI
                 report.Advantage == "Away" ? data.MatchAwayName : "Vyrovnaný průběh";
             momentum.text = "MOMENTUM  •  " + advantage + "  •  " +
                 report.HomeMomentum + " : " + report.AwayMomentum;
+        }
+
+        private static void BuildAcademy(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Akademie", 25));
+            int total = data.U19Players.Count + data.U15Players.Count;
+            page.Add(TactiqonUiTheme.MutedLabel(data.ClubName + " • " + total + " mladých hráčů"));
+
+            var overview = Card(true);
+            overview.Add(TactiqonUiTheme.Heading("Rozvoj mladých hráčů", 18));
+            overview.Add(TactiqonUiTheme.MutedLabel("Sleduj věk, aktuální úroveň a odhadovaný potenciál hráčů v obou věkových kategoriích."));
+            var metrics = TactiqonUiTheme.Row();
+            metrics.Add(Metric(data.U19Players.Count.ToString(), "Kategorie U19"));
+            metrics.Add(Metric(data.U15Players.Count.ToString(), "Kategorie U15"));
+            overview.Add(metrics);
+            page.Add(overview);
+
+            if (total == 0)
+            {
+                var empty = Card();
+                empty.Add(TactiqonUiTheme.Heading("Akademie zatím nemá hráče", 17));
+                empty.Add(TactiqonUiTheme.MutedLabel("Mládežnické soupisky se naplní při vytvoření a postupu akademických ročníků. Jakmile budou hráči zaregistrováni, objeví se zde jejich profily."));
+                page.Add(empty);
+                return;
+            }
+
+            AddAcademyGroup(page, "U19", data.U19Players, navigate);
+            AddAcademyGroup(page, "U15", data.U15Players, navigate);
+        }
+
+        private static void AddAcademyGroup(VisualElement page, string title,
+            IReadOnlyList<Player> players, Action<TactiqonScreen> navigate)
+        {
+            var card = Card();
+            card.Add(TactiqonUiTheme.Heading(title + " • " + players.Count + " hráčů", 17));
+            if (players.Count == 0)
+            {
+                card.Add(TactiqonUiTheme.MutedLabel("V této kategorii zatím nejsou žádní registrovaní hráči."));
+                page.Add(card);
+                return;
+            }
+
+            foreach (Player player in players
+                .OrderByDescending(EstimatedPotential)
+                .ThenByDescending(Overall))
+            {
+                var row = TactiqonUiTheme.Row();
+                row.style.alignItems = Align.Center;
+                var details = new VisualElement();
+                details.style.flexGrow = 1;
+                var name = new Label(player.FullName);
+                name.style.color = TactiqonUiTheme.Text;
+                name.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                details.Add(name);
+                details.Add(TactiqonUiTheme.MutedLabel(player.Age + " let • " +
+                    PositionName(player.PrimaryPosition) + " • OVR " + Overall(player) +
+                    " • potenciál " + EstimatedPotential(player)));
+                row.Add(details);
+                row.Add(TactiqonUiTheme.ActionButton("Profil", () =>
+                {
+                    // The profile route is opened by the screen builder's caller.
+                    navigate(TactiqonScreen.PlayerDetail);
+                }));
+                card.Add(row);
+            }
+            page.Add(card);
+        }
+
+        private static int EstimatedPotential(Player player)
+        {
+            var profile = player.DevelopmentProfile;
+            return (profile.PacePotential + profile.ShootingPotential + profile.PassingPotential +
+                profile.TechniquePotential + profile.DefendingPotential + profile.PhysicalPotential +
+                profile.StaminaPotential) / 7;
         }
 
         private static void BuildTransfers(VisualElement page, Action<TactiqonScreen> navigate)
