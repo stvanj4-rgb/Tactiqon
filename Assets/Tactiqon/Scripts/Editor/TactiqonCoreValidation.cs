@@ -1370,11 +1370,17 @@ namespace Tactiqon.Editor
             catch (InvalidOperationException) { duplicatePayrollRejected = true; }
             Require(duplicatePayrollRejected, "A payroll batch must never be charged twice.");
 
+            long balanceBeforeSponsorIncome = buyer.Finances.Balance;
             buyer.Finances.RecordIncome("validation_sponsor_01", transferDate,
                 FinancialTransactionType.Sponsorship, 100000, "Validation sponsor");
-            Require(buyer.Finances.Balance > 0 && buyer.Staff.Count(StaffRole.Scout) == 2 &&
-                    buyer.Staff.AverageQuality == 60,
-                "Club income and staff quality must be reflected in the club management model.");
+            double expectedStaffQuality = (scout.Quality + lowerQualityScout.Quality +
+                analyst.Quality) / 3.0;
+            Require(buyer.Finances.Balance == balanceBeforeSponsorIncome + 100000 &&
+                    buyer.Finances.Transactions.Any(item => item.Id == "validation_sponsor_01" &&
+                        item.Type == FinancialTransactionType.Sponsorship && item.Amount == 100000) &&
+                    buyer.Staff.Count(StaffRole.Scout) == 2 &&
+                    Math.Abs(buyer.Staff.AverageQuality - expectedStaffQuality) < 0.001,
+                "Club income must update the financial ledger and staff quality must reflect the currently employed staff.");
         }
 
         private static void ValidateClubCommercialOperations()
