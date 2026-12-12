@@ -331,6 +331,11 @@ namespace Tactiqon.Presentation.UI
                 VisualElement pitchBall = null;
                 Label scoreLabel = null;
                 Label phaseLabel = null;
+                Label homeShotsLabel = null;
+                Label awayShotsLabel = null;
+                Label homePossessionLabel = null;
+                Label awayPossessionLabel = null;
+                Label momentumLabel = null;
                 Button autoPlaybackButton = null;
                 bool autoPlaybackRunning = false;
                 var match = Card(true);
@@ -449,11 +454,25 @@ namespace Tactiqon.Presentation.UI
                 {
                     match.Add(TactiqonUiTheme.MutedLabel("ŽIVÉ STATISTIKY"));
                     var matchStats = TactiqonUiTheme.Row();
-                    matchStats.Add(Metric(data.MatchHomeStatistics.Shots.ToString(), "Střely domácích"));
-                    matchStats.Add(Metric(data.MatchAwayStatistics.Shots.ToString(), "Střely hostů"));
-                    matchStats.Add(Metric(data.MatchHomeStatistics.Possession + " %", "Držení domácích"));
-                    matchStats.Add(Metric(data.MatchAwayStatistics.Possession + " %", "Držení hostů"));
+                    homeShotsLabel = TactiqonUiTheme.MutedLabel(data.MatchHomeStatistics.Shots +
+                        " střel • " + data.MatchHomeStatistics.ShotsOnTarget + " na branku");
+                    awayShotsLabel = TactiqonUiTheme.MutedLabel(data.MatchAwayStatistics.Shots +
+                        " střel • " + data.MatchAwayStatistics.ShotsOnTarget + " na branku");
+                    homePossessionLabel = TactiqonUiTheme.MutedLabel(data.MatchHomeStatistics.Possession +
+                        " % držení • " + data.MatchHomeStatistics.PassAccuracy.ToString("0.0") + " % přihrávek");
+                    awayPossessionLabel = TactiqonUiTheme.MutedLabel(data.MatchAwayStatistics.Possession +
+                        " % držení • " + data.MatchAwayStatistics.PassAccuracy.ToString("0.0") + " % přihrávek");
+                    matchStats.Add(homeShotsLabel);
+                    matchStats.Add(awayShotsLabel);
+                    matchStats.Add(homePossessionLabel);
+                    matchStats.Add(awayPossessionLabel);
                     match.Add(matchStats);
+
+                    momentumLabel = TactiqonUiTheme.MutedLabel(string.Empty);
+                    momentumLabel.style.marginTop = 6;
+                    match.Add(momentumLabel);
+                    UpdateLiveMatchAnalysis(data, homeShotsLabel, awayShotsLabel,
+                        homePossessionLabel, awayPossessionLabel, momentumLabel);
                 }
 
                 if (data.MatchPlaybackIsHalfTime)
@@ -706,6 +725,12 @@ namespace Tactiqon.Presentation.UI
                         scoreLabel.text = data.MatchHomeGoals + " : " + data.MatchAwayGoals;
                         phaseLabel.text = data.MatchPlaybackMinute + ". MINUTA  •  " +
                             data.MatchPlaybackMinute + " / 90";
+                        if (homeShotsLabel != null && awayShotsLabel != null &&
+                            homePossessionLabel != null && awayPossessionLabel != null && momentumLabel != null)
+                        {
+                            UpdateLiveMatchAnalysis(data, homeShotsLabel, awayShotsLabel,
+                                homePossessionLabel, awayPossessionLabel, momentumLabel);
+                        }
                         if (data.MatchPlaybackEvents.Count != displayedEventCount)
                         {
                             displayedEventCount = data.MatchPlaybackEvents.Count;
@@ -766,6 +791,35 @@ namespace Tactiqon.Presentation.UI
             navigation.Add(TactiqonUiTheme.ActionButton("Ligová tabulka", () => navigate(TactiqonScreen.Competitions)));
             navigation.Add(TactiqonUiTheme.ActionButton("Statistiky hráčů", () => navigate(TactiqonScreen.Statistics)));
             page.Add(navigation);
+        }
+
+        private static void UpdateLiveMatchAnalysis(ITactiqonUiDataSource data,
+            Label homeShots, Label awayShots, Label homePossession, Label awayPossession, Label momentum)
+        {
+            MatchTeamStatistics home = data.MatchHomeStatistics;
+            MatchTeamStatistics away = data.MatchAwayStatistics;
+            if (home == null || away == null) return;
+
+            homeShots.text = data.MatchHomeName + ": " + home.Shots + " střel • " +
+                home.ShotsOnTarget + " na branku";
+            awayShots.text = data.MatchAwayName + ": " + away.Shots + " střel • " +
+                away.ShotsOnTarget + " na branku";
+            homePossession.text = home.Possession + " % držení • " +
+                home.PassAccuracy.ToString("0.0") + " % přesnost přihrávek";
+            awayPossession.text = away.Possession + " % držení • " +
+                away.PassAccuracy.ToString("0.0") + " % přesnost přihrávek";
+
+            MatchMomentumReport report = data.MatchMomentum;
+            if (report == null)
+            {
+                momentum.text = "Momentum se zatím vyhodnocuje.";
+                return;
+            }
+
+            string advantage = report.Advantage == "Home" ? data.MatchHomeName :
+                report.Advantage == "Away" ? data.MatchAwayName : "Vyrovnaný průběh";
+            momentum.text = "MOMENTUM  •  " + advantage + "  •  " +
+                report.HomeMomentum + " : " + report.AwayMomentum;
         }
 
         private static void BuildTransfers(VisualElement page, Action<TactiqonScreen> navigate)
