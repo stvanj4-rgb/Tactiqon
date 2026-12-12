@@ -45,7 +45,7 @@ namespace Tactiqon.Domain.Clubs
                 Clamp(currentAbility + uncertainty, 1, 100),
                 Clamp(developmentProjection - uncertainty, 1, 100),
                 Clamp(developmentProjection + uncertainty, 1, 100),
-                scout.Id, scout.Quality, currentAbility, estimatedPotential);
+                scout.Id, scout.Quality, analyst?.Quality ?? 0, currentAbility, estimatedPotential);
 
             _reports[player.Id] = report;
             return report;
@@ -75,12 +75,13 @@ namespace Tactiqon.Domain.Clubs
         public int EstimatedDevelopmentMax { get; }
         public string ScoutId { get; }
         public int ScoutQuality { get; }
+        public int AnalystQuality { get; }
         public int ScoutObservedAbility { get; }
         public int ScoutObservedPotential { get; }
 
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
             int abilityMin, int abilityMax, int developmentMin, int developmentMax,
-            string scoutId, int quality, int observedAbility, int observedPotential)
+            string scoutId, int quality, int analystQuality, int observedAbility, int observedPotential)
         {
             PlayerId = playerId;
             PlayerName = playerName;
@@ -92,6 +93,7 @@ namespace Tactiqon.Domain.Clubs
             EstimatedDevelopmentMax = developmentMax;
             ScoutId = scoutId;
             ScoutQuality = quality;
+            AnalystQuality = analystQuality;
             ScoutObservedAbility = observedAbility;
             ScoutObservedPotential = observedPotential;
         }
