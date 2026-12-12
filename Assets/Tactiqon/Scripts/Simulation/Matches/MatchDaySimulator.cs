@@ -632,8 +632,8 @@ namespace Tactiqon.Simulation.Matches
                         RoleFor(player) == MatchPlayerRole.AttackingMidfielder).ToList();
                     if (midfielders.Count == 0) return AveragePassing;
                     return midfielders.Average(player =>
-                        (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.30 +
-                         player.Attributes.DecisionMaking * 0.15) *
+                        (player.Attributes.Passing * 0.65 +
+                         player.Attributes.Technique * 0.35) *
                         (1.0 - FatiguePenalty(player) / 100.0)) +
                         (Lineup.Formation.Midfielders - 3) * 1.5;
                 }
