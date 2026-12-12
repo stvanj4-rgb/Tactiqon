@@ -123,9 +123,9 @@ namespace Tactiqon.Application.Career
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
-                foreach (ScoutingReportData report in clubData.ScoutingReports)
+                foreach (ClubData.ScoutingReportData report in clubData.ScoutingReports)
                     club.Scouting.RestoreReport(report.Restore());
-                foreach (CompetitionSeasonData season in clubData.CompetitionSeasons)
+                foreach (ClubData.CompetitionSeasonData season in clubData.CompetitionSeasons)
                     club.CompetitionHistory.RestoreSeason(season.SeasonNumber,
                         season.MatchesPlayed, season.Wins, season.Draws, season.Losses,
                         season.GoalsFor, season.GoalsAgainst, season.CleanSheets);
