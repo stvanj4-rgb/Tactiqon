@@ -40,6 +40,26 @@ namespace Tactiqon.Domain.Players
             Morale = Clamp(Morale + amount, 0, 100);
         }
 
+        internal static PlayerCondition Restore(int fitness, int morale, int matchSharpness,
+            int injuryDaysRemaining, int matchesPlayed, int minutesPlayed, DateTime lastMatchDate)
+        {
+            if (fitness < 0 || fitness > 100 || morale < 0 || morale > 100 ||
+                matchSharpness < 0 || matchSharpness > 100 || injuryDaysRemaining < 0 ||
+                matchesPlayed < 0 || minutesPlayed < 0)
+                throw new ArgumentOutOfRangeException(nameof(fitness));
+
+            return new PlayerCondition
+            {
+                Fitness = fitness,
+                Morale = morale,
+                MatchSharpness = matchSharpness,
+                InjuryDaysRemaining = injuryDaysRemaining,
+                MatchesPlayed = matchesPlayed,
+                MinutesPlayed = minutesPlayed,
+                LastMatchDate = lastMatchDate.Date
+            };
+        }
+
         private static int Clamp(int value, int min, int max)
         {
             return value < min ? min : value > max ? max : value;
