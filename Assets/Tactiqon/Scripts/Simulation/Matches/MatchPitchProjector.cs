@@ -18,7 +18,8 @@ namespace Tactiqon.Simulation.Matches
             MatchEvent[] visibleEvents = (events ?? Enumerable.Empty<MatchEvent>())
                 .Where(e => e.Minute <= minute &&
                     (e.Type == MatchEventType.Shot || e.Type == MatchEventType.Goal || e.Type == MatchEventType.Save ||
-                     e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass || e.Type == MatchEventType.Tackle))
+                     e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass ||
+                     e.Type == MatchEventType.Tackle || e.Type == MatchEventType.PossessionChange))
                 .OrderByDescending(e => e.Minute)
                 .ToArray();
             MatchEvent latest = visibleEvents.FirstOrDefault();
@@ -26,19 +27,38 @@ namespace Tactiqon.Simulation.Matches
                 e.Type == MatchEventType.Shot || e.Type == MatchEventType.Goal ||
                 e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass);
             int actionAge = latestAttackingAction == null ? int.MaxValue : minute - latestAttackingAction.Minute;
-            float phaseStrength = actionAge <= 4 ? 1f - actionAge / 5f : 0f;
-            bool homeAttackingPhase = phaseStrength > 0f && latestAttackingAction.TeamId != null &&
-                (homeClubId != null ? latestAttackingAction.TeamId == homeClubId :
-                    (awayClubId == null || latestAttackingAction.TeamId != awayClubId));
-            bool awayAttackingPhase = phaseStrength > 0f && latestAttackingAction.TeamId != null &&
-                awayClubId != null && latestAttackingAction.TeamId == awayClubId;
+            int possessionAge = latest != null && latest.Type == MatchEventType.PossessionChange
+                ? Math.Max(0, minute - latest.Minute) : 0;
+            float phaseStrength = latest != null && latest.Type == MatchEventType.PossessionChange
+                ? Clamp(0.20f + possessionAge * 0.12f, 0f, 1f)
+                : actionAge <= 4 ? 1f - actionAge / 5f : 0f;
+            MatchEvent phaseEvent = latest != null && latest.Type == MatchEventType.PossessionChange
+                ? latest : latestAttackingAction;
+            bool homeAttackingPhase = phaseStrength > 0f && phaseEvent != null && phaseEvent.TeamId != null &&
+                (homeClubId != null ? phaseEvent.TeamId == homeClubId :
+                    (awayClubId == null || phaseEvent.TeamId != awayClubId));
+            bool awayAttackingPhase = phaseStrength > 0f && phaseEvent != null && phaseEvent.TeamId != null &&
+                awayClubId != null && phaseEvent.TeamId == awayClubId;
 
             bool homePossession = latest == null || (homeClubId != null && latest.TeamId == homeClubId) ||
                 (homeClubId == null && (latest.TeamId == null || latest.TeamId != awayClubId));
-            float ballX = latest == null ? 0.5f : (homePossession ? 0.68f : 0.32f);
-            ballX += (float)Math.Sin(minute * 0.19) * 0.045f;
+            float direction = homePossession ? 1f : -1f;
+            float ballX = 0.5f;
+            if (latest != null)
+            {
+                if (latest.Type == MatchEventType.PossessionChange)
+                    ballX = (homePossession ? 0.40f : 0.60f) +
+                        direction * Math.Min(0.18f, possessionAge * 0.035f);
+                else if (latest.Type == MatchEventType.KeyPass)
+                    ballX = (homePossession ? 0.72f : 0.28f) +
+                        direction * Math.Min(0.10f, actionAge * 0.025f);
+                else if (latest.Type == MatchEventType.Shot || latest.Type == MatchEventType.Goal ||
+                         latest.Type == MatchEventType.Save || latest.Type == MatchEventType.Corner)
+                    ballX = homePossession ? 0.88f : 0.12f;
+                else
+                    ballX = homePossession ? 0.43f : 0.57f;
+            }
             float ballY = latest == null ? 0.5f : 0.25f + ((latest.Minute * 17) % 50) / 100f;
-            ballY += (float)Math.Cos(minute * 0.23) * 0.055f;
 
             var players = new List<MatchPitchPlayerState>();
             var homeActive = homeActiveIds == null
