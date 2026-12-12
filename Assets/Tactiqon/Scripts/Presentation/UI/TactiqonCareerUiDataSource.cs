@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using Tactiqon.Application.Career;
 using Tactiqon.Application.Transfers;
+using Tactiqon.Application.Seasons;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
@@ -24,6 +25,7 @@ namespace Tactiqon.Presentation.UI
         private readonly CareerState _career;
         private readonly WorldCompetitionManager _competitions;
         private readonly TransferMarket _transferMarket;
+        private readonly CareerCalendarProcessor _calendarProcessor = new CareerCalendarProcessor();
         private LiveMatchController _liveMatch;
         private MatchPitchPresentationDriver _pitchPresentation;
         private RenderTexture _pitchTexture;
@@ -396,6 +398,10 @@ namespace Tactiqon.Presentation.UI
             int fixtureIndex = FindNextFixtureIndex();
             if (fixtureIndex < 0)
                 throw new InvalidOperationException("There are no remaining league fixtures for the active club.");
+
+            // Advance the world calendar only when the previous managed matchday has finished.
+            // The first matchday processes the career start date without skipping a week.
+            _calendarProcessor.PrepareNextMatchday(_world, _career, 55, 80);
 
             LeagueFixture fixture = _leagueSeason.Fixtures[fixtureIndex];
             Club home = GetClub(fixture.HomeClubId);
