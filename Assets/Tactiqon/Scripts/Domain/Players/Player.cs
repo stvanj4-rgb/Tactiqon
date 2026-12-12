@@ -44,6 +44,38 @@ namespace Tactiqon.Domain.Players
                 200 + overall * 30L);
         }
 
+        internal Player(string id, string fullName, int age, string primaryPosition,
+            PlayerAttributes attributes, PlayerCareerHistory careerHistory,
+            PlayerDevelopmentProfile developmentProfile, PlayerCondition condition,
+            PlayerContract contract, IEnumerable<PlayerTransferRecord> transferHistory,
+            PlayerCareerStatus careerStatus)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Player id is required.", nameof(id));
+            if (string.IsNullOrWhiteSpace(fullName)) throw new ArgumentException("Player name is required.", nameof(fullName));
+            if (age < 12 || age > 45) throw new ArgumentOutOfRangeException(nameof(age));
+            if (string.IsNullOrWhiteSpace(primaryPosition)) throw new ArgumentException("Position is required.", nameof(primaryPosition));
+            Id = id;
+            FullName = fullName;
+            Age = age;
+            PrimaryPosition = primaryPosition;
+            Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
+            CareerHistory = careerHistory ?? throw new ArgumentNullException(nameof(careerHistory));
+            DevelopmentProfile = developmentProfile ?? throw new ArgumentNullException(nameof(developmentProfile));
+            Condition = condition ?? throw new ArgumentNullException(nameof(condition));
+            Contract = contract ?? throw new ArgumentNullException(nameof(contract));
+            if (careerStatus != PlayerCareerStatus.Active && careerStatus != PlayerCareerStatus.Retired)
+                throw new ArgumentOutOfRangeException(nameof(careerStatus));
+            CareerStatus = careerStatus;
+            if (transferHistory != null)
+            {
+                foreach (PlayerTransferRecord record in transferHistory)
+                {
+                    if (record == null) throw new ArgumentException("Transfer history cannot contain null records.", nameof(transferHistory));
+                    _transferHistory.Add(record);
+                }
+            }
+        }
+
         public void TransferContract(DateTime date, DateTime endDate, long weeklyWage)
         {
             Contract.Transfer(date, endDate, weeklyWage);
