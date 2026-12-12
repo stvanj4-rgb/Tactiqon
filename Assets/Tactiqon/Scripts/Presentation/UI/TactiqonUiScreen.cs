@@ -1019,11 +1019,29 @@ namespace Tactiqon.Presentation.UI
                     var row = TactiqonUiTheme.Row();
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
-                    details.Add(TactiqonUiTheme.Heading(data.GetClubName(offer.SellingClubId) +
-                        " • " + offer.Fee.ToString("N0") + " €", 14));
-                    details.Add(TactiqonUiTheme.MutedLabel("Stav: " + OfferStatusName(offer.Status) +
+                    string playerName = data.TransferTargets.Concat(data.FirstTeamPlayers)
+                        .FirstOrDefault(player => player.Id == offer.PlayerId)?.FullName ?? "Hráč";
+                    details.Add(TactiqonUiTheme.Heading(playerName + " • " + offer.Fee.ToString("N0") + " €", 14));
+                    details.Add(TactiqonUiTheme.MutedLabel(data.GetClubName(offer.SellingClubId) +
+                        " • Stav: " + OfferStatusName(offer.Status) +
                         " • " + offer.OfferDate.ToString("dd.MM.yyyy")));
                     row.Add(details);
+                    if (offer.Status == TransferOfferStatus.Accepted)
+                    {
+                        var complete = TactiqonUiTheme.ActionButton("Dokončit přestup", () =>
+                        {
+                            try
+                            {
+                                if (data.CompleteAcceptedTransfer(offer.Id)) navigate(TactiqonScreen.Transfers);
+                            }
+                            catch (InvalidOperationException exception)
+                            {
+                                details.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                            }
+                        });
+                        complete.SetEnabled(true);
+                        row.Add(complete);
+                    }
                     offersCard.Add(row);
                 }
             page.Add(offersCard);
