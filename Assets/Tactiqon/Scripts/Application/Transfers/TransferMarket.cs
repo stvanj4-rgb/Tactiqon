@@ -349,6 +349,7 @@ namespace Tactiqon.Application.Transfers
         private TransferOffer GetOffer(string id) => _offers.TryGetValue(id, out TransferOffer offer) ? offer : throw new KeyNotFoundException("Offer not found.");
         private Club FindOwner(string playerId) => _world.Clubs.Values.FirstOrDefault(club => club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
         private void RecalculateWages(Club club) => club.Finances.SetPlayerWages(club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
+    }
 
     public sealed class ScoutedMarketValueRange
     {
@@ -364,7 +365,5 @@ namespace Tactiqon.Application.Transfers
             Estimated = estimated;
             Maximum = maximum;
         }
-    }
-
     }
 }
