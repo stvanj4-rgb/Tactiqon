@@ -308,9 +308,12 @@ namespace Tactiqon.Simulation.Matches
                 // A high defensive line squeezes space, but leaves room behind it
                 // for quick attackers. Wide systems gain more from having natural wide players.
                 double lineExposure = (defending.Tactics.DefensiveLine - 50) *
-                    (attacking.AveragePace - 50) * 0.000035;
+                    (attacking.AveragePace - defending.AverageDefensivePace) * 0.00004;
+                double widePressure = Math.Max(0, attacking.Tactics.Width - 50) *
+                    attacking.WideThreatCount * 0.00012;
+                double wideCoverage = (defending.DefensiveWidthCoverage - 50) * 0.00045;
                 double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015 +
-                    midfieldEdge * 0.65 + lineExposure;
+                    midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage;
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
                     attacking.Club.Dynamics.TeamMorale) /
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
@@ -620,8 +623,36 @@ namespace Tactiqon.Simulation.Matches
                 (Lineup.Formation.Midfielders - 3) * 1.5;
             public double AveragePace => Active.Count == 0 ? 0 :
                 Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
+            public double AverageDefensivePace
+            {
+                get
+                {
+                    List<Player> defenders = Active.Where(player =>
+                        RoleFor(player) == MatchPlayerRole.CentreBack ||
+                        RoleFor(player) == MatchPlayerRole.FullBack).ToList();
+                    if (defenders.Count == 0) return AveragePace;
+                    return defenders.Average(player =>
+                        player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
+                }
+            }
             public int WideThreatCount => Active.Count(player =>
                 RoleFor(player) == MatchPlayerRole.Winger || RoleFor(player) == MatchPlayerRole.FullBack);
+            public double DefensiveWidthCoverage
+            {
+                get
+                {
+                    List<Player> wideDefenders = Active.Where(player =>
+                        RoleFor(player) == MatchPlayerRole.FullBack ||
+                        (RoleFor(player) == MatchPlayerRole.Winger &&
+                         (FocusFor(player) == MatchPlayerFocus.Defend ||
+                          FocusFor(player) == MatchPlayerFocus.HoldPosition))).ToList();
+                    if (wideDefenders.Count == 0) return AverageDefence;
+                    return wideDefenders.Average(player =>
+                        (player.Attributes.Defending * 0.70 + player.Attributes.Stamina * 0.30 +
+                         FocusDefenceBonus(player)) *
+                        (1.0 - FatiguePenalty(player) / 100.0));
+                }
+            }
             public double MidfieldControl
             {
                 get
