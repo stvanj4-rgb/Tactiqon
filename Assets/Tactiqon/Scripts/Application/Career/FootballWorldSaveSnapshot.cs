@@ -11,8 +11,8 @@ using UnityEngine;
 namespace Tactiqon.Application.Career
 {
     /// <summary>
-    /// Saves the player identity graph, country/league structure, club identities and all squad links.
-    /// Club operational departments are intentionally handled by their own snapshot layers.
+    /// Saves the player identity graph, country/league structure, all club departments and squad links.
+    /// Active league-season fixtures and results are stored by the competition snapshot layer.
     /// </summary>
     [Serializable]
     public sealed class FootballWorldSaveSnapshot
