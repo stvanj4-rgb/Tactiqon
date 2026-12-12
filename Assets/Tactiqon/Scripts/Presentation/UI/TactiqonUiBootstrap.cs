@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Tactiqon.Application.Career;
@@ -23,6 +24,11 @@ namespace Tactiqon.Presentation.UI
         private GeneratedFootballWorld _world;
         private MatchPitchPresentationDriver _matchPitchDriver;
         private RenderTexture _matchPitchTexture;
+        private Button _saveButton;
+        private CareerState _career;
+        private WorldCompetitionManager _competitions;
+        private CareerSaveStore _saveStore;
+        private const string AutosaveSlot = "career_autosave";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
@@ -36,6 +42,7 @@ namespace Tactiqon.Presentation.UI
         {
             DontDestroyOnLoad(gameObject);
             _world = FootballWorldGenerator.Generate(20261212);
+            _saveStore = new CareerSaveStore(Path.Combine(Application.persistentDataPath, "TactiqonSaves"));
             _dataSource = new TactiqonPreviewDataSource();
             CreateMatchPitchPresentation();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -145,6 +152,14 @@ namespace Tactiqon.Presentation.UI
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
             brand.style.color = TactiqonUiTheme.Orange;
             header.Add(brand);
+            _saveButton = new Button(SaveCurrentCareer) { text = "Uložit" };
+            _saveButton.style.display = DisplayStyle.None;
+            _saveButton.style.minHeight = 34;
+            _saveButton.style.marginLeft = 8;
+            _saveButton.style.marginRight = 8;
+            _saveButton.style.backgroundColor = TactiqonUiTheme.Orange;
+            _saveButton.style.color = Color.white;
+            header.Add(_saveButton);
             var season = new Label("FOOTBALL MANAGER  •  26/27");
             season.style.fontSize = 10;
             season.style.color = TactiqonUiTheme.Muted;
@@ -181,7 +196,9 @@ namespace Tactiqon.Presentation.UI
             if (_pageHost == null || _world == null) return;
             _navigation.style.display = DisplayStyle.None;
             _pageHost.Clear();
-            _pageHost.Add(TactiqonCareerSetupScreen.Build(_world, StartCareer));
+            Action continueCareer = _saveStore != null && _saveStore.Exists(AutosaveSlot)
+                ? (Action)ContinueCareer : null;
+            _pageHost.Add(TactiqonCareerSetupScreen.Build(_world, StartCareer, continueCareer));
         }
 
         private void StartCareer(string activeClubId)
@@ -192,13 +209,63 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            var competitions = new WorldCompetitionManager(_world, 1);
-            var career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
+            _competitions = new WorldCompetitionManager(_world, 1);
+            _career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
                 new DateTime(2026, 7, 1));
-            _dataSource = new TactiqonCareerUiDataSource(_world, activeClubId, competitions, career);
+            _dataSource = new TactiqonCareerUiDataSource(_world, activeClubId, _competitions, _career);
             _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
             _navigation.style.display = DisplayStyle.Flex;
+            _saveButton.style.display = DisplayStyle.Flex;
+            SaveCurrentCareer();
             ShowScreen(TactiqonScreen.Home);
+        }
+
+        private void ContinueCareer()
+        {
+            try
+            {
+                CareerSaveEnvelope envelope = _saveStore.LoadFull(AutosaveSlot);
+                _world = envelope.RestoreWorld();
+                _career = envelope.RestoreCareerState();
+                _competitions = envelope.RestoreCompetitions(_world);
+                envelope.RestoreTransferMarket(_world);
+                _dataSource = new TactiqonCareerUiDataSource(
+                    _world, _career.ActiveClubId, _competitions, _career);
+                _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
+                _navigation.style.display = DisplayStyle.Flex;
+                _saveButton.style.display = DisplayStyle.Flex;
+                ShowScreen(TactiqonScreen.Home);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Tactiqon] Saved career could not be restored: " + exception);
+                ShowCareerSetup();
+            }
+        }
+
+        private void SaveCurrentCareer()
+        {
+            if (_saveStore == null || _career == null || _world == null || _competitions == null)
+                return;
+            try
+            {
+                _saveStore.SaveFull(_career, _world, _competitions, AutosaveSlot, DateTime.UtcNow);
+                Debug.Log("[Tactiqon] Career autosaved.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Tactiqon] Career autosave failed: " + exception);
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveCurrentCareer();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveCurrentCareer();
         }
 
         private void AddNavButton(VisualElement parent, string title, TactiqonScreen screen)
