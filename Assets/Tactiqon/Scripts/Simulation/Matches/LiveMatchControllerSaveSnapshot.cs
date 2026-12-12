@@ -16,7 +16,7 @@ namespace Tactiqon.Simulation.Matches
     {
         public const int CurrentSchemaVersion = 1;
         public int SchemaVersion = CurrentSchemaVersion;
-        public const int CurrentSimulationVersion = 2;
+        public const int CurrentSimulationVersion = MatchDaySettings.CurrentSimulationVersion;
         public int SimulationVersion = CurrentSimulationVersion;
         public string HomeClubId, AwayClubId, MatchDate, MatchId;
         public int HomeTeam, AwayTeam, Seed, SeasonNumber, MatchIntensity;
@@ -71,7 +71,7 @@ namespace Tactiqon.Simulation.Matches
         {
             if (SchemaVersion != CurrentSchemaVersion)
                 throw new NotSupportedException("Unsupported live-match save schema version: " + SchemaVersion);
-            if (SimulationVersion != CurrentSimulationVersion)
+            if (SimulationVersion < 1 || SimulationVersion > CurrentSimulationVersion)
                 throw new NotSupportedException("This live-match checkpoint was created by an incompatible simulation version.");
             DateTime date;
             if (string.IsNullOrWhiteSpace(HomeClubId) || string.IsNullOrWhiteSpace(AwayClubId) ||
@@ -158,7 +158,7 @@ namespace Tactiqon.Simulation.Matches
                 ? CreateFallbackMatchId(HomeClubId, AwayClubId, SeasonNumber, matchDate, Seed)
                 : MatchId;
             var settings = new MatchDaySettings(Seed, SeasonNumber,
-                matchDate, MatchIntensity, effectiveMatchId);
+                matchDate, MatchIntensity, effectiveMatchId, SimulationVersion);
             var controller = new LiveMatchController(home, away, homeLineup, awayLineup,
                 HomeStartingTactics.Restore(), AwayStartingTactics.Restore(), settings, simulator);
             controller.Start();
