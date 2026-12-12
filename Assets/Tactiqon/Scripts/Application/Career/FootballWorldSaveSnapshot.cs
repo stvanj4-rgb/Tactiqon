@@ -216,6 +216,8 @@ namespace Tactiqon.Application.Career
 
             if (leagueClubIds.Count != clubIds.Count)
                 throw new FormatException("One or more clubs are not assigned to a league.");
+            if (freeIds.Any(rosterIds.Contains))
+                throw new FormatException("A free agent cannot also be registered in a club squad.");
             if (activeIds.Any(id => !rosterIds.Contains(id) && !freeIds.Contains(id)))
                 throw new FormatException("An active player is neither registered to a club nor listed as a free agent.");
 
