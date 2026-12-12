@@ -25,6 +25,12 @@ namespace Tactiqon.Domain.Transfers
         public void Accept() { EnsurePending(); Status = TransferOfferStatus.Accepted; }
         public void Reject() { EnsurePending(); Status = TransferOfferStatus.Rejected; }
         public void Complete() { if (Status != TransferOfferStatus.Accepted) throw new InvalidOperationException("Only accepted offers can complete."); Status = TransferOfferStatus.Completed; }
+        internal void RestoreStatus(TransferOfferStatus status)
+        {
+            if (!Enum.IsDefined(typeof(TransferOfferStatus), status))
+                throw new ArgumentOutOfRangeException(nameof(status));
+            Status = status;
+        }
         private void EnsurePending() { if (Status != TransferOfferStatus.Pending) throw new InvalidOperationException("Offer is no longer pending."); }
     }
 }
