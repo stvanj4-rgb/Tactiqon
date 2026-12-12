@@ -38,7 +38,13 @@ namespace Tactiqon.Simulation.Players
 
         private static int Change(int current, int estimatedPotential, int growthFactor, int declineFactor, bool declining)
         {
-            if (declining) return Math.Max(1, current - Math.Max(0, declineFactor / 4));
+            if (declining)
+            {
+                // Attribute decline should be gradual: even a low-resistance veteran must not lose
+                // double-digit points in every attribute in a single season.
+                int annualLoss = Math.Min(2, declineFactor / 40);
+                return Math.Max(1, current - annualLoss);
+            }
 
             // Potential affects the pace of growth, but is deliberately not a hard ceiling.
             int distance = estimatedPotential - current;
