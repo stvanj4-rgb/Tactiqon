@@ -303,12 +303,18 @@ namespace Tactiqon.Simulation.Matches
             }
             else if (possessionPhase >= 2)
             {
-                double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015;
+                // A high defensive line squeezes space, but leaves room behind it
+                // for quick attackers. Wide systems gain more from having natural wide players.
+                double lineExposure = (defending.Tactics.DefensiveLine - 50) *
+                    (attacking.AveragePace - 50) * 0.000035;
+                double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015 +
+                    lineExposure;
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
                     attacking.Club.Dynamics.TeamMorale) /
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
                 double chemistryFactor = attacking.Club.Dynamics.Chemistry / 1000.0;
-                double widthFactor = (attacking.Tactics.Width - 50) * 0.0005;
+                double widthFactor = (attacking.Tactics.Width - 50) * 0.0005 *
+                    (1.0 + attacking.WideThreatCount * 0.08);
                 double chance = Clamp(0.16 + attacking.Tactics.Tempo * 0.0008 +
                     attacking.Tactics.Mentality * 0.00045 + chanceQuality +
                     chemistryFactor + widthFactor + (moraleFactor - 1.0) * 0.20, 0.10, 0.38);
@@ -610,6 +616,10 @@ namespace Tactiqon.Simulation.Matches
                 Active.Average(player => (player.Attributes.Passing * 0.75 +
                     player.Attributes.Technique * 0.25) * (1.0 - FatiguePenalty(player) / 100.0)) +
                 (Lineup.Formation.Midfielders - 3) * 1.5;
+            public double AveragePace => Active.Count == 0 ? 0 :
+                Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
+            public int WideThreatCount => Active.Count(player =>
+                RoleFor(player) == MatchPlayerRole.Winger || RoleFor(player) == MatchPlayerRole.FullBack);
 
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
