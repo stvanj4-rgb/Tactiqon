@@ -192,6 +192,63 @@ namespace Tactiqon.Domain
                     RegisterAcademyPlayer(player);
         }
 
+        internal GeneratedFootballWorld(FootballWorld world, Dictionary<string, Club> clubs,
+            int seed, IDictionary<string, Player> players,
+            IDictionary<string, Player> freeAgents,
+            IDictionary<string, Player> retiredPlayers,
+            IEnumerable<int> processedSeasons, IEnumerable<DateTime> processedDays)
+        {
+            World = world ?? throw new ArgumentNullException(nameof(world));
+            _clubs = clubs ?? throw new ArgumentNullException(nameof(clubs));
+            if (players == null || freeAgents == null || retiredPlayers == null)
+                throw new ArgumentNullException(nameof(players));
+            Seed = seed;
+
+            foreach (KeyValuePair<string, Player> entry in players)
+            {
+                if (entry.Value == null || entry.Key != entry.Value.Id || !entry.Value.IsActive)
+                    throw new InvalidOperationException("Saved active-player registry is inconsistent.");
+                _players.Add(entry.Key, entry.Value);
+            }
+            foreach (KeyValuePair<string, Player> entry in retiredPlayers)
+            {
+                if (entry.Value == null || entry.Key != entry.Value.Id || entry.Value.IsActive ||
+                    _players.ContainsKey(entry.Key))
+                    throw new InvalidOperationException("Saved retired-player registry is inconsistent.");
+                _retiredPlayers.Add(entry.Key, entry.Value);
+            }
+            foreach (KeyValuePair<string, Player> entry in freeAgents)
+            {
+                if (!_players.TryGetValue(entry.Key, out Player registered) ||
+                    !ReferenceEquals(registered, entry.Value))
+                    throw new InvalidOperationException("Saved free-agent registry must reference the active player registry.");
+                _freeAgents.Add(entry.Key, entry.Value);
+            }
+
+            var rosterIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Club club in _clubs.Values)
+            {
+                if (club == null) throw new InvalidOperationException("Saved world contains a null club.");
+                foreach (Player rosterPlayer in club.Squads.GetAllPlayers())
+                {
+                    if (!_players.TryGetValue(rosterPlayer.Id, out Player registered) ||
+                        !ReferenceEquals(registered, rosterPlayer) || !rosterIds.Add(rosterPlayer.Id))
+                        throw new InvalidOperationException("Saved club roster does not match the global player registry.");
+                }
+            }
+
+            if (processedSeasons != null)
+                foreach (int season in processedSeasons)
+                {
+                    if (season < 1 || !_processedSeasons.Add(season))
+                        throw new InvalidOperationException("Saved processed-season data is invalid.");
+                }
+            if (processedDays != null)
+                foreach (DateTime date in processedDays)
+                    if (!_processedDays.Add(date.Date))
+                        throw new InvalidOperationException("Saved processed-day data contains duplicates.");
+        }
+
         public bool TryGetClub(string clubId, out Club club)
         {
             return _clubs.TryGetValue(clubId, out club);
