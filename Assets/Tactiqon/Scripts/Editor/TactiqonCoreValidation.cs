@@ -87,6 +87,8 @@ namespace Tactiqon.Editor
                 var store = new CareerSaveStore(directory);
                 store.SaveFull(career, world, competitions, "full_slot",
                     new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc));
+                Require(store.ExistsFull("full_slot"),
+                    "A full career save must be discoverable as a resumable save.");
                 store.Save(career, "full_slot",
                     new DateTime(2026, 12, 12, 12, 1, 0, DateTimeKind.Utc));
                 Require(store.Load("full_slot").CareerId == career.CareerId &&
@@ -185,6 +187,8 @@ namespace Tactiqon.Editor
 
                 store.Save(career, "slot_1", new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc));
                 Require(store.Exists("slot_1"), "Saving a career must create its slot file.");
+                Require(!store.ExistsFull("slot_1"),
+                    "A metadata-only slot must not be presented as a resumable full career.");
 
                 CareerState loaded = store.Load("slot_1");
                 Require(loaded.CareerId == career.CareerId, "Disk save must preserve career id.");
