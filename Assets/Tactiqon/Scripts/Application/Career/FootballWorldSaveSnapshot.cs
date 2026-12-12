@@ -646,6 +646,7 @@ namespace Tactiqon.Application.Career
                 public long Balance, TransferBudget, WeeklyWageBudget;
                 public long WeeklyPlayerWages, WeeklyStaffWages;
                 public TransactionData[] Transactions;
+                public PayrollObligationData[] OutstandingPayrollObligations;
 
                 public static FinanceData Capture(ClubFinances finances) => new FinanceData
                 {
@@ -654,7 +655,9 @@ namespace Tactiqon.Application.Career
                     WeeklyWageBudget = finances.WeeklyWageBudget,
                     WeeklyPlayerWages = finances.WeeklyPlayerWages,
                     WeeklyStaffWages = finances.WeeklyStaffWages,
-                    Transactions = finances.Transactions.Select(TransactionData.Capture).ToArray()
+                    Transactions = finances.Transactions.Select(TransactionData.Capture).ToArray(),
+                    OutstandingPayrollObligations = finances.OutstandingPayrollObligations
+                        .Select(PayrollObligationData.Capture).ToArray()
                 };
 
                 public ClubFinances Restore()
@@ -662,7 +665,9 @@ namespace Tactiqon.Application.Career
                     Validate();
                     return new ClubFinances(Balance, TransferBudget, WeeklyWageBudget,
                         WeeklyPlayerWages, WeeklyStaffWages,
-                        Transactions.Select(transaction => transaction.Restore()).ToArray());
+                        Transactions.Select(transaction => transaction.Restore()).ToArray(),
+                        (OutstandingPayrollObligations ?? Array.Empty<PayrollObligationData>())
+                            .Select(obligation => obligation.Restore()).ToArray());
                 }
 
                 public void Validate()
@@ -678,6 +683,51 @@ namespace Tactiqon.Application.Career
                         if (!ids.Add(transaction.Id))
                             throw new FormatException("Saved financial ledger contains duplicate transaction IDs.");
                     }
+                    var obligationIds = new HashSet<string>(StringComparer.Ordinal);
+                    if (OutstandingPayrollObligations != null)
+                    {
+                        foreach (PayrollObligationData obligation in OutstandingPayrollObligations)
+                        {
+                            if (obligation == null)
+                                throw new FormatException("Saved payroll obligations contain an empty entry.");
+                            obligation.Validate();
+                            if (!obligationIds.Add(obligation.Id) ||
+                                ids.Contains("payroll_" + obligation.Id))
+                                throw new FormatException("Saved payroll obligations contain duplicate or already-paid IDs.");
+                        }
+                    }
+                }
+            }
+
+            [Serializable]
+            public sealed class PayrollObligationData
+            {
+                public string Id, DueDate;
+                public long Amount;
+
+                public static PayrollObligationData Capture(OutstandingPayrollObligation obligation) =>
+                    new PayrollObligationData
+                    {
+                        Id = obligation.Id,
+                        DueDate = obligation.DueDate.ToString("O", CultureInfo.InvariantCulture),
+                        Amount = obligation.Amount
+                    };
+
+                public void Validate()
+                {
+                    DateTime parsed;
+                    if (string.IsNullOrWhiteSpace(Id) || Amount <= 0 ||
+                        !DateTime.TryParse(DueDate, CultureInfo.InvariantCulture,
+                            DateTimeStyles.RoundtripKind, out parsed))
+                        throw new FormatException("Saved outstanding payroll obligation is invalid.");
+                }
+
+                public OutstandingPayrollObligation Restore()
+                {
+                    Validate();
+                    return new OutstandingPayrollObligation(Id,
+                        DateTime.Parse(DueDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                        Amount);
                 }
             }
 
