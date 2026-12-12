@@ -849,15 +849,29 @@ namespace Tactiqon.Editor
                 new DateTime(2026, 8, 1));
             var calendar = new CareerCalendarProcessor();
 
+            Club payrollClub = world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal).First();
+            long expectedWeeklyPayroll = payrollClub.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage) +
+                payrollClub.Staff.WeeklyWages;
+            long startingBalance = payrollClub.Finances.Balance;
             IReadOnlyList<WorldDailyReport> firstMatchday =
                 calendar.PrepareNextMatchday(world, career, 55, 80);
             Require(firstMatchday.Count == 1 && career.CurrentDate == new DateTime(2026, 8, 1),
                 "The first matchday must process the career start date without skipping it.");
+            Require(calendar.LastPayrollReport != null && calendar.LastPayrollReport.ClubsPaid > 0 &&
+                calendar.LastPayrollReport.TotalPaid > 0,
+                "The first career matchday must settle weekly payroll for solvent clubs.");
+            Require(payrollClub.Finances.Balance == startingBalance - expectedWeeklyPayroll &&
+                payrollClub.Finances.Transactions.Count(item => item.Id == "payroll_world_" +
+                    payrollClub.Id + "_20260801") == 1,
+                "Weekly payroll must deduct the registered player and staff wages exactly once.");
 
             IReadOnlyList<WorldDailyReport> secondMatchday =
                 calendar.PrepareNextMatchday(world, career, 55, 80);
             Require(secondMatchday.Count == 7 && career.CurrentDate == new DateTime(2026, 8, 8),
                 "A subsequent matchday must advance and process exactly seven calendar days.");
+            Require(payrollClub.Finances.Transactions.Count(item => item.Id == "payroll_world_" +
+                payrollClub.Id + "_20260808") == 1,
+                "The next weekly matchday must settle a new payroll rather than reuse the previous payment.");
             for (int day = 1; day <= 8; day++)
                 Require(world.IsDayProcessed(new DateTime(2026, 8, day)),
                     "Every calendar date between consecutive matchdays must be processed exactly once.");
