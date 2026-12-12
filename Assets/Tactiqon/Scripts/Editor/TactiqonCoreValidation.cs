@@ -680,6 +680,22 @@ namespace Tactiqon.Editor
             Require((analystReviewedReport.EstimatedAbilityMax - analystReviewedReport.EstimatedAbilityMin) <
                     (report.EstimatedAbilityMax - report.EstimatedAbilityMin),
                 "A high-quality analyst must improve scouting precision independently of scout quality.");
+
+            long baselineAskingPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
+            var buyerDirector = new ClubStaffMember("validation_buyer_director", "Buyer Director",
+                StaffRole.DirectorOfFootball, 100, 15, 1000);
+            buyer.Staff.Hire(buyerDirector, buyer.Finances);
+            long buyerNegotiatedPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
+            Require(buyerNegotiatedPrice < baselineAskingPrice,
+                "A buyer's sport director must lower the minimum fee needed to secure a transfer.");
+            buyer.Staff.Fire(buyerDirector.Id, buyer.Finances);
+
+            var sellerDirector = new ClubStaffMember("validation_seller_director", "Seller Director",
+                StaffRole.DirectorOfFootball, 100, 15, 1000);
+            seller.Staff.Hire(sellerDirector, seller.Finances);
+            long sellerProtectedPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
+            Require(sellerProtectedPrice > baselineAskingPrice,
+                "A seller's sport director must protect the club's asking price.");
             bool outsiderScoutRejected = false;
             try
             {
