@@ -518,16 +518,21 @@ namespace Tactiqon.Editor
                     deferredRestored.DeferredLiveController.HomeGoals == deferredLive.HomeGoals &&
                     deferredRestored.DeferredLiveController.AwayGoals == deferredLive.AwayGoals,
                 "A full competition checkpoint must preserve and restore a deferred live managed match.");
-            while (!deferredRestored.DeferredLiveController.IsComplete)
+            var restoredCareerUi = new TactiqonCareerUiDataSource(deferredRestoredWorld,
+                managedClub.Id, deferredRestored, deferredEnvelope.RestoreCareerState());
+            Require(restoredCareerUi.HasMatchPlayback &&
+                    restoredCareerUi.MatchPlaybackMinute == deferredLive.CurrentMinute &&
+                    restoredCareerUi.MatchHomeName == deferredRestoredWorld.Clubs[managedFixture.HomeClubId].Name,
+                "Opening the career UI after loading must reattach the saved live match and its club context.");
+            while (!restoredCareerUi.MatchPlaybackIsComplete)
             {
-                if (deferredRestored.DeferredLiveController.State == MatchPlaybackState.HalfTime)
-                    deferredRestored.DeferredLiveController.ContinueAfterHalfTime();
-                deferredRestored.DeferredLiveController.AdvanceFrame(180);
+                if (restoredCareerUi.MatchPlaybackIsHalfTime)
+                    restoredCareerUi.ContinueAfterHalfTime();
+                restoredCareerUi.AdvanceMatchPlayback(180);
             }
-            deferredRestored.CompleteDeferredManagedMatch();
             Require(deferredRestored.IsRoundPlayed(1) &&
                     deferredRestored.GetLeague(managedDefinition.Id).IsFixturePlayed(managedFixtureIndex),
-                "A restored live managed match must commit its result and complete the deferred world round.");
+                "The restored career UI must commit the completed live match and finish the deferred world round.");
 
             bool rejectedFutureVersion = false;
             restoredData.SchemaVersion++;
