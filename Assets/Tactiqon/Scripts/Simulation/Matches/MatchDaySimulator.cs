@@ -244,6 +244,14 @@ namespace Tactiqon.Simulation.Matches
             return plans;
         }
 
+        /// <summary>Converts team morale into a small, bounded match-performance modifier.</summary>
+        public static double GetTeamMoralePerformanceMultiplier(int morale)
+        {
+            if (morale < 0 || morale > 100)
+                throw new ArgumentOutOfRangeException(nameof(morale));
+            return 0.975 + morale * 0.0005;
+        }
+
         private static void SimulateTeamMinute(TeamRuntime attacking, TeamRuntime defending,
             int minute, Random random, List<MatchEvent> events)
         {
@@ -253,6 +261,8 @@ namespace Tactiqon.Simulation.Matches
             double chance = 0.035 + tempo * 0.00022 + mentality * 0.00012;
             chance *= 1.0 + (attacking.AverageAttack - defending.AverageDefence) / 250.0;
             chance *= 1.0 + attacking.Club.Dynamics.Chemistry / 500.0;
+            chance *= GetTeamMoralePerformanceMultiplier(attacking.Club.Dynamics.TeamMorale) /
+                GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
             chance *= 0.90 + attacking.Tactics.Width / 500.0;
             if (random.NextDouble() < Clamp(chance, 0.015, 0.12))
             {
