@@ -87,7 +87,7 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
         public IReadOnlyList<Player> TransferTargets => _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
-            .Take(250).ToList().AsReadOnly();
+            .ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
         public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers.ToList().AsReadOnly();
         public bool IsTransferWindowOpen => TransferWindow.Summer(_career.CurrentDate.Year).IsOpen(_career.CurrentDate) ||
