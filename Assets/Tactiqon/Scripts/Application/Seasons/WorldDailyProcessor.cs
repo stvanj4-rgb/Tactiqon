@@ -27,6 +27,7 @@ namespace Tactiqon.Application.Seasons
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             {
                 club.Commercial.ProcessMonthlySponsorPayments(date, club.Finances);
+                club.Commercial.ProcessMonthlyStadiumOperations(date, club.Finances);
                 reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality));
             }
 
