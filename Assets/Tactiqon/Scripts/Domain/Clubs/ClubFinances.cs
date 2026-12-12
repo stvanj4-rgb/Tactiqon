@@ -20,6 +20,25 @@ namespace Tactiqon.Domain.Clubs
             if (balance < 0 || transferBudget < 0 || weeklyWageBudget < 0) throw new ArgumentOutOfRangeException(nameof(balance));
             Balance = balance; TransferBudget = transferBudget; WeeklyWageBudget = weeklyWageBudget;
         }
+
+        internal ClubFinances(long balance, long transferBudget, long weeklyWageBudget,
+            long weeklyPlayerWages, long weeklyStaffWages,
+            IEnumerable<FinancialTransaction> transactions)
+            : this(balance, transferBudget, weeklyWageBudget)
+        {
+            if (weeklyPlayerWages < 0 || weeklyStaffWages < 0)
+                throw new ArgumentOutOfRangeException(nameof(weeklyPlayerWages));
+            WeeklyPlayerWages = weeklyPlayerWages;
+            WeeklyStaffWages = weeklyStaffWages;
+            if (transactions == null) throw new ArgumentNullException(nameof(transactions));
+            foreach (FinancialTransaction transaction in transactions)
+            {
+                if (transaction == null) throw new ArgumentException("Saved transactions cannot contain null entries.", nameof(transactions));
+                if (!_transactionIds.Add(transaction.Id))
+                    throw new InvalidOperationException("Saved financial transactions contain duplicate IDs.");
+                _transactions.Add(transaction);
+            }
+        }
         public bool CanAffordTransfer(long fee) => fee >= 0 && fee <= TransferBudget && fee <= Balance;
         public bool CanAffordWeeklyWage(long wage) => wage >= 0 && WeeklyWageTotal + wage <= WeeklyWageBudget;
         public void SetPlayerWages(long total) { if (total < 0) throw new ArgumentOutOfRangeException(nameof(total)); WeeklyPlayerWages = total; }
