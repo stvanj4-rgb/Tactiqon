@@ -38,6 +38,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerCareerStatistics();
                 ValidatePlayerSaveSnapshot();
                 ValidateFootballWorldSaveSnapshot();
+                ValidateWorldCompetitionSaveSnapshot();
                 ValidateAcademyAndSquadRules();
                 ValidatePlayerDevelopment();
                 ValidateSeasonalProgression();
@@ -364,6 +365,43 @@ namespace Tactiqon.Editor
             catch (FormatException) { rejectedInvalidAge = true; }
             Require(rejectedInvalidAge, "Player snapshots must reject invalid player ages before serialization.");
         }
+
+        private static void ValidateWorldCompetitionSaveSnapshot()
+        {
+            GeneratedFootballWorld generated = FootballWorldGenerator.Generate(73130);
+            var original = new WorldCompetitionManager(generated, 1);
+            LeagueSeason league = original.Leagues.Values.First();
+            MatchResult result = league.PlayFixture(0,
+                new MatchSimulationSettings(90210, 1.0, 0.95));
+            WorldCompetitionSaveSnapshot captured = WorldCompetitionSaveSnapshot.Capture(original);
+            WorldCompetitionSaveSnapshot restoredData =
+                WorldCompetitionSaveSnapshot.FromJson(captured.ToJson());
+            GeneratedFootballWorld restoredWorld = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(generated).ToJson()).RestoreWorld();
+            WorldCompetitionManager restored = restoredData.Restore(restoredWorld);
+            LeagueSeason restoredLeague = restored.GetLeague(league.LeagueId);
+
+            Require(restored.LeagueCount == original.LeagueCount,
+                "Competition save must preserve all domestic leagues.");
+            Require(restoredLeague.Fixtures.Count == league.Fixtures.Count,
+                "Competition save must preserve the complete league schedule.");
+            Require(restoredLeague.IsFixturePlayed(0),
+                "Competition save must preserve played fixture state.");
+            Require(restoredLeague.Results.ContainsKey(0) &&
+                restoredLeague.Results[0].HomeGoals == result.HomeGoals &&
+                restoredLeague.Results[0].AwayGoals == result.AwayGoals,
+                "Competition save must preserve the authoritative match result.");
+            Require(restoredLeague.Table.Standings.First(item => item.ClubId == result.HomeTeamId).Played == 1,
+                "Competition save must preserve standings and played-match totals.");
+
+            bool rejectedFutureVersion = false;
+            restoredData.SchemaVersion++;
+            try { restoredData.Validate(); }
+            catch (FormatException) { rejectedFutureVersion = true; }
+            Require(rejectedFutureVersion,
+                "Competition save must reject unsupported schema versions.");
+        }
+
 
         private static void ValidateFootballWorldSaveSnapshot()
         {
