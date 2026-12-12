@@ -51,6 +51,7 @@ namespace Tactiqon.Editor
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
                 ValidateClubCommercialOperations();
+                ValidateClubFinancialForecast();
                 ValidateWorldCompetitionRound();
                 ValidateDeferredLiveWorldRound();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics, substitutions and individual instructions, 2D pitch presentation, live timeline and momentum, post-match debrief and balance analysis, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
@@ -1153,6 +1154,35 @@ namespace Tactiqon.Editor
             try { new MatchFormation("Invalid", 4, 3, 2); }
             catch (ArgumentException) { invalidFormationRejected = true; }
             Require(invalidFormationRejected, "Invalid formations must be rejected before match day.");
+        }
+
+        private static void ValidateClubFinancialForecast()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261220);
+            Club club = world.Clubs["valtorra_t1_c01"];
+            int transactionCount = club.Finances.Transactions.Count;
+            DateTime activeDate = new DateTime(2026, 8, 15);
+            ClubFinancialForecast forecast = ClubFinancialForecast.Calculate(club, activeDate);
+            long expectedSponsorIncome = club.Commercial.Sponsors
+                .Where(sponsor => sponsor.IsActive(activeDate))
+                .Sum(sponsor => sponsor.AnnualValue / 12);
+            long expectedMonthlyPayroll = (long)Math.Ceiling(
+                club.Finances.WeeklyWageTotal * 52m / 12m);
+
+            Require(forecast.MonthlySponsorIncome == expectedSponsorIncome &&
+                    forecast.MonthlyPayroll == expectedMonthlyPayroll &&
+                    forecast.MonthlyStadiumCosts == club.Commercial.Stadium.MonthlyOperatingCost,
+                "The financial forecast must include active sponsor income, annualized weekly payroll and stadium costs.");
+            Require(forecast.ProjectedMonthlyNet ==
+                    forecast.MonthlySponsorIncome - forecast.MonthlyPayroll - forecast.MonthlyStadiumCosts,
+                "The projected monthly result must reconcile to its fixed income and expenses.");
+            Require(forecast.RemainingWeeklyWageBudget == club.Finances.RemainingWeeklyWageBudget,
+                "The financial forecast must expose the current remaining wage budget.");
+            ClubFinancialForecast expired = ClubFinancialForecast.Calculate(club, new DateTime(2027, 7, 1));
+            Require(expired.MonthlySponsorIncome == 0,
+                "Expired sponsor agreements must not be included in the monthly forecast.");
+            Require(club.Finances.Transactions.Count == transactionCount,
+                "Calculating a financial forecast must not mutate the club ledger.");
         }
 
         private static void ValidateTransfersAndClubOperations()
