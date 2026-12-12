@@ -11,6 +11,13 @@ namespace Tactiqon.Simulation.Matches
         private LiveMatchController _controller;
         private MatchPitchAnimator _animator;
         public MatchLivePresentationSnapshot LatestSnapshot { get; private set; }
+
+        public void Configure(MatchPitch2DView view, MatchPitchCameraRig rig)
+        {
+            pitchView = view;
+            cameraRig = rig;
+        }
+
         public void Bind(LiveMatchController controller)
         {
             _controller=controller;
