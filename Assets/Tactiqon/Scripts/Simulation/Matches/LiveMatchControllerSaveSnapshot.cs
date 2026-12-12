@@ -16,7 +16,7 @@ namespace Tactiqon.Simulation.Matches
     {
         public const int CurrentSchemaVersion = 1;
         public int SchemaVersion = CurrentSchemaVersion;
-        public const int CurrentSimulationVersion = 1;
+        public const int CurrentSimulationVersion = 2;
         public int SimulationVersion = CurrentSimulationVersion;
         public string HomeClubId, AwayClubId, MatchDate, MatchId;
         public int HomeTeam, AwayTeam, Seed, SeasonNumber, MatchIntensity;
