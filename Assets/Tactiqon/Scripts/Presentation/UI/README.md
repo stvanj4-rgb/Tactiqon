@@ -4,7 +4,8 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 
 ## Current foundation
 - Dark navy visual system with orange accent and football-green secondary accent.
-- Touch-sized bottom navigation and scrollable mobile content.
+- Touch-sized bottom navigation with five primary destinations: Home, Squad, Matches, Transfers and More; secondary management screens are grouped in the dedicated More menu.
+- The More menu groups club operations, sporting management, competitions, analytics and settings instead of hiding secondary destinations behind unrelated screens.
 - Initial navigable screens: Home, Squad, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club and Settings.
 - Reusable cards, metrics, action buttons and player rows.
 - An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
