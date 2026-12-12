@@ -212,6 +212,14 @@ namespace Tactiqon.Editor
                 Require(loaded.CurrentDate == career.CurrentDate && File.Exists(slotPath),
                     "Loading a backup-only slot must repair the missing primary save.");
 
+                string legacyBackupPath = Path.Combine(directory, "legacy_slot.json.bak");
+                File.WriteAllText(legacyBackupPath, CareerSaveMetadata.Capture(career,
+                    new DateTime(2026, 12, 12, 11, 30, 0, DateTimeKind.Utc)).ToJson());
+                CareerState migratedLegacy = store.Load("legacy_slot");
+                Require(migratedLegacy.CareerId == career.CareerId &&
+                    File.Exists(Path.Combine(directory, "legacy_slot.json.metadata")),
+                    "Legacy metadata-only backup files must migrate into the separated metadata slot.");
+
                 bool rejectedTraversal = false;
                 try { store.Exists("../outside"); }
                 catch (ArgumentException) { rejectedTraversal = true; }
