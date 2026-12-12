@@ -124,4 +124,5 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Present a full-time debrief with player ratings, top performers, team analysis and key events.
 - [x] Add automatic live playback with pause/resume, live score/clock, pitch marker and event timeline updates, and half-time/full-time stops.
 - [x] Refresh live shots, shots on target, possession, passing accuracy and recent momentum throughout automatic playback.
-- [ ] Connect the animated camera-driven pitch scene and add advanced match presentation controls.
+- [x] Connect the animated camera-driven pitch scene to the live match hub with a render-texture feed and full-pitch, ball-follow and tactical camera modes.
+- [ ] Add advanced match presentation controls and richer event-specific pitch highlights.
