@@ -457,9 +457,18 @@ namespace Tactiqon.Application.Career
             };
             public void Validate()
             {
-                if (Minute < 0 || Minute > 120 || !Enum.IsDefined(typeof(MatchEventType), Type) ||
-                    string.IsNullOrWhiteSpace(TeamId) || Description == null)
+                if (Minute < 0 || Minute > 120 ||
+                    !Enum.IsDefined(typeof(MatchEventType), Type) || Description == null)
                     throw new FormatException("Saved match event is invalid.");
+
+                MatchEventType eventType = (MatchEventType)Type;
+                bool requiresTeam = eventType != MatchEventType.KickOff &&
+                    eventType != MatchEventType.HalfTime &&
+                    eventType != MatchEventType.FullTime;
+                if (requiresTeam && string.IsNullOrWhiteSpace(TeamId))
+                    throw new FormatException("A team-specific match event must identify its team.");
+                if (!requiresTeam && !string.IsNullOrEmpty(TeamId))
+                    throw new FormatException("A neutral match event cannot identify a team.");
             }
             public MatchEvent Restore() => new MatchEvent(Minute, (MatchEventType)Type, TeamId, Description);
         }
