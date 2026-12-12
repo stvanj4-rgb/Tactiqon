@@ -84,6 +84,7 @@ namespace Tactiqon.Simulation.Matches
                 !Enum.IsDefined(typeof(MatchPlaybackState), PlaybackState) ||
                 (MatchPlaybackState)PlaybackState == MatchPlaybackState.Ready ||
                 (MatchPlaybackState)PlaybackState == MatchPlaybackState.FullTime ||
+                ((MatchPlaybackState)PlaybackState == MatchPlaybackState.HalfTime && CurrentMinute != 45) ||
                 double.IsNaN(MinuteProgress) || double.IsInfinity(MinuteProgress) ||
                 MinuteProgress < CurrentMinute || MinuteProgress >= CurrentMinute + 1.000001)
                 throw new FormatException("Saved live-match checkpoint is invalid.");
@@ -91,9 +92,21 @@ namespace Tactiqon.Simulation.Matches
             ValidateUniquePlayers(AwayStarters, AwayBench);
             HomeFormation.Validate(); AwayFormation.Validate();
             HomeStartingTactics.Validate(); AwayStartingTactics.Validate();
-            foreach (PlannedSubstitutionData item in HomePlannedSubs) item.Validate();
-            foreach (PlannedSubstitutionData item in AwayPlannedSubs) item.Validate();
-            foreach (InstructionData item in HomeInstructions.Concat(AwayInstructions)) item.Validate();
+            foreach (PlannedSubstitutionData item in HomePlannedSubs)
+            {
+                if (item == null) throw new FormatException("Saved home lineup contains an empty planned substitution.");
+                item.Validate();
+            }
+            foreach (PlannedSubstitutionData item in AwayPlannedSubs)
+            {
+                if (item == null) throw new FormatException("Saved away lineup contains an empty planned substitution.");
+                item.Validate();
+            }
+            foreach (InstructionData item in HomeInstructions.Concat(AwayInstructions))
+            {
+                if (item == null) throw new FormatException("Saved lineups contain an empty player instruction.");
+                item.Validate();
+            }
             int previousMinute = -1;
             foreach (DecisionData decision in Decisions)
             {
