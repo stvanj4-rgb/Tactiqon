@@ -39,7 +39,7 @@ namespace Tactiqon.Simulation.Matches
             MatchEvent phaseEvent = latestPossessionChange;
             if (latestAttackingAction != null &&
                 (latestPossessionChange == null ||
-                 latestAttackingAction.Minute > latestPossessionChange.Minute))
+                 latestAttackingAction.Minute >= latestPossessionChange.Minute))
                 phaseEvent = latestAttackingAction;
             bool homeAttackingPhase = phaseStrength > 0f && phaseEvent != null && phaseEvent.TeamId != null &&
                 (homeClubId != null ? phaseEvent.TeamId == homeClubId :
