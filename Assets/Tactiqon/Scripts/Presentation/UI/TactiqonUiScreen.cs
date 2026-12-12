@@ -183,7 +183,10 @@ namespace Tactiqon.Presentation.UI
             metrics.Add(Metric(overall.ToString(), "Celkové hodnocení"));
             metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice"));
             metrics.Add(Metric(player.Condition.Morale + " %", "Morálka"));
+            metrics.Add(Metric(player.Condition.MatchSharpness + " %", "Rozehranost"));
             hero.Add(metrics);
+            hero.Add(TactiqonUiTheme.MutedLabel("Odehráno " + player.Condition.MatchesPlayed +
+                " zápasů • " + player.Condition.MinutesPlayed + " minut"));
             hero.Add(TactiqonUiTheme.MutedLabel(player.Condition.IsInjured
                 ? "Zraněný • zbývá " + player.Condition.InjuryDaysRemaining + " dní"
                 : player.Condition.IsMatchFit ? "Připraven k zápasu" : "Není plně připraven"));
@@ -191,12 +194,28 @@ namespace Tactiqon.Presentation.UI
 
             var attributes = Card();
             attributes.Add(TactiqonUiTheme.Heading("Hráčské atributy", 17));
-            attributes.Add(TactiqonUiTheme.MutedLabel("Rychlost " + player.Attributes.Pace +
-                " • Střelba " + player.Attributes.Shooting + " • Přihrávky " + player.Attributes.Passing));
-            attributes.Add(TactiqonUiTheme.MutedLabel("Technika " + player.Attributes.Technique +
-                " • Obrana " + player.Attributes.Defending + " • Fyzická síla " + player.Attributes.Physical));
-            attributes.Add(TactiqonUiTheme.MutedLabel("Výdrž " + player.Attributes.Stamina));
+            AddAttributeBar(attributes, "Rychlost", player.Attributes.Pace);
+            AddAttributeBar(attributes, "Střelba", player.Attributes.Shooting);
+            AddAttributeBar(attributes, "Přihrávky", player.Attributes.Passing);
+            AddAttributeBar(attributes, "Technika", player.Attributes.Technique);
+            AddAttributeBar(attributes, "Obrana", player.Attributes.Defending);
+            AddAttributeBar(attributes, "Fyzická síla", player.Attributes.Physical);
+            AddAttributeBar(attributes, "Výdrž", player.Attributes.Stamina);
             page.Add(attributes);
+
+            var development = Card();
+            development.Add(TactiqonUiTheme.Heading("Potenciál a rozvoj", 17));
+            development.Add(TactiqonUiTheme.MutedLabel("Odhadovaný strop jednotlivých atributů; nejde o pevnou garanci."));
+            AddAttributeBar(development, "Potenciál rychlosti", player.DevelopmentProfile.PacePotential);
+            AddAttributeBar(development, "Potenciál střelby", player.DevelopmentProfile.ShootingPotential);
+            AddAttributeBar(development, "Potenciál přihrávek", player.DevelopmentProfile.PassingPotential);
+            AddAttributeBar(development, "Potenciál techniky", player.DevelopmentProfile.TechniquePotential);
+            AddAttributeBar(development, "Potenciál obrany", player.DevelopmentProfile.DefendingPotential);
+            AddAttributeBar(development, "Potenciál fyzické síly", player.DevelopmentProfile.PhysicalPotential);
+            AddAttributeBar(development, "Potenciál výdrže", player.DevelopmentProfile.StaminaPotential);
+            development.Add(TactiqonUiTheme.MutedLabel("Tempo rozvoje " + player.DevelopmentProfile.DevelopmentRate +
+                " / 135 • vrchol výkonnosti přibližně v " + player.DevelopmentProfile.PeakAge + " letech"));
+            page.Add(development);
 
             var contract = Card();
             contract.Add(TactiqonUiTheme.Heading("Smlouva", 17));
@@ -882,6 +901,32 @@ namespace Tactiqon.Presentation.UI
             item.Add(number);
             item.Add(TactiqonUiTheme.MutedLabel(caption, 11));
             return item;
+        }
+
+        private static void AddAttributeBar(VisualElement parent, string label, int value)
+        {
+            var row = new VisualElement();
+            row.style.marginBottom = 5;
+            var heading = TactiqonUiTheme.Row();
+            var name = new Label(label);
+            name.style.flexGrow = 1;
+            name.style.color = TactiqonUiTheme.Text;
+            var score = new Label(value.ToString());
+            score.style.color = TactiqonUiTheme.Orange;
+            score.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+            heading.Add(name);
+            heading.Add(score);
+            row.Add(heading);
+
+            var bar = new ProgressBar();
+            bar.lowValue = 0;
+            bar.highValue = 100;
+            bar.value = value;
+            bar.title = string.Empty;
+            bar.style.height = 7;
+            bar.style.marginTop = 3;
+            row.Add(bar);
+            parent.Add(row);
         }
 
         private static void AddShortcut(VisualElement parent, string title, Action action)
