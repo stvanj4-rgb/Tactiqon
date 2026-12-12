@@ -513,6 +513,12 @@ namespace Tactiqon.Presentation.UI
                     }));
                     match.Add(decisions);
 
+                    match.Add(TactiqonUiTheme.MutedLabel("Přenos je řízen skutečnou minutovou simulací. O poločase se automaticky zastaví; výsledek se do tabulky zapíše až po závěrečném hvizdu."));
+                }
+                page.Add(match);
+
+                if (!data.MatchPlaybackIsComplete)
+                {
                     var management = Card();
                     management.Add(TactiqonUiTheme.Heading("Střídání", 16));
                     management.Add(TactiqonUiTheme.MutedLabel("Střídání se zařadí na nejbližší herní minutu."));
@@ -555,8 +561,12 @@ namespace Tactiqon.Presentation.UI
                         var roleLabels = new[] { "Brankář", "Stoper", "Krajní obránce", "Defenzivní záložník",
                             "Střední záložník", "Ofenzivní záložník", "Křídelník", "Útočník" };
                         var focusLabels = new[] { "Vyvážený", "Útočný", "Defenzivní", "Držet pozici", "Volný pohyb", "Presink" };
-                        var roleField = new DropdownField("Role", roleLabels.ToList(), 0);
-                        var focusField = new DropdownField("Zaměření", focusLabels.ToList(), 0);
+                        MatchPitchPlayerState selectedState = data.LivePitchFrame.Players
+                            .FirstOrDefault(item => item.PlayerId == instructionPlayers[0].Id);
+                        int roleIndex = selectedState == null ? 0 : (int)selectedState.Role;
+                        int focusIndex = selectedState == null ? 0 : (int)selectedState.Focus;
+                        var roleField = new DropdownField("Role", roleLabels.ToList(), roleIndex);
+                        var focusField = new DropdownField("Zaměření", focusLabels.ToList(), focusIndex);
                         playerField.style.marginBottom = 6;
                         roleField.style.marginBottom = 6;
                         focusField.style.marginBottom = 8;
@@ -575,9 +585,8 @@ namespace Tactiqon.Presentation.UI
                         instructions.Add(TactiqonUiTheme.MutedLabel("Žádný hráč není momentálně k dispozici."));
                     }
                     page.Add(instructions);
-                    match.Add(TactiqonUiTheme.MutedLabel("Přenos je řízen skutečnou minutovou simulací. O poločase se automaticky zastaví; výsledek se do tabulky zapíše až po závěrečném hvizdu."));
+
                 }
-                page.Add(match);
 
                 var timeline = Card();
                 timeline.Add(TactiqonUiTheme.Heading("Časová osa utkání", 17));
