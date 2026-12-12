@@ -117,7 +117,7 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.BTeamIds, active),
                     ResolvePlayers(clubData.U19Ids, active),
                     ResolvePlayers(clubData.U15Ids, active),
-                    clubData.BTeamUnlocked);
+                    clubData.BTeamUnlocked, clubData.Finances.Restore());
                 if (clubs.ContainsKey(club.Id))
                     throw new FormatException("World snapshot contains duplicate club IDs.");
                 clubs.Add(club.Id, club);
@@ -266,6 +266,7 @@ namespace Tactiqon.Application.Career
             public string Id, Name, CountryId;
             public bool BTeamUnlocked;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
+            public FinanceData Finances;
             public static ClubData Capture(Club club) => new ClubData
             {
                 Id = club.Id, Name = club.Name, CountryId = club.CountryId,
@@ -273,19 +274,99 @@ namespace Tactiqon.Application.Career
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
-                U15Ids = club.Squads.GetPlayers(ClubTeamType.U15).Select(player => player.Id).ToArray()
+                U15Ids = club.Squads.GetPlayers(ClubTeamType.U15).Select(player => player.Id).ToArray(),
+                Finances = FinanceData.Capture(club.Finances)
             };
 
             public void Validate(HashSet<string> activeIds, HashSet<string> allRosterIds)
             {
                 if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
                     throw new FormatException("Club snapshot is missing squad collections.");
+                if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
+                Finances.Validate();
                 ValidateTeam(FirstTeamIds, activeIds, allRosterIds, 28);
                 ValidateTeam(BTeamIds, activeIds, allRosterIds, 25);
                 ValidateTeam(U19Ids, activeIds, allRosterIds, 25);
                 ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
                 if (BTeamIds.Length > 0 && !BTeamUnlocked)
                     throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
+            }
+
+            [Serializable]
+            public sealed class FinanceData
+            {
+                public long Balance, TransferBudget, WeeklyWageBudget;
+                public long WeeklyPlayerWages, WeeklyStaffWages;
+                public TransactionData[] Transactions;
+
+                public static FinanceData Capture(ClubFinances finances) => new FinanceData
+                {
+                    Balance = finances.Balance,
+                    TransferBudget = finances.TransferBudget,
+                    WeeklyWageBudget = finances.WeeklyWageBudget,
+                    WeeklyPlayerWages = finances.WeeklyPlayerWages,
+                    WeeklyStaffWages = finances.WeeklyStaffWages,
+                    Transactions = finances.Transactions.Select(TransactionData.Capture).ToArray()
+                };
+
+                public ClubFinances Restore()
+                {
+                    Validate();
+                    return new ClubFinances(Balance, TransferBudget, WeeklyWageBudget,
+                        WeeklyPlayerWages, WeeklyStaffWages,
+                        Transactions.Select(transaction => transaction.Restore()).ToArray());
+                }
+
+                public void Validate()
+                {
+                    if (Balance < 0 || TransferBudget < 0 || WeeklyWageBudget < 0 ||
+                        WeeklyPlayerWages < 0 || WeeklyStaffWages < 0 || Transactions == null)
+                        throw new FormatException("Saved club financial totals are invalid.");
+                    var ids = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (TransactionData transaction in Transactions)
+                    {
+                        if (transaction == null) throw new FormatException("Saved financial ledger contains an empty transaction.");
+                        transaction.Validate();
+                        if (!ids.Add(transaction.Id))
+                            throw new FormatException("Saved financial ledger contains duplicate transaction IDs.");
+                    }
+                }
+            }
+
+            [Serializable]
+            public sealed class TransactionData
+            {
+                public string Id, Date, Description;
+                public int Type;
+                public long Amount;
+
+                public static TransactionData Capture(FinancialTransaction transaction) => new TransactionData
+                {
+                    Id = transaction.Id,
+                    Date = transaction.Date.ToString("O", CultureInfo.InvariantCulture),
+                    Description = transaction.Description,
+                    Type = (int)transaction.Type,
+                    Amount = transaction.Amount
+                };
+
+                public void Validate()
+                {
+                    DateTime parsed;
+                    if (string.IsNullOrWhiteSpace(Id) || Amount < 0 ||
+                        !Enum.IsDefined(typeof(FinancialTransactionType), Type) ||
+                        !DateTime.TryParse(Date, CultureInfo.InvariantCulture,
+                            DateTimeStyles.RoundtripKind, out parsed))
+                        throw new FormatException("Saved financial transaction is invalid.");
+                }
+
+                public FinancialTransaction Restore()
+                {
+                    Validate();
+                    DateTime date = DateTime.Parse(Date, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind);
+                    return new FinancialTransaction(Id, date,
+                        (FinancialTransactionType)Type, Amount, Description);
+                }
             }
 
             private static void ValidateTeam(string[] ids, HashSet<string> activeIds,
