@@ -920,6 +920,19 @@ namespace Tactiqon.Editor
                 restored.Clubs[club.Id].Finances.OutstandingPayrollObligations.Single(item => item.Id == obligationId);
             Require(restoredObligation.Amount == expectedWages && restoredObligation.DueDate == dueDate,
                 "Unpaid payroll obligations must survive a complete world save and restore.");
+
+            Club restoredClub = restored.Clubs[club.Id];
+            restoredClub.Finances.RecordIncome("validation_arrears_funding", dueDate.AddDays(1),
+                FinancialTransactionType.OtherIncome, expectedWages,
+                "Validation: fund overdue payroll settlement.");
+            int settled = restoredClub.Finances.SettleOutstandingPayrollObligations(dueDate.AddDays(1));
+            Require(settled == 1 && restoredClub.Finances.OutstandingPayrollObligations.Count == 0 &&
+                restoredClub.Finances.Transactions.Count(item => item.Id == obligationId) == 1 &&
+                restoredClub.Finances.Transactions.Single(item => item.Id == obligationId).Amount == expectedWages,
+                "Affordable overdue payroll must be settled exactly once and removed from outstanding obligations.");
+            Require(restoredClub.Finances.SettleOutstandingPayrollObligations(dueDate.AddDays(2)) == 0 &&
+                restoredClub.Finances.Transactions.Count(item => item.Id == obligationId) == 1,
+                "A settled payroll obligation must never be charged a second time.");
         }
 
         private static void ValidateDetailedMatchdaySimulation()
