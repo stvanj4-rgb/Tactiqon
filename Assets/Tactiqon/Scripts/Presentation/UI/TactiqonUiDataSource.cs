@@ -42,6 +42,9 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<Player> U15Players { get; }
         IReadOnlyList<Player> ScoutingTargets { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers { get; }
+        bool HireStaff(Tactiqon.Domain.Clubs.StaffRole role);
+        bool FireStaff(string staffId);
         IReadOnlyList<Tactiqon.Domain.Clubs.ScoutingReport> ScoutingReports { get; }
         bool HireScout();
         bool FireScout(string scoutId);
@@ -120,6 +123,9 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> U15Players => new List<Player>();
         public IReadOnlyList<Player> ScoutingTargets => new List<Player>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
+        public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
+        public bool HireStaff(Tactiqon.Domain.Clubs.StaffRole role) => false;
+        public bool FireStaff(string staffId) => false;
         public IReadOnlyList<Tactiqon.Domain.Clubs.ScoutingReport> ScoutingReports => new List<Tactiqon.Domain.Clubs.ScoutingReport>();
         public bool HireScout() => false;
         public bool FireScout(string scoutId) => false;
