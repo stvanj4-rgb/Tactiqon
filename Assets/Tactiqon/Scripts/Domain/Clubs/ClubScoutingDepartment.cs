@@ -37,6 +37,9 @@ namespace Tactiqon.Domain.Clubs
 
             // Higher-quality scouts produce narrower ranges; lower-quality scouts expose more uncertainty.
             int uncertainty = Math.Max(2, 26 - (scout.Quality * 24 / 100));
+            // Analysts independently review scouting data and reduce uncertainty without replacing scout expertise.
+            ClubStaffMember analyst = _staff.Best(StaffRole.Analyst);
+            if (analyst != null) uncertainty = Math.Max(1, uncertainty - (analyst.Quality / 15));
             var report = new ScoutingReport(player.Id, player.FullName, player.PrimaryPosition, date,
                 Clamp(currentAbility - uncertainty, 1, 100),
                 Clamp(currentAbility + uncertainty, 1, 100),
