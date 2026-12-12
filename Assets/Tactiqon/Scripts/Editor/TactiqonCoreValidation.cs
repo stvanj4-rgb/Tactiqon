@@ -385,6 +385,17 @@ namespace Tactiqon.Editor
 
         private static void ValidateDetailedMatchdaySimulation()
         {
+            double lowMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(0);
+            double averageMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(50);
+            double highMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(100);
+            Require(lowMorale < averageMorale && averageMorale == 1.0 && highMorale > averageMorale &&
+                    highMorale - lowMorale <= 0.051,
+                "Team morale must provide a small, bounded match-performance modifier.");
+            bool invalidMoraleRejected = false;
+            try { MatchDaySimulator.GetTeamMoralePerformanceMultiplier(101); }
+            catch (ArgumentOutOfRangeException) { invalidMoraleRejected = true; }
+            Require(invalidMoraleRejected, "Match morale modifiers must reject values outside the 0-100 range.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261213);
             Club home = world.Clubs["valtorra_t1_c01"];
             Club away = world.Clubs["castelia_t1_c01"];
