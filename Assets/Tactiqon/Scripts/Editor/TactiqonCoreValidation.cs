@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Application.Career;
@@ -28,6 +29,7 @@ namespace Tactiqon.Editor
             try
             {
                 ValidateCareerSaveMetadata();
+                ValidateCareerSaveStore();
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
                 ValidateLeagueFormatsAndSchedules();
@@ -92,6 +94,46 @@ namespace Tactiqon.Editor
             }
             catch (FormatException) { rejectedMissingClub = true; }
             Require(rejectedMissingClub, "Career save metadata must reject a missing active club id.");
+        }
+
+
+        private static void ValidateCareerSaveStore()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "TactiqonSaveValidation_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new CareerSaveStore(directory);
+                var career = new CareerState("disk_save_validation", "valtorra_t1_c01",
+                    new DateTime(2026, 9, 3));
+                Require(!store.Exists("slot_1"), "A new career save slot must not already exist.");
+
+                store.Save(career, "slot_1", new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc));
+                Require(store.Exists("slot_1"), "Saving a career must create its slot file.");
+
+                CareerState loaded = store.Load("slot_1");
+                Require(loaded.CareerId == career.CareerId, "Disk save must preserve career id.");
+                Require(loaded.ActiveClubId == career.ActiveClubId, "Disk save must preserve active club.");
+                Require(loaded.SeasonNumber == career.SeasonNumber, "Disk save must preserve season number.");
+                Require(loaded.CurrentDate == career.CurrentDate, "Disk save must preserve current date.");
+
+                career.AdvanceDay();
+                store.Save(career, "slot_1", new DateTime(2026, 12, 12, 11, 0, 0, DateTimeKind.Utc));
+                loaded = store.Load("slot_1");
+                Require(loaded.CurrentDate == career.CurrentDate, "Saving an existing slot must replace its previous state.");
+
+                bool rejectedTraversal = false;
+                try { store.Exists("../outside"); }
+                catch (ArgumentException) { rejectedTraversal = true; }
+                Require(rejectedTraversal, "Save slot ids must reject path traversal.");
+
+                Require(store.Delete("slot_1"), "Deleting an existing save slot must succeed.");
+                Require(!store.Exists("slot_1"), "A deleted save slot must no longer exist.");
+                Require(!store.Delete("slot_1"), "Deleting a missing save slot must return false.");
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            }
         }
 
         private static void ValidateWorldStructure()
