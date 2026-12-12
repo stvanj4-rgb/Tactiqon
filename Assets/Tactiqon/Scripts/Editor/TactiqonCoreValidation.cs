@@ -1504,6 +1504,15 @@ namespace Tactiqon.Editor
                     analystReviewedReport.AnalystQuality == analyst.Quality &&
                     report.AnalystQuality == 0,
                 "A high-quality analyst must improve scouting precision and be recorded in the report.");
+            ScoutedMarketValueRange preciseValueRange =
+                TransferMarket.EstimateScoutedMarketValueRange(target, analystReviewedReport, transferDate);
+            ScoutedMarketValueRange uncertainValueRange =
+                TransferMarket.EstimateScoutedMarketValueRange(target, lowerQualityReport, transferDate);
+            Require(preciseValueRange.Minimum <= preciseValueRange.Estimated &&
+                    preciseValueRange.Estimated <= preciseValueRange.Maximum &&
+                    uncertainValueRange.Maximum - uncertainValueRange.Minimum >
+                    preciseValueRange.Maximum - preciseValueRange.Minimum,
+                "Better scouts and analysts must narrow the estimated transfer-value range.");
 
             long baselineAskingPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
             var buyerDirector = new ClubStaffMember("validation_buyer_director", "Buyer Director",
