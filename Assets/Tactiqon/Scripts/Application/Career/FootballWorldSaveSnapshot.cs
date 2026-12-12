@@ -205,11 +205,19 @@ namespace Tactiqon.Application.Career
                 club.Validate(activeIds, rosterIds);
             }
 
+            var leagueClubIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (CountryData country in Countries)
                 foreach (LeagueData league in country.Leagues)
                     foreach (string clubId in league.ClubIds)
-                        if (!clubIds.Contains(clubId))
-                            throw new FormatException("A league references an unknown club.");
+                    {
+                        if (!clubIds.Contains(clubId) || !leagueClubIds.Add(clubId))
+                            throw new FormatException("A league references an unknown or duplicate club.");
+                    }
+
+            if (leagueClubIds.Count != clubIds.Count)
+                throw new FormatException("One or more clubs are not assigned to a league.");
+            if (activeIds.Any(id => !rosterIds.Contains(id) && !freeIds.Contains(id)))
+                throw new FormatException("An active player is neither registered to a club nor listed as a free agent.");
 
             var seasons = new HashSet<int>();
             foreach (int season in ProcessedSeasons)
