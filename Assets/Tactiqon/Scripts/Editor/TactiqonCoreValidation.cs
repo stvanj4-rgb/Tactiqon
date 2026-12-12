@@ -575,6 +575,8 @@ namespace Tactiqon.Editor
             financeTestClub.Scouting.Scout(captain, validationScout, new DateTime(2026, 12, 12));
             financeTestClub.Commercial.Stadium.SetTicketPrices(28, 54, 16);
             financeTestClub.Commercial.Supporters.SetSupporterBase(24500);
+            financeTestClub.Commercial.ProcessMonthlySponsorPayments(
+                new DateTime(2026, 12, 12), financeTestClub.Finances);
             financeTestClub.Commercial.ProcessHomeMatch("snapshot_home_match",
                 new DateTime(2026, 12, 12), financeTestClub.Finances, 62, 1.2, 0.95, 2, 0);
             FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
@@ -619,7 +621,8 @@ namespace Tactiqon.Editor
                 restoredFinanceClub.Finances.WeeklyWageBudget == financeTestClub.Finances.WeeklyWageBudget &&
                 restoredFinanceClub.Finances.WeeklyPlayerWages == financeTestClub.Finances.WeeklyPlayerWages &&
                 restoredFinanceClub.Finances.Transactions.Count == financeTestClub.Finances.Transactions.Count &&
-                restoredFinanceClub.Finances.Transactions[0].Id == "snapshot_income",
+                restoredFinanceClub.Finances.Transactions[0].Id == "snapshot_income" &&
+                restoredFinanceClub.Finances.Transactions.Any(item => item.Id.StartsWith("sponsor_month_", StringComparison.Ordinal)),
                 "World snapshot must preserve club balances, wage budgets and financial transaction history.");
             Require(restoredFinanceClub.Dynamics.TeamMorale == financeTestClub.Dynamics.TeamMorale &&
                 restoredFinanceClub.Dynamics.Chemistry == financeTestClub.Dynamics.Chemistry &&
