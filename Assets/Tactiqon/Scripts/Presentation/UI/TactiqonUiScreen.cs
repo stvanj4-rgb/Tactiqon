@@ -362,7 +362,7 @@ namespace Tactiqon.Presentation.UI
                     {
                         var pitchFeed = new Image();
                         pitchFeed.image = data.MatchPitchTexture;
-                        pitchFeed.scaleMode = ScaleMode.ScaleToFit;
+                        pitchFeed.scaleMode = UnityEngine.ScaleMode.ScaleToFit;
                         pitchFeed.style.width = Length.Percent(100);
                         pitchFeed.style.height = 190;
                         pitchFeed.style.backgroundColor = new UnityEngine.Color(0.035f, 0.11f, 0.075f, 1f);
