@@ -865,6 +865,7 @@ namespace Tactiqon.Editor
             long expectedWeeklyPayroll = payrollClub.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage) +
                 payrollClub.Staff.WeeklyWages;
             long startingBalance = payrollClub.Finances.Balance;
+            int startingTransactionCount = payrollClub.Finances.Transactions.Count;
             IReadOnlyList<WorldDailyReport> firstMatchday =
                 calendar.PrepareNextMatchday(world, career, 55, 80);
             Require(firstMatchday.Count == 1 && career.CurrentDate == new DateTime(2026, 8, 1),
@@ -872,10 +873,20 @@ namespace Tactiqon.Editor
             Require(calendar.LastPayrollReport != null && calendar.LastPayrollReport.ClubsPaid > 0 &&
                 calendar.LastPayrollReport.TotalPaid > 0,
                 "The first career matchday must settle weekly payroll for solvent clubs.");
-            Require(payrollClub.Finances.Balance == startingBalance - expectedWeeklyPayroll &&
-                payrollClub.Finances.Transactions.Count(item => item.Id == "payroll_world_" +
-                    payrollClub.Id + "_20260801") == 1,
-                "Weekly payroll must deduct the registered player and staff wages exactly once.");
+            string firstPayrollId = "payroll_world_" + payrollClub.Id + "_20260801";
+            FinancialTransaction firstPayroll = payrollClub.Finances.Transactions
+                .SingleOrDefault(item => item.Id == firstPayrollId);
+            long nonPayrollNet = payrollClub.Finances.Transactions.Skip(startingTransactionCount)
+                .Where(item => item.Id != firstPayrollId)
+                .Sum(item => item.Type == FinancialTransactionType.TransferIncome ||
+                    item.Type == FinancialTransactionType.Sponsorship ||
+                    item.Type == FinancialTransactionType.PrizeMoney ||
+                    item.Type == FinancialTransactionType.OtherIncome
+                    ? item.Amount : -item.Amount);
+            Require(firstPayroll != null && firstPayroll.Amount == expectedWeeklyPayroll &&
+                payrollClub.Finances.Transactions.Count(item => item.Id == firstPayrollId) == 1 &&
+                payrollClub.Finances.Balance == startingBalance + nonPayrollNet - expectedWeeklyPayroll,
+                "Weekly payroll must deduct the registered player and staff wages exactly once, independently of other daily transactions.");
 
             IReadOnlyList<WorldDailyReport> secondMatchday =
                 calendar.PrepareNextMatchday(world, career, 55, 80);
