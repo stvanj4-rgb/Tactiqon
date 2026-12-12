@@ -72,6 +72,15 @@ namespace Tactiqon.Editor
                 var career = new CareerState("full_save_validation", activeClubId, 1,
                     new DateTime(2026, 8, 14));
                 var competitions = new WorldCompetitionManager(world, career.SeasonNumber);
+                Club transferSeller = world.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal).First();
+                Club transferBuyer = world.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal).Skip(1).First();
+                var transferMarket = TransferMarket.ForWorld(world);
+                DateTime offerDate = new DateTime(2026, 8, 14);
+                TransferOffer pendingOffer = transferMarket.MakeOffer("save_pending_offer",
+                    transferSeller.Squad[0].Id, transferBuyer.Id, 0, offerDate);
+                TransferOffer acceptedOffer = transferMarket.MakeOffer("save_accepted_offer",
+                    transferSeller.Squad[1].Id, transferBuyer.Id, 1000, offerDate);
+                transferMarket.AcceptOffer(acceptedOffer.Id);
                 LeagueSeason league = competitions.Leagues.Values.First();
                 MatchResult result = league.PlayFixture(0,
                     new MatchSimulationSettings(12345, 1.0, 1.0));
@@ -82,6 +91,15 @@ namespace Tactiqon.Editor
                 CareerSaveEnvelope loaded = store.LoadFull("full_slot");
                 GeneratedFootballWorld restoredWorld = loaded.RestoreWorld();
                 WorldCompetitionManager restoredCompetitions = loaded.RestoreCompetitions(restoredWorld);
+                TransferMarket restoredMarket = loaded.RestoreTransferMarket(restoredWorld);
+                Require(restoredMarket.Offers.Count == 2 &&
+                    restoredMarket.Offers.Single(item => item.Id == pendingOffer.Id).Status == TransferOfferStatus.Pending &&
+                    restoredMarket.Offers.Single(item => item.Id == acceptedOffer.Id).Status == TransferOfferStatus.Accepted,
+                    "Full career save must preserve pending and accepted transfer offers.");
+                Require(restoredMarket.ProcessPendingOffers(offerDate.AddDays(3)) == 1 &&
+                    restoredMarket.Offers.Single(item => item.Id == pendingOffer.Id).Status == TransferOfferStatus.Rejected &&
+                    restoredMarket.Offers.Single(item => item.Id == acceptedOffer.Id).Status == TransferOfferStatus.Accepted,
+                    "Restored transfer offers must retain their response dates and independent states.");
                 Require(loaded.RestoreCareerState().CareerId == career.CareerId,
                     "Full career save must preserve career metadata.");
                 Require(restoredWorld.Clubs.Count == world.Clubs.Count,
