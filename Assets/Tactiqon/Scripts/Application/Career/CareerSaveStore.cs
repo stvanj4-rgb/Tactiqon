@@ -149,16 +149,31 @@ namespace Tactiqon.Application.Career
             string path = GetMetadataSlotPath(slotId);
             string legacyPath = GetSlotPath(slotId);
             // Migrate old metadata-only slots that used the same filename as full saves.
-            if (!File.Exists(path) && File.Exists(legacyPath))
+            if (!File.Exists(path) && (File.Exists(legacyPath) || File.Exists(legacyPath + ".bak")))
             {
+                string legacySource = File.Exists(legacyPath) ? legacyPath : legacyPath + ".bak";
                 try
                 {
-                    CareerSaveMetadata legacy = CareerSaveMetadata.FromJson(File.ReadAllText(legacyPath, Encoding.UTF8));
-                    return legacy.RestoreCareerState();
+                    string legacyJson = File.ReadAllText(legacySource, Encoding.UTF8);
+                    CareerSaveMetadata legacy = CareerSaveMetadata.FromJson(legacyJson);
+                    CareerState restoredLegacy = legacy.RestoreCareerState();
+                    Directory.CreateDirectory(_directoryPath);
+                    string recoveryPath = path + ".recover";
+                    try
+                    {
+                        File.WriteAllText(recoveryPath, legacyJson, new UTF8Encoding(false));
+                        if (File.Exists(path)) File.Delete(path);
+                        File.Move(recoveryPath, path);
+                    }
+                    finally
+                    {
+                        if (File.Exists(recoveryPath)) File.Delete(recoveryPath);
+                    }
+                    return restoredLegacy;
                 }
                 catch (Exception exception)
                 {
-                    throw new FormatException("The requested slot contains a full career save, not metadata-only data. Use LoadFull.", exception);
+                    throw new FormatException("The requested slot contains a full career save or an unreadable legacy metadata save. Use LoadFull for full saves.", exception);
                 }
             }
             string backupPath = path + ".bak";
