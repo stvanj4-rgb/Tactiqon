@@ -115,7 +115,7 @@ namespace Tactiqon.Presentation.UI
             string id = "scout_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             int quality = Math.Min(90, 50 + (_club.Staff.Count(StaffRole.Scout) * 8));
             var scout = new ClubStaffMember(id, "Nový skaut " + (_club.Staff.Count(StaffRole.Scout) + 1),
-                StaffRole.Scout, quality, 2, 3500 + (quality * 100));
+                StaffRole.Scout, quality, 2, 3500 + ((quality - 50) * 100));
             _club.Staff.Hire(scout, _club.Finances);
             return true;
         }
