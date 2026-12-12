@@ -331,7 +331,7 @@ namespace Tactiqon.Application.Career
                 foreach (ScoutingReportData report in ScoutingReports)
                 {
                     if (report == null) throw new FormatException("Saved scouting list contains an empty report.");
-                    report.Validate(allPlayerIds, Staff);
+                    report.Validate(allPlayerIds);
                     if (!reportPlayerIds.Add(report.PlayerId))
                         throw new FormatException("Saved scouting list contains duplicate player reports.");
                 }
@@ -420,7 +420,7 @@ namespace Tactiqon.Application.Career
                     ScoutObservedPotential = report.ScoutObservedPotential
                 };
 
-                public void Validate(HashSet<string> knownPlayerIds, StaffMemberData[] staff)
+                public void Validate(HashSet<string> knownPlayerIds)
                 {
                     DateTime date;
                     if (string.IsNullOrWhiteSpace(PlayerId) || !knownPlayerIds.Contains(PlayerId) ||
@@ -438,13 +438,8 @@ namespace Tactiqon.Application.Career
                         ScoutObservedPotential > 100)
                         throw new FormatException("Saved scouting report data is invalid.");
 
-                    StaffMemberData scout = staff.FirstOrDefault(member =>
-                        member.Id == ScoutId && member.Role == (int)StaffRole.Scout);
-                    if (scout == null || scout.Quality != ScoutQuality)
-                        throw new FormatException("Saved scouting report references an invalid scout.");
-                    if (AnalystQuality > 0 && !staff.Any(member =>
-                        member.Role == (int)StaffRole.Analyst && member.Quality == AnalystQuality))
-                        throw new FormatException("Saved scouting report references an unavailable analyst quality.");
+                    // Scout and analyst identifiers/qualities are historical report data.
+                    // The staff members may legitimately have left the club since the report was created.
                 }
 
                 public ScoutingReport Restore()
