@@ -367,6 +367,10 @@ namespace Tactiqon.Editor
             financeTestClub.Staff.Hire(validationScout, financeTestClub.Finances);
             financeTestClub.Staff.Hire(validationAnalyst, financeTestClub.Finances);
             financeTestClub.Scouting.Scout(captain, validationScout, new DateTime(2026, 12, 12));
+            financeTestClub.Commercial.Stadium.SetTicketPrices(28, 54, 16);
+            financeTestClub.Commercial.Supporters.SetSupporterBase(24500);
+            financeTestClub.Commercial.ProcessHomeMatch("snapshot_home_match",
+                new DateTime(2026, 12, 12), financeTestClub.Finances, 62, 1.2, 0.95, 2, 0);
             FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(captured.ToJson()).RestoreWorld();
 
@@ -427,6 +431,20 @@ namespace Tactiqon.Editor
                 restoredReport.ScoutId == validationScout.Id &&
                 restoredReport.AnalystQuality == validationAnalyst.Quality,
                 "World snapshot must preserve staff contracts and scouting report detail.");
+            Require(restoredFinanceClub.Commercial.Stadium.Name == financeTestClub.Commercial.Stadium.Name &&
+                restoredFinanceClub.Commercial.Stadium.Capacity == financeTestClub.Commercial.Stadium.Capacity &&
+                restoredFinanceClub.Commercial.Stadium.Condition == financeTestClub.Commercial.Stadium.Condition &&
+                restoredFinanceClub.Commercial.Stadium.GeneralTicketPrice == 28 &&
+                restoredFinanceClub.Commercial.Supporters.SupporterBase == 24500 &&
+                restoredFinanceClub.Commercial.Supporters.Mood == financeTestClub.Commercial.Supporters.Mood &&
+                restoredFinanceClub.Commercial.Reputation.Value == financeTestClub.Commercial.Reputation.Value &&
+                restoredFinanceClub.Commercial.Reputation.PeakValue == financeTestClub.Commercial.Reputation.PeakValue &&
+                restoredFinanceClub.Commercial.Sponsors.Count == financeTestClub.Commercial.Sponsors.Count &&
+                restoredFinanceClub.Commercial.MatchdayReports.Count == 1 &&
+                restoredFinanceClub.Commercial.HasProcessedMatch("snapshot_home_match"),
+                "World snapshot must preserve stadium, supporters, reputation, sponsor and matchday state.");
+            Require(restoredFinanceClub.Commercial.Sponsors[0].MonthlyPayment(new DateTime(2026, 12, 13)) == 0,
+                "Restored sponsorships must not pay the same calendar month twice.");
 
             captured.Clubs[0].FirstTeamIds = new[] { "missing_player_id" };
             bool rejectedUnknownRosterReference = false;
