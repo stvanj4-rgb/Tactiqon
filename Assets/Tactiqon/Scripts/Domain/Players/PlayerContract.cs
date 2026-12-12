@@ -23,6 +23,7 @@ namespace Tactiqon.Domain.Players
         public void Transfer(DateTime date, DateTime newEndDate, long newWeeklyWage)
         {
             if (newEndDate.Date <= date.Date) throw new ArgumentException("New contract must be valid after transfer.");
+            if (newWeeklyWage < 0) throw new ArgumentOutOfRangeException(nameof(newWeeklyWage));
             StartDate = date.Date; EndDate = newEndDate.Date; WeeklyWage = newWeeklyWage;
         }
     }
