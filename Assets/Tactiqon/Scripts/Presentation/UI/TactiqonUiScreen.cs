@@ -1190,7 +1190,10 @@ namespace Tactiqon.Presentation.UI
                     " • Rozvoj: " + report.EstimatedDevelopmentMin + "–" +
                     report.EstimatedDevelopmentMax));
                 reportRow.Add(TactiqonUiTheme.MutedLabel("Skaut: " + report.ScoutQuality +
-                    " kvality • " + report.ReportDate.ToString("dd.MM.yyyy")));
+                    " kvality" + (report.AnalystQuality > 0
+                        ? " • Analytik: " + report.AnalystQuality + " kvality"
+                        : " • bez kontroly analytika") +
+                    " • " + report.ReportDate.ToString("dd.MM.yyyy")));
                 reportsCard.Add(reportRow);
             }
             page.Add(reportsCard);
@@ -1286,6 +1289,7 @@ namespace Tactiqon.Presentation.UI
                 var card = Card();
                 card.Add(TactiqonUiTheme.Heading(StaffRoleLabel(role), 16));
                 card.Add(TactiqonUiTheme.MutedLabel(count + " / " + capacity + " zaměstnanců"));
+                card.Add(TactiqonUiTheme.MutedLabel(StaffRoleEffectDescription(role)));
 
                 foreach (ClubStaffMember member in data.StaffMembers.Where(item => item.Role == role)
                     .OrderByDescending(item => item.Quality))
@@ -1328,7 +1332,32 @@ namespace Tactiqon.Presentation.UI
             }
 
             page.Add(TactiqonUiTheme.MutedLabel(
-                "Trenéři zvyšují sezonní rozvoj hráčů, trenér brankářů pomáhá brankářům a zdravotnický tým zlepšuje každodenní regeneraci."));
+                "Kvalita zaměstnance určuje sílu jeho přínosu. Vlivy se kombinují s ostatními členy personálu."));
+        }
+
+        private static string StaffRoleEffectDescription(StaffRole role)
+        {
+            switch (role)
+            {
+                case StaffRole.HeadCoach:
+                    return "Zvyšuje sezonní rozvoj všech hráčů.";
+                case StaffRole.AssistantCoach:
+                    return "Doplňuje hlavního trenéra a podporuje sezonní rozvoj.";
+                case StaffRole.GoalkeepingCoach:
+                    return "Zvyšuje sezonní rozvoj hráčů na pozici brankáře.";
+                case StaffRole.FitnessCoach:
+                    return "Podporuje sezonní rozvoj a každodenní obnovu kondice.";
+                case StaffRole.Physio:
+                    return "Urychluje zotavení hráčů ze zranění.";
+                case StaffRole.Scout:
+                    return "Připravuje odhady schopností a potenciálu hráčů.";
+                case StaffRole.DirectorOfFootball:
+                    return "Zlepšuje vyjednávací pozici klubu při přestupech.";
+                case StaffRole.Analyst:
+                    return "Zpřesňuje skautské zprávy a odhady hráčů.";
+                default:
+                    return "Podporuje každodenní fungování klubu.";
+            }
         }
 
         private static int StaffCapacityForUi(StaffRole role)
