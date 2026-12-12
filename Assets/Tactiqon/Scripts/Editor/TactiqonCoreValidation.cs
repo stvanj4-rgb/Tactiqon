@@ -534,12 +534,16 @@ namespace Tactiqon.Editor
                 "Live events, score and statistics must update before full-time without prematurely committing career records.");
             live.Pause();
             live.ChangeTactics(true, MatchTacticsPresets.HighPress());
+            MatchPitchPoint instructedStartingPosition = projectedPitch.Players
+                .Single(player => player.PlayerId == homeRecommendation.StartingEleven[10].Id).Position;
             live.ChangePlayerInstruction(true, new MatchPlayerInstruction(
                 homeRecommendation.StartingEleven[10].Id, MatchPlayerRole.Winger, MatchPlayerFocus.Press));
-            Require(live.CreatePitchFrame().Players.Any(player =>
-                    player.PlayerId == homeRecommendation.StartingEleven[10].Id &&
-                    player.Focus == MatchPlayerFocus.Press),
-                "The 2D pitch projection must reflect live individual player instruction changes.");
+            MatchPitchPlayerState updatedInstructionPlayer = live.CreatePitchFrame().Players
+                .Single(player => player.PlayerId == homeRecommendation.StartingEleven[10].Id);
+            Require(updatedInstructionPlayer.Focus == MatchPlayerFocus.Press &&
+                    updatedInstructionPlayer.Role == MatchPlayerRole.Winger &&
+                    updatedInstructionPlayer.Position.X > instructedStartingPosition.X,
+                "Live player role and focus changes must update the player's projected tactical position.");
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
                 homeRecommendation.Bench[0].Id);
             int pausedMinute = live.CurrentMinute;
