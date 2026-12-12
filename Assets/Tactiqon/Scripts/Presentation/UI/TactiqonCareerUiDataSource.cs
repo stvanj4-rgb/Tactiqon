@@ -100,6 +100,7 @@ namespace Tactiqon.Presentation.UI
         public int MatchAwayGoals => _liveMatch == null ? 0 : _liveMatch.AwayGoals;
         public MatchTeamStatistics MatchHomeStatistics => _liveMatch?.LiveHomeStatistics;
         public MatchTeamStatistics MatchAwayStatistics => _liveMatch?.LiveAwayStatistics;
+        public MatchMomentumReport MatchMomentum => _liveMatch == null ? null : _liveMatch.GetMomentum();
         public string MatchHomeName => _matchHomeName ?? string.Empty;
         public string MatchAwayName => _matchAwayName ?? string.Empty;
         public int LastMatchdayMatchCount => _lastMatchdayReport == null ? 0 : _lastMatchdayReport.MatchesPlayed;
