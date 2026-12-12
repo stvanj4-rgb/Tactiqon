@@ -504,6 +504,12 @@ namespace Tactiqon.Editor
                 MatchTacticsPresets.Balanced(), deferredManager.GetDeferredManagedMatchSettings());
             deferredLive.Start();
             deferredLive.AdvanceFrame(6);
+            Player queuedOff = managedLineup.StartingEleven.First(player =>
+                !managedLineup.PlannedSubstitutions.Any(plan => plan.PlayerOffId == player.Id));
+            Player queuedOn = managedLineup.Bench.First(player =>
+                !managedLineup.PlannedSubstitutions.Any(plan => plan.PlayerOnId == player.Id));
+            deferredLive.QueueSubstitution(managedFixture.HomeClubId == managedClub.Id,
+                queuedOff.Id, queuedOn.Id);
             deferredManager.RegisterDeferredLiveController(deferredLive);
             var deferredCareer = new CareerState("live_match_save_validation",
                 managedClub.Id, 1, new DateTime(2026, 8, 14));
@@ -522,8 +528,10 @@ namespace Tactiqon.Editor
                 managedClub.Id, deferredRestored, deferredEnvelope.RestoreCareerState());
             Require(restoredCareerUi.HasMatchPlayback &&
                     restoredCareerUi.MatchPlaybackMinute == deferredLive.CurrentMinute &&
-                    restoredCareerUi.MatchHomeName == deferredRestoredWorld.Clubs[managedFixture.HomeClubId].Name,
-                "Opening the career UI after loading must reattach the saved live match and its club context.");
+                    restoredCareerUi.MatchHomeName == deferredRestoredWorld.Clubs[managedFixture.HomeClubId].Name &&
+                    !restoredCareerUi.MatchSubstitutionOutOptions.Any(player => player.Id == queuedOff.Id) &&
+                    !restoredCareerUi.MatchSubstitutionInOptions.Any(player => player.Id == queuedOn.Id),
+                "Opening the career UI after loading must restore the live match, club context and pending substitution selections.");
             while (!restoredCareerUi.MatchPlaybackIsComplete)
             {
                 if (restoredCareerUi.MatchPlaybackIsHalfTime)
