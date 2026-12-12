@@ -804,10 +804,14 @@ namespace Tactiqon.Presentation.UI
                 home.ShotsOnTarget + " na branku";
             awayShots.text = data.MatchAwayName + ": " + away.Shots + " střel • " +
                 away.ShotsOnTarget + " na branku";
+            float homePassAccuracy = home.PassesAttempted <= 0 ? 0f :
+                (float)home.PassesCompleted * 100f / home.PassesAttempted;
+            float awayPassAccuracy = away.PassesAttempted <= 0 ? 0f :
+                (float)away.PassesCompleted * 100f / away.PassesAttempted;
             homePossession.text = home.Possession + " % držení • " +
-                home.PassAccuracy.ToString("0.0") + " % přesnost přihrávek";
+                homePassAccuracy.ToString("0.0") + " % přesnost přihrávek";
             awayPossession.text = away.Possession + " % držení • " +
-                away.PassAccuracy.ToString("0.0") + " % přesnost přihrávek";
+                awayPassAccuracy.ToString("0.0") + " % přesnost přihrávek";
 
             MatchMomentumReport report = data.MatchMomentum;
             if (report == null)
