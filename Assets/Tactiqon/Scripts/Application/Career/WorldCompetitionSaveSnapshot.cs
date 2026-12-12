@@ -18,6 +18,7 @@ namespace Tactiqon.Application.Career
         public int SeasonNumber;
         public LeagueData[] Leagues;
         public int[] PlayedWorldRounds;
+        public bool HasDeferredRound;
         public DeferredRoundData DeferredRound;
         public LiveMatchControllerSaveSnapshot LiveMatch;
 
@@ -32,6 +33,7 @@ namespace Tactiqon.Application.Career
                 Leagues = manager.Leagues.Values.OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
                 PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
+                HasDeferredRound = manager.HasDeferredManagedRound,
                 DeferredRound = manager.HasDeferredManagedRound ? new DeferredRoundData
                 {
                     Round = manager.DeferredRoundNumber,
@@ -76,7 +78,7 @@ namespace Tactiqon.Application.Career
             foreach (LeagueData data in Leagues)
                 manager.RestoreLeague(data.Restore(world));
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
-            if (DeferredRound != null)
+            if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
                 DateTime date = DateTime.Parse(DeferredRound.MatchDate,
                     System.Globalization.CultureInfo.InvariantCulture,
@@ -101,9 +103,19 @@ namespace Tactiqon.Application.Career
                 if (!leagueIds.Add(league.LeagueId))
                     throw new FormatException("Competition snapshot contains duplicate league IDs.");
             }
-            if ((DeferredRound == null) != (LiveMatch == null))
+            // Unity JsonUtility may deserialize a null serializable class field as an empty
+            // instance. Use the explicit flag for new saves and infer presence from Round
+            // for older saves that predate the flag.
+            bool hasDeferredRound = HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0);
+            bool hasLiveMatch = LiveMatch != null && !string.IsNullOrWhiteSpace(LiveMatch.MatchId);
+            if (hasDeferredRound != hasLiveMatch)
                 throw new FormatException("Deferred round metadata and live-match checkpoint must be stored together.");
-            if (DeferredRound != null) DeferredRound.Validate(Leagues, PlayedWorldRounds, LiveMatch);
+            if (hasDeferredRound)
+            {
+                if (DeferredRound == null || LiveMatch == null)
+                    throw new FormatException("Deferred round metadata is incomplete.");
+                DeferredRound.Validate(Leagues, PlayedWorldRounds, LiveMatch);
+            }
             var rounds = new HashSet<int>();
             foreach (int round in PlayedWorldRounds)
             {
