@@ -42,6 +42,26 @@ namespace Tactiqon.Domain.Clubs
             _sponsors.Add(agreement);
         }
 
+        /// <summary>Settles active sponsor instalments once per calendar month, independently of fixtures.</summary>
+        public long ProcessMonthlySponsorPayments(DateTime date, ClubFinances finances)
+        {
+            if (finances == null) throw new ArgumentNullException(nameof(finances));
+            long total = 0;
+            foreach (SponsorshipAgreement sponsor in _sponsors)
+            {
+                long payment = sponsor.MonthlyPayment(date);
+                if (payment <= 0) continue;
+
+                // Keep the established transaction key so existing saves remain protected
+                // against a second instalment after this payment moves out of matchday logic.
+                finances.RecordIncome("sponsor_month_" + sponsor.Id + "_" + date.ToString("yyyyMM"),
+                    date, FinancialTransactionType.Sponsorship, payment,
+                    sponsor.SponsorName + " monthly instalment");
+                total = checked(total + payment);
+            }
+            return total;
+        }
+
         public MatchdayFinancialReport ProcessHomeMatch(string matchId, DateTime date, ClubFinances finances,
             int opponentReputation, double matchImportance, double weatherFactor, int goalsFor, int goalsAgainst)
         {
@@ -57,17 +77,7 @@ namespace Tactiqon.Domain.Clubs
                 (long)premiumCapacity * Stadium.PremiumTicketPrice +
                 (long)familyCapacity * Stadium.FamilyTicketPrice;
 
-            long monthlySponsorIncome = 0;
-            foreach (SponsorshipAgreement sponsor in _sponsors)
-            {
-                long payment = sponsor.MonthlyPayment(date);
-                if (payment > 0)
-                {
-                    finances.RecordIncome("sponsor_month_" + sponsor.Id + "_" + date.ToString("yyyyMM"),
-                        date, FinancialTransactionType.Sponsorship, payment, sponsor.SponsorName + " monthly instalment");
-                    monthlySponsorIncome += payment;
-                }
-            }
+            long monthlySponsorIncome = ProcessMonthlySponsorPayments(date, finances);
 
             long sponsorBonus = 0;
             foreach (SponsorshipAgreement sponsor in _sponsors)
