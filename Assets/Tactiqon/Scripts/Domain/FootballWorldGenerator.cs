@@ -144,7 +144,7 @@ namespace Tactiqon.Domain
         {
             switch (tier)
             {
-                case 1: return 60000000;
+                case 1: return 65000000;
                 case 2: return 18000000;
                 case 3: return 6000000;
                 case 4: return 2000000;
