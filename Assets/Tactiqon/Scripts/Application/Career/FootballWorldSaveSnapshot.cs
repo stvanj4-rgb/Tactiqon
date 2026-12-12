@@ -122,6 +122,7 @@ namespace Tactiqon.Application.Career
                     clubData.CaptainPlayerId, club.Squads.GetAllPlayers());
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
+                clubData.Commercial.Restore(club.Commercial);
                 foreach (ScoutingReportData report in clubData.ScoutingReports)
                     club.Scouting.RestoreReport(report.Restore());
                 foreach (CompetitionSeasonData season in clubData.CompetitionSeasons)
@@ -285,6 +286,7 @@ namespace Tactiqon.Application.Career
             public FinanceData Finances;
             public StaffMemberData[] Staff;
             public ScoutingReportData[] ScoutingReports;
+            public CommercialData Commercial;
             public CompetitionSeasonData[] CompetitionSeasons;
             public string[] RecordedMatchIds;
             public static ClubData Capture(Club club) => new ClubData
@@ -301,6 +303,7 @@ namespace Tactiqon.Application.Career
                 Finances = FinanceData.Capture(club.Finances),
                 Staff = club.Staff.Members.Select(StaffMemberData.Capture).ToArray(),
                 ScoutingReports = club.Scouting.Reports.Select(ScoutingReportData.Capture).ToArray(),
+                Commercial = CommercialData.Capture(club.Commercial),
                 CompetitionSeasons = club.CompetitionHistory.Seasons
                     .Select(CompetitionSeasonData.Capture).ToArray(),
                 RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
@@ -314,8 +317,9 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Club snapshot is missing squad collections.");
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
-                if (Staff == null || ScoutingReports == null)
-                    throw new FormatException("Club snapshot is missing staff or scouting data.");
+                if (Staff == null || ScoutingReports == null || Commercial == null)
+                    throw new FormatException("Club snapshot is missing staff, scouting or commercial data.");
+                Commercial.Validate();
                 var staffIds = new HashSet<string>(StringComparer.Ordinal);
                 long staffWages = 0;
                 foreach (StaffMemberData member in Staff)
@@ -365,6 +369,160 @@ namespace Tactiqon.Application.Career
                 ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
                 if (BTeamIds.Length > 0 && !BTeamUnlocked)
                     throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
+            }
+
+            [Serializable]
+            public sealed class CommercialData
+            {
+                public string StadiumName;
+                public int StadiumCapacity, StadiumCondition;
+                public int GeneralTicketPrice, PremiumTicketPrice, FamilyTicketPrice;
+                public int SupporterBase, SupporterLoyalty, SupporterMood, SupporterExpectations;
+                public int Reputation, PeakReputation;
+                public SponsorData[] Sponsors;
+                public MatchdayReportData[] MatchdayReports;
+                public string[] ProcessedMatchIds;
+
+                public static CommercialData Capture(ClubCommercialOperations commercial) => new CommercialData
+                {
+                    StadiumName = commercial.Stadium.Name,
+                    StadiumCapacity = commercial.Stadium.Capacity,
+                    StadiumCondition = commercial.Stadium.Condition,
+                    GeneralTicketPrice = commercial.Stadium.GeneralTicketPrice,
+                    PremiumTicketPrice = commercial.Stadium.PremiumTicketPrice,
+                    FamilyTicketPrice = commercial.Stadium.FamilyTicketPrice,
+                    SupporterBase = commercial.Supporters.SupporterBase,
+                    SupporterLoyalty = commercial.Supporters.Loyalty,
+                    SupporterMood = commercial.Supporters.Mood,
+                    SupporterExpectations = commercial.Supporters.Expectations,
+                    Reputation = commercial.Reputation.Value,
+                    PeakReputation = commercial.Reputation.PeakValue,
+                    Sponsors = commercial.Sponsors.Select(SponsorData.Capture).ToArray(),
+                    MatchdayReports = commercial.MatchdayReports.Select(MatchdayReportData.Capture).ToArray(),
+                    ProcessedMatchIds = commercial.ProcessedMatchIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()
+                };
+
+                public void Validate()
+                {
+                    if (string.IsNullOrWhiteSpace(StadiumName) || StadiumCapacity < 1000 ||
+                        StadiumCapacity > 150000 || StadiumCondition < 1 || StadiumCondition > 100 ||
+                        GeneralTicketPrice < 1 || PremiumTicketPrice < GeneralTicketPrice ||
+                        FamilyTicketPrice < 1 || SupporterBase < 100 ||
+                        SupporterLoyalty < 1 || SupporterLoyalty > 100 ||
+                        SupporterMood < 1 || SupporterMood > 100 ||
+                        SupporterExpectations < 1 || SupporterExpectations > 100 ||
+                        Reputation < 1 || Reputation > 100 || PeakReputation < Reputation ||
+                        PeakReputation > 100 || Sponsors == null || MatchdayReports == null ||
+                        ProcessedMatchIds == null)
+                        throw new FormatException("Saved club commercial state is invalid.");
+
+                    var sponsorIds = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (SponsorData sponsor in Sponsors)
+                    {
+                        if (sponsor == null) throw new FormatException("Saved sponsor list contains an empty agreement.");
+                        sponsor.Validate();
+                        if (!sponsorIds.Add(sponsor.Id))
+                            throw new FormatException("Saved sponsor list contains duplicate IDs.");
+                    }
+
+                    var reportIds = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (MatchdayReportData report in MatchdayReports)
+                    {
+                        if (report == null) throw new FormatException("Saved matchday report list contains an empty report.");
+                        report.Validate();
+                        if (!reportIds.Add(report.MatchId))
+                            throw new FormatException("Saved matchday reports contain duplicate match IDs.");
+                    }
+
+                    var processedIds = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (string id in ProcessedMatchIds)
+                        if (string.IsNullOrWhiteSpace(id) || !processedIds.Add(id))
+                            throw new FormatException("Saved processed commercial match IDs are invalid.");
+                    if (!reportIds.SetEquals(processedIds))
+                        throw new FormatException("Saved commercial match reports do not match processed match IDs.");
+                }
+
+                public void Restore(ClubCommercialOperations commercial)
+                {
+                    Validate();
+                    commercial.Stadium.RestoreState(StadiumName, StadiumCapacity, StadiumCondition,
+                        GeneralTicketPrice, PremiumTicketPrice, FamilyTicketPrice);
+                    commercial.Supporters.RestoreState(SupporterBase, SupporterLoyalty,
+                        SupporterMood, SupporterExpectations);
+                    commercial.Reputation.RestoreState(Reputation, PeakReputation);
+                    foreach (SponsorData sponsor in Sponsors)
+                        commercial.AddSponsor(sponsor.Restore());
+                    foreach (MatchdayReportData report in MatchdayReports)
+                        commercial.RestoreMatchdayReport(report.Restore());
+                }
+            }
+
+            [Serializable]
+            public sealed class SponsorData
+            {
+                public string Id, SponsorName, StartDate, EndDate;
+                public long AnnualValue, WinBonus, CleanSheetBonus;
+                public int LastPaidYear, LastPaidMonth;
+
+                public static SponsorData Capture(SponsorshipAgreement sponsor) => new SponsorData
+                {
+                    Id = sponsor.Id, SponsorName = sponsor.SponsorName,
+                    StartDate = sponsor.StartDate.ToString("O", CultureInfo.InvariantCulture),
+                    EndDate = sponsor.EndDate.ToString("O", CultureInfo.InvariantCulture),
+                    AnnualValue = sponsor.AnnualValue, WinBonus = sponsor.WinBonus,
+                    CleanSheetBonus = sponsor.CleanSheetBonus,
+                    LastPaidYear = sponsor.LastPaidYear, LastPaidMonth = sponsor.LastPaidMonth
+                };
+
+                public void Validate()
+                {
+                    DateTime start, end;
+                    if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(SponsorName) ||
+                        !DateTime.TryParse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out start) ||
+                        !DateTime.TryParse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out end) ||
+                        end.Date < start.Date || AnnualValue < 0 || WinBonus < 0 ||
+                        CleanSheetBonus < 0 || LastPaidYear < 0 || LastPaidYear > 9999 ||
+                        LastPaidMonth < 0 || LastPaidMonth > 12 ||
+                        (LastPaidYear == 0) != (LastPaidMonth == 0))
+                        throw new FormatException("Saved sponsorship agreement is invalid.");
+                }
+
+                public SponsorshipAgreement Restore()
+                {
+                    Validate();
+                    var sponsor = new SponsorshipAgreement(Id, SponsorName,
+                        DateTime.Parse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                        DateTime.Parse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                        AnnualValue, WinBonus, CleanSheetBonus);
+                    sponsor.RestorePaymentState(LastPaidYear, LastPaidMonth);
+                    return sponsor;
+                }
+            }
+
+            [Serializable]
+            public sealed class MatchdayReportData
+            {
+                public string MatchId;
+                public int Attendance;
+                public long TicketRevenue, SponsorBonus, MonthlySponsorIncome;
+
+                public static MatchdayReportData Capture(MatchdayFinancialReport report) => new MatchdayReportData
+                {
+                    MatchId = report.MatchId, Attendance = report.Attendance,
+                    TicketRevenue = report.TicketRevenue, SponsorBonus = report.SponsorBonus,
+                    MonthlySponsorIncome = report.MonthlySponsorIncome
+                };
+
+                public void Validate()
+                {
+                    if (string.IsNullOrWhiteSpace(MatchId) || Attendance < 0 || Attendance > 150000 ||
+                        TicketRevenue < 0 || SponsorBonus < 0 || MonthlySponsorIncome < 0)
+                        throw new FormatException("Saved matchday financial report is invalid.");
+                }
+
+                public MatchdayFinancialReport Restore() =>
+                    new MatchdayFinancialReport(MatchId, Attendance, TicketRevenue,
+                        SponsorBonus, MonthlySponsorIncome);
             }
 
             [Serializable]
