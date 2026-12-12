@@ -106,6 +106,8 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _liveMatch == null
             ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
         public MatchPitchFrame LivePitchFrame => _liveMatch == null ? null : _liveMatch.CreatePitchFrame();
+        public MatchDebrief MatchDebrief => _liveMatch == null || !_liveMatch.IsComplete
+            ? null : MatchDebriefBuilder.Build(_liveMatch.Result);
 
         public IReadOnlyList<Player> MatchSubstitutionOutOptions
         {

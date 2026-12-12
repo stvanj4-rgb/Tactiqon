@@ -121,4 +121,5 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Embed the live 2D player/ball position snapshot in the match hub UI.
 - [x] Add live substitution controls using active on-pitch players and unused bench players.
 - [x] Add individual player role/focus controls connected to the live simulation and pitch projection.
+- [x] Present a full-time debrief with player ratings, top performers, team analysis and key events.
 - [ ] Connect the animated camera-driven pitch scene and add advanced match presentation controls.

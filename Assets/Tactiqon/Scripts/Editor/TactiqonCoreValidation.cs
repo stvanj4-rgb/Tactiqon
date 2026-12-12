@@ -590,8 +590,11 @@ namespace Tactiqon.Editor
             Require(debrief.Home.ClubId == home.Id && debrief.Away.ClubId == away.Id &&
                     debrief.Home.Players.Count == live.Result.HomePlayerCount &&
                     debrief.Away.Players.Count == live.Result.AwayPlayerCount &&
-                    debrief.Timeline.Count == live.Result.Events.Count,
-                "The full-time debrief must preserve separate home/away player reports and every timeline event.");
+                    debrief.Timeline.Count == live.Result.Events.Count &&
+                    debrief.Summary.PlayerOfTheMatch != null &&
+                    debrief.Summary.TopPerformers.Count > 0 &&
+                    debrief.Summary.KeyEvents.Count > 0,
+                "The full-time debrief must preserve team/player separation, a player of the match, top performers and key events.");
             Require(balance.MatchesAnalyzed == 1 && balance.AverageTotalGoals == live.Result.HomeGoals + live.Result.AwayGoals &&
                     balance.HomeWinRate + balance.DrawRate + balance.AwayWinRate == 100m,
                 "The match balance analyzer must aggregate completed match outcomes consistently.");

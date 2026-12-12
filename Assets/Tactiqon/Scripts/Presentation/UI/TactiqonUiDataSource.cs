@@ -45,6 +45,7 @@ namespace Tactiqon.Presentation.UI
         int LastMatchdayMatchCount { get; }
         IReadOnlyList<MatchEvent> MatchPlaybackEvents { get; }
         MatchPitchFrame LivePitchFrame { get; }
+        MatchDebrief MatchDebrief { get; }
         IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
         IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
         IReadOnlyList<Player> MatchInstructionPlayers { get; }
@@ -99,6 +100,7 @@ namespace Tactiqon.Presentation.UI
         public int LastMatchdayMatchCount => 0;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => new List<MatchEvent>();
         public MatchPitchFrame LivePitchFrame => null;
+        public MatchDebrief MatchDebrief => null;
         public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
         public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
         public IReadOnlyList<Player> MatchInstructionPlayers => new List<Player>();

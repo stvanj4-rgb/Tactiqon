@@ -459,6 +459,57 @@ namespace Tactiqon.Presentation.UI
                 else if (data.MatchPlaybackIsComplete)
                 {
                     match.Add(TactiqonUiTheme.MutedLabel("Konečný výsledek je již zapsán do ligové tabulky a kariérních statistik."));
+                    if (data.MatchDebrief != null)
+                    {
+                        MatchDebrief debrief = data.MatchDebrief;
+                        MatchPostMatchReport summary = debrief.Summary;
+                        var debriefCard = Card(true);
+                        debriefCard.Add(TactiqonUiTheme.Heading("Pozápasové hodnocení", 18));
+                        if (summary.PlayerOfTheMatch != null)
+                        {
+                            debriefCard.Add(TactiqonUiTheme.MutedLabel("HRÁČ ZÁPASU"));
+                            debriefCard.Add(TactiqonUiTheme.Heading(summary.PlayerOfTheMatch.Player.FullName +
+                                "  •  " + summary.PlayerOfTheMatch.Rating.ToString("0.0"), 20));
+                        }
+                        var summaryMetrics = TactiqonUiTheme.Row();
+                        summaryMetrics.Add(Metric(summary.TotalShots.ToString(), "Střely"));
+                        summaryMetrics.Add(Metric(summary.TotalShotsOnTarget.ToString(), "Na branku"));
+                        summaryMetrics.Add(Metric(summary.PassAccuracy.ToString("0.0") + " %", "Přesnost přihrávek"));
+                        summaryMetrics.Add(Metric(summary.TotalSubstitutions.ToString(), "Střídání"));
+                        debriefCard.Add(summaryMetrics);
+                        debriefCard.Add(TactiqonUiTheme.MutedLabel("Nejlepší výkony"));
+                        foreach (MatchPlayerPerformance performer in summary.TopPerformers)
+                        {
+                            var performerRow = TactiqonUiTheme.Row();
+                            performerRow.Add(TactiqonUiTheme.MutedLabel(performer.Rating.ToString("0.0")));
+                            var performerName = new Label(performer.Player.FullName +
+                                "  •  " + performer.Goals + " G  /  " + performer.Assists + " A");
+                            performerName.style.color = TactiqonUiTheme.Text;
+                            performerName.style.flexGrow = 1;
+                            performerRow.Add(performerName);
+                            performerRow.Add(TactiqonUiTheme.MutedLabel(performer.MinutesPlayed + "'"));
+                            debriefCard.Add(performerRow);
+                        }
+                        page.Add(debriefCard);
+
+                        var teamDebrief = Card();
+                        teamDebrief.Add(TactiqonUiTheme.Heading("Týmová analýza", 17));
+                        teamDebrief.Add(TactiqonUiTheme.MutedLabel(data.MatchHomeName + "  •  " +
+                            debrief.Home.Statistics.Shots + " střel  •  " +
+                            debrief.Home.Statistics.Possession + " % držení  •  " +
+                            debrief.Home.PassAccuracy.ToString("0.0") + " % přihrávek"));
+                        teamDebrief.Add(TactiqonUiTheme.MutedLabel(data.MatchAwayName + "  •  " +
+                            debrief.Away.Statistics.Shots + " střel  •  " +
+                            debrief.Away.Statistics.Possession + " % držení  •  " +
+                            debrief.Away.PassAccuracy.ToString("0.0") + " % přihrávek"));
+                        teamDebrief.Add(TactiqonUiTheme.MutedLabel("Klíčové momenty"));
+                        foreach (MatchEvent keyEvent in summary.KeyEvents.Take(8))
+                        {
+                            teamDebrief.Add(TactiqonUiTheme.MutedLabel(keyEvent.Minute + "'  •  " +
+                                keyEvent.Description));
+                        }
+                        page.Add(teamDebrief);
+                    }
                     if (data.HasNextMatchday)
                     {
                         match.Add(TactiqonUiTheme.ActionButton("Přejít na další ligové kolo", () =>
