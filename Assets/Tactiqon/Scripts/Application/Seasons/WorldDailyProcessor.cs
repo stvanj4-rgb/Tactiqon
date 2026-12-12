@@ -25,7 +25,10 @@ namespace Tactiqon.Application.Seasons
 
             var reports = new List<ClubDailyReport>();
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
+            {
+                club.Commercial.ProcessMonthlySponsorPayments(date, club.Finances);
                 reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality));
+            }
 
             world.MarkDayProcessed(date);
             return new WorldDailyReport(date.Date, reports);
