@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
 {
@@ -28,6 +29,23 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<Player> FirstTeamPlayers { get; }
         Player SelectedPlayer { get; }
         IReadOnlyList<LeagueTableEntry> LeagueStandings { get; }
+        bool HasNextMatchday { get; }
+        string NextMatchdayLabel { get; }
+        bool HasMatchPlayback { get; }
+        bool MatchPlaybackIsComplete { get; }
+        bool MatchPlaybackIsHalfTime { get; }
+        int MatchPlaybackMinute { get; }
+        int MatchPlaybackSpeed { get; }
+        int MatchHomeGoals { get; }
+        int MatchAwayGoals { get; }
+        string MatchHomeName { get; }
+        string MatchAwayName { get; }
+        int LastMatchdayMatchCount { get; }
+        IReadOnlyList<MatchEvent> MatchPlaybackEvents { get; }
+        void PlayNextMatchday();
+        void AdvanceMatchPlayback(double realSeconds);
+        void ContinueAfterHalfTime();
+        void SetMatchPlaybackSpeed(int multiplier);
         string GetClubName(string clubId);
         void SelectPlayer(string playerId);
     }
@@ -56,6 +74,23 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
         public Player SelectedPlayer => null;
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => new List<LeagueTableEntry>();
+        public bool HasNextMatchday => false;
+        public string NextMatchdayLabel => "Kariéra zatím není načtena";
+        public bool HasMatchPlayback => false;
+        public bool MatchPlaybackIsComplete => false;
+        public bool MatchPlaybackIsHalfTime => false;
+        public int MatchPlaybackMinute => 0;
+        public int MatchPlaybackSpeed => 1;
+        public int MatchHomeGoals => 0;
+        public int MatchAwayGoals => 0;
+        public string MatchHomeName => string.Empty;
+        public string MatchAwayName => string.Empty;
+        public int LastMatchdayMatchCount => 0;
+        public IReadOnlyList<MatchEvent> MatchPlaybackEvents => new List<MatchEvent>();
+        public void PlayNextMatchday() { }
+        public void AdvanceMatchPlayback(double realSeconds) { }
+        public void ContinueAfterHalfTime() { }
+        public void SetMatchPlaybackSpeed(int multiplier) { }
         public string GetClubName(string clubId) => clubId;
         public void SelectPlayer(string playerId) { }
     }

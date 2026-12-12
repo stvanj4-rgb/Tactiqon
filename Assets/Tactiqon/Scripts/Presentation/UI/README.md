@@ -7,8 +7,10 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Touch-sized bottom navigation and scrollable mobile content.
 - Initial navigable screens: Home, Squad, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club and Settings.
 - Reusable cards, metrics, action buttons and player rows.
-- A read-only `ITactiqonUiDataSource` contract for connecting the career/application layer.
-- A clearly-labelled preview data source is used until a real career/session provider is connected.
+- An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
+- The career match hub can simulate the next complete world matchday across all leagues, record the results, and present the managed club's match through a paced event replay.
+- Match replay supports 1x/2x/3x playback, five-minute advances, a half-time break and a chronological event timeline.
+- A clearly-labelled preview data source remains available when no career has been created.
 
 ## Career start
 - A new career begins with a club-selection screen rather than a hard-coded team.

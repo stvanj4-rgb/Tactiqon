@@ -108,3 +108,12 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add multi-match balance aggregation for goals, result distribution, shots and passing accuracy.
 - [ ] Connect the presentation driver to the final in-game match scene and mobile HUD.
 - [ ] Run large seeded balance batches and tune realistic outcome distributions.
+
+
+## Phase 11 — First connected matchday UI
+- [x] Connect the active career to the world competition manager from the match hub.
+- [x] Simulate the next round across all domestic leagues from the managed club's matchday action.
+- [x] Record all round results in league tables, club histories, player career records and condition through the existing match engine.
+- [x] Present the managed club's match as a paced 1x/2x/3x replay with a half-time stop and event timeline.
+- [ ] Connect the authoritative live manager controller, tactical decisions and substitutions directly to the match hub.
+- [ ] Embed the 2D pitch presentation and live statistics in the final match scene.

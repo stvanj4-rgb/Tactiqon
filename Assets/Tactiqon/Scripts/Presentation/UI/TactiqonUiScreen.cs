@@ -300,18 +300,134 @@ namespace Tactiqon.Presentation.UI
         private static void BuildMatches(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Zápasy", 25));
-            var card = Card(true);
-            card.Add(TactiqonUiTheme.MutedLabel("NÁSLEDUJÍCÍ UTKÁNÍ"));
-            card.Add(TactiqonUiTheme.Heading(data.ClubName + "  –  " + data.NextOpponent, 19));
-            card.Add(TactiqonUiTheme.MutedLabel(data.NextMatchLabel));
-            card.Add(TactiqonUiTheme.ActionButton("Předzápasová příprava", () => navigate(TactiqonScreen.Tactics), true));
-            page.Add(card);
-            var live = Card();
-            live.Add(TactiqonUiTheme.Heading("Zápasový přehled", 17));
-            live.Add(TactiqonUiTheme.MutedLabel("Živé skóre, časová osa událostí a statistiky budou čerpány z LiveMatchController."));
-            live.Add(TactiqonUiTheme.ActionButton("Připravit sestavu", () => navigate(TactiqonScreen.Tactics)));
-            page.Add(live);
-            BuildSimple(page, "Program", "Nedávné výsledky a nadcházející utkání", "Poslední výsledky", "Kompletní kalendář", "Tabulka soutěže");
+            page.Add(TactiqonUiTheme.MutedLabel(data.CompetitionName + " • " + data.SeasonLabel));
+
+            if (!data.HasMatchPlayback)
+            {
+                var upcoming = Card(true);
+                upcoming.Add(TactiqonUiTheme.MutedLabel("NÁSLEDUJÍCÍ UTKÁNÍ"));
+                upcoming.Add(TactiqonUiTheme.Heading(data.ClubName + "  –  " + data.NextOpponent, 20));
+                upcoming.Add(TactiqonUiTheme.MutedLabel(data.NextMatchLabel));
+                if (data.HasNextMatchday)
+                {
+                    upcoming.Add(TactiqonUiTheme.ActionButton("Odehrát celé ligové kolo", () =>
+                    {
+                        data.PlayNextMatchday();
+                        navigate(TactiqonScreen.Matches);
+                    }, true));
+                    upcoming.Add(TactiqonUiTheme.MutedLabel(
+                        "Simulují se také ostatní zápasy stejného kola ve všech ligách. Výsledky se zapíší do tabulek a statistik."));
+                }
+                else
+                {
+                    upcoming.Add(TactiqonUiTheme.MutedLabel("Všechna ligová utkání této sezony jsou odehrána."));
+                }
+                page.Add(upcoming);
+            }
+            else
+            {
+                var match = Card(true);
+                match.Add(TactiqonUiTheme.MutedLabel("ZÁPASOVÝ PŘENOS"));
+                match.Add(TactiqonUiTheme.Heading(data.MatchHomeName + "  –  " + data.MatchAwayName, 18));
+                var score = new Label(data.MatchHomeGoals + " : " + data.MatchAwayGoals);
+                score.style.fontSize = 36;
+                score.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                score.style.color = TactiqonUiTheme.Orange;
+                score.style.marginTop = 4;
+                score.style.marginBottom = 4;
+                match.Add(score);
+
+                string phase = data.MatchPlaybackIsComplete ? "KONEC ZÁPASU" :
+                    data.MatchPlaybackIsHalfTime ? "POLOČAS" : data.MatchPlaybackMinute + ". MINUTA";
+                match.Add(TactiqonUiTheme.MutedLabel(phase + "  •  " + data.MatchPlaybackMinute + " / 90"));
+                match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
+                    data.LastMatchdayMatchCount));
+
+                if (data.MatchPlaybackIsHalfTime)
+                {
+                    match.Add(TactiqonUiTheme.ActionButton("Pokračovat do 2. poločasu", () =>
+                    {
+                        data.ContinueAfterHalfTime();
+                        navigate(TactiqonScreen.Matches);
+                    }, true));
+                }
+                else if (data.MatchPlaybackIsComplete)
+                {
+                    match.Add(TactiqonUiTheme.MutedLabel("Konečný výsledek je již zapsán do ligové tabulky a kariérních statistik."));
+                    if (data.HasNextMatchday)
+                    {
+                        match.Add(TactiqonUiTheme.ActionButton("Přejít na další ligové kolo", () =>
+                        {
+                            data.PlayNextMatchday();
+                            navigate(TactiqonScreen.Matches);
+                        }, true));
+                    }
+                    else
+                    {
+                        match.Add(TactiqonUiTheme.MutedLabel("Sezona v této soutěži je dokončena."));
+                    }
+                }
+                else
+                {
+                    var speeds = TactiqonUiTheme.Row();
+                    speeds.Add(TactiqonUiTheme.ActionButton("1×", () =>
+                    {
+                        data.SetMatchPlaybackSpeed(1);
+                        navigate(TactiqonScreen.Matches);
+                    }, data.MatchPlaybackSpeed == 1));
+                    speeds.Add(TactiqonUiTheme.ActionButton("2×", () =>
+                    {
+                        data.SetMatchPlaybackSpeed(2);
+                        navigate(TactiqonScreen.Matches);
+                    }, data.MatchPlaybackSpeed == 2));
+                    speeds.Add(TactiqonUiTheme.ActionButton("3×", () =>
+                    {
+                        data.SetMatchPlaybackSpeed(3);
+                        navigate(TactiqonScreen.Matches);
+                    }, data.MatchPlaybackSpeed == 3));
+                    match.Add(speeds);
+                    match.Add(TactiqonUiTheme.ActionButton("Posunout o 5 minut", () =>
+                    {
+                        data.AdvanceMatchPlayback(10.0);
+                        navigate(TactiqonScreen.Matches);
+                    }, true));
+                    match.Add(TactiqonUiTheme.MutedLabel("Přenos lze kdykoliv pozastavit tím, že jej neposuneš. O poločase se automaticky zastaví."));
+                }
+                page.Add(match);
+
+                var timeline = Card();
+                timeline.Add(TactiqonUiTheme.Heading("Časová osa utkání", 17));
+                if (data.MatchPlaybackEvents.Count == 0)
+                {
+                    timeline.Add(TactiqonUiTheme.MutedLabel("Zatím bez zaznamenaných událostí."));
+                }
+                else
+                {
+                    foreach (MatchEvent item in data.MatchPlaybackEvents.Reverse().Take(10))
+                    {
+                        var eventRow = TactiqonUiTheme.Row();
+                        var minute = new Label(item.Minute + "'");
+                        minute.style.minWidth = 34;
+                        minute.style.color = TactiqonUiTheme.Orange;
+                        minute.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                        var description = new Label(item.Description);
+                        description.style.flexGrow = 1;
+                        description.style.whiteSpace = WhiteSpace.Normal;
+                        description.style.color = TactiqonUiTheme.Text;
+                        eventRow.Add(minute);
+                        eventRow.Add(description);
+                        timeline.Add(eventRow);
+                    }
+                }
+                page.Add(timeline);
+            }
+
+            var navigation = Card();
+            navigation.Add(TactiqonUiTheme.Heading("Další přehledy", 17));
+            navigation.Add(TactiqonUiTheme.ActionButton("Předzápasová taktika", () => navigate(TactiqonScreen.Tactics)));
+            navigation.Add(TactiqonUiTheme.ActionButton("Ligová tabulka", () => navigate(TactiqonScreen.Competitions)));
+            navigation.Add(TactiqonUiTheme.ActionButton("Statistiky hráčů", () => navigate(TactiqonScreen.Statistics)));
+            page.Add(navigation);
         }
 
         private static void BuildTransfers(VisualElement page, Action<TactiqonScreen> navigate)
