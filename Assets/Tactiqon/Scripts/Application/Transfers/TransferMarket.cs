@@ -234,6 +234,31 @@ namespace Tactiqon.Application.Transfers
             return CalculateMarketValue(player, valuationDate, estimatedAbility, estimatedPotential);
         }
 
+        /// <summary>Returns a low, central and high valuation so the club can see how uncertain its scouting estimate is.</summary>
+        public static ScoutedMarketValueRange EstimateScoutedMarketValueRange(
+            Player player, ScoutingReport report, DateTime valuationDate)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            if (!string.Equals(player.Id, report.PlayerId, StringComparison.Ordinal))
+                throw new ArgumentException("The scouting report belongs to a different player.", nameof(report));
+            if (report.ReportDate > valuationDate.Date)
+                throw new ArgumentException("A future scouting report cannot be used for a valuation.", nameof(report));
+
+            int abilityMin = report.EstimatedAbilityMin;
+            int abilityMax = report.EstimatedAbilityMax;
+            int abilityEstimate = (abilityMin + abilityMax) / 2;
+            int potentialMin = Math.Min(100, abilityMin + report.EstimatedDevelopmentMin);
+            int potentialMax = Math.Min(100, abilityMax + report.EstimatedDevelopmentMax);
+            int potentialEstimate = Math.Min(100,
+                abilityEstimate + (report.EstimatedDevelopmentMin + report.EstimatedDevelopmentMax) / 2);
+
+            long minimum = CalculateMarketValue(player, valuationDate, abilityMin, potentialMin);
+            long estimated = CalculateMarketValue(player, valuationDate, abilityEstimate, potentialEstimate);
+            long maximum = CalculateMarketValue(player, valuationDate, abilityMax, potentialMax);
+            return new ScoutedMarketValueRange(minimum, estimated, Math.Max(estimated, maximum));
+        }
+
         /// <summary>Calculates a negotiation threshold from the club's own scouting assessment.</summary>
         public static long EstimateMinimumAcceptedFee(Player player, Club sellingClub, Club buyingClub,
             DateTime date, ScoutingReport report)
@@ -324,5 +349,22 @@ namespace Tactiqon.Application.Transfers
         private TransferOffer GetOffer(string id) => _offers.TryGetValue(id, out TransferOffer offer) ? offer : throw new KeyNotFoundException("Offer not found.");
         private Club FindOwner(string playerId) => _world.Clubs.Values.FirstOrDefault(club => club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
         private void RecalculateWages(Club club) => club.Finances.SetPlayerWages(club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
+
+    public sealed class ScoutedMarketValueRange
+    {
+        public long Minimum { get; }
+        public long Estimated { get; }
+        public long Maximum { get; }
+
+        internal ScoutedMarketValueRange(long minimum, long estimated, long maximum)
+        {
+            if (minimum < 0 || estimated < minimum || maximum < estimated)
+                throw new ArgumentOutOfRangeException(nameof(minimum));
+            Minimum = minimum;
+            Estimated = estimated;
+            Maximum = maximum;
+        }
+    }
+
     }
 }
