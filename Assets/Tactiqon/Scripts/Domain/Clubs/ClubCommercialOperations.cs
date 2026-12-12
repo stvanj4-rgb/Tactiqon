@@ -30,6 +30,14 @@ namespace Tactiqon.Domain.Clubs
             if (countryStrength < 1 || countryStrength > 100) throw new ArgumentOutOfRangeException(nameof(countryStrength));
             int tierScale = 6 - tier;
             Stadium.SetCapacityForWorldGeneration(6000 + tierScale * 4500 + countryStrength * 80);
+            switch (tier)
+            {
+                case 1: Stadium.SetTicketPrices(20, 42, 13); break;
+                case 2: Stadium.SetTicketPrices(14, 29, 9); break;
+                case 3: Stadium.SetTicketPrices(10, 21, 6); break;
+                case 4: Stadium.SetTicketPrices(7, 15, 4); break;
+                case 5: Stadium.SetTicketPrices(4, 9, 3); break;
+            }
             Supporters.SetSupporterBase(7000 + tierScale * 5500 + countryStrength * 180);
             Reputation.SetInitialValue(Math.Max(15, countryStrength - (tier - 1) * 8));
         }
