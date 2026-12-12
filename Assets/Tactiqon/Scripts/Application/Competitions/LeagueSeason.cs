@@ -18,6 +18,8 @@ namespace Tactiqon.Application.Competitions
         private readonly MatchDaySimulator _detailedSimulator = new MatchDaySimulator();
         private readonly MatchSimulator _simulator;
 
+        internal IReadOnlyCollection<int> PlayedFixtureIndexes => _playedFixtureIndexes;
+
         public string LeagueId { get; }
         public IReadOnlyList<LeagueFixture> Fixtures { get; }
         public LeagueTable Table { get; }
@@ -36,6 +38,38 @@ namespace Tactiqon.Application.Competitions
 
             for (int i = 0; i < clubIds.Count; i++)
                 Table.AddClub(clubIds[i]);
+        }
+
+        internal LeagueSeason(string leagueId, IReadOnlyList<LeagueFixture> fixtures,
+            IReadOnlyList<LeagueTableEntry> standings)
+        {
+            if (string.IsNullOrWhiteSpace(leagueId)) throw new ArgumentException("League id is required.", nameof(leagueId));
+            if (fixtures == null || standings == null) throw new ArgumentNullException("Fixtures and standings are required.");
+            LeagueId = leagueId;
+            Fixtures = new List<LeagueFixture>(fixtures).AsReadOnly();
+            Table = new LeagueTable();
+            _simulator = new MatchSimulator();
+            foreach (LeagueTableEntry entry in standings)
+                Table.RestoreEntry(entry.ClubId, entry.Played, entry.Won, entry.Drawn, entry.Lost,
+                    entry.GoalsFor, entry.GoalsAgainst);
+        }
+
+        internal void RestorePlayedFixture(int fixtureIndex, MatchResult result, MatchDayResult detailedResult)
+        {
+            if (fixtureIndex < 0 || fixtureIndex >= Fixtures.Count || _playedFixtureIndexes.Contains(fixtureIndex))
+                throw new FormatException("Saved league fixture index is invalid or duplicated.");
+            if (result == null && detailedResult == null)
+                throw new FormatException("A played fixture must contain a result.");
+            LeagueFixture fixture = Fixtures[fixtureIndex];
+            int homeGoals = detailedResult != null ? detailedResult.HomeGoals : result.HomeGoals;
+            int awayGoals = detailedResult != null ? detailedResult.AwayGoals : result.AwayGoals;
+            string homeId = detailedResult != null ? detailedResult.HomeClubId : result.HomeTeamId;
+            string awayId = detailedResult != null ? detailedResult.AwayClubId : result.AwayTeamId;
+            if (homeId != fixture.HomeClubId || awayId != fixture.AwayClubId)
+                throw new FormatException("Saved match result does not match its fixture.");
+            if (result != null) _results.Add(fixtureIndex, result);
+            if (detailedResult != null) _detailedResults.Add(fixtureIndex, detailedResult);
+            _playedFixtureIndexes.Add(fixtureIndex);
         }
 
         public MatchResult PlayFixture(int fixtureIndex, MatchSimulationSettings settings)
