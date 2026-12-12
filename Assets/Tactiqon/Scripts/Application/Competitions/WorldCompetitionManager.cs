@@ -39,6 +39,7 @@ namespace Tactiqon.Application.Competitions
 
         public int SeasonNumber => _seasonNumber;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
+        internal IReadOnlyCollection<int> PlayedWorldRounds => _playedWorldRounds;
 
         internal void RestoreLeague(LeagueSeason league)
         {
