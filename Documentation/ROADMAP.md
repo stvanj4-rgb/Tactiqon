@@ -99,6 +99,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add runtime-generated pitch surface, field markings, team markers and ball rendering.
 - [x] Add orthographic camera modes for full-pitch, tactical and ball-follow framing.
 - [x] Add presentation driver and interpolated pitch frames.
+- [x] Position pitch players by assigned role and apply individual attack, defend, press and roam focus shifts.
 - [x] Add unified live presentation snapshots for HUD, pitch, timeline and momentum.
 - [x] Add chronological and major-event match timeline models.
 - [x] Add live individual player instruction changes that affect subsequent simulation minutes.
@@ -125,4 +126,6 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add automatic live playback with pause/resume, live score/clock, pitch marker and event timeline updates, and half-time/full-time stops.
 - [x] Refresh live shots, shots on target, possession, passing accuracy and recent momentum throughout automatic playback.
 - [x] Connect the animated camera-driven pitch scene to the live match hub with a render-texture feed and full-pitch, ball-follow and tactical camera modes.
-- [ ] Add advanced match presentation controls and richer event-specific pitch highlights.
+- [x] Add event-specific pitch highlights for goals, shots, saves, corners, key passes and tackles.
+- [x] Validate that live role/focus changes alter the projected tactical player position.
+- [ ] Add advanced match presentation controls and richer event-specific player/goal-area sequences.
