@@ -120,6 +120,15 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
+        public bool FireScout(string scoutId)
+        {
+            ClubStaffMember scout = _club.Staff.Members.FirstOrDefault(member =>
+                member.Id == scoutId && member.Role == StaffRole.Scout);
+            if (scout == null) return false;
+            _club.Staff.Fire(scoutId, _club.Finances);
+            return true;
+        }
+
         public bool ScoutPlayer(string playerId)
         {
             if (_club.Staff.Best(StaffRole.Scout) == null) return false;
