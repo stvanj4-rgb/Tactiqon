@@ -772,6 +772,40 @@ namespace Tactiqon.Editor
                 highExposure.Attributes.Stamina - 350;
             Require(highGrowth > lowGrowth,
                 "High-quality training and meaningful match exposure must produce more development than minimal training without match minutes.");
+
+            Player lowResistance = null;
+            Player highResistance = null;
+            for (int i = 0; i < 10000 && (lowResistance == null || highResistance == null); i++)
+            {
+                Player candidate = CreateValidationPlayer("decline_profile_" + i, 39);
+                if (candidate.DevelopmentProfile.DeclineResistance <= 75 && lowResistance == null)
+                    lowResistance = candidate;
+                if (candidate.DevelopmentProfile.DeclineResistance >= 125 && highResistance == null)
+                    highResistance = candidate;
+            }
+            Require(lowResistance != null && highResistance != null,
+                "Development validation must find both low- and high-decline-resistance player profiles.");
+
+            int lowResistanceBefore = lowResistance.Attributes.Pace + lowResistance.Attributes.Shooting +
+                lowResistance.Attributes.Passing + lowResistance.Attributes.Technique +
+                lowResistance.Attributes.Defending + lowResistance.Attributes.Physical +
+                lowResistance.Attributes.Stamina;
+            int highResistanceBefore = highResistance.Attributes.Pace + highResistance.Attributes.Shooting +
+                highResistance.Attributes.Passing + highResistance.Attributes.Technique +
+                highResistance.Attributes.Defending + highResistance.Attributes.Physical +
+                highResistance.Attributes.Stamina;
+            PlayerDevelopmentEngine.AdvanceSeason(lowResistance, 1800, 60);
+            PlayerDevelopmentEngine.AdvanceSeason(highResistance, 1800, 60);
+            int lowResistanceLoss = lowResistanceBefore - (lowResistance.Attributes.Pace +
+                lowResistance.Attributes.Shooting + lowResistance.Attributes.Passing +
+                lowResistance.Attributes.Technique + lowResistance.Attributes.Defending +
+                lowResistance.Attributes.Physical + lowResistance.Attributes.Stamina);
+            int highResistanceLoss = highResistanceBefore - (highResistance.Attributes.Pace +
+                highResistance.Attributes.Shooting + highResistance.Attributes.Passing +
+                highResistance.Attributes.Technique + highResistance.Attributes.Defending +
+                highResistance.Attributes.Physical + highResistance.Attributes.Stamina);
+            Require(lowResistanceLoss >= highResistanceLoss && lowResistanceLoss <= 14,
+                "Age-related decline must respect individual resistance without causing extreme single-season attribute losses.");
         }
 
         private static void ValidateScoutingExperience()
