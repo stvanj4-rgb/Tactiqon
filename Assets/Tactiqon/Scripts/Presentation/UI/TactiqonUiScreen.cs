@@ -9,7 +9,7 @@ namespace Tactiqon.Presentation.UI
 {
     internal enum TactiqonScreen
     {
-        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club, Settings
+        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Finances, Competitions, Statistics, Club, Settings, Departments
     }
 
     internal static class TactiqonUiScreenBuilder
@@ -32,6 +32,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
                 case TactiqonScreen.Club: BuildClub(page, data); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
+                case TactiqonScreen.Departments: BuildDepartments(page, navigate); break;
             }
             return page;
         }
@@ -760,6 +761,36 @@ namespace Tactiqon.Presentation.UI
             card.Add(TactiqonUiTheme.ActionButton("Prohlédnout soupisku", () => navigate(TactiqonScreen.Squad)));
             page.Add(card);
             BuildSimple(page, "Trh hráčů", "Vyhledávání podle pozice, věku a schopností", "Doporučení skautů", "Sledovaní hráči", "Historie přestupů");
+        }
+
+        private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Kompletní přístup ke správě klubu a všem herním sekcím."));
+
+            var club = Card(true);
+            club.Add(TactiqonUiTheme.Heading("Klub a zázemí", 17));
+            AddShortcut(club, "Přehled klubu", () => navigate(TactiqonScreen.Club));
+            AddShortcut(club, "Finance", () => navigate(TactiqonScreen.Finances));
+            page.Add(club);
+
+            var squad = Card();
+            squad.Add(TactiqonUiTheme.Heading("Sportovní úsek", 17));
+            AddShortcut(squad, "Taktika a sestava", () => navigate(TactiqonScreen.Tactics));
+            AddShortcut(squad, "Akademie", () => navigate(TactiqonScreen.Academy));
+            AddShortcut(squad, "Přestupový trh", () => navigate(TactiqonScreen.Transfers));
+            page.Add(squad);
+
+            var analysis = Card();
+            analysis.Add(TactiqonUiTheme.Heading("Soutěže a analýza", 17));
+            AddShortcut(analysis, "Soutěže a tabulky", () => navigate(TactiqonScreen.Competitions));
+            AddShortcut(analysis, "Statistiky", () => navigate(TactiqonScreen.Statistics));
+            page.Add(analysis);
+
+            var preferences = Card();
+            preferences.Add(TactiqonUiTheme.Heading("Hra", 17));
+            AddShortcut(preferences, "Nastavení", () => navigate(TactiqonScreen.Settings));
+            page.Add(preferences);
         }
 
         private static void BuildSimple(VisualElement page, string title, string subtitle, string a, string b, string c)
