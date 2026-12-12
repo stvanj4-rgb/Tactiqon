@@ -13,7 +13,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - The managed fixture is committed to its league table and club histories only after full-time; it is not simulated a second time.
 - Match management controls operate on the active live simulation: substitutions use currently active players and unused bench players, while individual roles and focus update the live pitch and event timeline.
 - Full-time now presents a post-match debrief with player of the match, top performers, team statistics and key events.
-- Automatic live playback can be started and paused; the score, clock, 2D pitch markers and event timeline update while the match runs, with an automatic stop at half-time and full-time.
+- Automatic live playback can be started and paused; the score, clock, 2D pitch markers, event timeline, live shots, shots on target, possession, passing accuracy and recent momentum update while the match runs, with an automatic stop at half-time and full-time.
 - A clearly-labelled preview data source remains available when no career has been created.
 
 ## Career start
@@ -28,4 +28,4 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - All primary actions use large touch targets.
 
 ## Important current limitation
-This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The existing 2D pitch presentation driver still needs to be instantiated in a dedicated match scene and connected to the live UI; substitutions and individual player instructions also need UI controls.
+This is the first functional UI shell and visual prototype, not the finished production UI. Preview club/player values are demonstration data. Domain actions such as signing players, changing tactics, advancing a career and saving a game must be connected to application services before those controls can modify a real career. The camera-driven pitch presentation driver still needs to be instantiated in a dedicated match scene and connected to the mobile match HUD. The current embedded UI pitch remains a lightweight tactical overview.
