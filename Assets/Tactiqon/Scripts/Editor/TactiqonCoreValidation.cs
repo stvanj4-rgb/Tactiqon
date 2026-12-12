@@ -1301,6 +1301,22 @@ namespace Tactiqon.Editor
             Require(sponsorClub.Finances.Balance == sponsorBalance + 200000,
                 "A continuing sponsor contract must receive its next monthly instalment.");
 
+            GeneratedFootballWorld stadiumWorld = FootballWorldGenerator.Generate(20261219);
+            Club stadiumClub = stadiumWorld.Clubs["valtorra_t1_c01"];
+            long stadiumBalance = stadiumClub.Finances.Balance;
+            var stadiumDailyProcessor = new WorldDailyProcessor();
+            stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 2), 35, 70);
+            long monthlyStadiumCost = stadiumClub.Commercial.Stadium.MonthlyOperatingCost;
+            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost &&
+                    stadiumClub.Finances.Transactions.Any(item => item.Id == "stadium_operations_202608"),
+                "Monthly stadium operating costs must be recorded during world-day processing.");
+            stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 8, 3), 35, 70);
+            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost,
+                "Monthly stadium operating costs must not be charged twice in one month.");
+            stadiumDailyProcessor.ProcessDay(stadiumWorld, new DateTime(2026, 9, 1), 35, 70);
+            Require(stadiumClub.Finances.Balance == stadiumBalance - monthlyStadiumCost * 2,
+                "Stadium operating costs must recur in the following month.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261217);
             Club home = world.Clubs["valtorra_t1_c01"];
             Club away = world.Clubs["castelia_t1_c01"];
