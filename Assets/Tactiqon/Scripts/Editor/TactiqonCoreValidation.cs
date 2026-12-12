@@ -290,6 +290,22 @@ namespace Tactiqon.Editor
                     }
                 }
             }
+            long eliteBalance = generated.Clubs["castelia_t1_c01"].Finances.Balance;
+            long smallestTopTierBalance = generated.Clubs["castelia_t1_c16"].Finances.Balance;
+            long secondTierBalance = generated.Clubs["castelia_t2_c01"].Finances.Balance;
+            long lowestTierBalance = generated.Clubs["castelia_t5_c10"].Finances.Balance;
+            Require(eliteBalance >= 90000000,
+                "An elite top-flight club must begin with a balance close to one hundred million.");
+            Require(smallestTopTierBalance >= 30000000 && smallestTopTierBalance < eliteBalance,
+                "Smaller top-flight clubs must have budgets in the tens of millions, below elite clubs.");
+            Require(secondTierBalance < smallestTopTierBalance && secondTierBalance >= 10000000,
+                "Second-tier clubs must have materially smaller budgets than top-flight clubs.");
+            Require(lowestTierBalance < 1000000,
+                "The weakest fifth-tier clubs must start below one million.");
+            Require(generated.Clubs["castelia_t1_c01"].Finances.WeeklyWageTotal >
+                    generated.Clubs["castelia_t5_c10"].Finances.WeeklyWageTotal * 5,
+                "Elite clubs must support substantially higher weekly payrolls than the weakest lower-tier clubs.");
+
             GeneratedFootballWorld repeated = FootballWorldGenerator.Generate(20261211);
             Require(repeated.ClubCount == generated.ClubCount && repeated.PlayerCount == generated.PlayerCount,
                 "The same world-generation seed must produce the same world size.");
