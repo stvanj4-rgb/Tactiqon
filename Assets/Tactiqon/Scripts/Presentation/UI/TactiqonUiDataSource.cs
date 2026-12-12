@@ -28,6 +28,8 @@ namespace Tactiqon.Presentation.UI
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
+        IReadOnlyList<Player> U19Players { get; }
+        IReadOnlyList<Player> U15Players { get; }
         Player SelectedPlayer { get; }
         IReadOnlyList<LeagueTableEntry> LeagueStandings { get; }
         bool HasNextMatchday { get; }
@@ -88,6 +90,8 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
+        public IReadOnlyList<Player> U19Players => new List<Player>();
+        public IReadOnlyList<Player> U15Players => new List<Player>();
         public Player SelectedPlayer => null;
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => new List<LeagueTableEntry>();
         public bool HasNextMatchday => false;
