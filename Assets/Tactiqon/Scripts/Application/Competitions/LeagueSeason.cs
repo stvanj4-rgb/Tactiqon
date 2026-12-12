@@ -95,6 +95,31 @@ namespace Tactiqon.Application.Competitions
             return result;
         }
 
+        /// <summary>Records a result produced by an externally-driven authoritative live session.</summary>
+        public MatchDayResult RecordDetailedFixtureResult(int fixtureIndex, Club homeClub,
+            Club awayClub, MatchDayResult result, MatchDaySettings settings)
+        {
+            if (fixtureIndex < 0 || fixtureIndex >= Fixtures.Count)
+                throw new ArgumentOutOfRangeException(nameof(fixtureIndex));
+            if (homeClub == null || awayClub == null || result == null || settings == null)
+                throw new ArgumentNullException("Clubs, result and settings are required.");
+            if (_playedFixtureIndexes.Contains(fixtureIndex))
+                throw new InvalidOperationException("This fixture has already been played.");
+            LeagueFixture fixture = Fixtures[fixtureIndex];
+            if (fixture.HomeClubId != homeClub.Id || fixture.AwayClubId != awayClub.Id ||
+                result.HomeClubId != homeClub.Id || result.AwayClubId != awayClub.Id)
+                throw new InvalidOperationException("The live result does not match the scheduled fixture.");
+            string matchId = settings.MatchId ?? LeagueId + "_season_" + settings.SeasonNumber + "_fixture_" + fixtureIndex;
+            if (homeClub.CompetitionHistory.HasRecorded(matchId) || awayClub.CompetitionHistory.HasRecorded(matchId))
+                throw new InvalidOperationException("This match is already present in a club's permanent history.");
+            Table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId, result.HomeGoals, result.AwayGoals);
+            homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+            awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            _detailedResults.Add(fixtureIndex, result);
+            _playedFixtureIndexes.Add(fixtureIndex);
+            return result;
+        }
+
         public IReadOnlyList<MatchResult> PlayRound(int round, Func<LeagueFixture, MatchSimulationSettings> settingsFactory)
         {
             if (round < 1)
