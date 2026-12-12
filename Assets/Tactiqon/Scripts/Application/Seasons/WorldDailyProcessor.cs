@@ -28,6 +28,7 @@ namespace Tactiqon.Application.Seasons
             {
                 club.Commercial.ProcessMonthlySponsorPayments(date, club.Finances);
                 club.Commercial.ProcessMonthlyStadiumOperations(date, club.Finances);
+                club.Finances.SettleOutstandingPayrollObligations(date);
                 reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality));
             }
 
