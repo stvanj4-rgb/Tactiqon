@@ -72,21 +72,31 @@ namespace Tactiqon.Domain
                     {
                         string clubId = country.Id + "_t" + league.Tier + "_c" + (clubIndex + 1).ToString("D2");
                         string clubName = CreateUniqueClubName(country.Id, league.Tier, clubIndex, usedClubNames);
-                        List<Player> squad = GenerateSquad(random, clubId, country.Id, league.Tier, usedPlayerNames);
-                        double financialStrength = Math.Max(0.18, (CountryStrength[country.Id] - (league.Tier - 1) * 6) / 74.0);
-                        var finances = new ClubFinances(
-                            (long)(22000000 * financialStrength),
-                            (long)(8000000 * financialStrength),
-                            (long)(350000 * financialStrength));
+                        double clubStandingFactor = GetClubStandingFactor(clubIndex, clubCount);
+                        double countryFactor = 0.88 + CountryStrength[country.Id] / 500.0;
+                        List<Player> squad = GenerateSquad(random, clubId, country.Id,
+                            league.Tier, clubStandingFactor, usedPlayerNames);
+                        long initialBalance = (long)(GetTierBalanceBase(league.Tier) *
+                            clubStandingFactor * countryFactor);
+                        long playerWages = squad.Sum(player => GetWeeklyPlayerWage(player, league.Tier, clubStandingFactor));
+                        long weeklyWageBudget = Math.Max(1, (long)(playerWages * 1.35));
+                        var finances = new ClubFinances(initialBalance,
+                            Math.Max(1, (long)(initialBalance * 0.30)), weeklyWageBudget);
+                        foreach (Player player in squad)
+                        {
+                            long wage = GetWeeklyPlayerWage(player, league.Tier, clubStandingFactor);
+                            player.TransferContract(new DateTime(2026, 7, 1),
+                                new DateTime(2029, 6, 30), wage);
+                        }
                         var club = new Club(clubId, clubName, country.Id, squad, false, finances);
                         club.Commercial.ConfigureForLeagueTier(league.Tier, CountryStrength[country.Id]);
                         int sponsorIndex = (clubIndex + league.Tier * 3 + CountryStrength[country.Id]) % SponsorBrands.Length;
-                        long sponsorValue = 250000 + (long)(financialStrength * 1500000);
+                        long sponsorValue = Math.Max(12000, initialBalance / 20);
                         club.Commercial.AddSponsor(new SponsorshipAgreement(
                             clubId + "_main_sponsor", SponsorBrands[sponsorIndex],
                             new DateTime(2026, 7, 1), new DateTime(2027, 6, 30),
-                            sponsorValue, 10000 + (long)(financialStrength * 25000),
-                            5000 + (long)(financialStrength * 12000)));
+                            sponsorValue, Math.Max(500, sponsorValue / 120),
+                            Math.Max(250, sponsorValue / 240)));
 
                         clubs.Add(clubId, club);
                         league.ClubIds.Add(clubId);
@@ -98,12 +108,13 @@ namespace Tactiqon.Domain
         }
 
         private static List<Player> GenerateSquad(Random random, string clubId, string countryId,
-            int tier, HashSet<string> usedPlayerNames)
+            int tier, double clubStandingFactor, HashSet<string> usedPlayerNames)
         {
             var squad = new List<Player>(25);
             int countryRating = CountryStrength[countryId];
             int tierAdjustment = (tier - 1) * 6;
-            int clubVariation = random.Next(-3, 4);
+            int clubVariation = random.Next(-2, 3) +
+                (int)Math.Round((clubStandingFactor - 1.0) * 5.0);
 
             for (int i = 0; i < 25; i++)
             {
@@ -127,6 +138,46 @@ namespace Tactiqon.Domain
             }
 
             return squad;
+        }
+
+        private static long GetTierBalanceBase(int tier)
+        {
+            switch (tier)
+            {
+                case 1: return 60000000;
+                case 2: return 18000000;
+                case 3: return 6000000;
+                case 4: return 2000000;
+                case 5: return 500000;
+                default: throw new ArgumentOutOfRangeException(nameof(tier));
+            }
+        }
+
+        private static double GetClubStandingFactor(int clubIndex, int clubCount)
+        {
+            if (clubCount <= 1) return 1.0;
+            double progress = (double)clubIndex / (clubCount - 1);
+            return 1.55 - progress * 0.85;
+        }
+
+        private static long GetWeeklyPlayerWage(Player player, int tier, double clubStandingFactor)
+        {
+            int overall = (player.Attributes.Pace + player.Attributes.Shooting +
+                player.Attributes.Passing + player.Attributes.Technique +
+                player.Attributes.Defending + player.Attributes.Physical +
+                player.Attributes.Stamina) / 7;
+            long tierBase;
+            long ratingScale;
+            switch (tier)
+            {
+                case 1: tierBase = 4500; ratingScale = 65; break;
+                case 2: tierBase = 2300; ratingScale = 40; break;
+                case 3: tierBase = 1100; ratingScale = 25; break;
+                case 4: tierBase = 500; ratingScale = 16; break;
+                case 5: tierBase = 180; ratingScale = 9; break;
+                default: throw new ArgumentOutOfRangeException(nameof(tier));
+            }
+            return Math.Max(100, (long)((tierBase + overall * ratingScale) * clubStandingFactor));
         }
 
         private static int Attribute(Random random, int baseLevel, int positionalBonus)
