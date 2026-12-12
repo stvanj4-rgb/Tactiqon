@@ -1085,6 +1085,18 @@ namespace Tactiqon.Editor
             Require(pitchFrame.Players.Count >= 22 && pitchFrame.Ball.X >= 0f &&
                     pitchFrame.Ball.X <= 1f && pitchFrame.Ball.Y >= 0f && pitchFrame.Ball.Y <= 1f,
                 "The 2D pitch must present both teams and a valid ball position from match possession events.");
+            var kickoffSimulator = new MatchDaySimulator();
+            var kickoffSettings = new MatchDaySettings(20261214, 1,
+                new DateTime(2026, 8, 17), 65, "validation_kickoff_possession");
+            MatchDaySimulator.LiveSession kickoffSession = kickoffSimulator.BeginLiveSession(home, away,
+                homeLineup, awayLineup, new MatchTactics(), new MatchTactics(), kickoffSettings);
+            MatchEvent kickoffPossession = kickoffSession.Events.Single(item =>
+                item.Type == MatchEventType.PossessionChange);
+            MatchPitchFrame kickoffFrame = MatchPitchProjector.CreateFrame(homeLineup, awayLineup,
+                0, kickoffSession.Events, null, null, home.Id, away.Id);
+            Require((kickoffPossession.TeamId == home.Id && kickoffFrame.Ball.X < 0.5f) ||
+                    (kickoffPossession.TeamId == away.Id && kickoffFrame.Ball.X > 0.5f),
+                "The 2D pitch must show the correct team in possession from the opening kick-off.");
 
             var legacySimulator = new MatchDaySimulator();
             var legacySettings = new MatchDaySettings(20261213, 1,
