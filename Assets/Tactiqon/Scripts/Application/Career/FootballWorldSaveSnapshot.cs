@@ -207,6 +207,8 @@ namespace Tactiqon.Application.Career
 
             var allPlayerIds = new HashSet<string>(activeIds, StringComparer.Ordinal);
             allPlayerIds.UnionWith(retiredIds);
+            var playerWeeklyWages = ActivePlayers.ToDictionary(player => player.Id,
+                player => player.Contract.WeeklyWage, StringComparer.Ordinal);
             var clubIds = new HashSet<string>(StringComparer.Ordinal);
             var rosterIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (ClubData club in Clubs)
@@ -215,7 +217,7 @@ namespace Tactiqon.Application.Career
                     string.IsNullOrWhiteSpace(club.Name) || !countryIds.Contains(club.CountryId) ||
                     !clubIds.Add(club.Id))
                     throw new FormatException("World snapshot contains invalid club data.");
-                club.Validate(activeIds, allPlayerIds, rosterIds);
+                club.Validate(activeIds, allPlayerIds, playerWeeklyWages, rosterIds);
             }
 
             var leagueClubIds = new HashSet<string>(StringComparer.Ordinal);
@@ -311,7 +313,7 @@ namespace Tactiqon.Application.Career
             };
 
             public void Validate(HashSet<string> activeIds, HashSet<string> allPlayerIds,
-                HashSet<string> allRosterIds)
+                Dictionary<string, long> playerWeeklyWages, HashSet<string> allRosterIds)
             {
                 if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
                     throw new FormatException("Club snapshot is missing squad collections.");
@@ -367,6 +369,10 @@ namespace Tactiqon.Application.Career
                 ValidateTeam(BTeamIds, activeIds, allRosterIds, 25);
                 ValidateTeam(U19Ids, activeIds, allRosterIds, 25);
                 ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
+                long rosterWages = FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
+                    .Sum(id => playerWeeklyWages[id]);
+                if (rosterWages != Finances.WeeklyPlayerWages)
+                    throw new FormatException("Saved player wages do not match the registered club squads.");
                 if (BTeamIds.Length > 0 && !BTeamUnlocked)
                     throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
             }
