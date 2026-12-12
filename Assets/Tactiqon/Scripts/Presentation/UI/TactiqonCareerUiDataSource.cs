@@ -125,6 +125,11 @@ namespace Tactiqon.Presentation.UI
             _pitchPresentation?.SetCameraMode(mode);
         }
 
+        public void SetMatchPitchPresentationVisible(bool visible)
+        {
+            _pitchPresentation?.SetPresentationVisible(visible);
+        }
+
         private void RefreshMatchPitchPresentation()
         {
             _pitchPresentation?.RefreshFromController();
