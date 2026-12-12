@@ -692,7 +692,7 @@ namespace Tactiqon.Application.Career
                                 throw new FormatException("Saved payroll obligations contain an empty entry.");
                             obligation.Validate();
                             if (!obligationIds.Add(obligation.Id) ||
-                                ids.Contains("payroll_" + obligation.Id))
+                                ids.Contains(obligation.Id))
                                 throw new FormatException("Saved payroll obligations contain duplicate or already-paid IDs.");
                         }
                     }
