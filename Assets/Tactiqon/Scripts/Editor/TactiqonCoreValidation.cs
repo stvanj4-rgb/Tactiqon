@@ -990,6 +990,14 @@ namespace Tactiqon.Editor
             Require(result.HomeGoals == result.HomeStatistics.Goals &&
                     result.AwayGoals == result.AwayStatistics.Goals,
                 "Detailed match score and team statistics must agree.");
+
+            int totalPassesAttempted = result.HomeStatistics.PassesAttempted +
+                result.AwayStatistics.PassesAttempted;
+            Require(totalPassesAttempted >= 450 && totalPassesAttempted <= 1080 &&
+                    result.HomeStatistics.PassesAttempted > 0 &&
+                    result.AwayStatistics.PassesAttempted > 0 &&
+                    result.HomeStatistics.Possession + result.AwayStatistics.Possession == 100,
+                "A 90-minute match must model one side in possession at a time, with realistic total passing volume and complementary possession shares.");
             Require(result.Events.Any(item => item.Type == MatchEventType.KickOff) &&
                     result.Events.Any(item => item.Type == MatchEventType.HalfTime) &&
                     result.Events.Any(item => item.Type == MatchEventType.FullTime),
