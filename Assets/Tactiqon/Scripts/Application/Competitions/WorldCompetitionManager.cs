@@ -38,6 +38,24 @@ namespace Tactiqon.Application.Competitions
         }
 
         public int SeasonNumber => _seasonNumber;
+        internal bool HasDeferredManagedRound => _deferredManagedRound != null;
+
+        internal void RestoreLeague(LeagueSeason league)
+        {
+            if (league == null || !_leagues.ContainsKey(league.LeagueId))
+                throw new FormatException("Saved competition references an unknown league.");
+            _leagues[league.LeagueId] = league;
+        }
+
+        internal void RestorePlayedWorldRounds(IEnumerable<int> rounds)
+        {
+            if (rounds == null) throw new ArgumentNullException(nameof(rounds));
+            foreach (int round in rounds)
+            {
+                if (round < 1 || !_playedWorldRounds.Add(round))
+                    throw new FormatException("Saved world competition rounds are invalid or duplicated.");
+            }
+        }
         public int LeagueCount => _leagues.Count;
         public IReadOnlyDictionary<string, LeagueSeason> Leagues => _leagues;
 
