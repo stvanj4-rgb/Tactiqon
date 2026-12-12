@@ -81,6 +81,12 @@ namespace Tactiqon.Simulation.Matches
                 _random = new Random(settings.Seed);
                 _homeInPossession = _random.Next(2) == 0;
                 _events.Add(new MatchEvent(0, MatchEventType.KickOff, null, "Kick-off"));
+                if (settings.SimulationVersion >= 2)
+                {
+                    TeamRuntime kickoffTeam = _homeInPossession ? _home : _away;
+                    _events.Add(new MatchEvent(0, MatchEventType.PossessionChange,
+                        kickoffTeam.Club.Id, kickoffTeam.Club.Name + " starts with the ball"));
+                }
             }
 
             public void ScheduleTacticalChange(bool homeTeam, int minute, MatchTactics tactics)
