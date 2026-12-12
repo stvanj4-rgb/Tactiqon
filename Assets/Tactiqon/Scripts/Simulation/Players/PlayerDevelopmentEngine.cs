@@ -42,9 +42,10 @@ namespace Tactiqon.Simulation.Players
 
             // Potential affects the pace of growth, but is deliberately not a hard ceiling.
             int distance = estimatedPotential - current;
-            int increase = Math.Max(0, growthFactor / 55);
-            if (distance > 12) increase++;
-            else if (distance < 0) increase = growthFactor >= 105 ? 1 : 0;
+            // Stronger coaching and meaningful match exposure create more growth opportunities.
+            int increase = growthFactor >= 75 ? 1 : 0;
+            if (distance > 12 && growthFactor >= 45) increase++;
+            else if (distance <= 0 && growthFactor < 120) increase = 0;
             return Math.Min(100, current + increase);
         }
     }
