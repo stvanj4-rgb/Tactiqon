@@ -46,7 +46,7 @@ namespace Tactiqon.Presentation.UI
             _club = activeClub;
             _competitions = competitions ?? throw new ArgumentNullException(nameof(competitions));
             _career = career ?? throw new ArgumentNullException(nameof(career));
-            _transferMarket = new TransferMarket(_world);
+            _transferMarket = TransferMarket.ForWorld(_world);
 
             _leagueDefinition = _world.World.Countries
                 .SelectMany(country => country.Leagues)
