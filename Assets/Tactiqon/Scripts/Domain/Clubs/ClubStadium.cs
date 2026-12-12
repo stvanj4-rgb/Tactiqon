@@ -5,7 +5,7 @@ namespace Tactiqon.Domain.Clubs
     /// <summary>Physical home ground, capacity, condition and maintenance.</summary>
     public sealed class ClubStadium
     {
-        public string Name { get; }
+        public string Name { get; private set; }
         public int Capacity { get; private set; }
         public int Condition { get; private set; }
         public int GeneralTicketPrice { get; private set; }
