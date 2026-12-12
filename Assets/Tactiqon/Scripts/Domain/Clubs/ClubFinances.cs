@@ -91,17 +91,27 @@ namespace Tactiqon.Domain.Clubs
         public void Record(FinancialTransaction transaction)
         {
             if (transaction == null) throw new ArgumentNullException(nameof(transaction));
-            if (!_transactionIds.Add(transaction.Id)) throw new InvalidOperationException("Duplicate financial transaction.");
-            bool income = transaction.Type == FinancialTransactionType.TransferIncome ||
-                transaction.Type == FinancialTransactionType.Sponsorship ||
-                transaction.Type == FinancialTransactionType.PrizeMoney ||
-                transaction.Type == FinancialTransactionType.OtherIncome;
-            if (!income && transaction.Amount > Balance) throw new InvalidOperationException("Insufficient club balance.");
-            Balance += income ? transaction.Amount : -transaction.Amount;
+            if (_transactionIds.Contains(transaction.Id))
+                throw new InvalidOperationException("Duplicate financial transaction.");
+
+            bool income = IsIncome(transaction);
+            if (!income && transaction.Amount > Balance)
+                throw new InvalidOperationException("Insufficient club balance.");
+
+            // Calculate every affected value before mutating state. A rejected or overflowing
+            // transaction must not reserve its ID or partially alter the club's finances.
+            long nextBalance = income
+                ? checked(Balance + transaction.Amount)
+                : checked(Balance - transaction.Amount);
+            long nextTransferBudget = TransferBudget;
             if (transaction.Type == FinancialTransactionType.TransferExpense)
-                TransferBudget = Math.Max(0, TransferBudget - transaction.Amount);
-            if (transaction.Type == FinancialTransactionType.TransferIncome)
-                TransferBudget += transaction.Amount;
+                nextTransferBudget = Math.Max(0, TransferBudget - transaction.Amount);
+            else if (transaction.Type == FinancialTransactionType.TransferIncome)
+                nextTransferBudget = checked(TransferBudget + transaction.Amount);
+
+            _transactionIds.Add(transaction.Id);
+            Balance = nextBalance;
+            TransferBudget = nextTransferBudget;
             _transactions.Add(transaction);
         }
         public void ProcessWeeklyWages(DateTime date, string payrollId)
