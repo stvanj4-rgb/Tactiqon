@@ -1076,6 +1076,24 @@ namespace Tactiqon.Editor
                     result.Events.Any(item => item.Type == MatchEventType.Tackle) &&
                     result.PlayerPerformances.Sum(item => item.KeyPasses + item.Tackles) > 0,
                 "Key passes and tackles must be generated and credited to individual players.");
+            Require(result.Events.Any(item => item.Type == MatchEventType.PossessionChange) &&
+                    result.Events.Where(item => item.Type == MatchEventType.PossessionChange)
+                        .All(item => item.TeamId == home.Id || item.TeamId == away.Id),
+                "Every change of possession must identify the team that won the ball.");
+            MatchPitchFrame pitchFrame = MatchPitchProjector.CreateFrame(homeLineup, awayLineup,
+                90, result.Events, null, null, home.Id, away.Id);
+            Require(pitchFrame.Players.Count >= 22 && pitchFrame.Ball.X >= 0f &&
+                    pitchFrame.Ball.X <= 1f && pitchFrame.Ball.Y >= 0f && pitchFrame.Ball.Y <= 1f,
+                "The 2D pitch must present both teams and a valid ball position from match possession events.");
+
+            var legacySimulator = new MatchDaySimulator();
+            var legacySettings = new MatchDaySettings(20261213, 1,
+                new DateTime(2026, 8, 16), 65, "validation_legacy_match", 1);
+            MatchDayResult legacyResult = legacySimulator.Simulate(home, away, homeLineup, awayLineup,
+                new MatchTactics(65, 60, 55, 50, 60), new MatchTactics(55, 52, 50, 48, 50),
+                legacySettings);
+            Require(!legacyResult.Events.Any(item => item.Type == MatchEventType.PossessionChange),
+                "Legacy saved matches must continue using their original simulation rules during replay.");
             Require(MatchTacticsPresets.Balanced().Tempo == 50 &&
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
