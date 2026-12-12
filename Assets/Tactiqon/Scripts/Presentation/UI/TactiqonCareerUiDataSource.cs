@@ -56,6 +56,19 @@ namespace Tactiqon.Presentation.UI
             _leagueSeason = competitions.GetLeague(_leagueDefinition.Id);
             Player firstPlayer = _club.Squad.FirstOrDefault();
             _selectedPlayerId = firstPlayer?.Id;
+
+            // Reattach the live match restored by the career save before the UI is opened.
+            if (_competitions.DeferredLiveController != null)
+            {
+                _liveMatch = _competitions.DeferredLiveController;
+                _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
+                _managedIsHome = _liveMatch.HomeClubId == _club.Id;
+                if (!_managedIsHome && _liveMatch.AwayClubId != _club.Id)
+                    throw new InvalidOperationException("The restored live match does not contain the active career club.");
+                _managedLineup = _managedIsHome ? _liveMatch.HomeLineup : _liveMatch.AwayLineup;
+                _matchHomeName = _world.Clubs[_liveMatch.HomeClubId].Name;
+                _matchAwayName = _world.Clubs[_liveMatch.AwayClubId].Name;
+            }
         }
 
         public string ClubName => _club.Name;
@@ -406,6 +419,7 @@ namespace Tactiqon.Presentation.UI
                 _managedIsHome ? opponentTactics : managedTactics,
                 _liveMatchSettings);
             _liveMatch.Start();
+            _competitions.RegisterDeferredLiveController(_liveMatch);
             if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
         }
 
@@ -421,12 +435,8 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to advance.");
             _liveMatch.AdvanceFrame(realSeconds);
             RefreshMatchPitchPresentation();
-            if (_liveMatch.IsComplete && _lastMatchdayReport != null &&
-                !_competitions.IsRoundPlayed(_liveMatchSettings == null ? 0 :
-                    _lastMatchdayReport.Round))
-            {
+            if (_liveMatch.IsComplete && _competitions.HasDeferredManagedMatch)
                 _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(_liveMatch.Result);
-            }
         }
 
         public void ContinueAfterHalfTime()
