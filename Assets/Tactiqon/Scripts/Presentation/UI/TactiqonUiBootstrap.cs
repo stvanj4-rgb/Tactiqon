@@ -170,7 +170,7 @@ namespace Tactiqon.Presentation.UI
             AddNavButton(nav, "Tým", TactiqonScreen.Squad);
             AddNavButton(nav, "Zápasy", TactiqonScreen.Matches);
             AddNavButton(nav, "Trh", TactiqonScreen.Transfers);
-            AddNavButton(nav, "Klub", TactiqonScreen.Club);
+            AddNavButton(nav, "Více", TactiqonScreen.Departments);
             _navigation = nav;
             _navigation.style.display = DisplayStyle.None;
             _root.Add(_navigation);
