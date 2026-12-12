@@ -23,7 +23,7 @@ namespace Tactiqon.Application.Career
         public string Save(CareerState career, string slotId, DateTime savedAtUtc)
         {
             if (career == null) throw new ArgumentNullException(nameof(career));
-            string path = GetSlotPath(slotId);
+            string path = GetMetadataSlotPath(slotId);
             Directory.CreateDirectory(_directoryPath);
 
             string json = CareerSaveMetadata.Capture(career, savedAtUtc).ToJson();
@@ -146,7 +146,21 @@ namespace Tactiqon.Application.Career
 
         public CareerState Load(string slotId)
         {
-            string path = GetSlotPath(slotId);
+            string path = GetMetadataSlotPath(slotId);
+            string legacyPath = GetSlotPath(slotId);
+            // Migrate old metadata-only slots that used the same filename as full saves.
+            if (!File.Exists(path) && File.Exists(legacyPath))
+            {
+                try
+                {
+                    CareerSaveMetadata legacy = CareerSaveMetadata.FromJson(File.ReadAllText(legacyPath, Encoding.UTF8));
+                    return legacy.RestoreCareerState();
+                }
+                catch (Exception exception)
+                {
+                    throw new FormatException("The requested slot contains a full career save, not metadata-only data. Use LoadFull.", exception);
+                }
+            }
             string backupPath = path + ".bak";
             if (!File.Exists(path) && !File.Exists(backupPath))
                 throw new FileNotFoundException("Career save slot does not exist.", path);
@@ -200,21 +214,34 @@ namespace Tactiqon.Application.Career
 
         public bool Exists(string slotId)
         {
-            string path = GetSlotPath(slotId);
-            return File.Exists(path) || File.Exists(path + ".bak");
+            string fullPath = GetSlotPath(slotId);
+            string metadataPath = GetMetadataSlotPath(slotId);
+            return SlotArtifactsExist(fullPath) || SlotArtifactsExist(metadataPath);
         }
 
         public bool Delete(string slotId)
         {
-            string path = GetSlotPath(slotId);
-            string backupPath = path + ".bak";
-            string temporaryPath = path + ".tmp";
-            bool existed = File.Exists(path) || File.Exists(backupPath) || File.Exists(temporaryPath);
-            if (File.Exists(path)) File.Delete(path);
-            if (File.Exists(backupPath)) File.Delete(backupPath);
-            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            string fullPath = GetSlotPath(slotId);
+            string metadataPath = GetMetadataSlotPath(slotId);
+            bool existed = SlotArtifactsExist(fullPath) || SlotArtifactsExist(metadataPath);
+            DeleteSlotArtifacts(fullPath);
+            DeleteSlotArtifacts(metadataPath);
             return existed;
         }
+
+        private static bool SlotArtifactsExist(string path) =>
+            File.Exists(path) || File.Exists(path + ".bak") ||
+            File.Exists(path + ".tmp") || File.Exists(path + ".recover");
+
+        private static void DeleteSlotArtifacts(string path)
+        {
+            string[] paths = { path, path + ".bak", path + ".tmp", path + ".recover" };
+            foreach (string candidate in paths)
+                if (File.Exists(candidate)) File.Delete(candidate);
+        }
+
+        private string GetMetadataSlotPath(string slotId) =>
+            GetSlotPath(slotId) + ".metadata";
 
         private string GetSlotPath(string slotId)
         {
