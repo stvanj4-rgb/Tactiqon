@@ -55,7 +55,6 @@ namespace Tactiqon.Simulation.Matches
                 new Vector3(pitchWidth / 2 - pitchWidth * 0.16f, pitchHeight * 0.22f, 0),
                 new Vector3(pitchWidth / 2, pitchHeight * 0.22f, 0));
 
-            float boxHalfHeight = pitchHeight * 0.22f;
             float sixYardHalfHeight = pitchHeight * 0.105f;
             float boxDepth = pitchWidth * 0.16f;
             float sixYardDepth = pitchWidth * 0.055f;
@@ -77,10 +76,10 @@ namespace Tactiqon.Simulation.Matches
                 new Vector3(awayGoalX + pitchWidth * 0.025f, -pitchHeight * 0.075f, 0),
                 new Vector3(awayGoalX + pitchWidth * 0.025f, pitchHeight * 0.075f, 0),
                 new Vector3(awayGoalX, pitchHeight * 0.075f, 0));
-            DrawLine("Home Penalty Arc", CirclePoints(
-                new Vector3(homeGoalX + boxDepth, 0, 0), pitchHeight * 0.12f, 32));
-            DrawLine("Away Penalty Arc", CirclePoints(
-                new Vector3(awayGoalX - boxDepth, 0, 0), pitchHeight * 0.12f, 32));
+            DrawLine("Home Penalty Arc", ArcPoints(
+                new Vector3(homeGoalX + boxDepth, 0, 0), pitchHeight * 0.12f, 32, true));
+            DrawLine("Away Penalty Arc", ArcPoints(
+                new Vector3(awayGoalX - boxDepth, 0, 0), pitchHeight * 0.12f, 32, false));
             DrawLine("Centre Spot", CirclePoints(Vector3.zero, 0.45f, 16));
 
             var ballObject = new GameObject("Match Ball");
@@ -181,6 +180,19 @@ namespace Tactiqon.Simulation.Matches
             {
                 float a = 2f * Mathf.PI * i / segments;
                 points[i] = center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0);
+            }
+            return points;
+        }
+
+        private Vector3[] ArcPoints(Vector3 center, float radius, int segments, bool rightHalf)
+        {
+            var points = new Vector3[segments + 1];
+            float start = rightHalf ? -Mathf.PI / 2f : Mathf.PI / 2f;
+            float direction = rightHalf ? 1f : -1f;
+            for (int i = 0; i <= segments; i++)
+            {
+                float angle = start + direction * Mathf.PI * i / segments;
+                points[i] = center + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0);
             }
             return points;
         }
