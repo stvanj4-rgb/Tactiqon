@@ -25,5 +25,19 @@ namespace Tactiqon.Domain.Clubs
         }
         public ClubStaffMember Best(StaffRole role) => _members.Where(member => member.Role == role)
             .OrderByDescending(member => member.Quality).FirstOrDefault();
+
+        internal void RestoreMembers(IEnumerable<ClubStaffMember> members, ClubFinances finances)
+        {
+            if (members == null || finances == null)
+                throw new ArgumentNullException(members == null ? nameof(members) : nameof(finances));
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ClubStaffMember member in members)
+            {
+                if (member == null || !ids.Add(member.Id))
+                    throw new InvalidOperationException("Saved staff list contains a null or duplicate member.");
+                _members.Add(member);
+            }
+            finances.SetStaffWages(WeeklyWages);
+        }
     }
 }
