@@ -1067,6 +1067,8 @@ namespace Tactiqon.Presentation.UI
                     " • " + player.Age + " let • OVR " + Overall(player) + " • " + clubName));
                 if (!freeAgent)
                     details.Add(TactiqonUiTheme.MutedLabel("Odhad ceny: " + value.ToString("N0") + " €"));
+                details.Add(TactiqonUiTheme.MutedLabel("Aktuální týdenní mzda: " +
+                    player.Contract.WeeklyWage.ToString("N0") + " €"));
                 row.Add(details);
 
                 var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat" : "Nabídnout",
@@ -1085,7 +1087,9 @@ namespace Tactiqon.Presentation.UI
                             container.Add(TactiqonUiTheme.MutedLabel(exception.Message));
                         }
                     });
+                long remainingWageBudget = data.WeeklyWageBudget - data.WeeklyWageTotal;
                 action.SetEnabled(data.IsTransferWindowOpen &&
+                    player.Contract.WeeklyWage <= remainingWageBudget &&
                     (freeAgent || (value <= data.TransferBudget && value <= data.ClubBalance)));
                 row.Add(action);
                 container.Add(row);
