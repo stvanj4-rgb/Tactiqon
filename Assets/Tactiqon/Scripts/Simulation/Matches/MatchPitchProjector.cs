@@ -15,12 +15,23 @@ namespace Tactiqon.Simulation.Matches
         {
             if (home == null || away == null) throw new ArgumentNullException("Both lineups are required.");
 
-            MatchEvent latest = (events ?? Enumerable.Empty<MatchEvent>())
+            MatchEvent[] visibleEvents = (events ?? Enumerable.Empty<MatchEvent>())
                 .Where(e => e.Minute <= minute &&
                     (e.Type == MatchEventType.Shot || e.Type == MatchEventType.Goal || e.Type == MatchEventType.Save ||
                      e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass || e.Type == MatchEventType.Tackle))
                 .OrderByDescending(e => e.Minute)
-                .FirstOrDefault();
+                .ToArray();
+            MatchEvent latest = visibleEvents.FirstOrDefault();
+            MatchEvent latestAttackingAction = visibleEvents.FirstOrDefault(e =>
+                e.Type == MatchEventType.Shot || e.Type == MatchEventType.Goal ||
+                e.Type == MatchEventType.Corner || e.Type == MatchEventType.KeyPass);
+            int actionAge = latestAttackingAction == null ? int.MaxValue : minute - latestAttackingAction.Minute;
+            float phaseStrength = actionAge <= 4 ? 1f - actionAge / 5f : 0f;
+            bool homeAttackingPhase = phaseStrength > 0f && latestAttackingAction.TeamId != null &&
+                (homeClubId != null ? latestAttackingAction.TeamId == homeClubId :
+                    (awayClubId == null || latestAttackingAction.TeamId != awayClubId));
+            bool awayAttackingPhase = phaseStrength > 0f && latestAttackingAction.TeamId != null &&
+                awayClubId != null && latestAttackingAction.TeamId == awayClubId;
 
             bool homePossession = latest == null || (homeClubId != null && latest.TeamId == homeClubId) ||
                 (homeClubId == null && (latest.TeamId == null || latest.TeamId != awayClubId));
@@ -37,15 +48,18 @@ namespace Tactiqon.Simulation.Matches
                 ? new HashSet<string>(away.StartingEleven.Select(p => p.Id))
                 : new HashSet<string>(awayActiveIds);
 
-            AddTeam(players, home, true, homeActive, minute, homeInstructions);
-            AddTeam(players, away, false, awayActive, minute, awayInstructions);
+            AddTeam(players, home, true, homeActive, minute, homeInstructions,
+                homeAttackingPhase, awayAttackingPhase, phaseStrength);
+            AddTeam(players, away, false, awayActive, minute, awayInstructions,
+                awayAttackingPhase, homeAttackingPhase, phaseStrength);
 
             return new MatchPitchFrame(minute, new MatchPitchPoint(ballX, ballY), players,
                 null, latest?.Type, latest == null ? (int?)null : latest.Minute);
         }
 
         private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home,
-            HashSet<string> active, int minute, IEnumerable<MatchPlayerInstruction> liveInstructions)
+            HashSet<string> active, int minute, IEnumerable<MatchPlayerInstruction> liveInstructions,
+            bool attackingPhase, bool defendingPhase, float phaseStrength)
         {
             var instructions = lineup.Instructions.ToDictionary(i => i.PlayerId, i => i);
             if (liveInstructions != null)
@@ -74,10 +88,24 @@ namespace Tactiqon.Simulation.Matches
                 float depth = GetRoleDepth(role);
                 float direction = home ? 1f : -1f;
                 float focusShift = GetFocusShift(focus);
+                int playerIndex = roleAssignments.IndexOf(assignment);
                 float x = (home ? depth : 1f - depth) + direction * focusShift;
                 float y = GetRoleLane(role, slot, count);
-                x += direction * (float)Math.Sin(minute * 0.11 + roleAssignments.IndexOf(assignment) * 0.83) * 0.012f;
-                y += (float)Math.Cos(minute * 0.13 + roleAssignments.IndexOf(assignment) * 1.17) * 0.01f;
+                if (attackingPhase)
+                {
+                    x += direction * GetAttackPush(role) * phaseStrength;
+                    float width = role == MatchPlayerRole.Winger ? 1.16f : 1.04f;
+                    y = 0.5f + (y - 0.5f) * (1f + (width - 1f) * phaseStrength);
+                }
+                else if (defendingPhase)
+                {
+                    x -= direction * GetDefensiveRetreat(role) * phaseStrength;
+                    y = 0.5f + (y - 0.5f) * (1f - 0.16f * phaseStrength);
+                }
+                x += direction * (float)Math.Sin(minute * 0.11 + playerIndex * 0.83) * 0.012f;
+                y += (float)Math.Cos(minute * 0.13 + playerIndex * 1.17) * 0.01f;
+                x = Clamp(x, 0.035f, 0.965f);
+                y = Clamp(y, 0.07f, 0.93f);
 
                 output.Add(new MatchPitchPlayerState(player.Id, player.FullName, home, active.Contains(player.Id),
                     new MatchPitchPoint(x, y), role, focus));
@@ -94,6 +122,38 @@ namespace Tactiqon.Simulation.Matches
                 output.Add(new MatchPitchPlayerState(player.Id, player.FullName, home, onPitch,
                     position, role, MatchPlayerFocus.Balanced));
             }
+        }
+
+        private static float GetAttackPush(MatchPlayerRole role)
+        {
+            switch (role)
+            {
+                case MatchPlayerRole.Striker: return 0.075f;
+                case MatchPlayerRole.Winger: return 0.065f;
+                case MatchPlayerRole.AttackingMidfielder: return 0.05f;
+                case MatchPlayerRole.CentralMidfielder: return 0.027f;
+                case MatchPlayerRole.FullBack: return 0.018f;
+                case MatchPlayerRole.DefensiveMidfielder: return 0.012f;
+                default: return 0.004f;
+            }
+        }
+
+        private static float GetDefensiveRetreat(MatchPlayerRole role)
+        {
+            switch (role)
+            {
+                case MatchPlayerRole.CentreBack: return 0.045f;
+                case MatchPlayerRole.FullBack: return 0.04f;
+                case MatchPlayerRole.DefensiveMidfielder: return 0.032f;
+                case MatchPlayerRole.CentralMidfielder: return 0.02f;
+                case MatchPlayerRole.AttackingMidfielder: return 0.012f;
+                default: return 0.006f;
+            }
+        }
+
+        private static float Clamp(float value, float min, float max)
+        {
+            return value < min ? min : value > max ? max : value;
         }
 
         private static float GetRoleDepth(MatchPlayerRole role)
