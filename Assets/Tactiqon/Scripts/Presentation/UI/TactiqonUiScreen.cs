@@ -490,7 +490,7 @@ namespace Tactiqon.Presentation.UI
                             performerRow.Add(TactiqonUiTheme.MutedLabel(performer.MinutesPlayed + "'"));
                             debriefCard.Add(performerRow);
                         }
-                        page.Add(debriefCard);
+                        match.Add(debriefCard);
 
                         var teamDebrief = Card();
                         teamDebrief.Add(TactiqonUiTheme.Heading("Týmová analýza", 17));
@@ -508,7 +508,7 @@ namespace Tactiqon.Presentation.UI
                             teamDebrief.Add(TactiqonUiTheme.MutedLabel(keyEvent.Minute + "'  •  " +
                                 keyEvent.Description));
                         }
-                        page.Add(teamDebrief);
+                        match.Add(teamDebrief);
                     }
                     if (data.HasNextMatchday)
                     {
