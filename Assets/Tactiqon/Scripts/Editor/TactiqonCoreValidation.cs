@@ -123,6 +123,23 @@ namespace Tactiqon.Editor
                 loaded = store.Load("slot_1");
                 Require(loaded.CurrentDate == career.CurrentDate, "Saving an existing slot must replace its previous state.");
 
+                string slotPath = Path.Combine(directory, "slot_1.json");
+                string backupPath = slotPath + ".bak";
+                File.Copy(slotPath, backupPath, true);
+                File.WriteAllText(slotPath, "{corrupt");
+                Require(store.Exists("slot_1"), "A recoverable backup must keep the save slot available.");
+                loaded = store.Load("slot_1");
+                Require(loaded.CurrentDate == career.CurrentDate && !File.Exists(backupPath),
+                    "Loading a corrupt primary save must restore the validated backup.");
+
+                File.Delete(slotPath);
+                File.Copy(backupPath, slotPath, true);
+                File.Move(slotPath, backupPath);
+                Require(store.Exists("slot_1"), "A backup-only slot must still be discoverable.");
+                loaded = store.Load("slot_1");
+                Require(loaded.CurrentDate == career.CurrentDate && File.Exists(slotPath),
+                    "Loading a backup-only slot must repair the missing primary save.");
+
                 bool rejectedTraversal = false;
                 try { store.Exists("../outside"); }
                 catch (ArgumentException) { rejectedTraversal = true; }
