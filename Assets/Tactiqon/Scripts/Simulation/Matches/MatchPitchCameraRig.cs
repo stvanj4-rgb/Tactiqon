@@ -20,6 +20,10 @@ namespace Tactiqon.Simulation.Matches
             _target=transform.position;
         }
         public void SetMode(MatchPitchCameraMode mode){_mode=mode;}
+        public void SetPresentationVisible(bool visible)
+        {
+            if (targetCamera != null) targetCamera.enabled = visible;
+        }
         public void SetFollowPoint(MatchPitchPoint point)
         { _target=new Vector3((point.X-0.5f)*100f,(point.Y-0.5f)*64f,transform.position.z); }
         private void LateUpdate()
