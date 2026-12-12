@@ -42,7 +42,7 @@ namespace Tactiqon.Presentation.UI
         {
             DontDestroyOnLoad(gameObject);
             _world = FootballWorldGenerator.Generate(20261212);
-            _saveStore = new CareerSaveStore(Path.Combine(Application.persistentDataPath, "TactiqonSaves"));
+            _saveStore = new CareerSaveStore(Path.Combine(UnityEngine.Application.persistentDataPath, "TactiqonSaves"));
             _dataSource = new TactiqonPreviewDataSource();
             CreateMatchPitchPresentation();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
