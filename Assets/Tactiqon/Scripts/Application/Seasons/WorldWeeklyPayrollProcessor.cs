@@ -26,9 +26,16 @@ namespace Tactiqon.Application.Seasons
                 if (club.Finances.Transactions.Any(item => item.Id == payrollKey))
                     continue;
 
+                if (club.Finances.OutstandingPayrollObligations.Any(item => item.Id == payrollKey))
+                {
+                    unpaid++;
+                    continue;
+                }
+
                 long amount = club.Finances.WeeklyWageTotal;
                 if (amount > club.Finances.Balance)
                 {
+                    club.Finances.RecordUnpaidPayroll(payrollKey, paymentDate, amount);
                     unpaid++;
                     continue;
                 }
