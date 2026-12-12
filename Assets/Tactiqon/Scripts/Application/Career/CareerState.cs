@@ -15,7 +15,7 @@ namespace Tactiqon.Application.Career
         {
         }
 
-        internal CareerState(string careerId, string activeClubId, int seasonNumber, DateTime currentDate)
+        public CareerState(string careerId, string activeClubId, int seasonNumber, DateTime currentDate)
         {
             if (string.IsNullOrWhiteSpace(careerId)) throw new ArgumentException("Career id is required.", nameof(careerId));
             if (string.IsNullOrWhiteSpace(activeClubId)) throw new ArgumentException("Active club id is required.", nameof(activeClubId));
