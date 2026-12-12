@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Players;
@@ -9,12 +10,59 @@ namespace Tactiqon.Application.Transfers
 {
     public sealed class TransferMarket
     {
+        private static readonly ConditionalWeakTable<GeneratedFootballWorld, TransferMarket> SharedMarkets = new ConditionalWeakTable<GeneratedFootballWorld, TransferMarket>();
         private readonly GeneratedFootballWorld _world;
         private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
         private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
         public IReadOnlyCollection<TransferOffer> Offers => _offers.Values.ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _world.FreeAgents.Values.OrderBy(player => player.FullName).ToList().AsReadOnly();
         public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
+
+        public static TransferMarket ForWorld(GeneratedFootballWorld world)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            return SharedMarkets.GetValue(world, key => new TransferMarket(key));
+        }
+
+        public int ProcessPendingOffers(DateTime date)
+        {
+            int processed = 0;
+            foreach (TransferOffer offer in _offers.Values
+                .Where(item => item.Status == TransferOfferStatus.Pending && date.Date >= item.OfferDate.AddDays(3))
+                .OrderBy(item => item.OfferDate).ToList())
+            {
+                Player player = GetPlayer(offer.PlayerId);
+                Club seller = FindOwner(player.Id);
+                if (seller == null || seller.Id != offer.SellingClubId || player.Contract.IsExpired(date))
+                {
+                    offer.Reject();
+                    processed++;
+                    continue;
+                }
+
+                long marketValue = EstimateMarketValue(player, date);
+                int playerOverall = GetOverall(player);
+                double squadAverage = seller.Squads.GetAllPlayers()
+                    .Where(item => item.Id != player.Id)
+                    .Select(GetOverall).DefaultIfEmpty(playerOverall).Average();
+                double importanceFactor = playerOverall >= squadAverage + 8 ? 1.25 :
+                    playerOverall >= squadAverage + 3 ? 1.12 : 0.92;
+                int remainingDays = player.Contract.RemainingDays(date);
+                double contractFactor = remainingDays < 365 ? 0.85 : remainingDays < 730 ? 0.95 : 1.0;
+                double ageFactor = player.Age >= 32 ? 0.90 : player.Age >= 30 ? 0.96 : 1.0;
+                long requiredFee = Math.Max(1000, (long)(marketValue * importanceFactor * contractFactor * ageFactor));
+
+                if (offer.Fee >= requiredFee) offer.Accept();
+                else offer.Reject();
+                processed++;
+            }
+            return processed;
+        }
+
+        private static int GetOverall(Player player) =>
+            (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
+             player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical +
+             player.Attributes.Stamina) / 7;
 
         public TransferOffer MakeOffer(string offerId, string playerId, string buyingClubId, long fee, DateTime date, int sellOnPercentage = 0, long addOnBonus = 0)
         {
