@@ -95,8 +95,8 @@ namespace Tactiqon.Presentation.UI
         public string TransferWindowStatus => IsTransferWindowOpen
             ? "Přestupové okno je otevřené"
             : "Přestupové okno je zavřené • další okno " +
-                (_career.CurrentDate.Month < 7 ? "1.–31. ledna " + _career.CurrentDate.Year :
-                    "1. července – 31. srpna " + _career.CurrentDate.Year);
+                (_career.CurrentDate.Month < 7 ? "1. července – 31. srpna " + _career.CurrentDate.Year :
+                    "1.–31. ledna " + (_career.CurrentDate.Year + 1));
         public IReadOnlyList<Player> U19Players => _club.Squads.GetPlayers(ClubTeamType.U19);
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
         public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
