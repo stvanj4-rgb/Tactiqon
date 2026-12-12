@@ -65,7 +65,7 @@ namespace Tactiqon.Presentation.UI
                 LeagueDefinition league = country.Leagues.First(item => item.Tier == selectedTier);
                 string query = (search.value ?? string.Empty).Trim();
                 List<Club> clubs = league.ClubIds
-                    .Where(world.TryGetClub)
+                    .Where(id => world.Clubs.ContainsKey(id))
                     .Select(id => world.Clubs[id])
                     .Where(club => string.IsNullOrEmpty(query) ||
                         club.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
