@@ -10,6 +10,7 @@ The first runtime UI foundation uses Unity UI Toolkit and is generated from code
 - Reusable cards, metrics, action buttons and player rows.
 - The first-team squad supports live name search, filtering by playing position and sorting by overall rating, name or age.
 - Player profiles present all seven current attributes as visual rating bars, show the player's estimated attribute ceilings and development tendency, and include match sharpness, fitness, morale and accumulated playing time.
+- The academy screen reads the active club's U19 and U15 squads, ranks prospects by estimated potential, shows age/position/OVR and opens the selected youth player's full profile.
 - Player statistics include separate leaderboards for goals, assists, average match rating and goalkeeper clean sheets/saves; empty leaderboards explain when no match records exist.
 - An `ITactiqonUiDataSource` contract connecting the active career to presentation screens.
 - The career match hub simulates every other fixture in the selected world round, then runs the managed club's match through the authoritative minute-by-minute live controller.
