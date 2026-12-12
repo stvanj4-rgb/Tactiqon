@@ -40,7 +40,11 @@ namespace Tactiqon.Simulation.Matches
                 HomeTeam = (int)homeLineup.Team, AwayTeam = (int)awayLineup.Team,
                 Seed = settings.Seed, SeasonNumber = settings.SeasonNumber,
                 MatchDate = settings.MatchDate.ToString("O", CultureInfo.InvariantCulture),
-                MatchIntensity = settings.MatchIntensity, MatchId = settings.MatchId,
+                MatchIntensity = settings.MatchIntensity,
+                MatchId = string.IsNullOrWhiteSpace(settings.MatchId)
+                    ? CreateFallbackMatchId(home.Id, away.Id, settings.SeasonNumber,
+                        settings.MatchDate, settings.Seed)
+                    : settings.MatchId,
                 HomeStarters = homeLineup.StartingEleven.Select(p => p.Id).ToArray(),
                 HomeBench = homeLineup.Bench.Select(p => p.Id).ToArray(),
                 AwayStarters = awayLineup.StartingEleven.Select(p => p.Id).ToArray(),
@@ -146,9 +150,15 @@ namespace Tactiqon.Simulation.Matches
                 HomePlannedSubs, HomeFormation, HomeInstructions);
             var awayLineup = RestoreLineup(away, (ClubTeamType)AwayTeam, AwayStarters, AwayBench,
                 AwayPlannedSubs, AwayFormation, AwayInstructions);
+            DateTime matchDate = DateTime.Parse(MatchDate,
+                CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+            // Older checkpoints may deserialize an unset optional string as empty rather than null.
+            // Recreate the same deterministic identity used by MatchDaySimulator in that case.
+            string effectiveMatchId = string.IsNullOrWhiteSpace(MatchId)
+                ? CreateFallbackMatchId(HomeClubId, AwayClubId, SeasonNumber, matchDate, Seed)
+                : MatchId;
             var settings = new MatchDaySettings(Seed, SeasonNumber,
-                DateTime.Parse(MatchDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-                MatchIntensity, MatchId);
+                matchDate, MatchIntensity, effectiveMatchId);
             var controller = new LiveMatchController(home, away, homeLineup, awayLineup,
                 HomeStartingTactics.Restore(), AwayStartingTactics.Restore(), settings, simulator);
             controller.Start();
@@ -201,6 +211,11 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
         }
+
+        private static string CreateFallbackMatchId(string homeClubId, string awayClubId,
+            int seasonNumber, DateTime matchDate, int seed) =>
+            homeClubId + "_" + awayClubId + "_" + seasonNumber + "_" +
+            matchDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "_" + seed;
 
         private static MatchLineup RestoreLineup(Club club, ClubTeamType team, string[] starters,
             string[] bench, PlannedSubstitutionData[] substitutions, FormationData formation,
