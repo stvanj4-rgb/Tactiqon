@@ -235,6 +235,33 @@ namespace Tactiqon.Application.Transfers
 
         public static long EstimateMarketValue(Player player) => EstimateMarketValue(player, DateTime.UtcNow);
 
+        /// <summary>Estimates a player's value using only the ability and development ranges in a club's scouting report.</summary>
+        public static long EstimateScoutedMarketValue(Player player, ScoutingReport report, DateTime valuationDate)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            if (!string.Equals(player.Id, report.PlayerId, StringComparison.Ordinal))
+                throw new ArgumentException("The scouting report belongs to a different player.", nameof(report));
+            if (report.ReportDate > valuationDate.Date)
+                throw new ArgumentException("A future scouting report cannot be used for a valuation.", nameof(report));
+
+            int estimatedAbility = (report.EstimatedAbilityMin + report.EstimatedAbilityMax) / 2;
+            int estimatedDevelopment = (report.EstimatedDevelopmentMin + report.EstimatedDevelopmentMax) / 2;
+            int estimatedPotential = Math.Min(100, estimatedAbility + estimatedDevelopment);
+            return CalculateMarketValue(player, valuationDate, estimatedAbility, estimatedPotential);
+        }
+
+        /// <summary>Calculates a negotiation threshold from the club's own scouting assessment.</summary>
+        public static long EstimateMinimumAcceptedFee(Player player, Club sellingClub, Club buyingClub,
+            DateTime date, ScoutingReport report)
+        {
+            if (player == null || sellingClub == null || buyingClub == null)
+                throw new ArgumentNullException(player == null ? nameof(player) :
+                    sellingClub == null ? nameof(sellingClub) : nameof(buyingClub));
+            long marketValue = EstimateScoutedMarketValue(player, report, date);
+            return ApplyNegotiationFactors(player, sellingClub, buyingClub, date, marketValue);
+        }
+
         public static long EstimateMarketValue(Player player, DateTime valuationDate)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
