@@ -386,14 +386,16 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
-            if (random.NextDouble() < 0.20)
+            double foulChance = Clamp(0.12 + defending.Tactics.Pressing * 0.0008, 0.12, 0.20);
+            if (random.NextDouble() < foulChance)
             {
                 defending.Fouls++;
                 Player fouled = defending.PickDefender(random);
                 if (fouled != null)
                 {
                     PlayerStats stats = defending.GetStats(fouled);
-                    if (random.NextDouble() < 0.12)
+                    double bookingChance = Clamp(0.08 + defending.Tactics.Pressing * 0.0005, 0.08, 0.13);
+                    if (random.NextDouble() < bookingChance)
                     {
                         if (stats.YellowCards == 0)
                         {
