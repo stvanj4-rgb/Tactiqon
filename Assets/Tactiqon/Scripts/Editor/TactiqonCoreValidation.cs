@@ -1468,6 +1468,21 @@ namespace Tactiqon.Editor
                     report.ScoutObservedAbility <= report.EstimatedAbilityMax &&
                     report.ScoutObservedPotential >= report.ScoutObservedAbility,
                 "Scouting reports must contain valid ability and development estimates.");
+            long scoutedValue = TransferMarket.EstimateScoutedMarketValue(target, report, transferDate);
+            long scoutedMinimumFee = TransferMarket.EstimateMinimumAcceptedFee(
+                target, seller, buyer, transferDate, report);
+            Require(scoutedValue > 0 && scoutedMinimumFee > 0,
+                "A club must be able to calculate a positive player valuation and negotiation threshold from its scouting report.");
+
+            bool mismatchedReportRejected = false;
+            try
+            {
+                TransferMarket.EstimateScoutedMarketValue(CreateValidationPlayer("different_scouted_player", 24),
+                    report, transferDate);
+            }
+            catch (ArgumentException) { mismatchedReportRejected = true; }
+            Require(mismatchedReportRejected,
+                "A scouting report must never be used to value a different player.");
             Require(buyer.Scouting.TryGetReport(target.Id, out ScoutingReport stored) &&
                     object.ReferenceEquals(stored, report),
                 "Scouting reports must be retained in the club scouting archive.");
