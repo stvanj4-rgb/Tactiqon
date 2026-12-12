@@ -123,7 +123,7 @@ namespace Tactiqon.Simulation.Matches
             float pulseDuration = Mathf.Max(0.1f, eventPulseSeconds);
             float pulseProgress = Mathf.Clamp01((Time.time - _eventPulseStartedAt) / pulseDuration);
             float pulse = 1f - pulseProgress;
-            _ball.color = eventColor;
+            _ball.color = Color.Lerp(eventColor, Color.white, pulseProgress);
             _ball.transform.localScale = Vector3.one * ballSize * (1f + 0.5f * pulse);
         }
 
