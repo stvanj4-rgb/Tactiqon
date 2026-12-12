@@ -167,6 +167,8 @@ namespace Tactiqon.Domain.Clubs
 
         private void EnsureUniquePlayers()
         {
+            if (_teams.Values.SelectMany(team => team).Any(player => player == null))
+                throw new ArgumentException("A squad cannot contain a null player.");
             List<string> ids = _teams.Values.SelectMany(team => team).Select(player => player.Id).ToList();
             if (ids.Count != ids.Distinct(StringComparer.Ordinal).Count())
                 throw new InvalidOperationException("A player cannot appear in multiple squads.");
