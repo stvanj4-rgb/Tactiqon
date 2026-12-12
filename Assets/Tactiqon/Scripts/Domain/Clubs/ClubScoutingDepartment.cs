@@ -56,6 +56,17 @@ namespace Tactiqon.Domain.Clubs
             return _reports.TryGetValue(playerId, out report);
         }
 
+        internal void RestoreReport(ScoutingReport report)
+        {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            ClubStaffMember scout = _staff.Members.FirstOrDefault(member => member.Id == report.ScoutId);
+            if (scout == null || scout.Role != StaffRole.Scout)
+                throw new InvalidOperationException("Saved scouting report references a scout not employed by this club.");
+            if (_reports.ContainsKey(report.PlayerId))
+                throw new InvalidOperationException("Saved scouting reports contain duplicate player IDs.");
+            _reports.Add(report.PlayerId, report);
+        }
+
         private static int Average(params int[] values) =>
             (int)Math.Round(values.Average(), MidpointRounding.AwayFromZero);
 
