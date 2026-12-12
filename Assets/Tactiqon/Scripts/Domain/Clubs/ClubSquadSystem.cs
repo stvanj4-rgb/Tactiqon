@@ -31,6 +31,33 @@ namespace Tactiqon.Domain.Clubs
             }
         }
 
+        internal ClubSquadSystem(IEnumerable<Player> firstTeamPlayers,
+            IEnumerable<Player> bTeamPlayers, IEnumerable<Player> u19Players,
+            IEnumerable<Player> u15Players, bool bTeamUnlocked)
+        {
+            _teams.Add(ClubTeamType.FirstTeam, firstTeamPlayers == null ? new List<Player>() : new List<Player>(firstTeamPlayers));
+            _teams.Add(ClubTeamType.BTeam, bTeamPlayers == null ? new List<Player>() : new List<Player>(bTeamPlayers));
+            _teams.Add(ClubTeamType.U19, u19Players == null ? new List<Player>() : new List<Player>(u19Players));
+            _teams.Add(ClubTeamType.U15, u15Players == null ? new List<Player>() : new List<Player>(u15Players));
+            if (_teams[ClubTeamType.BTeam].Count > 0 && !bTeamUnlocked)
+                throw new InvalidOperationException("A saved B-team must be unlocked.");
+            IsBTeamUnlocked = bTeamUnlocked;
+            EnsureUniquePlayers();
+            foreach (KeyValuePair<ClubTeamType, List<Player>> team in _teams)
+            {
+                foreach (Player player in team.Value)
+                {
+                    if (player == null) throw new ArgumentException("A saved squad cannot contain null players.");
+                    if (!player.IsActive) throw new InvalidOperationException("Retired players cannot be registered in a squad.");
+                    ValidateAge(team.Key, player.Age);
+                    if (team.Key == ClubTeamType.FirstTeam && player.Age < 15)
+                        throw new InvalidOperationException("First-team players must be at least 15.");
+                    if (team.Value.Count > MaximumSize(team.Key))
+                        throw new InvalidOperationException("A saved squad exceeds its maximum size.");
+                }
+            }
+        }
+
         public void CreateBTeam()
         {
             if (IsBTeamUnlocked) throw new InvalidOperationException("The club already has a B-team.");
