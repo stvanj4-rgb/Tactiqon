@@ -120,6 +120,10 @@ namespace Tactiqon.Application.Career
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
                     clubData.CaptainPlayerId, club.Squads.GetAllPlayers());
+                club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
+                    club.Finances);
+                foreach (ScoutingReportData report in clubData.ScoutingReports)
+                    club.Scouting.RestoreReport(report.Restore());
                 foreach (CompetitionSeasonData season in clubData.CompetitionSeasons)
                     club.CompetitionHistory.RestoreSeason(season.SeasonNumber,
                         season.MatchesPlayed, season.Wins, season.Draws, season.Losses,
@@ -200,6 +204,8 @@ namespace Tactiqon.Application.Career
                 if (string.IsNullOrWhiteSpace(id) || !activeIds.Contains(id) || !freeIds.Add(id))
                     throw new FormatException("World snapshot contains an invalid free-agent ID.");
 
+            var allPlayerIds = new HashSet<string>(activeIds, StringComparer.Ordinal);
+            allPlayerIds.UnionWith(retiredIds);
             var clubIds = new HashSet<string>(StringComparer.Ordinal);
             var rosterIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (ClubData club in Clubs)
@@ -208,7 +214,7 @@ namespace Tactiqon.Application.Career
                     string.IsNullOrWhiteSpace(club.Name) || !countryIds.Contains(club.CountryId) ||
                     !clubIds.Add(club.Id))
                     throw new FormatException("World snapshot contains invalid club data.");
-                club.Validate(activeIds, rosterIds);
+                club.Validate(activeIds, allPlayerIds, rosterIds);
             }
 
             var leagueClubIds = new HashSet<string>(StringComparer.Ordinal);
@@ -277,6 +283,8 @@ namespace Tactiqon.Application.Career
             public string CaptainPlayerId;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
             public FinanceData Finances;
+            public StaffMemberData[] Staff;
+            public ScoutingReportData[] ScoutingReports;
             public CompetitionSeasonData[] CompetitionSeasons;
             public string[] RecordedMatchIds;
             public static ClubData Capture(Club club) => new ClubData
@@ -291,18 +299,42 @@ namespace Tactiqon.Application.Career
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
                 U15Ids = club.Squads.GetPlayers(ClubTeamType.U15).Select(player => player.Id).ToArray(),
                 Finances = FinanceData.Capture(club.Finances),
+                Staff = club.Staff.Members.Select(StaffMemberData.Capture).ToArray(),
+                ScoutingReports = club.Scouting.Reports.Select(ScoutingReportData.Capture).ToArray(),
                 CompetitionSeasons = club.CompetitionHistory.Seasons
                     .Select(CompetitionSeasonData.Capture).ToArray(),
                 RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
                     .OrderBy(id => id, StringComparer.Ordinal).ToArray()
             };
 
-            public void Validate(HashSet<string> activeIds, HashSet<string> allRosterIds)
+            public void Validate(HashSet<string> activeIds, HashSet<string> allPlayerIds,
+                HashSet<string> allRosterIds)
             {
                 if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
                     throw new FormatException("Club snapshot is missing squad collections.");
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
+                if (Staff == null || ScoutingReports == null)
+                    throw new FormatException("Club snapshot is missing staff or scouting data.");
+                var staffIds = new HashSet<string>(StringComparer.Ordinal);
+                long staffWages = 0;
+                foreach (StaffMemberData member in Staff)
+                {
+                    if (member == null) throw new FormatException("Saved staff list contains an empty member.");
+                    member.Validate();
+                    if (!staffIds.Add(member.Id)) throw new FormatException("Saved staff list contains duplicate IDs.");
+                    staffWages = checked(staffWages + member.WeeklyWage);
+                }
+                if (staffWages != Finances.WeeklyStaffWages)
+                    throw new FormatException("Saved staff wages do not match the financial wage ledger.");
+                var reportPlayerIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (ScoutingReportData report in ScoutingReports)
+                {
+                    if (report == null) throw new FormatException("Saved scouting list contains an empty report.");
+                    report.Validate(allPlayerIds, Staff);
+                    if (!reportPlayerIds.Add(report.PlayerId))
+                        throw new FormatException("Saved scouting list contains duplicate player reports.");
+                }
                 if (CompetitionSeasons == null || RecordedMatchIds == null)
                     throw new FormatException("Club snapshot is missing competition history.");
                 var seasonNumbers = new HashSet<int>();
@@ -333,6 +365,97 @@ namespace Tactiqon.Application.Career
                 ValidateTeam(U15Ids, activeIds, allRosterIds, 25);
                 if (BTeamIds.Length > 0 && !BTeamUnlocked)
                     throw new FormatException("Club snapshot contains B-team players but the B-team is locked.");
+            }
+
+            [Serializable]
+            public sealed class StaffMemberData
+            {
+                public string Id, Name;
+                public int Role, Quality, ExperienceYears;
+                public long WeeklyWage;
+
+                public static StaffMemberData Capture(ClubStaffMember member) => new StaffMemberData
+                {
+                    Id = member.Id, Name = member.Name, Role = (int)member.Role,
+                    Quality = member.Quality, ExperienceYears = member.ExperienceYears,
+                    WeeklyWage = member.WeeklyWage
+                };
+
+                public void Validate()
+                {
+                    if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) ||
+                        !Enum.IsDefined(typeof(StaffRole), Role) || Quality < 1 || Quality > 100 ||
+                        ExperienceYears < 0 || WeeklyWage < 0)
+                        throw new FormatException("Saved staff member data is invalid.");
+                }
+
+                public ClubStaffMember Restore()
+                {
+                    Validate();
+                    return new ClubStaffMember(Id, Name, (StaffRole)Role, Quality,
+                        ExperienceYears, WeeklyWage);
+                }
+            }
+
+            [Serializable]
+            public sealed class ScoutingReportData
+            {
+                public string PlayerId, PlayerName, Position, ReportDate, ScoutId;
+                public int EstimatedAbilityMin, EstimatedAbilityMax;
+                public int EstimatedDevelopmentMin, EstimatedDevelopmentMax;
+                public int ScoutQuality, AnalystQuality, ScoutObservedAbility, ScoutObservedPotential;
+
+                public static ScoutingReportData Capture(ScoutingReport report) => new ScoutingReportData
+                {
+                    PlayerId = report.PlayerId, PlayerName = report.PlayerName,
+                    Position = report.Position,
+                    ReportDate = report.ReportDate.ToString("O", CultureInfo.InvariantCulture),
+                    ScoutId = report.ScoutId,
+                    EstimatedAbilityMin = report.EstimatedAbilityMin,
+                    EstimatedAbilityMax = report.EstimatedAbilityMax,
+                    EstimatedDevelopmentMin = report.EstimatedDevelopmentMin,
+                    EstimatedDevelopmentMax = report.EstimatedDevelopmentMax,
+                    ScoutQuality = report.ScoutQuality, AnalystQuality = report.AnalystQuality,
+                    ScoutObservedAbility = report.ScoutObservedAbility,
+                    ScoutObservedPotential = report.ScoutObservedPotential
+                };
+
+                public void Validate(HashSet<string> knownPlayerIds, StaffMemberData[] staff)
+                {
+                    DateTime date;
+                    if (string.IsNullOrWhiteSpace(PlayerId) || !knownPlayerIds.Contains(PlayerId) ||
+                        string.IsNullOrWhiteSpace(PlayerName) || string.IsNullOrWhiteSpace(Position) ||
+                        string.IsNullOrWhiteSpace(ScoutId) ||
+                        !DateTime.TryParse(ReportDate, CultureInfo.InvariantCulture,
+                            DateTimeStyles.RoundtripKind, out date) ||
+                        EstimatedAbilityMin < 1 || EstimatedAbilityMax > 100 ||
+                        EstimatedAbilityMin > EstimatedAbilityMax ||
+                        EstimatedDevelopmentMin < 1 || EstimatedDevelopmentMax > 100 ||
+                        EstimatedDevelopmentMin > EstimatedDevelopmentMax ||
+                        ScoutQuality < 1 || ScoutQuality > 100 || AnalystQuality < 0 ||
+                        AnalystQuality > 100 || ScoutObservedAbility < 1 ||
+                        ScoutObservedAbility > 100 || ScoutObservedPotential < 1 ||
+                        ScoutObservedPotential > 100)
+                        throw new FormatException("Saved scouting report data is invalid.");
+
+                    StaffMemberData scout = staff.FirstOrDefault(member =>
+                        member.Id == ScoutId && member.Role == (int)StaffRole.Scout);
+                    if (scout == null || scout.Quality != ScoutQuality)
+                        throw new FormatException("Saved scouting report references an invalid scout.");
+                    if (AnalystQuality > 0 && !staff.Any(member =>
+                        member.Role == (int)StaffRole.Analyst && member.Quality == AnalystQuality))
+                        throw new FormatException("Saved scouting report references an unavailable analyst quality.");
+                }
+
+                public ScoutingReport Restore()
+                {
+                    DateTime date = DateTime.Parse(ReportDate, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind);
+                    return new ScoutingReport(PlayerId, PlayerName, Position, date,
+                        EstimatedAbilityMin, EstimatedAbilityMax, EstimatedDevelopmentMin,
+                        EstimatedDevelopmentMax, ScoutId, ScoutQuality, AnalystQuality,
+                        ScoutObservedAbility, ScoutObservedPotential);
+                }
             }
 
             [Serializable]
