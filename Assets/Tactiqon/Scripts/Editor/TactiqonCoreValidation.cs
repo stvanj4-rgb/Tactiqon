@@ -360,6 +360,13 @@ namespace Tactiqon.Editor
             financeTestClub.Dynamics.AdjustTeamMorale(9);
             financeTestClub.Dynamics.SetCaptain(captain.Id, financeTestClub.Squads.GetAllPlayers());
             financeTestClub.CompetitionHistory.RecordMatch(1, "snapshot_match", 2, 1);
+            var validationScout = new ClubStaffMember("snapshot_scout", "Validation Scout",
+                StaffRole.Scout, 85, 10, 3000);
+            var validationAnalyst = new ClubStaffMember("snapshot_analyst", "Validation Analyst",
+                StaffRole.Analyst, 78, 8, 2500);
+            financeTestClub.Staff.Hire(validationScout, financeTestClub.Finances);
+            financeTestClub.Staff.Hire(validationAnalyst, financeTestClub.Finances);
+            financeTestClub.Scouting.Scout(captain, validationScout, new DateTime(2026, 12, 12));
             FootballWorldSaveSnapshot captured = FootballWorldSaveSnapshot.Capture(generated);
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(captured.ToJson()).RestoreWorld();
 
@@ -414,6 +421,12 @@ namespace Tactiqon.Editor
                 restoredFinanceClub.CompetitionHistory.GoalsFor == financeTestClub.CompetitionHistory.GoalsFor &&
                 restoredFinanceClub.CompetitionHistory.HasRecorded("snapshot_match"),
                 "World snapshot must preserve permanent club season records and duplicate-match protection.");
+            Require(restoredFinanceClub.Staff.Members.Count == financeTestClub.Staff.Members.Count &&
+                restoredFinanceClub.Staff.WeeklyWages == financeTestClub.Staff.WeeklyWages &&
+                restoredFinanceClub.Scouting.TryGetReport(captain.Id, out ScoutingReport restoredReport) &&
+                restoredReport.ScoutId == validationScout.Id &&
+                restoredReport.AnalystQuality == validationAnalyst.Quality,
+                "World snapshot must preserve staff contracts and scouting report detail.");
 
             captured.Clubs[0].FirstTeamIds = new[] { "missing_player_id" };
             bool rejectedUnknownRosterReference = false;
