@@ -2,7 +2,7 @@ using System;
 
 namespace Tactiqon.Application.Career
 {
-    /// <summary>Minimal persistent career state. Save serialization will be added separately.</summary>
+    /// <summary>Minimal persistent career state. Full world snapshots are handled by the save layer.</summary>
     public sealed class CareerState
     {
         public string CareerId { get; }
@@ -11,13 +11,19 @@ namespace Tactiqon.Application.Career
         public DateTime CurrentDate { get; private set; }
 
         public CareerState(string careerId, string activeClubId, DateTime startDate)
+            : this(careerId, activeClubId, 1, startDate)
+        {
+        }
+
+        internal CareerState(string careerId, string activeClubId, int seasonNumber, DateTime currentDate)
         {
             if (string.IsNullOrWhiteSpace(careerId)) throw new ArgumentException("Career id is required.", nameof(careerId));
             if (string.IsNullOrWhiteSpace(activeClubId)) throw new ArgumentException("Active club id is required.", nameof(activeClubId));
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             CareerId = careerId;
             ActiveClubId = activeClubId;
-            SeasonNumber = 1;
-            CurrentDate = startDate.Date;
+            SeasonNumber = seasonNumber;
+            CurrentDate = currentDate.Date;
         }
 
         public void AdvanceDay()
