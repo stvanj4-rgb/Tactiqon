@@ -122,4 +122,5 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add live substitution controls using active on-pitch players and unused bench players.
 - [x] Add individual player role/focus controls connected to the live simulation and pitch projection.
 - [x] Present a full-time debrief with player ratings, top performers, team analysis and key events.
+- [x] Add automatic live playback with pause/resume, live score/clock, pitch marker and event timeline updates, and half-time/full-time stops.
 - [ ] Connect the animated camera-driven pitch scene and add advanced match presentation controls.
