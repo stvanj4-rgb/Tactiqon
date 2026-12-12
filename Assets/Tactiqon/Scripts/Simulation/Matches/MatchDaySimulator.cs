@@ -679,10 +679,16 @@ namespace Tactiqon.Simulation.Matches
             public Player PickCreator(Random random)
             {
                 List<Player> candidates = Active.OrderByDescending(player =>
-                    player.Attributes.Passing + player.Attributes.Technique +
-                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder || RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
-                    (FocusFor(player) == MatchPlayerFocus.Roam ? 8 : 0)).Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
-                return candidates[random.Next(candidates.Count)];
+                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
+                    (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0))
+                    .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
+                return PickWeightedPlayer(candidates, player =>
+                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
+                    (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0), random);
             }
             public void ApplyTactics(MatchTactics tactics) { Tactics = tactics ?? throw new ArgumentNullException(nameof(tactics)); }
             public void ApplyInstruction(MatchPlayerInstruction instruction)
@@ -712,20 +718,49 @@ namespace Tactiqon.Simulation.Matches
             }
             public Player PickAttacker(Random random)
             {
-                List<Player> candidates = Active.OrderByDescending(player =>
-                    player.Attributes.Shooting + player.Attributes.Technique + RoleAttackBonus(player))
+                Func<Player, double> score = player =>
+                    player.Attributes.Shooting * 0.60 + player.Attributes.Technique * 0.25 +
+                    player.Attributes.Pace * 0.15 + RoleAttackBonus(player) + FocusAttackBonus(player);
+                List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
-                return candidates[random.Next(candidates.Count)];
+                return PickWeightedPlayer(candidates, score, random);
             }
             public Player PickAssister(Player shooter, Random random)
             {
-                List<Player> candidates = Active.Where(player => shooter == null || player.Id != shooter.Id).ToList();
-                if (candidates.Count == 0 || random.NextDouble() > 0.62) return null;
-                return candidates[random.Next(candidates.Count)];
+                List<Player> candidates = Active.Where(player => shooter == null || player.Id != shooter.Id)
+                    .OrderByDescending(player => player.Attributes.Passing * 0.65 +
+                        player.Attributes.Technique * 0.35 + (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                        RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0))
+                    .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
+                if (candidates.Count == 0 || random.NextDouble() > 0.72) return null;
+                return PickWeightedPlayer(candidates, player =>
+                    player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
+                     RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0), random);
             }
-            public Player PickDefender(Random random) => Active
-                .OrderByDescending(player => player.Attributes.Defending + RoleDefenceBonus(player) + FocusDefenceBonus(player))
-                .Take(Math.Max(1, (Active.Count + 1) / 2)).ElementAt(random.Next(Math.Max(1, (Active.Count + 1) / 2)));
+            public Player PickDefender(Random random)
+            {
+                Func<Player, double> score = player =>
+                    player.Attributes.Defending * 0.55 + player.Attributes.Physical * 0.25 +
+                    player.Attributes.Stamina * 0.20 + RoleDefenceBonus(player) + FocusDefenceBonus(player);
+                List<Player> candidates = Active.OrderByDescending(score)
+                    .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
+                return PickWeightedPlayer(candidates, score, random);
+            }
+            private static Player PickWeightedPlayer(List<Player> candidates,
+                Func<Player, double> score, Random random)
+            {
+                if (candidates == null || candidates.Count == 0) return null;
+                double minimum = candidates.Min(score);
+                double totalWeight = candidates.Sum(player => Math.Max(1.0, score(player) - minimum + 2.0));
+                double roll = random.NextDouble() * totalWeight;
+                foreach (Player player in candidates)
+                {
+                    roll -= Math.Max(1.0, score(player) - minimum + 2.0);
+                    if (roll < 0) return player;
+                }
+                return candidates[candidates.Count - 1];
+            }
             public MatchTeamStatistics CreateStatistics(int possession) => new MatchTeamStatistics(
                 Club.Id, Goals, Shots, ShotsOnTarget, possession, Corners, Fouls, PassesAttempted,
                 Math.Min(PassesAttempted, PassesCompleted), YellowCards, RedCards, Saves);
