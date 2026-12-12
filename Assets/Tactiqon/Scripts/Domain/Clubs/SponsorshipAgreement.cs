@@ -14,6 +14,8 @@ namespace Tactiqon.Domain.Clubs
         public long AnnualValue { get; }
         public long WinBonus { get; }
         public long CleanSheetBonus { get; }
+        internal int LastPaidYear => _lastPaidYear;
+        internal int LastPaidMonth => _lastPaidMonth;
 
         public SponsorshipAgreement(string id, string sponsorName, DateTime startDate, DateTime endDate,
             long annualValue, long winBonus = 0, long cleanSheetBonus = 0)
@@ -30,6 +32,15 @@ namespace Tactiqon.Domain.Clubs
             AnnualValue = annualValue;
             WinBonus = winBonus;
             CleanSheetBonus = cleanSheetBonus;
+        }
+
+        internal void RestorePaymentState(int year, int month)
+        {
+            if (year < 0 || year > 9999 || month < 0 || month > 12 ||
+                (year == 0) != (month == 0))
+                throw new ArgumentOutOfRangeException(nameof(year));
+            _lastPaidYear = year;
+            _lastPaidMonth = month;
         }
 
         public bool IsActive(DateTime date) => date.Date >= StartDate && date.Date <= EndDate;
