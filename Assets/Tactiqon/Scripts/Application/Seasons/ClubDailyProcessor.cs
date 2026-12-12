@@ -21,13 +21,14 @@ namespace Tactiqon.Application.Seasons
             int recovered = 0;
             ClubStaffMember physio = club.Staff.Best(StaffRole.Physio);
             ClubStaffMember fitnessCoach = club.Staff.Best(StaffRole.FitnessCoach);
-            int staffMedicalBonus = physio == null ? 0 : Math.Max(0, physio.Quality - 50) / 5;
-            int fitnessRecoveryBonus = fitnessCoach == null ? 0 : Math.Max(0, fitnessCoach.Quality - 50) / 10;
-            int effectiveMedicalQuality = Math.Min(100, medicalQuality + staffMedicalBonus + fitnessRecoveryBonus);
+            int injuryRecoveryBonus = physio == null ? 0 : Math.Max(0, physio.Quality - 50) / 25;
+            int fitnessRecoveryBonus = fitnessCoach == null ? 0 : Math.Max(0, fitnessCoach.Quality - 50) / 25;
             foreach (Player player in club.Squads.GetAllPlayers())
             {
                 bool wasInjured = player.Condition.IsInjured;
-                PlayerConditionEngine.RecoverDay(player, wasInjured ? Math.Min(trainingLoad, 20) : trainingLoad, effectiveMedicalQuality);
+                PlayerConditionEngine.RecoverDay(player,
+                    wasInjured ? Math.Min(trainingLoad, 20) : trainingLoad,
+                    medicalQuality, fitnessRecoveryBonus, injuryRecoveryBonus);
                 processed++;
                 if (player.Condition.IsInjured) injured++;
                 else if (wasInjured) recovered++;
