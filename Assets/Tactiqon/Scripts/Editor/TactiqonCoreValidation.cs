@@ -54,6 +54,7 @@ namespace Tactiqon.Editor
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
+                ValidatePlayerLoans();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateClubFinancialForecast();
@@ -2207,6 +2208,54 @@ namespace Tactiqon.Editor
                 "The managed home club must receive one matchday financial report after full-time.");
             Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
                 "The live match must record player career statistics exactly once at full-time.");
+        }
+
+        private static void ValidatePlayerLoans()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261217);
+            Club parent = world.Clubs["valtorra_t1_c01"];
+            Club borrower = world.Clubs["castelia_t1_c01"];
+            Player player = parent.Squad[0];
+            DateTime start = new DateTime(2026, 7, 15);
+            DateTime end = start.AddDays(30);
+            TransferMarket market = TransferMarket.ForWorld(world);
+            int parentPlayersBefore = parent.Squads.GetAllPlayers().Count;
+            int borrowerPlayersBefore = borrower.Squads.GetAllPlayers().Count;
+            long parentWagesBefore = parent.Finances.WeeklyPlayerWages;
+            long borrowerWagesBefore = borrower.Finances.WeeklyPlayerWages;
+            int permanentHistoryBefore = player.TransferHistory.Count;
+
+            LoanAgreement loan = market.ArrangeLoan("validation_loan_01", player.Id,
+                borrower.Id, start, end, 5000, ClubTeamType.FirstTeam);
+            Require(loan.Status == LoanAgreementStatus.Active &&
+                    borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
+                    !parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
+                    parent.Squads.GetAllPlayers().Count == parentPlayersBefore - 1 &&
+                    borrower.Squads.GetAllPlayers().Count == borrowerPlayersBefore + 1,
+                "A loan must temporarily register the player at the borrowing club only.");
+            Require(parent.Finances.WeeklyPlayerWages == parentWagesBefore - player.Contract.WeeklyWage &&
+                    borrower.Finances.WeeklyPlayerWages == borrowerWagesBefore + player.Contract.WeeklyWage &&
+                    player.TransferHistory.Count == permanentHistoryBefore,
+                "The borrowing club must assume the player's wage without altering permanent transfer history.");
+
+            TransferMarketSaveSnapshot snapshot = TransferMarketSaveSnapshot.Capture(market);
+            TransferMarketSaveSnapshot restoredSnapshot =
+                TransferMarketSaveSnapshot.FromJson(snapshot.ToJson());
+            TransferMarket restoredMarket = restoredSnapshot.Restore(world);
+            Require(restoredMarket.Loans.Count == 1 &&
+                    restoredMarket.Loans.Single().Status == LoanAgreementStatus.Active &&
+                    restoredMarket.Loans.Single().PlayerId == player.Id,
+                "Active loan agreements must survive transfer-market save/load.");
+
+            Require(restoredMarket.ProcessDueLoanReturns(end) == 1 &&
+                    parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
+                    !borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
+                    restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned,
+                "A due loan must return the player to the parent club exactly once.");
+            Require(parent.Finances.WeeklyPlayerWages == parentWagesBefore &&
+                    borrower.Finances.WeeklyPlayerWages == borrowerWagesBefore &&
+                    player.TransferHistory.Count == permanentHistoryBefore,
+                "Returning a loan must restore wage totals without creating a permanent transfer.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
