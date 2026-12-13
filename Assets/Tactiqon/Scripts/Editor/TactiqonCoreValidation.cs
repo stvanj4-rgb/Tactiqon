@@ -1031,6 +1031,38 @@ namespace Tactiqon.Editor
                 "A player turning 16 must move from U15 to U19.");
             Require(report.PlayersPromoted >= 1, "The season report must count academy promotions.");
 
+            string minutesSensitiveId = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                string candidateId = "academy_minutes_" + i;
+                Player candidate = CreateValidationPlayer(candidateId, 15);
+                int rate = candidate.DevelopmentProfile.DevelopmentRate;
+                int lowExposureGrowth = rate * 73 / 100;
+                int highExposureGrowth = rate * 87 / 100;
+                if (lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
+                    candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
+                {
+                    minutesSensitiveId = candidateId;
+                    break;
+                }
+            }
+            Require(minutesSensitiveId != null,
+                "Development validation must find a youth profile sensitive to match exposure.");
+            Player lowMinutesYouth = CreateValidationPlayer(minutesSensitiveId, 15);
+            Player highMinutesYouth = CreateValidationPlayer(minutesSensitiveId, 15);
+            lowMinutesYouth.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            var lowMinutesClub = new Club("low_minutes_club", "Low Minutes FC", "valtorra",
+                new[] { CreateValidationPlayer("low_minutes_first", 25) });
+            var highMinutesClub = new Club("high_minutes_club", "High Minutes FC", "valtorra",
+                new[] { CreateValidationPlayer("high_minutes_first", 25) });
+            lowMinutesClub.Squads.AddPlayer(ClubTeamType.U15, lowMinutesYouth);
+            highMinutesClub.Squads.AddPlayer(ClubTeamType.U15, highMinutesYouth);
+            ClubSeasonProcessor.Process(lowMinutesClub, 1, 1125);
+            ClubSeasonProcessor.Process(highMinutesClub, 1, 1125);
+            Require(lowMinutesYouth.Attributes.Pace < highMinutesYouth.Attributes.Pace,
+                "Academy development must use recorded match minutes instead of a fixed youth exposure estimate.");
+
             var seniorYouth = CreateValidationPlayer("u19_turns_20", 19);
             var clubWithSpace = new Club("promotion_club", "Promotion FC", "valtorra",
                 new[] { CreateValidationPlayer("promotion_first", 25) });
