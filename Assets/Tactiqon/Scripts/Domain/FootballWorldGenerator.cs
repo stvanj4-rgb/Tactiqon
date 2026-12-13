@@ -94,6 +94,10 @@ namespace Tactiqon.Domain
                             clubId, country.Id, 6, random.Next(), usedPlayerNames);
                         foreach (Player youth in initialAcademy)
                             club.Squads.AddPlayer(youth.Age <= 15 ? ClubTeamType.U15 : ClubTeamType.U19, youth);
+                        // Academy registrations are added after the Club constructor initializes finances.
+                        // Refresh the complete registered-player payroll so academy wages are not omitted.
+                        club.Finances.SetPlayerWages(
+                            club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
                         club.Commercial.ConfigureForLeagueTier(league.Tier, CountryStrength[country.Id]);
                         int sponsorIndex = (clubIndex + league.Tier * 3 + CountryStrength[country.Id]) % SponsorBrands.Length;
                         long sponsorValue = Math.Max(12000, initialBalance / 20);
