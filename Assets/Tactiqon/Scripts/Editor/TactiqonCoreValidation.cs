@@ -2259,8 +2259,7 @@ namespace Tactiqon.Editor
             new WorldDailyProcessor().ProcessDay(world, end, 50, 50, parent.Id);
             Require(restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned &&
                     parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
-                    !borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
-                    restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned,
+                    !borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id),
                 "A due loan must return the player to the parent club exactly once.");
             Require(parent.Finances.WeeklyPlayerWages == parentWagesBefore &&
                     borrower.Finances.WeeklyPlayerWages == borrowerWagesBefore &&
