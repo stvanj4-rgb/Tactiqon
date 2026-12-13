@@ -21,6 +21,7 @@ namespace Tactiqon.Application.Competitions
         private readonly Dictionary<string, LeagueSeason> _leagues =
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
+        private readonly AcademyCompetitionManager _academyCompetitions;
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
 
@@ -39,6 +40,7 @@ namespace Tactiqon.Application.Competitions
         }
 
         public int SeasonNumber => _seasonNumber;
+        public AcademyCompetitionManager AcademyCompetitions => _academyCompetitions;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
@@ -111,6 +113,11 @@ namespace Tactiqon.Application.Competitions
             _leagues[league.LeagueId] = league;
         }
 
+        internal void RestoreAcademyLeague(LeagueSeason league)
+        {
+            _academyCompetitions.RestoreLeague(league);
+        }
+
         internal void RestorePlayedWorldRounds(IEnumerable<int> rounds)
         {
             if (rounds == null) throw new ArgumentNullException(nameof(rounds));
@@ -128,6 +135,7 @@ namespace Tactiqon.Application.Competitions
             _world = world ?? throw new ArgumentNullException(nameof(world));
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             _seasonNumber = seasonNumber;
+            _academyCompetitions = new AcademyCompetitionManager(world);
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
@@ -219,7 +227,11 @@ namespace Tactiqon.Application.Competitions
 
             if (fixturesProcessed == 0 && _deferredManagedRound == null)
                 throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
-            if (!deferManagedMatch) _playedWorldRounds.Add(round);
+            if (!deferManagedMatch)
+            {
+                _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"));
+                _playedWorldRounds.Add(round);
+            }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
         }
 
@@ -258,6 +270,7 @@ namespace Tactiqon.Application.Competitions
                 pending.MatchImportance, pending.WeatherFactor,
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
+            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash("academy"));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
