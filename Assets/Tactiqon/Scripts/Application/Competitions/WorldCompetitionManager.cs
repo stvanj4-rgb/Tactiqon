@@ -229,7 +229,7 @@ namespace Tactiqon.Application.Competitions
                 throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
             if (!deferManagedMatch)
             {
-                _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"));
+                _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
                 _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
@@ -270,7 +270,7 @@ namespace Tactiqon.Application.Competitions
                 pending.MatchImportance, pending.WeatherFactor,
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
-            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"));
+            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
