@@ -1438,6 +1438,16 @@ namespace Tactiqon.Editor
                 target.Id, managedClub.Id, new DateTime(2026, 10, 1), 20261221, 3);
             Require(outsideWindow.Count == 0,
                 "AI clubs must not create transfer offers while the transfer window is closed.");
+
+            GeneratedFootballWorld calendarWorld = FootballWorldGenerator.Generate(20261222);
+            string activeClubId = "valtorra_t1_c01";
+            var career = new CareerState("ai_interest_calendar_validation", activeClubId,
+                new DateTime(2026, 8, 14));
+            new CareerCalendarProcessor().PrepareNextMatchday(
+                calendarWorld, career, 35, 70);
+            Require(TransferMarket.ForWorld(calendarWorld).Offers.Any(offer =>
+                    offer.BuyingClubId != activeClubId),
+                "The career calendar must automatically create AI transfer interest during an open transfer window.");
         }
 
         private static void ValidateTransfersAndClubOperations()
