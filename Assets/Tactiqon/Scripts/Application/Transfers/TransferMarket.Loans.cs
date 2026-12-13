@@ -92,7 +92,7 @@ namespace Tactiqon.Application.Transfers
             Player player = GetPlayer(loan.PlayerId);
             if (FindOwner(player.Id)?.Id != borrower.Id)
                 throw new InvalidOperationException("The loaned player is no longer registered with the borrowing club.");
-            ClubTeamType parentTeam = ResolveReturnTeam((ClubTeamType)loan.ParentSquadType, player);
+            ClubTeamType parentTeam = ResolveReturnTeam(parent, (ClubTeamType)loan.ParentSquadType, player);
             ValidateDestinationSquad(parent, parentTeam, player);
             borrower.Squads.RemovePlayer(player.Id);
             parent.Squads.AddPlayer(parentTeam, player);
