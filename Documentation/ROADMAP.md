@@ -140,5 +140,6 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Validate complete home-and-away academy schedules for all five countries and both age groups.
 - [x] Add independent academy match simulation, standings and season history.
 - [x] Advance academy fixtures with domestic matchdays and preserve academy tables/results in career saves.
-- [ ] Replace the neutral academy baseline with age-group squads, player performances and academy-specific development.
+- [x] Use U15/U19 squad ability to influence academy match simulation.
+- [ ] Add individual youth match performances and academy-specific player development.
 - [ ] Add the two independent B-team leagues per country, with their own capacity, promotion and relegation rules.
