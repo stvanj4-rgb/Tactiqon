@@ -24,16 +24,49 @@ namespace Tactiqon.Simulation.Players
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
-                Change(before.Pace, profile.PacePotential, growthFactor, declineFactor, declining),
-                Change(before.Shooting, profile.ShootingPotential, growthFactor, declineFactor, declining),
-                Change(before.Passing, profile.PassingPotential, growthFactor, declineFactor, declining),
-                Change(before.Technique, profile.TechniquePotential, growthFactor, declineFactor, declining),
-                Change(before.Defending, profile.DefendingPotential, growthFactor, declineFactor, declining),
-                Change(before.Physical, profile.PhysicalPotential, growthFactor, declineFactor, declining),
-                Change(before.Stamina, profile.StaminaPotential, growthFactor, declineFactor, declining));
+                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining),
+                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining),
+                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining),
+                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining),
+                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining),
+                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining),
+                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining));
 
             player.ApplySeasonDevelopment(after);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after, declining);
+        }
+
+        private static int TrainingFocusBonus(string position, string attribute)
+        {
+            // Positional coaching emphasis is deliberately modest: it creates a tendency,
+            // not a hard restriction that prevents players improving outside their role.
+            bool goalkeeper = string.Equals(position, "Goalkeeper", StringComparison.OrdinalIgnoreCase);
+            bool centreBack = string.Equals(position, "Centre Back", StringComparison.OrdinalIgnoreCase);
+            bool fullBack = string.Equals(position, "Full Back", StringComparison.OrdinalIgnoreCase);
+            bool defensiveMidfielder = string.Equals(position, "Defensive Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool centralMidfielder = string.Equals(position, "Central Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool attackingMidfielder = string.Equals(position, "Attacking Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool winger = string.Equals(position, "Winger", StringComparison.OrdinalIgnoreCase);
+            bool striker = string.Equals(position, "Striker", StringComparison.OrdinalIgnoreCase);
+
+            if ((goalkeeper && (attribute == "Defending" || attribute == "Physical" || attribute == "Stamina")) ||
+                ((centreBack || fullBack) && (attribute == "Defending" || attribute == "Physical")) ||
+                (defensiveMidfielder && (attribute == "Defending" || attribute == "Passing")) ||
+                (centralMidfielder && (attribute == "Passing" || attribute == "Technique")) ||
+                (attackingMidfielder && (attribute == "Technique" || attribute == "Passing")) ||
+                (winger && (attribute == "Pace" || attribute == "Technique")) ||
+                (striker && (attribute == "Shooting" || attribute == "Pace")))
+                return 24;
+
+            if (((centreBack || fullBack) && attribute == "Pace") ||
+                (defensiveMidfielder && (attribute == "Physical" || attribute == "Stamina")) ||
+                ((centralMidfielder || attackingMidfielder) && attribute == "Stamina") ||
+                (winger && attribute == "Shooting") ||
+                (striker && attribute == "Technique") ||
+                (goalkeeper && attribute == "Technique"))
+                return 12;
+
+            return 0;
         }
 
         private static int Change(int current, int estimatedPotential, int growthFactor, int declineFactor, bool declining)
