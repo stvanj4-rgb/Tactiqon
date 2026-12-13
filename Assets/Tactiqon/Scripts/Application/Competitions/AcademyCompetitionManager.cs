@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Domain;
 using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
 using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Application.Competitions
@@ -14,6 +16,7 @@ namespace Tactiqon.Application.Competitions
     /// </summary>
     public sealed class AcademyCompetitionManager
     {
+        private readonly GeneratedFootballWorld _world;
         private readonly Dictionary<string, LeagueSeason> _leagues =
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
 
@@ -22,7 +25,7 @@ namespace Tactiqon.Application.Competitions
 
         public AcademyCompetitionManager(GeneratedFootballWorld world)
         {
-            if (world == null) throw new ArgumentNullException(nameof(world));
+            _world = world ?? throw new ArgumentNullException(nameof(world));
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (AcademyLeagueDefinition definition in country.GetAcademyLeagues())
@@ -64,8 +67,14 @@ namespace Tactiqon.Application.Competitions
                         throw new InvalidOperationException("An academy fixture in this round has already been played.");
 
                     int matchSeed = seed ^ StableHash(pair.Key) ^ (index * 7919);
-                    // Youth divisions use a neutral baseline with a modest home advantage.
-                    var settings = new MatchSimulationSettings(matchSeed, 1.04, 0.96);
+                    ClubTeamType ageGroup = pair.Key.IndexOf("_u15_", StringComparison.Ordinal) >= 0
+                        ? ClubTeamType.U15 : ClubTeamType.U19;
+                    double homeRating = GetAverageRating(_world.Clubs[fixture.HomeClubId].Squads.GetPlayers(ageGroup));
+                    double awayRating = GetAverageRating(_world.Clubs[fixture.AwayClubId].Squads.GetPlayers(ageGroup));
+                    double ratingDifference = (homeRating - awayRating) / 100.0;
+                    var settings = new MatchSimulationSettings(matchSeed,
+                        ClampStrength(1.04 + ratingDifference),
+                        ClampStrength(0.96 - ratingDifference));
                     league.PlayFixture(index, settings);
                     played++;
                 }
@@ -81,6 +90,21 @@ namespace Tactiqon.Application.Competitions
             if (league == null || !_leagues.ContainsKey(league.LeagueId))
                 throw new FormatException("Saved competition references an unknown academy league.");
             _leagues[league.LeagueId] = league;
+        }
+
+        private static double GetAverageRating(IReadOnlyList<Player> players)
+        {
+            if (players == null || players.Count == 0) return 30.0;
+            return players.Average(player =>
+                (player.Attributes.Pace + player.Attributes.Shooting +
+                 player.Attributes.Passing + player.Attributes.Technique +
+                 player.Attributes.Defending + player.Attributes.Physical +
+                 player.Attributes.Stamina) / 7.0);
+        }
+
+        private static double ClampStrength(double value)
+        {
+            return value < 0.25 ? 0.25 : value > 2.0 ? 2.0 : value;
         }
 
         private static int StableHash(string value)
