@@ -29,8 +29,8 @@ namespace Tactiqon.Application.Transfers
             Club seller = FindOwner(playerId);
             if (seller == null || player.Contract.IsExpired(date) || player.Age < 15)
                 return Array.Empty<TransferOffer>();
-            if (date.Date != date.Date || (!TransferWindow.Summer(date.Year).IsOpen(date) &&
-                !TransferWindow.Winter(date.Year).IsOpen(date)))
+            if (!TransferWindow.Summer(date.Year).IsOpen(date) &&
+                !TransferWindow.Winter(date.Year).IsOpen(date))
                 return Array.Empty<TransferOffer>();
 
             long marketValue = EstimateMarketValue(player, date);
