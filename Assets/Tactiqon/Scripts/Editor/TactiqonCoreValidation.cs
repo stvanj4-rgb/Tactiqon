@@ -997,6 +997,8 @@ namespace Tactiqon.Editor
                 calendar.PrepareNextMatchday(world, career, 55, 80);
             Require(firstMatchday.Count == 1 && career.CurrentDate == new DateTime(2026, 8, 1),
                 "The first matchday must process the career start date without skipping it.");
+            Require(world.Clubs[career.ActiveClubId].Squads.IsBTeamUnlocked,
+                "The club controlled by the user must always have a B-team, even when other AI clubs do not.");
             Require(calendar.LastPayrollReport != null && calendar.LastPayrollReport.ClubsPaid > 0 &&
                 calendar.LastPayrollReport.TotalPaid > 0,
                 "The first career matchday must settle weekly payroll for solvent clubs.");
