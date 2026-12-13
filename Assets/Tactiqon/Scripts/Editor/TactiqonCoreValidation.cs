@@ -743,10 +743,28 @@ namespace Tactiqon.Editor
                 "The academy capacity scenario must age the registered U15 player into the promotion bracket.");
             bool promoted = AcademyProgressionPolicy.Apply(
                 progressionClub, overageYouth, ClubTeamType.U15);
-            Require(!promoted &&
-                    progressionClub.Squads.GetPlayers(ClubTeamType.U15).Any(player => player.Id == overageYouth.Id) &&
-                    progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count == 25,
-                "An over-age academy player must never be discarded when the destination youth squad is full.");
+            Require(promoted &&
+                    !progressionClub.Squads.GetPlayers(ClubTeamType.U15).Any(player => player.Id == overageYouth.Id) &&
+                    progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count == 25 &&
+                    !progressionClub.Squads.TryGetTeam(overageYouth.Id, out _),
+                "An over-age U15 player must be released when the U19 squad is full instead of remaining in an invalid age group.");
+
+            var fullSeniorClub = new Club("full_senior_academy", "Full Senior Academy FC", "valtorra",
+                Enumerable.Range(0, 28).Select(index =>
+                    CreateValidationPlayer("full_senior_first_" + index, 25)));
+            for (int index = 0; index < 24; index++)
+                fullSeniorClub.Squads.AddPlayer(ClubTeamType.U19,
+                    CreateValidationPlayer("full_senior_u19_" + index, 17));
+            Player overageSenior = CreateValidationPlayer("u19_overflow_release", 19);
+            fullSeniorClub.Squads.AddPlayer(ClubTeamType.U19, overageSenior);
+            PlayerDevelopmentEngine.AdvanceSeason(overageSenior, 0, 1);
+            bool seniorProgressed = AcademyProgressionPolicy.Apply(
+                fullSeniorClub, overageSenior, ClubTeamType.U19);
+            Require(seniorProgressed &&
+                    !fullSeniorClub.Squads.TryGetTeam(overageSenior.Id, out _) &&
+                    fullSeniorClub.Squads.GetPlayers(ClubTeamType.U19).Count == 24 &&
+                    fullSeniorClub.Squads.GetPlayers(ClubTeamType.FirstTeam).Count == 28,
+                "An over-age U19 player must be released when both B-team and A-team destinations are unavailable.");
         }
 
         private static void ValidatePlayerDevelopment()
