@@ -1832,10 +1832,9 @@ namespace Tactiqon.Editor
                 "A scouting report must retain the correct player and scout identity and quality.");
             Require(report.EstimatedAbilityMin <= report.EstimatedAbilityMax &&
                     report.EstimatedDevelopmentMin <= report.EstimatedDevelopmentMax &&
-                    report.ScoutObservedAbility >= report.EstimatedAbilityMin &&
-                    report.ScoutObservedAbility <= report.EstimatedAbilityMax &&
-                    report.ScoutObservedPotential >= report.ScoutObservedAbility,
-                "Scouting reports must contain valid ability and development estimates.");
+                    report.EstimatedAbilityMin >= 1 && report.EstimatedAbilityMax <= 100 &&
+                    report.EstimatedDevelopmentMin >= 1 && report.EstimatedDevelopmentMax <= 100,
+                "Scouting reports must expose valid uncertainty ranges without requiring exact hidden observations.");
             long scoutedValue = TransferMarket.EstimateScoutedMarketValue(target, report, transferDate);
             long scoutedMinimumFee = TransferMarket.EstimateMinimumAcceptedFee(
                 target, seller, buyer, transferDate, report);
