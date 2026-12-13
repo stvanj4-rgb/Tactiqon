@@ -75,7 +75,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add time-limited sponsorships, monthly instalments and result bonuses.
 - [x] Add dynamic club reputation and promotion/relegation effects.
 - [x] Integrate home matchday revenue into full-world league rounds.
-- [ ] Add loan agreements, agent negotiations and contingent payment triggers.
+- [x] Add temporary player loans with fee and wage affordability checks, contract-bound terms, squad registration, automatic returns and save persistence.
+- [ ] Add loan extensions/early recalls, agent negotiations and contingent payment triggers.
 - [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
 
 
