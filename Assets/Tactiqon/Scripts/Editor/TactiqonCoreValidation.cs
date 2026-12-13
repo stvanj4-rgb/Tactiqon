@@ -907,6 +907,31 @@ namespace Tactiqon.Editor
             Require(highGrowth > lowGrowth,
                 "High-quality training and meaningful match exposure must produce more development than minimal training without match minutes.");
 
+            string focusPlayerId = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                string candidateId = "position_focus_" + i;
+                Player candidate = CreateValidationPlayer(candidateId, 19);
+                if (candidate.DevelopmentProfile.DevelopmentRate <= 85 &&
+                    candidate.DevelopmentProfile.ShootingPotential >= 63 &&
+                    candidate.DevelopmentProfile.PassingPotential >= 63)
+                {
+                    focusPlayerId = candidateId;
+                    break;
+                }
+            }
+            Require(focusPlayerId != null,
+                "Development validation must find a stable profile for positional training comparisons.");
+            Player strikerFocus = new Player(focusPlayerId, "Position Focus Striker", 19, "Striker",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            Player midfielderFocus = new Player(focusPlayerId, "Position Focus Midfielder", 19, "Central Midfielder",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            PlayerDevelopmentEngine.AdvanceSeason(strikerFocus, 0, 20);
+            PlayerDevelopmentEngine.AdvanceSeason(midfielderFocus, 0, 20);
+            Require(strikerFocus.Attributes.Shooting > midfielderFocus.Attributes.Shooting &&
+                    midfielderFocus.Attributes.Passing > strikerFocus.Attributes.Passing,
+                "Position-specific coaching emphasis must favour relevant attributes without changing the player's potential profile.");
+
             Player lowResistance = null;
             Player highResistance = null;
             for (int i = 0; i < 10000 && (lowResistance == null || highResistance == null); i++)
