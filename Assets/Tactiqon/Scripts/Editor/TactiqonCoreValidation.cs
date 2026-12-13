@@ -417,9 +417,31 @@ namespace Tactiqon.Editor
             Require(manager.AcademyCompetitions.LeagueCount == 50,
                 "The world competition manager must own all 50 academy seasons.");
 
+            LeagueSeason trackedLeague = manager.AcademyCompetitions.Leagues.Values.First();
+            int trackedFixtureIndex = Enumerable.Range(0, trackedLeague.Fixtures.Count)
+                .First(index => trackedLeague.Fixtures[index].Round == 1);
+            LeagueFixture trackedFixture = trackedLeague.Fixtures[trackedFixtureIndex];
+            ClubTeamType trackedAgeGroup = trackedLeague.LeagueId.IndexOf("_u15_", StringComparison.Ordinal) >= 0
+                ? ClubTeamType.U15 : ClubTeamType.U19;
+            Player trackedYouth = world.Clubs[trackedFixture.HomeClubId]
+                .Squads.GetPlayers(trackedAgeGroup).First();
+
             int playedFixtures = manager.AcademyCompetitions.PlayRound(1, 55123);
             Require(playedFixtures == 340,
                 "An academy matchday must simulate every U15 and U19 fixture across all countries.");
+            Require(trackedYouth.CareerHistory.MatchesPlayed == 1 &&
+                    trackedYouth.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics youthSeason) &&
+                    youthSeason.MatchesPlayed == 1 && youthSeason.MinutesPlayed == 90 &&
+                    youthSeason.AverageRating >= 1m && youthSeason.AverageRating <= 10m,
+                "Academy fixtures must record individual youth appearances, minutes and match ratings.");
+
+            Player restoredYouth = PlayerSaveSnapshot.FromJson(
+                PlayerSaveSnapshot.Capture(trackedYouth).ToJson()).RestorePlayer();
+            Require(restoredYouth.CareerHistory.MatchesPlayed == trackedYouth.CareerHistory.MatchesPlayed &&
+                    restoredYouth.CareerHistory.Goals == trackedYouth.CareerHistory.Goals &&
+                    restoredYouth.CareerHistory.Assists == trackedYouth.CareerHistory.Assists &&
+                    restoredYouth.CareerHistory.AverageRating == trackedYouth.CareerHistory.AverageRating,
+                "Individual academy statistics must survive player save/load.");
 
             foreach (LeagueSeason league in manager.AcademyCompetitions.Leagues.Values)
             {
