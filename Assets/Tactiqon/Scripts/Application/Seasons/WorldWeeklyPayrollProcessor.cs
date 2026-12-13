@@ -32,9 +32,11 @@ namespace Tactiqon.Application.Seasons
                     continue;
                 }
 
-                long amount = club.Finances.WeeklyWageTotal;
+                long amount = checked(playerWages + staffWages);
                 if (amount > club.Finances.Balance)
                 {
+                    // The obligation and the paid transaction deliberately share the same
+                    // deterministic payroll key, so a date can never be charged twice.
                     club.Finances.RecordUnpaidPayroll(payrollKey, paymentDate, amount);
                     unpaid++;
                     continue;
