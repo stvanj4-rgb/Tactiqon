@@ -144,7 +144,12 @@ namespace Tactiqon.Application.Competitions
                 Player player = participants[i];
                 bool cleanSheet = goalsAgainst == 0 &&
                     (IsGoalkeeper(player) || IsDefender(player));
-                double rating = 6.0 + (won ? 0.45 : drew ? 0.15 : -0.25) +
+                double playerQuality = (player.Attributes.Pace + player.Attributes.Shooting +
+                    player.Attributes.Passing + player.Attributes.Technique +
+                    player.Attributes.Defending + player.Attributes.Physical +
+                    player.Attributes.Stamina) / 7.0;
+                double rating = 6.0 + (playerQuality - 50.0) * 0.012 +
+                    (won ? 0.45 : drew ? 0.15 : -0.25) +
                     goals[i] * 0.75 + assists[i] * 0.4 +
                     Math.Min(5, saves[i]) * 0.12 + (cleanSheet ? 0.25 : 0.0) -
                     yellowCards[i] * 0.4 + (random.NextDouble() - 0.5) * 0.8;
