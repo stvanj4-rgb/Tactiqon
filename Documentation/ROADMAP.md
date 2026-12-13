@@ -131,3 +131,11 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Shape attacking support and defensive compactness from recent attacking events, with a short decay so the pitch returns to its base formation.
 - [x] Validate that live role/focus changes alter the projected tactical player position.
 - [ ] Add advanced match presentation controls and richer event-specific player/goal-area sequences.
+
+
+## Phase 12 — Academy competition foundations
+- [x] Define separate U15 and U19 divisions across all five domestic tiers.
+- [x] Derive academy membership from the corresponding A-team league so senior promotion/relegation is reflected automatically.
+- [x] Validate complete home-and-away academy schedules for all five countries and both age groups.
+- [ ] Add independent academy match simulation, standings and season history.
+- [ ] Add the two independent B-team leagues per country, with their own capacity, promotion and relegation rules.
