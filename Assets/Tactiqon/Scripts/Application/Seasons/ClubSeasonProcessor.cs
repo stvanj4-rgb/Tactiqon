@@ -48,7 +48,7 @@ namespace Tactiqon.Application.Seasons
                     usage = DefaultUsage(team, player, seasonNumber);
                 }
 
-                int staffTrainingBonus = TrainingBonus(club, player);
+                int staffTrainingBonus = CalculateTrainingBonus(club, player);
                 int effectiveTrainingQuality = Math.Min(100, usage.TrainingQuality + staffTrainingBonus);
                 PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed, effectiveTrainingQuality);
                 developed++;
@@ -87,21 +87,25 @@ namespace Tactiqon.Application.Seasons
             return new ClubSeasonReport(club.Id, developed, promoted, released, retired, releasedPlayers, added);
         }
 
-        private static int TrainingBonus(Club club, Player player)
+        /// <summary>Returns the seasonal training bonus supplied by the club's coaching staff.</summary>
+        public static int CalculateTrainingBonus(Club club, Player player)
         {
+            if (club == null) throw new ArgumentNullException(nameof(club));
+            if (player == null) throw new ArgumentNullException(nameof(player));
+
             int bonus = 0;
             ClubStaffMember headCoach = club.Staff.Best(StaffRole.HeadCoach);
             ClubStaffMember assistant = club.Staff.Best(StaffRole.AssistantCoach);
             ClubStaffMember fitnessCoach = club.Staff.Best(StaffRole.FitnessCoach);
-            if (headCoach != null) bonus += Math.Max(0, headCoach.Quality - 50) / 5;
-            if (assistant != null) bonus += Math.Max(0, assistant.Quality - 50) / 12;
-            if (fitnessCoach != null) bonus += Math.Max(0, fitnessCoach.Quality - 50) / 10;
+            if (headCoach != null) bonus += Math.Max(0, headCoach.Quality - 50) / 5 + Math.Min(8, headCoach.ExperienceYears / 4);
+            if (assistant != null) bonus += Math.Max(0, assistant.Quality - 50) / 12 + Math.Min(4, assistant.ExperienceYears / 5);
+            if (fitnessCoach != null) bonus += Math.Max(0, fitnessCoach.Quality - 50) / 10 + Math.Min(4, fitnessCoach.ExperienceYears / 5);
 
             if (player.PrimaryPosition == "Goalkeeper")
             {
                 ClubStaffMember goalkeeperCoach = club.Staff.Best(StaffRole.GoalkeepingCoach);
                 if (goalkeeperCoach != null)
-                    bonus += Math.Max(0, goalkeeperCoach.Quality - 50) / 6;
+                    bonus += Math.Max(0, goalkeeperCoach.Quality - 50) / 6 + Math.Min(5, goalkeeperCoach.ExperienceYears / 4);
             }
 
             return bonus;
