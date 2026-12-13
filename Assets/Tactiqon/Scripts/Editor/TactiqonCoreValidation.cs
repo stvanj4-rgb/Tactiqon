@@ -432,7 +432,10 @@ namespace Tactiqon.Editor
             Require(trackedYouth.CareerHistory.MatchesPlayed == 1 &&
                     trackedYouth.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics youthSeason) &&
                     youthSeason.MatchesPlayed == 1 && youthSeason.MinutesPlayed == 90 &&
-                    youthSeason.AverageRating >= 1m && youthSeason.AverageRating <= 10m,
+                    youthSeason.AverageRating >= 1m && youthSeason.AverageRating <= 10m &&
+                    trackedYouth.CareerHistory.MatchRecords.Count == 1 &&
+                    trackedYouth.CareerHistory.MatchRecords[0].Contribution.Rating >= 1m &&
+                    trackedYouth.CareerHistory.MatchRecords[0].Contribution.Rating <= 10m,
                 "Academy fixtures must record individual youth appearances, minutes and match ratings.");
 
             Player restoredYouth = PlayerSaveSnapshot.FromJson(
@@ -440,7 +443,10 @@ namespace Tactiqon.Editor
             Require(restoredYouth.CareerHistory.MatchesPlayed == trackedYouth.CareerHistory.MatchesPlayed &&
                     restoredYouth.CareerHistory.Goals == trackedYouth.CareerHistory.Goals &&
                     restoredYouth.CareerHistory.Assists == trackedYouth.CareerHistory.Assists &&
-                    restoredYouth.CareerHistory.AverageRating == trackedYouth.CareerHistory.AverageRating,
+                    restoredYouth.CareerHistory.AverageRating == trackedYouth.CareerHistory.AverageRating &&
+                    restoredYouth.CareerHistory.MatchRecords.Count == trackedYouth.CareerHistory.MatchRecords.Count &&
+                    restoredYouth.CareerHistory.MatchRecords[0].Contribution.Rating ==
+                        trackedYouth.CareerHistory.MatchRecords[0].Contribution.Rating,
                 "Individual academy statistics must survive player save/load.");
 
             foreach (LeagueSeason league in manager.AcademyCompetitions.Leagues.Values)
