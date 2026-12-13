@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactiqon.Application.Career;
+using Tactiqon.Application.Transfers;
 using Tactiqon.Domain;
 
 namespace Tactiqon.Application.Seasons
@@ -21,6 +22,15 @@ namespace Tactiqon.Application.Seasons
             _dailyProcessor = dailyProcessor ?? new WorldDailyProcessor();
         }
 
+        private static void ProcessAiTransferMarketDay(GeneratedFootballWorld world,
+            CareerState career, DateTime date)
+        {
+            // AI recruitment is part of the career calendar, so every club competes
+            // for targets even when the user is not opening the transfer-market screen.
+            TransferMarket.ForWorld(world).GenerateAiMarketInterest(
+                career.ActiveClubId, date, world.Seed ^ date.DayOfYear);
+        }
+
         public IReadOnlyList<WorldDailyReport> PrepareNextMatchday(
             GeneratedFootballWorld world, CareerState career, int trainingLoad, int medicalQuality)
         {
@@ -33,6 +43,7 @@ namespace Tactiqon.Application.Seasons
             if (daysToAdvance == 0)
             {
                 reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality));
+                ProcessAiTransferMarketDay(world, career, career.CurrentDate);
                 LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
                 return reports.AsReadOnly();
             }
@@ -41,6 +52,7 @@ namespace Tactiqon.Application.Seasons
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
                 WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality);
+                ProcessAiTransferMarketDay(world, career, nextDate);
                 career.AdvanceDay();
                 reports.Add(report);
             }
