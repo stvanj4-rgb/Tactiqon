@@ -86,13 +86,22 @@ namespace Tactiqon.Application.Transfers
             Player player = GetPlayer(loan.PlayerId);
             if (FindOwner(player.Id)?.Id != borrower.Id)
                 throw new InvalidOperationException("The loaned player is no longer registered with the borrowing club.");
-            ClubTeamType parentTeam = (ClubTeamType)loan.ParentSquadType;
+            ClubTeamType parentTeam = ResolveReturnTeam(parent, (ClubTeamType)loan.ParentSquadType, player);
             ValidateDestinationSquad(parent, parentTeam, player);
             borrower.Squads.RemovePlayer(player.Id);
             parent.Squads.AddPlayer(parentTeam, player);
             loan.MarkReturned();
             RecalculateWages(borrower);
             RecalculateWages(parent);
+        }
+
+        private static ClubTeamType ResolveReturnTeam(Club parent, ClubTeamType originalTeam, Player player)
+        {
+            if (originalTeam == ClubTeamType.U15 && player.Age >= 16)
+                return player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
+            if (originalTeam == ClubTeamType.U19 && player.Age >= 20)
+                return ClubTeamType.FirstTeam;
+            return originalTeam;
         }
 
         public int ProcessDueLoanReturns(DateTime date)
