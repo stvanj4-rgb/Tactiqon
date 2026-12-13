@@ -267,12 +267,22 @@ namespace Tactiqon.Editor
             Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
             Require(generated.PlayerCount == 10540, "The generated world must contain 10,540 initial players.");
             Require(generated.ActivePlayerCount == 10540, "Every initial player must be in the active registry.");
+            var initialPlayerNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (Club club in generated.Clubs.Values)
             {
                 Require(club.Squads.GetPlayers(ClubTeamType.U15).Count > 0 &&
                     club.Squads.GetPlayers(ClubTeamType.U19).Count > 0,
                     "Every generated club must begin with players in both academy age groups.");
+                foreach (Player youth in club.Squads.GetPlayers(ClubTeamType.U15)
+                    .Concat(club.Squads.GetPlayers(ClubTeamType.U19)))
+                {
+                    Require(generated.Players.ContainsKey(youth.Id),
+                        "Every initial academy player must be registered in the world player database.");
+                }
             }
+            foreach (Player player in generated.Players.Values)
+                Require(initialPlayerNames.Add(player.FullName),
+                    "Initial senior and academy player names must be unique across the world.");
             foreach (FootballCountry country in generated.World.Countries)
             {
                 foreach (LeagueDefinition league in country.Leagues)
