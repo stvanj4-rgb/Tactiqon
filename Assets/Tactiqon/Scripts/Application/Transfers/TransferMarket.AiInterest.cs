@@ -54,7 +54,7 @@ namespace Tactiqon.Application.Transfers
                 if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
 
                 double score = CalculateAiRecruitmentFit(buyer, player, overall);
-                if (score >= 20.0) candidates.Add(Tuple.Create(buyer, score));
+                if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
 
             var generated = new List<TransferOffer>();
