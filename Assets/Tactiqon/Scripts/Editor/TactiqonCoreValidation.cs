@@ -34,6 +34,7 @@ namespace Tactiqon.Editor
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
                 ValidateAcademyCompetitionStructure();
+                ValidateAcademyCompetitionSeasons();
                 ValidateLeagueFormatsAndSchedules();
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
@@ -389,6 +390,54 @@ namespace Tactiqon.Editor
                 .Single(item => item.AgeGroup == AcademyAgeGroup.U19 && item.Tier == 1);
             Require(promotedU19.ClubIds.Contains(promotedClubId),
                 "Academy league membership must update automatically when the A-team changes tier.");
+        }
+
+        private static void ValidateAcademyCompetitionSeasons()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(73132);
+            var manager = new WorldCompetitionManager(world, 1);
+            Require(manager.AcademyCompetitions.LeagueCount == 50,
+                "The world competition manager must own all 50 academy seasons.");
+
+            int playedFixtures = manager.AcademyCompetitions.PlayRound(1, 55123);
+            Require(playedFixtures == 340,
+                "An academy matchday must simulate every U15 and U19 fixture across all countries.");
+
+            foreach (LeagueSeason league in manager.AcademyCompetitions.Leagues.Values)
+            {
+                Require(league.Table.Standings.All(entry => entry.Played == 1),
+                    "Every academy club must play exactly once in a complete matchday.");
+                Require(league.Results.Count == league.Fixtures.Count(fixture => fixture.Round == 1),
+                    "Academy match results must be recorded against their scheduled fixtures.");
+            }
+
+            WorldCompetitionSaveSnapshot captured = WorldCompetitionSaveSnapshot.Capture(manager);
+            WorldCompetitionSaveSnapshot parsed = WorldCompetitionSaveSnapshot.FromJson(captured.ToJson());
+            WorldCompetitionManager restored = parsed.Restore(world);
+            Require(restored.AcademyCompetitions.LeagueCount == 50,
+                "All academy seasons must survive a career save/load round trip.");
+
+            foreach (KeyValuePair<string, LeagueSeason> pair in manager.AcademyCompetitions.Leagues)
+            {
+                LeagueSeason restoredLeague = restored.AcademyCompetitions.GetLeague(pair.Key);
+                Require(restoredLeague.Results.Count == pair.Value.Results.Count &&
+                    restoredLeague.Table.Standings.SequenceEqual(pair.Value.Table.Standings,
+                        new AcademyTableEntryComparer()),
+                    "Academy match results and standings must be preserved by career saves.");
+            }
+        }
+
+        private sealed class AcademyTableEntryComparer : IEqualityComparer<LeagueTableEntry>
+        {
+            public bool Equals(LeagueTableEntry left, LeagueTableEntry right)
+            {
+                return left != null && right != null && left.ClubId == right.ClubId &&
+                    left.Played == right.Played && left.Won == right.Won &&
+                    left.Drawn == right.Drawn && left.Lost == right.Lost &&
+                    left.GoalsFor == right.GoalsFor && left.GoalsAgainst == right.GoalsAgainst;
+            }
+
+            public int GetHashCode(LeagueTableEntry entry) => entry == null ? 0 : entry.ClubId.GetHashCode();
         }
 
         private static void ValidateLeagueFormatsAndSchedules()
