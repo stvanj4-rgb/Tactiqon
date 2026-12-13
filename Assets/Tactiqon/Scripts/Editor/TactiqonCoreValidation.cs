@@ -271,8 +271,10 @@ namespace Tactiqon.Editor
             foreach (Club club in generated.Clubs.Values)
             {
                 Require(club.Squads.GetPlayers(ClubTeamType.U15).Count > 0 &&
-                    club.Squads.GetPlayers(ClubTeamType.U19).Count > 0,
-                    "Every generated club must begin with players in both academy age groups.");
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count > 0 &&
+                    club.Squads.GetPlayers(ClubTeamType.U15).Count +
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count == 6,
+                    "Every generated club must begin with six players across both academy age groups.");
                 foreach (Player youth in club.Squads.GetPlayers(ClubTeamType.U15)
                     .Concat(club.Squads.GetPlayers(ClubTeamType.U19)))
                 {
