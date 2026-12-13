@@ -196,8 +196,10 @@ namespace Tactiqon.Application.Transfers
         {
             Club club = GetClub(clubId);
             Player player = GetPlayer(playerId);
-            if (FindOwner(playerId)?.Id != clubId || IsPlayerOnActiveLoan(playerId))
-                throw new InvalidOperationException("Only a club holding the player's permanent registration may renew the contract.");
+            LoanAgreement activeLoan = GetActiveLoan(playerId);
+            string permanentClubId = activeLoan == null ? FindOwner(playerId)?.Id : activeLoan.ParentClubId;
+            if (permanentClubId != clubId)
+                throw new InvalidOperationException("Only the player's permanent parent club may renew the contract.");
             if (player.Contract.IsExpired(date))
                 throw new InvalidOperationException("An expired contract cannot be renewed; sign the player as a free agent instead.");
             if (newEndDate.Date <= date.Date)
@@ -205,8 +207,16 @@ namespace Tactiqon.Application.Transfers
             long increase = Math.Max(0, newWeeklyWage - player.Contract.WeeklyWage);
             if (!club.Finances.CanAffordWeeklyWage(increase))
                 throw new InvalidOperationException("The new contract exceeds the weekly wage budget.");
+            if (activeLoan != null &&
+                !GetClub(activeLoan.BorrowingClubId).Finances.CanAffordWeeklyWage(Math.Max(0, newWeeklyWage - player.Contract.WeeklyWage)))
+                throw new InvalidOperationException("The borrowing club cannot afford the renewed weekly wage.");
             player.Contract.Renew(newEndDate, newWeeklyWage);
-            RecalculateWages(club);
+            if (activeLoan == null) RecalculateWages(club);
+            else
+            {
+                RecalculateWages(GetClub(activeLoan.BorrowingClubId));
+                RecalculateWages(club);
+            }
         }
 
         public IReadOnlyList<Player> ProcessExpiredContracts(DateTime date)
