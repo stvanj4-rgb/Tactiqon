@@ -12,8 +12,10 @@ namespace Tactiqon.Application.Transfers
         private readonly Dictionary<string, LoanAgreement> _loans =
             new Dictionary<string, LoanAgreement>(StringComparer.Ordinal);
 
-        private bool IsPlayerOnActiveLoan(string playerId) =>
-            _loans.Values.Any(item => item.PlayerId == playerId && item.Status == LoanAgreementStatus.Active);
+        private LoanAgreement GetActiveLoan(string playerId) =>
+            _loans.Values.FirstOrDefault(item => item.PlayerId == playerId && item.Status == LoanAgreementStatus.Active);
+
+        private bool IsPlayerOnActiveLoan(string playerId) => GetActiveLoan(playerId) != null;
 
         public IReadOnlyCollection<LoanAgreement> Loans =>
             _loans.Values.OrderBy(item => item.StartDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList().AsReadOnly();
