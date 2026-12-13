@@ -135,6 +135,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 
 ## Phase 12 — Academy competition foundations
 - [x] Define separate U15 and U19 divisions across all five domestic tiers.
+- [x] Generate initial U15 and U19 player cohorts for every club and register them in the world player database.
 - [x] Derive academy membership from the corresponding A-team league so senior promotion/relegation is reflected automatically.
 - [x] Validate complete home-and-away academy schedules for all five countries and both age groups.
 - [x] Add independent academy match simulation, standings and season history.
