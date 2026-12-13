@@ -111,17 +111,19 @@ namespace Tactiqon.Application.Seasons
         {
             switch (team)
             {
-                case ClubTeamType.FirstTeam: return new PlayerSeasonUsage(1800, 68);
-                case ClubTeamType.BTeam: return new PlayerSeasonUsage(1350, 70);
-                case ClubTeamType.U19: return AcademyUsage(player, seasonNumber, 900, 74);
-                case ClubTeamType.U15: return AcademyUsage(player, seasonNumber, 600, 72);
+                case ClubTeamType.FirstTeam: return RecordedUsage(player, seasonNumber, 1800, 68);
+                case ClubTeamType.BTeam: return RecordedUsage(player, seasonNumber, 1350, 70);
+                case ClubTeamType.U19: return RecordedUsage(player, seasonNumber, 900, 74);
+                case ClubTeamType.U15: return RecordedUsage(player, seasonNumber, 600, 72);
                 default: return new PlayerSeasonUsage(600, 72);
             }
         }
 
-        private static PlayerSeasonUsage AcademyUsage(Player player, int seasonNumber,
+        private static PlayerSeasonUsage RecordedUsage(Player player, int seasonNumber,
             int fallbackMinutes, int trainingQuality)
         {
+            // Real competition exposure takes precedence over the AI baseline. This makes
+            // development respond to actual selection, rotation and injury absence.
             if (player.CareerHistory.TryGetSeason(seasonNumber, out PlayerSeasonStatistics statistics) &&
                 statistics.MatchesPlayed > 0)
                 return new PlayerSeasonUsage(statistics.MinutesPlayed, trainingQuality);
