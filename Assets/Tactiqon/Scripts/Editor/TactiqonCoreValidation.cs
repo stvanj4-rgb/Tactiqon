@@ -52,6 +52,7 @@ namespace Tactiqon.Editor
                 ValidateDetailedMatchdaySimulation();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
+                ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateClubFinancialForecast();
                 ValidateWorldCompetitionRound();
@@ -1407,6 +1408,36 @@ namespace Tactiqon.Editor
                 "Expired sponsor agreements must not be included in the monthly forecast.");
             Require(club.Finances.Transactions.Count == transactionCount,
                 "Calculating a financial forecast must not mutate the club ledger.");
+        }
+
+        private static void ValidateAiTransferInterest()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261221);
+            Club managedClub = world.Clubs["valtorra_t1_c01"];
+            Club seller = world.Clubs["valtorra_t5_c01"];
+            Player target = seller.Squad[0];
+            var market = TransferMarket.ForWorld(world);
+            DateTime date = new DateTime(2026, 8, 14);
+
+            IReadOnlyList<TransferOffer> offers = market.GenerateAiInterestOffers(
+                target.Id, managedClub.Id, date, 20261221, 3);
+            Require(offers.Count > 0 && offers.Count <= 3,
+                "AI clubs must be able to submit a bounded number of competing offers for a transfer target.");
+            Require(offers.All(offer => offer.PlayerId == target.Id &&
+                    offer.SellingClubId == seller.Id && offer.BuyingClubId != managedClub.Id &&
+                    offer.Status == TransferOfferStatus.Pending),
+                "AI transfer interest must preserve the correct player, seller, managed-club exclusion and pending status.");
+            Require(offers.Select(offer => offer.BuyingClubId).Distinct(StringComparer.Ordinal).Count() == offers.Count,
+                "One AI club must not submit duplicate competing offers for the same player.");
+            IReadOnlyList<TransferOffer> repeated = market.GenerateAiInterestOffers(
+                target.Id, managedClub.Id, date, 20261221, 3);
+            Require(repeated.Count == 0,
+                "Repeated AI transfer-interest processing on the same date must not duplicate existing offers.");
+
+            IReadOnlyList<TransferOffer> outsideWindow = market.GenerateAiInterestOffers(
+                target.Id, managedClub.Id, new DateTime(2026, 10, 1), 20261221, 3);
+            Require(outsideWindow.Count == 0,
+                "AI clubs must not create transfer offers while the transfer window is closed.");
         }
 
         private static void ValidateTransfersAndClubOperations()
