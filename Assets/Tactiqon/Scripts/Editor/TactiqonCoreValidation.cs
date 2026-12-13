@@ -265,8 +265,14 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld generated = FootballWorldGenerator.Generate(20261211);
             Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
-            Require(generated.PlayerCount == 8500, "The generated world must contain 8,500 initial players.");
-            Require(generated.ActivePlayerCount == 8500, "Every initial player must be in the active registry.");
+            Require(generated.PlayerCount == 10540, "The generated world must contain 10,540 initial players.");
+            Require(generated.ActivePlayerCount == 10540, "Every initial player must be in the active registry.");
+            foreach (Club club in generated.Clubs.Values)
+            {
+                Require(club.Squads.GetPlayers(ClubTeamType.U15).Count > 0 &&
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count > 0,
+                    "Every generated club must begin with players in both academy age groups.");
+            }
             foreach (FootballCountry country in generated.World.Countries)
             {
                 foreach (LeagueDefinition league in country.Leagues)
@@ -981,10 +987,10 @@ namespace Tactiqon.Editor
             var processor = new WorldSeasonProcessor();
             WorldSeasonReport report = processor.ProcessSeason(world, 1, 9001);
             Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
-            Require(report.PlayersDeveloped == 8500, "Every initial player must receive seasonal development.");
+            Require(report.PlayersDeveloped == 10540, "Every initial player must receive seasonal development.");
             Require(report.NewAcademyPlayers == 2040, "Each of the 340 clubs must receive six new youth players.");
-            Require(world.PlayerCount == 10540 && world.RetiredPlayerCount == report.PlayersRetired &&
-                    world.ActivePlayerCount == 10540 - report.PlayersRetired,
+            Require(world.PlayerCount == 12580 && world.RetiredPlayerCount == report.PlayersRetired &&
+                    world.ActivePlayerCount == 12580 - report.PlayersRetired,
                 "Active, retired and newly generated players must all remain accounted for in the world.");
             Require(world.FreeAgents.Count == report.PlayersReleased,
                 "Released players must remain available in the world free-agent registry.");
@@ -1068,7 +1074,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
             var processor = new WorldDailyProcessor();
             WorldDailyReport report = processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80);
-            Require(report.ClubsProcessed == 340 && report.PlayersProcessed == 8500,
+            Require(report.ClubsProcessed == 340 && report.PlayersProcessed == 10540,
                 "A world day must process every club and all registered players.");
             Require(report.AverageChemistry >= 0 && report.AverageChemistry <= 100,
                 "World-wide club chemistry averages must remain valid.");
