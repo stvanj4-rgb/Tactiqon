@@ -120,6 +120,8 @@ namespace Tactiqon.Application.Transfers
             Club buyer = GetClub(buyingClubId);
             Club seller = FindOwner(playerId);
             if (seller == null) throw new InvalidOperationException("Player is not currently contracted to a club.");
+            if (IsPlayerOnActiveLoan(playerId))
+                throw new InvalidOperationException("A player currently out on loan cannot receive a permanent transfer offer.");
             if (seller.Id == buyer.Id) throw new InvalidOperationException("A club cannot buy its own player.");
             Player player = GetPlayer(playerId);
             if (player.Contract.IsExpired(date)) throw new InvalidOperationException("The player's contract has expired; negotiate a free transfer instead.");
@@ -194,7 +196,8 @@ namespace Tactiqon.Application.Transfers
         {
             Club club = GetClub(clubId);
             Player player = GetPlayer(playerId);
-            if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
+            if (FindOwner(playerId)?.Id != clubId || IsPlayerOnActiveLoan(playerId))
+                throw new InvalidOperationException("Only a club holding the player's permanent registration may renew the contract.");
             if (player.Contract.IsExpired(date))
                 throw new InvalidOperationException("An expired contract cannot be renewed; sign the player as a free agent instead.");
             if (newEndDate.Date <= date.Date)
@@ -228,7 +231,8 @@ namespace Tactiqon.Application.Transfers
         public void ReleasePlayer(string clubId, string playerId, DateTime date)
         {
             Club club = GetClub(clubId); Player player = GetPlayer(playerId);
-            if (FindOwner(playerId)?.Id != clubId) throw new InvalidOperationException("Player does not belong to this club.");
+            if (FindOwner(playerId)?.Id != clubId || IsPlayerOnActiveLoan(playerId))
+                throw new InvalidOperationException("A loaned player cannot be released by the borrowing club.");
             club.Squads.RemovePlayer(playerId);
             _world.RegisterFreeAgent(player);
             player.RecordTransfer(new PlayerTransferRecord(date, clubId, null, 0, player.Contract.WeeklyWage));
@@ -252,7 +256,8 @@ namespace Tactiqon.Application.Transfers
         public IReadOnlyList<Player> GetContractedPlayersAvailable(DateTime date)
         {
             return _world.Players.Values.Where(player => player.IsActive &&
-                !_world.FreeAgents.ContainsKey(player.Id) && !player.Contract.IsExpired(date))
+                !_world.FreeAgents.ContainsKey(player.Id) && !IsPlayerOnActiveLoan(player.Id) &&
+                !player.Contract.IsExpired(date))
                 .OrderByDescending(player => EstimateMarketValue(player, date)).ToList().AsReadOnly();
         }
 
