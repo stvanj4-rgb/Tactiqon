@@ -45,7 +45,7 @@ namespace Tactiqon.Application.Seasons
                 }
                 else
                 {
-                    usage = DefaultUsage(team);
+                    usage = DefaultUsage(team, player, seasonNumber);
                 }
 
                 int staffTrainingBonus = TrainingBonus(club, player);
@@ -107,15 +107,26 @@ namespace Tactiqon.Application.Seasons
             return bonus;
         }
 
-        private static PlayerSeasonUsage DefaultUsage(ClubTeamType team)
+        private static PlayerSeasonUsage DefaultUsage(ClubTeamType team, Player player, int seasonNumber)
         {
             switch (team)
             {
                 case ClubTeamType.FirstTeam: return new PlayerSeasonUsage(1800, 68);
                 case ClubTeamType.BTeam: return new PlayerSeasonUsage(1350, 70);
-                case ClubTeamType.U19: return new PlayerSeasonUsage(900, 74);
+                case ClubTeamType.U19: return AcademyUsage(player, seasonNumber, 900, 74);
+                case ClubTeamType.U15: return AcademyUsage(player, seasonNumber, 600, 72);
                 default: return new PlayerSeasonUsage(600, 72);
             }
+        }
+
+        private static PlayerSeasonUsage AcademyUsage(Player player, int seasonNumber,
+            int fallbackMinutes, int trainingQuality)
+        {
+            if (player.CareerHistory.TryGetSeason(seasonNumber, out PlayerSeasonStatistics statistics) &&
+                statistics.MatchesPlayed > 0)
+                return new PlayerSeasonUsage(statistics.MinutesPlayed, trainingQuality);
+
+            return new PlayerSeasonUsage(fallbackMinutes, trainingQuality);
         }
 
         private static int StableSeed(int seed, string clubId, int seasonNumber)
