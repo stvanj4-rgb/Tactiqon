@@ -33,6 +33,7 @@ namespace Tactiqon.Editor
                 ValidateFullCareerSaveStore();
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
+                ValidateAcademyCompetitionStructure();
                 ValidateLeagueFormatsAndSchedules();
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
@@ -341,6 +342,53 @@ namespace Tactiqon.Editor
             Require(awayDraw.Points == 1 && otherDraw.Points == 1, "A league draw must award one point to both clubs.");
             Require(standings[1].ClubId == "table_c" && standings[2].ClubId == "table_b",
                 "Equal points must be ordered by goal difference before goals scored.");
+        }
+
+        private static void ValidateAcademyCompetitionStructure()
+        {
+            GeneratedFootballWorld generated = FootballWorldGenerator.Generate(73130);
+            Require(generated.World.Countries.Count == 5,
+                "Academy competitions must exist in all five countries.");
+
+            foreach (FootballCountry country in generated.World.Countries)
+            {
+                IReadOnlyList<AcademyLeagueDefinition> academyLeagues = country.GetAcademyLeagues();
+                Require(academyLeagues.Count == 10,
+                    "Each country must have five U15 and five U19 academy divisions.");
+
+                foreach (AcademyAgeGroup ageGroup in new[] { AcademyAgeGroup.U15, AcademyAgeGroup.U19 })
+                {
+                    List<AcademyLeagueDefinition> ageGroupLeagues = academyLeagues
+                        .Where(item => item.AgeGroup == ageGroup)
+                        .OrderBy(item => item.Tier).ToList();
+                    Require(ageGroupLeagues.Count == 5,
+                        "Each academy age group must contain all five competition tiers.");
+
+                    for (int tier = 1; tier <= 5; tier++)
+                    {
+                        AcademyLeagueDefinition academy = ageGroupLeagues[tier - 1];
+                        LeagueDefinition senior = country.Leagues.Single(item => item.Tier == tier);
+                        Require(academy.Tier == tier && academy.CountryId == country.Id &&
+                            academy.ClubIds.SequenceEqual(senior.ClubIds),
+                            "Academy membership must mirror the corresponding A-team league tier.");
+                        IReadOnlyList<LeagueFixture> fixtures =
+                            LeagueScheduleGenerator.CreateDoubleRoundRobin(academy.ClubIds);
+                        Require(fixtures.Count == academy.ClubIds.Count * (academy.ClubIds.Count - 1),
+                            "Every academy division must have a complete home-and-away schedule.");
+                    }
+                }
+            }
+
+            FootballCountry testCountry = generated.World.Countries[0];
+            LeagueDefinition firstTier = testCountry.Leagues.Single(item => item.Tier == 1);
+            LeagueDefinition secondTier = testCountry.Leagues.Single(item => item.Tier == 2);
+            string promotedClubId = secondTier.ClubIds[0];
+            secondTier.ClubIds.RemoveAt(0);
+            firstTier.ClubIds.Add(promotedClubId);
+            AcademyLeagueDefinition promotedU19 = testCountry.GetAcademyLeagues()
+                .Single(item => item.AgeGroup == AcademyAgeGroup.U19 && item.Tier == 1);
+            Require(promotedU19.ClubIds.Contains(promotedClubId),
+                "Academy league membership must update automatically when the A-team changes tier.");
         }
 
         private static void ValidateLeagueFormatsAndSchedules()
