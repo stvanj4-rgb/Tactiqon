@@ -12,6 +12,9 @@ namespace Tactiqon.Application.Transfers
         private readonly Dictionary<string, LoanAgreement> _loans =
             new Dictionary<string, LoanAgreement>(StringComparer.Ordinal);
 
+        private bool IsPlayerOnActiveLoan(string playerId) =>
+            _loans.Values.Any(item => item.PlayerId == playerId && item.Status == LoanAgreementStatus.Active);
+
         public IReadOnlyCollection<LoanAgreement> Loans =>
             _loans.Values.OrderBy(item => item.StartDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList().AsReadOnly();
 
@@ -22,8 +25,11 @@ namespace Tactiqon.Application.Transfers
             EnsureWindow(startDate);
             if (string.IsNullOrWhiteSpace(loanId)) throw new ArgumentException("Loan id is required.", nameof(loanId));
             if (_loans.ContainsKey(loanId)) throw new InvalidOperationException("Loan id already exists.");
-            if (_loans.Values.Any(item => item.PlayerId == playerId && item.Status == LoanAgreementStatus.Active))
+            if (IsPlayerOnActiveLoan(playerId))
                 throw new InvalidOperationException("Player is already out on loan.");
+            if (_offers.Values.Any(item => item.PlayerId == playerId &&
+                (item.Status == TransferOfferStatus.Pending || item.Status == TransferOfferStatus.Accepted)))
+                throw new InvalidOperationException("A player with an active transfer negotiation cannot be loaned.");
             Player player = GetPlayer(playerId);
             Club parent = FindOwner(playerId);
             Club borrower = GetClub(borrowingClubId);
@@ -86,7 +92,7 @@ namespace Tactiqon.Application.Transfers
             Player player = GetPlayer(loan.PlayerId);
             if (FindOwner(player.Id)?.Id != borrower.Id)
                 throw new InvalidOperationException("The loaned player is no longer registered with the borrowing club.");
-            ClubTeamType parentTeam = ResolveReturnTeam(parent, (ClubTeamType)loan.ParentSquadType, player);
+            ClubTeamType parentTeam = ResolveReturnTeam((ClubTeamType)loan.ParentSquadType, player);
             ValidateDestinationSquad(parent, parentTeam, player);
             borrower.Squads.RemovePlayer(player.Id);
             parent.Squads.AddPlayer(parentTeam, player);
@@ -95,7 +101,7 @@ namespace Tactiqon.Application.Transfers
             RecalculateWages(parent);
         }
 
-        private static ClubTeamType ResolveReturnTeam(Club parent, ClubTeamType originalTeam, Player player)
+        private static ClubTeamType ResolveReturnTeam(ClubTeamType originalTeam, Player player)
         {
             if (originalTeam == ClubTeamType.U15 && player.Age >= 16)
                 return player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
