@@ -116,12 +116,16 @@ namespace Tactiqon.Application.Transfers
             int start = (int)(((long)date.DayOfYear * targetCount + (seed & 0x7fffffff)) %
                 candidates.Count);
             var generated = new List<TransferOffer>();
-            int count = Math.Min(targetCount, candidates.Count);
-            for (int i = 0; i < count; i++)
+            int scanLimit = Math.Min(candidates.Count, targetCount * 4);
+            int successfulTargets = 0;
+            for (int i = 0; i < scanLimit && successfulTargets < targetCount; i++)
             {
                 Player target = candidates[(start + i) % candidates.Count];
-                generated.AddRange(GenerateAiInterestOffers(target.Id, managedClubId,
-                    date, seed ^ StableHash(target.Id), offersPerTarget));
+                IReadOnlyList<TransferOffer> offers = GenerateAiInterestOffers(
+                    target.Id, managedClubId, date, seed ^ StableHash(target.Id), offersPerTarget);
+                if (offers.Count == 0) continue;
+                generated.AddRange(offers);
+                successfulTargets++;
             }
             return generated.AsReadOnly();
         }
