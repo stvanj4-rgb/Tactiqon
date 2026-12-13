@@ -961,6 +961,31 @@ namespace Tactiqon.Editor
                     midfielderFocus.Attributes.Passing > strikerFocus.Attributes.Passing,
                 "Position-specific coaching emphasis must favour relevant attributes without changing the player's potential profile.");
 
+            GeneratedFootballWorld coachingWorld = FootballWorldGenerator.Generate(20261213);
+            Club coachingClub = coachingWorld.Clubs["valtorra_t1_c01"];
+            foreach (StaffRole role in new[] { StaffRole.HeadCoach, StaffRole.AssistantCoach,
+                StaffRole.FitnessCoach, StaffRole.GoalkeepingCoach })
+            {
+                foreach (ClubStaffMember existing in coachingClub.Staff.Members
+                    .Where(member => member.Role == role).ToList())
+                    coachingClub.Staff.Fire(existing.Id, coachingClub.Finances);
+            }
+            Player coachingStriker = CreateValidationPlayer("coaching_experience_striker", 24);
+            Player coachingGoalkeeper = new Player("coaching_experience_keeper",
+                "Coaching Experience Keeper", 24, "Goalkeeper",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            int noCoachBonus = ClubSeasonProcessor.CalculateTrainingBonus(coachingClub, coachingStriker);
+            coachingClub.Staff.Hire(new ClubStaffMember("experienced_head_coach",
+                "Experienced Head Coach", StaffRole.HeadCoach, 50, 20, 0), coachingClub.Finances);
+            int experiencedCoachBonus = ClubSeasonProcessor.CalculateTrainingBonus(coachingClub, coachingStriker);
+            coachingClub.Staff.Hire(new ClubStaffMember("experienced_goalkeeping_coach",
+                "Experienced Goalkeeping Coach", StaffRole.GoalkeepingCoach, 50, 20, 0),
+                coachingClub.Finances);
+            int goalkeeperCoachingBonus = ClubSeasonProcessor.CalculateTrainingBonus(coachingClub, coachingGoalkeeper);
+            Require(noCoachBonus == 0 && experiencedCoachBonus > noCoachBonus &&
+                    goalkeeperCoachingBonus > experiencedCoachBonus,
+                "Coaching experience must improve seasonal development, with specialist goalkeeper coaching adding a position-specific benefit.");
+
             Player lowResistance = null;
             Player highResistance = null;
             for (int i = 0; i < 10000 && (lowResistance == null || highResistance == null); i++)
