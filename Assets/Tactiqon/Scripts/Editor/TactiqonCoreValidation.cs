@@ -1044,6 +1044,11 @@ namespace Tactiqon.Editor
             Require(veteranReport.ScoutQuality == juniorReport.ScoutQuality &&
                     veteranReport.ScoutId == veteranScout.Id,
                 "Scouting accuracy must reward experience without changing the scout's recorded quality or identity.");
+            Require(typeof(ScoutingReport).GetProperty("ScoutObservedAbility",
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null &&
+                    typeof(ScoutingReport).GetProperty("ScoutObservedPotential",
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null,
+                "Exact scouting observations must remain hidden from the public gameplay-facing report API.");
         }
 
         private static void ValidateSeasonalProgression()
