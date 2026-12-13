@@ -97,7 +97,7 @@ namespace Tactiqon.Domain.Clubs
                         throw new ArgumentException("Saved payroll obligations cannot contain null entries.", nameof(outstandingPayrollObligations));
                     if (!obligationIds.Add(obligation.Id))
                         throw new InvalidOperationException("Saved payroll obligations contain duplicate IDs.");
-                    if (_transactionIds.Contains("payroll_" + obligation.Id))
+                    if (_transactionIds.Contains(obligation.Id))
                         throw new InvalidOperationException("A payroll obligation cannot also be recorded as paid.");
                     _outstandingPayrollObligations.Add(obligation);
                 }
@@ -117,6 +117,11 @@ namespace Tactiqon.Domain.Clubs
             if (total < 0) throw new ArgumentOutOfRangeException(nameof(total));
             checked { _ = WeeklyPlayerWages + total; }
             WeeklyStaffWages = total;
+        }
+        public void SetWeeklyWageBudget(long amount)
+        {
+            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            WeeklyWageBudget = amount;
         }
         public void Record(FinancialTransaction transaction)
         {
