@@ -87,8 +87,10 @@ namespace Tactiqon.Domain.Clubs
         public string ScoutId { get; }
         public int ScoutQuality { get; }
         public int AnalystQuality { get; }
-        public int ScoutObservedAbility { get; }
-        public int ScoutObservedPotential { get; }
+        // Exact observations are reserved for internal valuation and save logic.
+        // Gameplay-facing consumers should use the uncertainty ranges above.
+        internal int ScoutObservedAbility { get; }
+        internal int ScoutObservedPotential { get; }
 
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
             int abilityMin, int abilityMax, int developmentMin, int developmentMax,
