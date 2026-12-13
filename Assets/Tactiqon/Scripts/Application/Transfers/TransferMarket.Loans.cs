@@ -101,13 +101,39 @@ namespace Tactiqon.Application.Transfers
             RecalculateWages(parent);
         }
 
-        private static ClubTeamType ResolveReturnTeam(ClubTeamType originalTeam, Player player)
+        private static ClubTeamType ResolveReturnTeam(Club parent, ClubTeamType originalTeam, Player player)
         {
-            if (originalTeam == ClubTeamType.U15 && player.Age >= 16)
-                return player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
-            if (originalTeam == ClubTeamType.U19 && player.Age >= 20)
-                return ClubTeamType.FirstTeam;
-            return originalTeam;
+            var candidates = new List<ClubTeamType> { originalTeam };
+            if (player.Age >= 20)
+            {
+                candidates.Add(ClubTeamType.FirstTeam);
+                candidates.Add(ClubTeamType.BTeam);
+            }
+            else if (player.Age >= 16)
+            {
+                candidates.Add(ClubTeamType.U19);
+                candidates.Add(ClubTeamType.FirstTeam);
+                candidates.Add(ClubTeamType.BTeam);
+            }
+            else
+            {
+                candidates.Add(ClubTeamType.U15);
+                candidates.Add(ClubTeamType.U19);
+            }
+
+            foreach (ClubTeamType candidate in candidates.Distinct())
+            {
+                try
+                {
+                    ValidateDestinationSquad(parent, candidate, player);
+                    return candidate;
+                }
+                catch (InvalidOperationException)
+                {
+                    // A full or age-ineligible squad is skipped; another eligible team may have room.
+                }
+            }
+            throw new InvalidOperationException("The parent club has no eligible squad space for the returning loanee.");
         }
 
         public int ProcessDueLoanReturns(DateTime date)
@@ -117,8 +143,15 @@ namespace Tactiqon.Application.Transfers
                 .Where(item => item.Status == LoanAgreementStatus.Active && date.Date >= item.EndDate.Date)
                 .OrderBy(item => item.EndDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
             {
-                ReturnLoan(loan.Id, date);
-                returned++;
+                try
+                {
+                    ReturnLoan(loan.Id, date);
+                    returned++;
+                }
+                catch (InvalidOperationException)
+                {
+                    // Keep the agreement active until the parent club has an eligible squad place.
+                }
             }
             return returned;
         }
