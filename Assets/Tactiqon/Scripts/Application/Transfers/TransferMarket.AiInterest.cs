@@ -87,6 +87,45 @@ namespace Tactiqon.Application.Transfers
             return generated.AsReadOnly();
         }
 
+        /// <summary>
+        /// Selects a small rotating shortlist of notable contracted players and lets AI clubs
+        /// compete for them during an open transfer window. The rotation avoids repeatedly
+        /// scanning only the same stars while keeping daily processing deterministic.
+        /// </summary>
+        public IReadOnlyList<TransferOffer> GenerateAiMarketInterest(
+            string managedClubId, DateTime date, int seed, int targetCount = 3, int offersPerTarget = 2)
+        {
+            if (string.IsNullOrWhiteSpace(managedClubId))
+                throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
+            GetClub(managedClubId);
+            if (targetCount < 1 || targetCount > 10)
+                throw new ArgumentOutOfRangeException(nameof(targetCount));
+            if (offersPerTarget < 1 || offersPerTarget > 3)
+                throw new ArgumentOutOfRangeException(nameof(offersPerTarget));
+            if (!TransferWindow.Summer(date.Year).IsOpen(date) &&
+                !TransferWindow.Winter(date.Year).IsOpen(date))
+                return Array.Empty<TransferOffer>();
+
+            List<Player> candidates = GetContractedPlayersAvailable(date)
+                .Where(player => player.Age <= 31)
+                .OrderByDescending(player => EstimateMarketValue(player, date))
+                .ThenBy(player => player.Id, StringComparer.Ordinal)
+                .ToList();
+            if (candidates.Count == 0) return Array.Empty<TransferOffer>();
+
+            int start = (int)(((long)date.DayOfYear * targetCount + (seed & 0x7fffffff)) %
+                candidates.Count);
+            var generated = new List<TransferOffer>();
+            int count = Math.Min(targetCount, candidates.Count);
+            for (int i = 0; i < count; i++)
+            {
+                Player target = candidates[(start + i) % candidates.Count];
+                generated.AddRange(GenerateAiInterestOffers(target.Id, managedClubId,
+                    date, seed ^ StableHash(target.Id), offersPerTarget));
+            }
+            return generated.AsReadOnly();
+        }
+
         private static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
         {
             IReadOnlyList<Player> squad = buyer.Squads.GetPlayers(ClubTeamType.FirstTeam);
