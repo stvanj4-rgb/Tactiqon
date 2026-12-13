@@ -2238,6 +2238,15 @@ namespace Tactiqon.Editor
                     player.TransferHistory.Count == permanentHistoryBefore,
                 "The borrowing club must assume the player's wage without altering permanent transfer history.");
 
+            bool permanentOfferBlocked = false;
+            try { market.MakeOffer("validation_loan_conflict", player.Id, parent.Id, 1000, start); }
+            catch (InvalidOperationException) { permanentOfferBlocked = true; }
+            bool borrowerReleaseBlocked = false;
+            try { market.ReleasePlayer(borrower.Id, player.Id, start); }
+            catch (InvalidOperationException) { borrowerReleaseBlocked = true; }
+            Require(permanentOfferBlocked && borrowerReleaseBlocked,
+                "A temporary loan must not be treated as permanent ownership for transfers or releases.");
+
             TransferMarketSaveSnapshot snapshot = TransferMarketSaveSnapshot.Capture(market);
             TransferMarketSaveSnapshot restoredSnapshot =
                 TransferMarketSaveSnapshot.FromJson(snapshot.ToJson());
