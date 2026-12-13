@@ -23,6 +23,7 @@ namespace Tactiqon.Application.Career
         public ConditionData Condition;
         public ContractData Contract;
         public SeasonData[] Seasons;
+        public MatchData[] MatchRecords;
         public TransferData[] Transfers;
 
         public static PlayerSaveSnapshot Capture(Player player)
@@ -41,12 +42,17 @@ namespace Tactiqon.Application.Career
                 Condition = ConditionData.Capture(player.Condition),
                 Contract = ContractData.Capture(player.Contract),
                 Seasons = new SeasonData[player.CareerHistory.Seasons.Count],
+                MatchRecords = new MatchData[player.CareerHistory.MatchRecords.Count],
                 Transfers = new TransferData[player.TransferHistory.Count]
             };
 
             int index = 0;
             foreach (PlayerSeasonStatistics season in player.CareerHistory.Seasons)
                 snapshot.Seasons[index++] = SeasonData.Capture(season);
+
+            index = 0;
+            foreach (PlayerCareerMatchRecord match in player.CareerHistory.MatchRecords)
+                snapshot.MatchRecords[index++] = MatchData.Capture(match);
 
             index = 0;
             foreach (PlayerTransferRecord transfer in player.TransferHistory)
@@ -93,6 +99,12 @@ namespace Tactiqon.Application.Career
                     season.RedCards, season.Saves, season.CleanSheets,
                     decimal.Parse(season.TotalRating, CultureInfo.InvariantCulture));
 
+            if (MatchRecords != null)
+            {
+                foreach (MatchData match in MatchRecords)
+                    history.RestoreMatchRecord(match.SeasonNumber, match.Restore());
+            }
+
             var transfers = new List<PlayerTransferRecord>(Transfers.Length);
             foreach (TransferData transfer in Transfers)
                 transfers.Add(transfer.Restore());
@@ -131,6 +143,17 @@ namespace Tactiqon.Application.Career
                     season.Saves < 0 || season.CleanSheets < 0 ||
                     season.CleanSheets > season.MatchesPlayed)
                     throw new FormatException("Player snapshot contains invalid season statistics.");
+            }
+
+            if (MatchRecords != null)
+            {
+                foreach (MatchData match in MatchRecords)
+                {
+                    if (match == null || match.SeasonNumber < 1 ||
+                        !seasonIds.Contains(match.SeasonNumber))
+                        throw new FormatException("Player snapshot contains an invalid match record season.");
+                    match.Validate();
+                }
             }
 
             foreach (TransferData transfer in Transfers)
@@ -274,6 +297,51 @@ namespace Tactiqon.Application.Career
                 CleanSheets = value.CleanSheets,
                 TotalRating = value.TotalRating.ToString(CultureInfo.InvariantCulture)
             };
+        }
+
+
+        [Serializable]
+        public sealed class MatchData
+        {
+            public int SeasonNumber, MinutesPlayed, Goals, Assists;
+            public int YellowCards, RedCards, Saves;
+            public bool CleanSheet;
+            public string Rating;
+
+            public static MatchData Capture(PlayerCareerMatchRecord value)
+            {
+                PlayerMatchContribution contribution = value.Contribution;
+                return new MatchData
+                {
+                    SeasonNumber = value.SeasonNumber,
+                    MinutesPlayed = contribution.MinutesPlayed,
+                    Goals = contribution.Goals,
+                    Assists = contribution.Assists,
+                    YellowCards = contribution.YellowCards,
+                    RedCards = contribution.RedCards,
+                    Saves = contribution.Saves,
+                    CleanSheet = contribution.CleanSheet,
+                    Rating = contribution.Rating.ToString(CultureInfo.InvariantCulture)
+                };
+            }
+
+            public void Validate()
+            {
+                decimal rating;
+                if (MinutesPlayed < 1 || MinutesPlayed > 130 || Goals < 0 || Assists < 0 ||
+                    YellowCards < 0 || YellowCards > 2 || RedCards < 0 || RedCards > 1 ||
+                    Saves < 0 || !decimal.TryParse(Rating, NumberStyles.Number,
+                        CultureInfo.InvariantCulture, out rating) || rating < 1m || rating > 10m)
+                    throw new FormatException("Player snapshot contains an invalid match record.");
+            }
+
+            public PlayerMatchContribution Restore()
+            {
+                Validate();
+                return new PlayerMatchContribution(MinutesPlayed, Goals, Assists,
+                    YellowCards, RedCards, CleanSheet,
+                    decimal.Parse(Rating, CultureInfo.InvariantCulture), Saves);
+            }
         }
 
         [Serializable]
