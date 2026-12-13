@@ -15,6 +15,7 @@ namespace Tactiqon.Application.Career
     {
         public int SchemaVersion = 1;
         public OfferData[] Offers;
+        public LoanData[] Loans;
 
         public static TransferMarketSaveSnapshot Capture(TransferMarket market)
         {
@@ -22,7 +23,9 @@ namespace Tactiqon.Application.Career
             var snapshot = new TransferMarketSaveSnapshot
             {
                 Offers = market.Offers.OrderBy(offer => offer.Id, StringComparer.Ordinal)
-                    .Select(OfferData.Capture).ToArray()
+                    .Select(OfferData.Capture).ToArray(),
+                Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
+                    .Select(LoanData.Capture).ToArray()
             };
             snapshot.Validate();
             return snapshot;
@@ -73,6 +76,19 @@ namespace Tactiqon.Application.Career
                     !clubIds.Contains(offer.SellingClubId) || !clubIds.Contains(offer.BuyingClubId)))
                     throw new FormatException("Transfer offer references a player or club missing from the saved world.");
             }
+
+            var loanIds = new HashSet<string>(StringComparer.Ordinal);
+            var activeLoanPlayers = new HashSet<string>(StringComparer.Ordinal);
+            foreach (LoanData loan in Loans ?? Array.Empty<LoanData>())
+            {
+                if (loan == null) throw new FormatException("Transfer market snapshot contains an empty loan.");
+                loan.Validate();
+                if (!loanIds.Add(loan.Id) || (loan.Status == (int)LoanAgreementStatus.Active && !activeLoanPlayers.Add(loan.PlayerId)))
+                    throw new FormatException("Transfer market snapshot contains duplicate loan IDs or active loans for one player.");
+                if (world != null && (!playerIds.Contains(loan.PlayerId) ||
+                    !clubIds.Contains(loan.ParentClubId) || !clubIds.Contains(loan.BorrowingClubId)))
+                    throw new FormatException("Loan agreement references a player or club missing from the saved world.");
+            }
         }
 
         public TransferMarket Restore(GeneratedFootballWorld world)
@@ -82,7 +98,51 @@ namespace Tactiqon.Application.Career
             var restoredOffers = Offers.Select(offer => offer.Restore()).ToArray();
             TransferMarket market = TransferMarket.ForWorld(world);
             market.RestoreOffers(restoredOffers);
+            market.RestoreLoans((Loans ?? Array.Empty<LoanData>()).Select(loan => loan.Restore()));
             return market;
+        }
+
+        [Serializable]
+        public sealed class LoanData
+        {
+            public string Id, PlayerId, ParentClubId, BorrowingClubId, StartDate, EndDate;
+            public int ParentSquadType, Status;
+            public long LoanFee;
+
+            public static LoanData Capture(LoanAgreement loan) => new LoanData
+            {
+                Id = loan.Id, PlayerId = loan.PlayerId, ParentClubId = loan.ParentClubId,
+                BorrowingClubId = loan.BorrowingClubId, ParentSquadType = loan.ParentSquadType,
+                StartDate = loan.StartDate.ToString("O", CultureInfo.InvariantCulture),
+                EndDate = loan.EndDate.ToString("O", CultureInfo.InvariantCulture),
+                LoanFee = loan.LoanFee, Status = (int)loan.Status
+            };
+
+            public void Validate()
+            {
+                DateTime start, end;
+                if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(PlayerId) ||
+                    string.IsNullOrWhiteSpace(ParentClubId) || string.IsNullOrWhiteSpace(BorrowingClubId) ||
+                    ParentClubId == BorrowingClubId || LoanFee < 0 ||
+                    !Enum.IsDefined(typeof(Tactiqon.Domain.Clubs.ClubTeamType), ParentSquadType) ||
+                    !Enum.IsDefined(typeof(LoanAgreementStatus), Status) ||
+                    !DateTime.TryParse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out start) ||
+                    !DateTime.TryParse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out end) ||
+                    end.Date <= start.Date || end.Date > start.Date.AddDays(365))
+                    throw new FormatException("Saved loan agreement is invalid.");
+            }
+
+            public LoanAgreement Restore()
+            {
+                Validate();
+                var loan = new LoanAgreement(Id, PlayerId, ParentClubId, BorrowingClubId,
+                    ParentSquadType,
+                    DateTime.Parse(StartDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                    DateTime.Parse(EndDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                    LoanFee);
+                loan.RestoreStatus((LoanAgreementStatus)Status);
+                return loan;
+            }
         }
 
         [Serializable]
