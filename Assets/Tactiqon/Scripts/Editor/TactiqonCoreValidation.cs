@@ -1925,6 +1925,24 @@ namespace Tactiqon.Editor
                     target.TransferHistory[0].SellOnPercentage == 10 && target.TransferHistory[0].AddOnBonus == 25000,
                 "Transfer fees must update both club ledgers and the player's permanent transfer history.");
 
+            Player aiOfferPlayer = seller.Squad[3];
+            var aiOfferMarket = new TransferMarket(world);
+            TransferOffer staleAiOffer = aiOfferMarket.MakeOffer("validation_stale_ai_offer",
+                aiOfferPlayer.Id, buyer.Id, 1000, transferDate);
+            Require(aiOfferMarket.ProcessPendingOffers(transferDate.AddDays(10),
+                        "another_managed_club") == 1 &&
+                    staleAiOffer.Status == TransferOfferStatus.Rejected,
+                "An AI transfer offer that passes its completion deadline must expire instead of becoming permanently accepted.");
+
+            Player managedOfferPlayer = seller.Squad[4];
+            var managedOfferMarket = new TransferMarket(world);
+            TransferOffer staleManagedOffer = managedOfferMarket.MakeOffer("validation_stale_managed_offer",
+                managedOfferPlayer.Id, buyer.Id, 1000, transferDate);
+            Require(managedOfferMarket.ProcessPendingOffers(transferDate.AddDays(10),
+                        seller.Id) == 1 &&
+                    staleManagedOffer.Status == TransferOfferStatus.Rejected,
+                "Offers received by the managed club must expire after their deadline without requiring a user decision.");
+
             long payrollBalance = buyer.Finances.Balance;
             long payroll = buyer.Finances.WeeklyWageTotal;
             buyer.Finances.ProcessWeeklyWages(transferDate, "validation_payroll_01");
