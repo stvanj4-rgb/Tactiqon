@@ -17,6 +17,7 @@ namespace Tactiqon.Application.Career
         public int SchemaVersion = 1;
         public int SeasonNumber;
         public LeagueData[] Leagues;
+        public LeagueData[] AcademyLeagues;
         public int[] PlayedWorldRounds;
         public bool HasDeferredRound;
         public DeferredRoundData DeferredRound;
@@ -31,6 +32,9 @@ namespace Tactiqon.Application.Career
             {
                 SeasonNumber = manager.SeasonNumber,
                 Leagues = manager.Leagues.Values.OrderBy(item => item.LeagueId, StringComparer.Ordinal)
+                    .Select(LeagueData.Capture).ToArray(),
+                AcademyLeagues = manager.AcademyCompetitions.Leagues.Values
+                    .OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
                 PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
                 HasDeferredRound = manager.HasDeferredManagedRound,
@@ -77,6 +81,13 @@ namespace Tactiqon.Application.Career
                 throw new FormatException("Saved competition league count does not match the football world.");
             foreach (LeagueData data in Leagues)
                 manager.RestoreLeague(data.Restore(world));
+            if (AcademyLeagues != null)
+            {
+                if (AcademyLeagues.Length != manager.AcademyCompetitions.LeagueCount)
+                    throw new FormatException("Saved academy league count does not match the football world.");
+                foreach (LeagueData data in AcademyLeagues)
+                    manager.RestoreAcademyLeague(data.RestoreAcademy(world));
+            }
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
@@ -102,6 +113,19 @@ namespace Tactiqon.Application.Career
                 league.Validate();
                 if (!leagueIds.Add(league.LeagueId))
                     throw new FormatException("Competition snapshot contains duplicate league IDs.");
+            }
+            if (AcademyLeagues != null)
+            {
+                if (AcademyLeagues.Length != 50)
+                    throw new FormatException("Academy competition snapshot must contain 50 divisions.");
+                var academyIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (LeagueData league in AcademyLeagues)
+                {
+                    if (league == null) throw new FormatException("Academy snapshot contains an empty league.");
+                    league.Validate();
+                    if (!academyIds.Add(league.LeagueId))
+                        throw new FormatException("Academy snapshot contains duplicate league IDs.");
+                }
             }
             // Unity JsonUtility may deserialize a null serializable class field as an empty
             // instance. Use the explicit flag for new saves and infer presence from Round
@@ -201,6 +225,25 @@ namespace Tactiqon.Application.Career
                 DetailedResults = season.DetailedResults.OrderBy(pair => pair.Key)
                     .Select(pair => MatchDayResultData.Capture(pair.Key, pair.Value)).ToArray()
             };
+
+            public LeagueSeason RestoreAcademy(GeneratedFootballWorld world)
+            {
+                Validate();
+                AcademyLeagueDefinition definition = world.World.Countries
+                    .SelectMany(country => country.GetAcademyLeagues())
+                    .FirstOrDefault(item => item.Id == LeagueId);
+                if (definition == null || !new HashSet<string>(definition.ClubIds, StringComparer.Ordinal)
+                    .SetEquals(Standings.Select(item => item.ClubId)))
+                    throw new FormatException("Saved academy league does not match the generated world's academy membership.");
+                var fixtures = Fixtures.Select(item => item.Restore()).ToList();
+                var table = Standings.Select(item => item.Restore()).ToList();
+                var season = new LeagueSeason(LeagueId, fixtures, table);
+                foreach (MatchResultData result in Results)
+                    season.RestorePlayedFixture(result.FixtureIndex, result.Restore(), null);
+                foreach (MatchDayResultData result in DetailedResults)
+                    season.RestorePlayedFixture(result.FixtureIndex, null, result.Restore(world));
+                return season;
+            }
 
             public void Validate()
             {
