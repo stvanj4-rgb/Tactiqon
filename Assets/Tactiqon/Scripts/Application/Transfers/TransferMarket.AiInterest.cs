@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
+
+namespace Tactiqon.Application.Transfers
+{
+    public sealed partial class TransferMarket
+    {
+        /// <summary>
+        /// Lets AI clubs independently identify a contracted player and submit competing
+        /// transfer offers. The managed club is excluded from the buyer pool, but may be
+        /// the selling club. Repeated processing on the same date is idempotent.
+        /// </summary>
+        public IReadOnlyList<TransferOffer> GenerateAiInterestOffers(
+            string playerId, string managedClubId, DateTime date, int seed, int maximumOffers = 3)
+        {
+            if (string.IsNullOrWhiteSpace(playerId))
+                throw new ArgumentException("Player id is required.", nameof(playerId));
+            if (string.IsNullOrWhiteSpace(managedClubId))
+                throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
+            if (maximumOffers < 1 || maximumOffers > 5)
+                throw new ArgumentOutOfRangeException(nameof(maximumOffers));
+
+            Club managedClub = GetClub(managedClubId);
+            Player player = GetPlayer(playerId);
+            Club seller = FindOwner(playerId);
+            if (seller == null || player.Contract.IsExpired(date) || player.Age < 15)
+                return Array.Empty<TransferOffer>();
+            if (date.Date != date.Date || (!TransferWindow.Summer(date.Year).IsOpen(date) &&
+                !TransferWindow.Winter(date.Year).IsOpen(date)))
+                return Array.Empty<TransferOffer>();
+
+            long marketValue = EstimateMarketValue(player, date);
+            int overall = GetOverall(player);
+            var candidates = new List<Tuple<Club, double>>();
+            foreach (Club buyer in _world.Clubs.Values)
+            {
+                if (buyer.Id == seller.Id || buyer.Id == managedClub.Id ||
+                    buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count >= 28 ||
+                    !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                    continue;
+
+                bool alreadyInterested = _offers.Values.Any(offer =>
+                    offer.PlayerId == player.Id && offer.BuyingClubId == buyer.Id &&
+                    (offer.Status == TransferOfferStatus.Pending ||
+                     offer.Status == TransferOfferStatus.Accepted ||
+                     offer.Status == TransferOfferStatus.Completed));
+                if (alreadyInterested) continue;
+
+                long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
+                if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
+
+                double score = CalculateAiRecruitmentFit(buyer, player, overall);
+                if (score >= 20.0) candidates.Add(Tuple.Create(buyer, score));
+            }
+
+            var generated = new List<TransferOffer>();
+            foreach (Tuple<Club, double> candidate in candidates
+                .OrderByDescending(item => item.Item2)
+                .ThenBy(item => StableHash(item.Item1.Id + player.Id + date.ToString("yyyyMMdd")))
+                .Take(maximumOffers))
+            {
+                Club buyer = candidate.Item1;
+                int offerSeed = StableHash(seed + "|" + player.Id + "|" + buyer.Id + "|" + date.ToString("yyyyMMdd"));
+                var random = new Random(offerSeed);
+                double bidFactor = 0.82 + random.NextDouble() * 0.30;
+                long fee = Math.Max(1000, (long)(marketValue * bidFactor));
+                if (!buyer.Finances.CanAffordTransfer(fee)) continue;
+
+                string offerId = "ai_interest_" + StableHash(player.Id + "|" + buyer.Id + "|" +
+                    date.ToString("yyyyMMdd")).ToString("X8");
+                if (_offers.ContainsKey(offerId)) continue;
+
+                try
+                {
+                    generated.Add(MakeOffer(offerId, player.Id, buyer.Id, fee, date));
+                }
+                catch (InvalidOperationException)
+                {
+                    // A budget or contract state may have changed since candidate evaluation.
+                }
+            }
+
+            return generated.AsReadOnly();
+        }
+
+        private static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
+        {
+            IReadOnlyList<Player> squad = buyer.Squads.GetPlayers(ClubTeamType.FirstTeam);
+            string position = player.PrimaryPosition ?? string.Empty;
+            int samePosition = squad.Count(item =>
+                string.Equals(item.PrimaryPosition, position, StringComparison.OrdinalIgnoreCase));
+            int positionalLimit = string.Equals(position, "Goalkeeper", StringComparison.OrdinalIgnoreCase) ? 2 :
+                string.Equals(position, "Centre Back", StringComparison.OrdinalIgnoreCase) ? 5 :
+                string.Equals(position, "Full Back", StringComparison.OrdinalIgnoreCase) ? 4 :
+                string.Equals(position, "Striker", StringComparison.OrdinalIgnoreCase) ? 4 :
+                string.Equals(position, "Winger", StringComparison.OrdinalIgnoreCase) ? 4 : 5;
+            double squadNeed = Math.Max(0.0, positionalLimit - samePosition) / positionalLimit;
+            double qualityFit = squad.Select(GetOverall).DefaultIfEmpty(playerOverall)
+                .Average(ability => Math.Max(-15, Math.Min(15, playerOverall - ability)));
+            double ageFit = player.Age <= 23 ? 1.0 : player.Age <= 27 ? 0.75 :
+                player.Age <= 31 ? 0.45 : 0.2;
+            double depthFit = squad.Count < 20 ? 1.0 : squad.Count < 25 ? 0.7 : 0.3;
+            return squadNeed * 55.0 + (qualityFit + 15.0) / 30.0 * 25.0 +
+                ageFit * 12.0 + depthFit * 8.0;
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked
+            {
+                int hash = 23;
+                for (int i = 0; i < value.Length; i++) hash = hash * 31 + value[i];
+                return hash & 0x7fffffff;
+            }
+        }
+    }
+}
