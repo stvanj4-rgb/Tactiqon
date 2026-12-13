@@ -15,21 +15,35 @@ namespace Tactiqon.Simulation.Players
 
         public static IReadOnlyList<Player> GenerateCohort(string clubId, string countryId, int seasonNumber, int count, int seed)
         {
-            if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
-            if (count < 1 || count > 25) throw new ArgumentOutOfRangeException(nameof(count));
+            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false);
+        }
+
+        public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId, int count, int seed)
+        {
+            return Generate(clubId, countryId, "initial", count, seed, true);
+        }
+
+        private static IReadOnlyList<Player> Generate(string clubId, string countryId,
+            string cohortKey, int count, int seed, bool ensureBothAgeGroups)
+        {
+            if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
+            if (string.IsNullOrWhiteSpace(countryId)) throw new ArgumentException("Country id is required.", nameof(countryId));
+            if (count < (ensureBothAgeGroups ? 2 : 1) || count > 25)
+                throw new ArgumentOutOfRangeException(nameof(count));
             var random = new Random(seed);
             var players = new List<Player>(count);
             var usedNames = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
-                int age = random.Next(12, 19);
+                int age = ensureBothAgeGroups && i == 0 ? 14 :
+                    ensureBothAgeGroups && i == 1 ? 16 : random.Next(12, 19);
                 int baseLevel = random.Next(18, 46);
                 var attributes = new PlayerAttributes(
                     Attribute(random, baseLevel), Attribute(random, baseLevel), Attribute(random, baseLevel),
                     Attribute(random, baseLevel), Attribute(random, baseLevel), Attribute(random, baseLevel),
                     Attribute(random, baseLevel));
-                string id = clubId + "_academy_s" + seasonNumber + "_p" + (i + 1).ToString("D2");
+                string id = clubId + "_academy_" + cohortKey + "_p" + (i + 1).ToString("D2");
                 string name = Tactiqon.Domain.PlayerNameDatabase.CreateUniqueName(random, countryId, usedNames);
                 players.Add(new Player(id, name, age, Positions[random.Next(Positions.Length)], attributes));
             }
