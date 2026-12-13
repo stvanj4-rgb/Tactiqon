@@ -28,10 +28,21 @@ namespace Tactiqon.Application.Transfers
 
         public int ProcessPendingOffers(DateTime date)
         {
+            return ProcessPendingOffers(date, null);
+        }
+
+        /// <summary>
+        /// Lets AI selling clubs answer matured offers while preserving the user's
+        /// authority over offers received by the managed club.
+        /// </summary>
+        public int ProcessPendingOffers(DateTime date, string managedClubId)
+        {
             int processed = 0;
             foreach (TransferOffer offer in _offers.Values
-                .Where(item => item.Status == TransferOfferStatus.Pending && date.Date >= item.OfferDate.AddDays(3))
-                .OrderBy(item => item.OfferDate).ToList())
+                .Where(item => item.Status == TransferOfferStatus.Pending &&
+                    date.Date >= item.OfferDate.AddDays(3) &&
+                    (string.IsNullOrWhiteSpace(managedClubId) || item.SellingClubId != managedClubId))
+                .OrderBy(item => item.OfferDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
             {
                 Player player = GetPlayer(offer.PlayerId);
                 Club seller = FindOwner(player.Id);
@@ -57,6 +68,35 @@ namespace Tactiqon.Application.Transfers
                 processed++;
             }
             return processed;
+        }
+
+        /// <summary>
+        /// Completes accepted AI-to-AI transfers automatically. Any deal involving the
+        /// managed club remains available for the user to complete or decline manually.
+        /// </summary>
+        public int CompleteAcceptedAiTransfers(DateTime date, string managedClubId)
+        {
+            int completed = 0;
+            foreach (TransferOffer offer in _offers.Values
+                .Where(item => item.Status == TransferOfferStatus.Accepted &&
+                    (string.IsNullOrWhiteSpace(managedClubId) ||
+                     (item.SellingClubId != managedClubId && item.BuyingClubId != managedClubId)))
+                .OrderBy(item => item.OfferDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
+            {
+                Club buyer = GetClub(offer.BuyingClubId);
+                if (buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count >= 28)
+                    continue;
+                try
+                {
+                    CompleteTransfer(offer.Id, ClubTeamType.FirstTeam, date);
+                    completed++;
+                }
+                catch (InvalidOperationException)
+                {
+                    // A stale offer or changed squad/budget must not stop other AI deals.
+                }
+            }
+            return completed;
         }
 
         private static int GetOverall(Player player) =>
