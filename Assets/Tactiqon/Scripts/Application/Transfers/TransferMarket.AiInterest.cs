@@ -33,6 +33,14 @@ namespace Tactiqon.Application.Transfers
                 !TransferWindow.Winter(date.Year).IsOpen(date))
                 return Array.Empty<TransferOffer>();
 
+            // Treat a player's AI-interest run as a once-per-calendar-day operation.
+            // Include rejected/cancelled offers: retrying the same date must not reopen
+            // the same market decision or generate replacement bids after a response.
+            const string dailyOfferPrefix = "ai_interest_";
+            if (_offers.Values.Any(offer => offer.PlayerId == player.Id &&
+                offer.OfferDate == date.Date && offer.Id.StartsWith(dailyOfferPrefix, StringComparison.Ordinal)))
+                return Array.Empty<TransferOffer>();
+
             long marketValue = EstimateMarketValue(player, date);
             int overall = GetOverall(player);
             var candidates = new List<Tuple<Club, double>>();
@@ -48,10 +56,7 @@ namespace Tactiqon.Application.Transfers
                     continue;
 
                 bool alreadyInterested = _offers.Values.Any(offer =>
-                    offer.PlayerId == player.Id && offer.BuyingClubId == buyer.Id &&
-                    (offer.Status == TransferOfferStatus.Pending ||
-                     offer.Status == TransferOfferStatus.Accepted ||
-                     offer.Status == TransferOfferStatus.Completed));
+                    offer.PlayerId == player.Id && offer.BuyingClubId == buyer.Id);
                 if (alreadyInterested) continue;
 
                 long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
