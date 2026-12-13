@@ -141,5 +141,5 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add independent academy match simulation, standings and season history.
 - [x] Advance academy fixtures with domestic matchdays and preserve academy tables/results in career saves.
 - [x] Use U15/U19 squad ability to influence academy match simulation.
-- [x] Add individual youth match performances, season-by-season academy statistics and academy-specific development based on recorded match minutes.
+- [x] Add individual youth match performances, season-by-season academy statistics and development based on recorded match minutes across all squad levels.
 - [ ] Add the two independent B-team leagues per country, with their own capacity, promotion and relegation rules.
