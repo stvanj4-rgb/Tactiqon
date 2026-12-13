@@ -1439,6 +1439,36 @@ namespace Tactiqon.Editor
             Require(outsideWindow.Count == 0,
                 "AI clubs must not create transfer offers while the transfer window is closed.");
 
+            GeneratedFootballWorld transferWorld = FootballWorldGenerator.Generate(20261223);
+            Club aiSeller = transferWorld.Clubs["valtorra_t5_c01"];
+            Club aiBuyer = transferWorld.Clubs["castelia_t1_c01"];
+            Player aiTarget = aiSeller.Squad.First(player => player.Age <= 27);
+            DateTime aiOfferDate = new DateTime(2026, 8, 14);
+            var aiMarket = TransferMarket.ForWorld(transferWorld);
+            long acceptedFee = TransferMarket.EstimateMinimumAcceptedFee(
+                aiTarget, aiSeller, aiBuyer, aiOfferDate) + 100000;
+            TransferOffer aiOffer = aiMarket.MakeOffer("validation_ai_to_ai_transfer",
+                aiTarget.Id, aiBuyer.Id, acceptedFee, aiOfferDate);
+            aiMarket.ProcessPendingOffers(aiOfferDate.AddDays(3), "valtorra_t1_c01");
+            Require(aiOffer.Status == TransferOfferStatus.Accepted,
+                "AI selling clubs must respond to matured transfer offers.");
+            Require(aiMarket.CompleteAcceptedAiTransfers(aiOfferDate.AddDays(3),
+                    "valtorra_t1_c01") == 1 &&
+                    aiOffer.Status == TransferOfferStatus.Completed &&
+                    aiBuyer.Squad.Any(player => player.Id == aiTarget.Id) &&
+                    !aiSeller.Squad.Any(player => player.Id == aiTarget.Id),
+                "Accepted AI-to-AI transfers must complete automatically and move the player exactly once.");
+
+            Club managedSeller = transferWorld.Clubs["valtorra_t1_c01"];
+            Club interestedBuyer = transferWorld.Clubs["germinie_t1_c01"];
+            Player managedTarget = managedSeller.Squad.First(player => player.Age <= 27);
+            TransferOffer userOffer = aiMarket.MakeOffer("validation_offer_to_managed_club",
+                managedTarget.Id, interestedBuyer.Id, 10000000, aiOfferDate);
+            aiMarket.ProcessPendingOffers(aiOfferDate.AddDays(3), managedSeller.Id);
+            Require(userOffer.Status == TransferOfferStatus.Pending &&
+                    managedSeller.Squad.Any(player => player.Id == managedTarget.Id),
+                "AI interest in the managed club's players must remain pending for the user to decide.");
+
             GeneratedFootballWorld calendarWorld = FootballWorldGenerator.Generate(20261222);
             string activeClubId = "valtorra_t1_c01";
             var career = new CareerState("ai_interest_calendar_validation", activeClubId,
