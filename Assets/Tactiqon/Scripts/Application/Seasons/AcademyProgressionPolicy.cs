@@ -12,7 +12,12 @@ namespace Tactiqon.Application.Seasons
             if (currentTeam == ClubTeamType.U15 && player.Age >= 16)
             {
                 if (club.Squads.GetPlayers(ClubTeamType.U19).Count >= 25)
-                    return false;
+                {
+                    // Keeping a 16+ player in U15 would violate the squad's age rules
+                    // and make the next save impossible to restore. Release instead.
+                    club.Squads.RemovePlayer(player.Id);
+                    return true;
+                }
 
                 club.Squads.MovePlayer(player.Id, ClubTeamType.U19);
                 return true;
@@ -25,7 +30,11 @@ namespace Tactiqon.Application.Seasons
                 else if (club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count < 28)
                     club.Squads.MovePlayer(player.Id, ClubTeamType.FirstTeam);
                 else
-                    return false;
+                {
+                    // A player who has aged out of U19 must not remain registered
+                    // in an age group they are no longer eligible to play in.
+                    club.Squads.RemovePlayer(player.Id);
+                }
 
                 return true;
             }
