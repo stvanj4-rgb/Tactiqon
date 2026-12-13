@@ -40,10 +40,24 @@ namespace Tactiqon.Application.Transfers
             int processed = 0;
             foreach (TransferOffer offer in _offers.Values
                 .Where(item => item.Status == TransferOfferStatus.Pending &&
-                    date.Date >= item.OfferDate.AddDays(3) &&
-                    (string.IsNullOrWhiteSpace(managedClubId) || item.SellingClubId != managedClubId))
+                    date.Date >= item.OfferDate.AddDays(3))
                 .OrderBy(item => item.OfferDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
             {
+                // Offers have a fixed completion period. Expire them even when the
+                // managed club is the seller; otherwise they can remain pending forever.
+                if (date.Date > offer.OfferDate.AddDays(7))
+                {
+                    offer.Reject();
+                    processed++;
+                    continue;
+                }
+
+                // The user still decides whether to accept or reject a valid offer
+                // received by the managed club.
+                if (!string.IsNullOrWhiteSpace(managedClubId) &&
+                    offer.SellingClubId == managedClubId)
+                    continue;
+
                 Player player = GetPlayer(offer.PlayerId);
                 Club seller = FindOwner(player.Id);
                 if (seller == null || seller.Id != offer.SellingClubId || player.Contract.IsExpired(date))
