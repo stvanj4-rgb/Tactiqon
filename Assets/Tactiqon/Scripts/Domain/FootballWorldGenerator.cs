@@ -10,7 +10,7 @@ using Tactiqon.Simulation.Players;
 namespace Tactiqon.Domain
 {
     /// <summary>
-    /// Builds a complete, deterministic first-team football world.
+    /// Builds a complete, deterministic football world with senior and academy squads.
     /// All clubs and players are fictional and generated from a seed.
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -55,7 +55,7 @@ namespace Tactiqon.Domain
                 { "lutavsko", 60 }
             };
 
-        /// <summary>Creates five countries, 25 leagues and 340 clubs with 25 first-team players each.</summary>
+        /// <summary>Creates five countries, 25 leagues and 340 clubs with 25 first-team players and six initial academy players each.</summary>
         public static GeneratedFootballWorld Generate(int seed)
         {
             var random = new Random(seed);
