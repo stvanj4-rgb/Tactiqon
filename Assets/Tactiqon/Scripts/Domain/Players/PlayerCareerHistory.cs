@@ -12,8 +12,11 @@ namespace Tactiqon.Domain.Players
     {
         private readonly SortedDictionary<int, PlayerSeasonStatistics> _seasons =
             new SortedDictionary<int, PlayerSeasonStatistics>();
+        private readonly List<PlayerCareerMatchRecord> _matchRecords =
+            new List<PlayerCareerMatchRecord>();
 
         public IReadOnlyCollection<PlayerSeasonStatistics> Seasons => _seasons.Values.ToList().AsReadOnly();
+        public IReadOnlyList<PlayerCareerMatchRecord> MatchRecords => _matchRecords.AsReadOnly();
 
         public int MatchesPlayed => _seasons.Values.Sum(season => season.MatchesPlayed);
         public int MinutesPlayed => _seasons.Values.Sum(season => season.MinutesPlayed);
@@ -45,7 +48,20 @@ namespace Tactiqon.Domain.Players
                 _seasons.Add(seasonNumber, season);
             }
 
+            if (contribution.MinutesPlayed == 0) return;
             season.Record(contribution);
+            _matchRecords.Add(new PlayerCareerMatchRecord(seasonNumber, contribution));
+        }
+
+        internal void RestoreMatchRecord(int seasonNumber, PlayerMatchContribution contribution)
+        {
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            if (contribution == null) throw new ArgumentNullException(nameof(contribution));
+            if (contribution.MinutesPlayed == 0)
+                throw new FormatException("A saved player match record must contain playing time.");
+            if (!_seasons.ContainsKey(seasonNumber))
+                throw new FormatException("A saved player match record references an unknown season.");
+            _matchRecords.Add(new PlayerCareerMatchRecord(seasonNumber, contribution));
         }
 
         public bool TryGetSeason(int seasonNumber, out PlayerSeasonStatistics statistics)
@@ -67,6 +83,20 @@ namespace Tactiqon.Domain.Players
             _seasons.Add(seasonNumber, PlayerSeasonStatistics.Restore(seasonNumber,
                 matchesPlayed, minutesPlayed, goals, assists, yellowCards, redCards,
                 saves, cleanSheets, totalRating));
+        }
+    }
+
+
+    /// <summary>One preserved appearance in a player's career, including its individual rating.</summary>
+    public sealed class PlayerCareerMatchRecord
+    {
+        public int SeasonNumber { get; }
+        public PlayerMatchContribution Contribution { get; }
+
+        internal PlayerCareerMatchRecord(int seasonNumber, PlayerMatchContribution contribution)
+        {
+            SeasonNumber = seasonNumber;
+            Contribution = contribution ?? throw new ArgumentNullException(nameof(contribution));
         }
     }
 
