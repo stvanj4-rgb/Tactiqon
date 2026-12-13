@@ -270,7 +270,7 @@ namespace Tactiqon.Application.Competitions
                 pending.MatchImportance, pending.WeatherFactor,
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
-            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash("academy"));
+            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
