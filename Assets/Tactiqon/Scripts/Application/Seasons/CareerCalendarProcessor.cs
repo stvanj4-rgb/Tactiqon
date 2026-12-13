@@ -42,7 +42,7 @@ namespace Tactiqon.Application.Seasons
 
             if (daysToAdvance == 0)
             {
-                reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality));
+                reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality, career.ActiveClubId));
                 ProcessAiTransferMarketDay(world, career, career.CurrentDate);
                 LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
                 return reports.AsReadOnly();
@@ -51,7 +51,7 @@ namespace Tactiqon.Application.Seasons
             for (int day = 0; day < daysToAdvance; day++)
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
-                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality);
+                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality, career.ActiveClubId);
                 ProcessAiTransferMarketDay(world, career, nextDate);
                 career.AdvanceDay();
                 reports.Add(report);
