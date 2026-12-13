@@ -1489,6 +1489,20 @@ namespace Tactiqon.Editor
                     managedSeller.Squad.Any(player => player.Id == managedTarget.Id),
                 "AI interest in the managed club's players must remain pending for the user to decide.");
 
+            Club managedBuyer = transferWorld.Clubs["valtorra_t1_c01"];
+            Club secondAiSeller = transferWorld.Clubs["germinie_t5_c01"];
+            Player userTarget = secondAiSeller.Squad.First(player => player.Age <= 27);
+            long userBid = TransferMarket.EstimateMinimumAcceptedFee(
+                userTarget, secondAiSeller, managedBuyer, aiOfferDate) + 100000;
+            TransferOffer outgoingUserOffer = aiMarket.MakeOffer("validation_managed_club_purchase",
+                userTarget.Id, managedBuyer.Id, userBid, aiOfferDate);
+            aiMarket.ProcessPendingOffers(aiOfferDate.AddDays(3), managedBuyer.Id);
+            aiMarket.CompleteAcceptedAiTransfers(aiOfferDate.AddDays(3), managedBuyer.Id);
+            Require(outgoingUserOffer.Status == TransferOfferStatus.Accepted &&
+                    secondAiSeller.Squad.Any(player => player.Id == userTarget.Id) &&
+                    !managedBuyer.Squad.Any(player => player.Id == userTarget.Id),
+                "An AI club may accept the user's offer, but the transfer must remain under the user's control until manually completed.");
+
             GeneratedFootballWorld calendarWorld = FootballWorldGenerator.Generate(20261222);
             string activeClubId = "valtorra_t1_c01";
             var career = new CareerState("ai_interest_calendar_validation", activeClubId,
