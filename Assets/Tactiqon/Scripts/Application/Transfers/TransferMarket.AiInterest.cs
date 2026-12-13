@@ -38,8 +38,12 @@ namespace Tactiqon.Application.Transfers
             var candidates = new List<Tuple<Club, double>>();
             foreach (Club buyer in _world.Clubs.Values)
             {
+                int incomingCommitments = _offers.Values.Count(offer =>
+                    offer.BuyingClubId == buyer.Id &&
+                    (offer.Status == TransferOfferStatus.Pending ||
+                     offer.Status == TransferOfferStatus.Accepted));
                 if (buyer.Id == seller.Id || buyer.Id == managedClub.Id ||
-                    buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count >= 28 ||
+                    buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count + incomingCommitments >= 28 ||
                     !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
                     continue;
 
