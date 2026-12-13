@@ -1269,8 +1269,11 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261213);
             Club club = world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal).First();
             DateTime dueDate = new DateTime(2026, 8, 15);
-            long expectedWages = club.Finances.WeeklyWageTotal;
-            Require(expectedWages > 0, "The payroll arrears validation club must have weekly wages.");
+            long expectedWages = club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage) +
+                club.Staff.WeeklyWages;
+            Require(expectedWages > 0 &&
+                club.Finances.WeeklyWageTotal == expectedWages,
+                "Generated club finances must include every registered player's and staff member's weekly wages before payroll.");
 
             club.Finances.Record(new FinancialTransaction("validation_empty_club_balance",
                 dueDate, FinancialTransactionType.OtherExpense, club.Finances.Balance,
