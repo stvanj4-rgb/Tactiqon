@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Players;
+using Tactiqon.Domain.Transfers;
+
+namespace Tactiqon.Application.Transfers
+{
+    public sealed partial class TransferMarket
+    {
+        private readonly Dictionary<string, LoanAgreement> _loans =
+            new Dictionary<string, LoanAgreement>(StringComparer.Ordinal);
+
+        public IReadOnlyCollection<LoanAgreement> Loans =>
+            _loans.Values.OrderBy(item => item.StartDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList().AsReadOnly();
+
+        /// <summary>Temporarily registers a player with another club. The parent contract and permanent transfer history remain untouched; the borrowing club assumes the full weekly wage.</summary>
+        public LoanAgreement ArrangeLoan(string loanId, string playerId, string borrowingClubId,
+            DateTime startDate, DateTime endDate, long loanFee, ClubTeamType borrowingTeam)
+        {
+            EnsureWindow(startDate);
+            if (string.IsNullOrWhiteSpace(loanId)) throw new ArgumentException("Loan id is required.", nameof(loanId));
+            if (_loans.ContainsKey(loanId)) throw new InvalidOperationException("Loan id already exists.");
+            if (_loans.Values.Any(item => item.PlayerId == playerId && item.Status == LoanAgreementStatus.Active))
+                throw new InvalidOperationException("Player is already out on loan.");
+            Player player = GetPlayer(playerId);
+            Club parent = FindOwner(playerId);
+            Club borrower = GetClub(borrowingClubId);
+            if (parent == null) throw new InvalidOperationException("Only a player registered to a club can be loaned.");
+            if (parent.Id == borrower.Id) throw new InvalidOperationException("A club cannot loan a player to itself.");
+            if (!player.IsActive || player.Contract.IsExpired(startDate))
+                throw new InvalidOperationException("Player must have an active, unexpired contract.");
+            if (endDate.Date <= startDate.Date || endDate.Date > startDate.Date.AddDays(365))
+                throw new ArgumentException("A loan must last between 1 and 365 days.", nameof(endDate));
+            if (player.Contract.EndDate.Date < endDate.Date)
+                throw new InvalidOperationException("The loan cannot outlast the player's parent-club contract.");
+            if (!borrower.Finances.CanAffordTransfer(loanFee))
+                throw new InvalidOperationException("Borrowing club cannot afford the loan fee.");
+            if (!borrower.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                throw new InvalidOperationException("Borrowing club cannot afford the player's weekly wage.");
+            if (parent.Squads.GetAllPlayers().Count <= 1)
+                throw new InvalidOperationException("The parent club must retain at least one registered player.");
+            if (parent.Squads.GetPlayers(ClubTeamType.FirstTeam).Any(item => item.Id == playerId) &&
+                parent.Squads.GetPlayers(ClubTeamType.FirstTeam).Count <= 11)
+                throw new InvalidOperationException("The parent club cannot loan away a player when it would leave fewer than eleven first-team players.");
+            ValidateDestinationSquad(borrower, borrowingTeam, player);
+
+            ClubTeamType parentTeam;
+            if (!parent.Squads.TryGetTeam(playerId, out parentTeam))
+                throw new InvalidOperationException("Player is no longer registered with the parent club.");
+            string transactionId = "loan_" + loanId;
+            borrower.Finances.Record(new FinancialTransaction(transactionId + "_out", startDate,
+                FinancialTransactionType.TransferExpense, loanFee, "Loan fee: " + player.FullName));
+            parent.Finances.Record(new FinancialTransaction(transactionId + "_in", startDate,
+                FinancialTransactionType.TransferIncome, loanFee, "Loan fee: " + player.FullName));
+
+            var agreement = new LoanAgreement(loanId, playerId, parent.Id, borrower.Id,
+                (int)parentTeam, startDate, endDate, loanFee);
+            parent.Squads.RemovePlayer(playerId);
+            try
+            {
+                borrower.Squads.AddPlayer(borrowingTeam, player);
+                _loans.Add(loanId, agreement);
+            }
+            catch
+            {
+                parent.Squads.AddPlayer(parentTeam, player);
+                throw;
+            }
+            RecalculateWages(parent);
+            RecalculateWages(borrower);
+            return agreement;
+        }
+
+        public void ReturnLoan(string loanId, DateTime returnDate)
+        {
+            if (!_loans.TryGetValue(loanId, out LoanAgreement loan))
+                throw new KeyNotFoundException("Loan agreement not found.");
+            if (loan.Status != LoanAgreementStatus.Active)
+                throw new InvalidOperationException("Loan has already been returned.");
+            if (returnDate.Date < loan.EndDate.Date)
+                throw new InvalidOperationException("A loan cannot be returned before its agreed end date.");
+            Club borrower = GetClub(loan.BorrowingClubId);
+            Club parent = GetClub(loan.ParentClubId);
+            Player player = GetPlayer(loan.PlayerId);
+            if (FindOwner(player.Id)?.Id != borrower.Id)
+                throw new InvalidOperationException("The loaned player is no longer registered with the borrowing club.");
+            ClubTeamType parentTeam = (ClubTeamType)loan.ParentSquadType;
+            ValidateDestinationSquad(parent, parentTeam, player);
+            borrower.Squads.RemovePlayer(player.Id);
+            parent.Squads.AddPlayer(parentTeam, player);
+            loan.MarkReturned();
+            RecalculateWages(borrower);
+            RecalculateWages(parent);
+        }
+
+        public int ProcessDueLoanReturns(DateTime date)
+        {
+            int returned = 0;
+            foreach (LoanAgreement loan in _loans.Values
+                .Where(item => item.Status == LoanAgreementStatus.Active && date.Date >= item.EndDate.Date)
+                .OrderBy(item => item.EndDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
+            {
+                ReturnLoan(loan.Id, date);
+                returned++;
+            }
+            return returned;
+        }
+
+        public void RestoreLoans(IEnumerable<LoanAgreement> loans)
+        {
+            if (loans == null) throw new ArgumentNullException(nameof(loans));
+            List<LoanAgreement> restored = loans.ToList();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var activePlayers = new HashSet<string>(StringComparer.Ordinal);
+            foreach (LoanAgreement loan in restored)
+            {
+                if (loan == null || string.IsNullOrWhiteSpace(loan.Id) ||
+                    !_world.Players.ContainsKey(loan.PlayerId) ||
+                    !_world.Clubs.ContainsKey(loan.ParentClubId) ||
+                    !_world.Clubs.ContainsKey(loan.BorrowingClubId) ||
+                    loan.ParentClubId == loan.BorrowingClubId || !ids.Add(loan.Id) ||
+                    (loan.Status == LoanAgreementStatus.Active && !activePlayers.Add(loan.PlayerId)))
+                    throw new FormatException("Restored loan market contains an invalid or duplicate agreement.");
+            }
+            _loans.Clear();
+            foreach (LoanAgreement loan in restored) _loans.Add(loan.Id, loan);
+        }
+    }
+}
