@@ -2247,7 +2247,8 @@ namespace Tactiqon.Editor
                     restoredMarket.Loans.Single().PlayerId == player.Id,
                 "Active loan agreements must survive transfer-market save/load.");
 
-            Require(restoredMarket.ProcessDueLoanReturns(end) == 1 &&
+            new WorldDailyProcessor().ProcessDay(world, end, 50, 50, parent.Id);
+            Require(restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned &&
                     parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
                     !borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
                     restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned,
