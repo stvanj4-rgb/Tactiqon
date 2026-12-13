@@ -19,13 +19,15 @@ namespace Tactiqon.Simulation.Players
             return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false);
         }
 
-        public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId, int count, int seed)
+        public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId,
+            int count, int seed, HashSet<string> usedNames = null)
         {
-            return Generate(clubId, countryId, "initial", count, seed, true);
+            return Generate(clubId, countryId, "initial", count, seed, true, usedNames);
         }
 
         private static IReadOnlyList<Player> Generate(string clubId, string countryId,
-            string cohortKey, int count, int seed, bool ensureBothAgeGroups)
+            string cohortKey, int count, int seed, bool ensureBothAgeGroups,
+            HashSet<string> sharedUsedNames = null)
         {
             if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
             if (string.IsNullOrWhiteSpace(countryId)) throw new ArgumentException("Country id is required.", nameof(countryId));
@@ -33,7 +35,7 @@ namespace Tactiqon.Simulation.Players
                 throw new ArgumentOutOfRangeException(nameof(count));
             var random = new Random(seed);
             var players = new List<Player>(count);
-            var usedNames = new HashSet<string>(StringComparer.Ordinal);
+            var usedNames = sharedUsedNames ?? new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
                 int age = ensureBothAgeGroups && i == 0 ? 14 :
