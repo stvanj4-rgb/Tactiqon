@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactiqon.Application.Career;
 using Tactiqon.Application.Transfers;
 using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
 
 namespace Tactiqon.Application.Seasons
 {
@@ -36,6 +37,12 @@ namespace Tactiqon.Application.Seasons
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (career == null) throw new ArgumentNullException(nameof(career));
+            if (!world.TryGetClub(career.ActiveClubId, out Club managedClub))
+                throw new InvalidOperationException("The active career club does not exist in the generated world.");
+            // Every club controlled by the user must have a B-team, even when AI clubs
+            // are allowed to operate without one.
+            if (!managedClub.Squads.IsBTeamUnlocked)
+                managedClub.Squads.CreateBTeam();
 
             var reports = new List<WorldDailyReport>();
             int daysToAdvance = world.IsDayProcessed(career.CurrentDate) ? 7 : 0;
