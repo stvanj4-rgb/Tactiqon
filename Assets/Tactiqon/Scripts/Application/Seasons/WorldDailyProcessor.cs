@@ -11,7 +11,7 @@ namespace Tactiqon.Application.Seasons
     public sealed class WorldDailyProcessor
     {
         public WorldDailyReport ProcessDay(GeneratedFootballWorld world, DateTime date,
-            int trainingLoad, int medicalQuality)
+            int trainingLoad, int medicalQuality, string managedClubId = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (world.IsDayProcessed(date))
@@ -21,7 +21,8 @@ namespace Tactiqon.Application.Seasons
             // Process it daily so expired players become available to every club as free agents.
             TransferMarket transferMarket = TransferMarket.ForWorld(world);
             transferMarket.ProcessExpiredContracts(date);
-            transferMarket.ProcessPendingOffers(date);
+            transferMarket.ProcessPendingOffers(date, managedClubId);
+            transferMarket.CompleteAcceptedAiTransfers(date, managedClubId);
 
             var reports = new List<ClubDailyReport>();
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
