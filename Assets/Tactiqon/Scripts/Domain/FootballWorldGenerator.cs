@@ -5,6 +5,7 @@ using Unity.Scripting.LifecycleManagement;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Players;
 
 namespace Tactiqon.Domain
 {
@@ -89,6 +90,10 @@ namespace Tactiqon.Domain
                                 new DateTime(2029, 6, 30), wage);
                         }
                         var club = new Club(clubId, clubName, country.Id, squad, false, finances);
+                        IReadOnlyList<Player> initialAcademy = AcademySeasonGenerator.GenerateInitialCohort(
+                            clubId, country.Id, 6, random.Next());
+                        foreach (Player youth in initialAcademy)
+                            club.Squads.AddPlayer(youth.Age <= 15 ? ClubTeamType.U15 : ClubTeamType.U19, youth);
                         club.Commercial.ConfigureForLeagueTier(league.Tier, CountryStrength[country.Id]);
                         int sponsorIndex = (clubIndex + league.Tier * 3 + CountryStrength[country.Id]) % SponsorBrands.Length;
                         long sponsorValue = Math.Max(12000, initialBalance / 20);
