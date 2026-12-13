@@ -1415,7 +1415,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261221);
             Club managedClub = world.Clubs["valtorra_t1_c01"];
             Club seller = world.Clubs["valtorra_t5_c01"];
-            Player target = seller.Squad[0];
+            Player target = seller.Squad.First(player => player.Age <= 27 && player.PrimaryPosition != "Goalkeeper");
             var market = TransferMarket.ForWorld(world);
             DateTime date = new DateTime(2026, 8, 14);
 
