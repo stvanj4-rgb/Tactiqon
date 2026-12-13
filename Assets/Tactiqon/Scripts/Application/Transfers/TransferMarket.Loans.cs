@@ -138,6 +138,10 @@ namespace Tactiqon.Application.Transfers
                     loan.ParentClubId == loan.BorrowingClubId || !ids.Add(loan.Id) ||
                     (loan.Status == LoanAgreementStatus.Active && !activePlayers.Add(loan.PlayerId)))
                     throw new FormatException("Restored loan market contains an invalid or duplicate agreement.");
+                if (loan.Status == LoanAgreementStatus.Active &&
+                    (FindOwner(loan.PlayerId)?.Id != loan.BorrowingClubId ||
+                     GetPlayer(loan.PlayerId).Contract.EndDate.Date < loan.EndDate.Date))
+                    throw new FormatException("An active saved loan must match the player's current club registration and contract term.");
             }
             _loans.Clear();
             foreach (LoanAgreement loan in restored) _loans.Add(loan.Id, loan);
