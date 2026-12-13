@@ -17,6 +17,8 @@ Each player retains a permanent transfer history containing date, previous club,
 - Transfer fee accounting in both clubs' financial ledgers.
 - Direct release, free-agent signing and automatic expiry processing.
 - Contract renewal and optional sell-on / conditional bonus clauses.
+- Temporary player loans with a 1–365 day term, a one-time loan fee, parent-club squad restoration and automatic return processing.
+- Loaned players retain their permanent parent-club contract and transfer history; the borrowing club registers the player temporarily and assumes the full weekly wage.
 
 A transfer changes the player's club registration while keeping the same player identity and career statistics. A player cannot be purchased from a club after their contract expires; they enter free agency through expiry processing instead.
 
@@ -34,4 +36,8 @@ A scout can produce a stored report for a player. Reports contain ability and de
 
 ## Current implementation boundary
 
-These are domain and application systems, not finished Unity screens. The transfer market, finances, staff and scouting can be exercised through code and automated editor validation. Visual transfer negotiations, inbox/news, player-agent conversations, scouting assignments that consume calendar time, loan agreements and sell-on/bonus payout triggers remain future work.
+These are domain and application systems, not finished Unity screens. The transfer market, finances, staff and scouting can be exercised through code and automated editor validation. Visual transfer negotiations, inbox/news, player-agent conversations, scouting assignments that consume calendar time, loan extensions/early recalls and sell-on/bonus payout triggers remain future work.
+
+## Player loans
+
+A loan can only be arranged during an open transfer window for a player currently registered to another club. The borrowing club must be able to afford the loan fee and the player's full weekly wage, and the loan cannot outlast the player's existing contract or exceed 365 days. The player is temporarily registered in the borrowing club's selected squad without changing their permanent contract or transfer history. At the agreed end date the world daily processor returns the player to the parent club; if academy age progression makes the original age group invalid, the player is placed in the next eligible squad. Active and completed agreements are included in career saves, while older saves without loan data remain supported.
