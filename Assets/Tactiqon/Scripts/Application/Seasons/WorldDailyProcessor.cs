@@ -24,7 +24,7 @@ namespace Tactiqon.Application.Seasons
             transferMarket.ProcessExpiredContracts(date);
             transferMarket.ProcessPendingOffers(date, managedClubId);
             transferMarket.CompleteAcceptedAiTransfers(date, managedClubId);
-            transferMarket.ReviewPlayerRequests(date);
+            transferMarket.ReviewPlayerRequests(date, managedClubId);
 
             var reports = new List<ClubDailyReport>();
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
