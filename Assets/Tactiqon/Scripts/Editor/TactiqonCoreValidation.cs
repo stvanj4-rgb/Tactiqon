@@ -1276,37 +1276,39 @@ namespace Tactiqon.Editor
                 new[] { keyPlayer, rotationPlayer });
             club.Squads.AddPlayer(ClubTeamType.U19, prospect);
 
-            PlayerSquadExpectationAssessment keyAssessment =
-                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
-            Require(keyAssessment.Role == PlayerSquadRole.KeyPlayer &&
-                keyAssessment.ExpectedSeasonMinutes >= 2000 &&
-                keyAssessment.MoraleAdjustment < 0,
-                "A key first-team player with no recorded minutes must be disappointed by insufficient use.");
-
-            PlayerSquadExpectationAssessment prospectAssessment =
-                PlayerSquadExpectationEngine.Evaluate(club, prospect, ClubTeamType.U19, 1);
-            Require(prospectAssessment.Role == PlayerSquadRole.Prospect &&
-                prospectAssessment.MoraleAdjustment == 0,
-                "A youth prospect must not be penalized for limited senior match exposure.");
-
             for (int appearance = 0; appearance < 14; appearance++)
+                rotationPlayer.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+
+            IReadOnlyList<PlayerSeasonSatisfactionResult> review =
+                PlayerSeasonSatisfactionEngine.Evaluate(club.Squads, 1);
+            PlayerSeasonSatisfactionResult keyReview =
+                review.Single(item => item.PlayerId == keyPlayer.Id);
+            Require(keyReview.Role == PlayerSquadRole.KeyPlayer &&
+                keyReview.ExpectedAppearances == 11 &&
+                keyReview.MoraleChange < 0,
+                "A key first-team player with no recorded appearances must be frustrated by insufficient use.");
+
+            Require(review.All(item => item.PlayerId != prospect.Id) &&
+                prospect.Condition.Morale == 60,
+                "Youth prospects must not be penalized by first-team playing-time expectations.");
+
+            for (int appearance = 0; appearance < 7; appearance++)
                 keyPlayer.CareerHistory.RecordMatch(1,
                     new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
-            PlayerSquadExpectationAssessment usedKeyAssessment =
-                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
-            Require(usedKeyAssessment.ActualSeasonMinutes == 1260 &&
-                usedKeyAssessment.MoraleAdjustment > keyAssessment.MoraleAdjustment,
-                "The squad-expectation assessment must respond deterministically to recorded season minutes.");
+            IReadOnlyList<PlayerSeasonSatisfactionResult> improvedReview =
+                PlayerSeasonSatisfactionEngine.Evaluate(club.Squads, 1);
+            PlayerSeasonSatisfactionResult improvedKeyReview =
+                improvedReview.Single(item => item.PlayerId == keyPlayer.Id);
+            Require(improvedKeyReview.ActualAppearances == 7 &&
+                improvedKeyReview.MoraleChange > keyReview.MoraleChange,
+                "A player's morale response must improve as recorded season involvement approaches the expected role.");
 
             bool rejectedInvalidSeason = false;
-            try
-            {
-                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer,
-                    ClubTeamType.FirstTeam, 0);
-            }
+            try { PlayerSeasonSatisfactionEngine.Evaluate(club.Squads, 0); }
             catch (ArgumentOutOfRangeException) { rejectedInvalidSeason = true; }
             Require(rejectedInvalidSeason,
-                "Squad-expectation reviews must reject invalid season numbers.");
+                "Season satisfaction reviews must reject invalid season numbers.");
         }
 
         private static void ValidateSeasonalProgression()
