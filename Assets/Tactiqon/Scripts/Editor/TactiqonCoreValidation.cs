@@ -381,6 +381,11 @@ namespace Tactiqon.Editor
 
             Require(competitions.Leagues.Values.All(item => item.IsComplete),
                 "Every senior division must expose an accurate completed-season state.");
+            for (int reserveRound = 1; reserveRound <= 6; reserveRound++)
+                competitions.BTeamCompetitions.PlayRound(reserveRound,
+                    new DateTime(2026, 8, 7).AddDays(reserveRound * 7), 73142 ^ reserveRound);
+            Require(competitions.BTeamCompetitions.IsComplete,
+                "All reserve divisions must finish before the world season can close.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
