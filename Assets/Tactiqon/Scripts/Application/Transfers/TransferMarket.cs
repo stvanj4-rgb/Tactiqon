@@ -203,6 +203,17 @@ namespace Tactiqon.Application.Transfers
             offer.Complete(); _completedTransfers.Add(offer.Id);
             RecalculateWages(buyer); RecalculateWages(seller);
         }
+        /// <summary>Assesses whether a contracted player may be receptive to leaving their current club.</summary>
+        public PlayerTransferDesireAssessment AssessPlayerTransferDesire(
+            string playerId, DateTime assessmentDate)
+        {
+            Player player = GetPlayer(playerId);
+            Club currentClub = FindOwner(playerId);
+            if (currentClub == null)
+                throw new InvalidOperationException("A free agent has no current club to assess transfer desire against.");
+            return PlayerTransferDesireAssessment.Evaluate(currentClub, player, assessmentDate);
+        }
+
         /// <summary>Evaluates a proposed player contract without changing the player's current contract.</summary>
         public static PlayerContractOfferAssessment AssessPlayerContractOffer(
             Player player, long offeredWeeklyWage, DateTime offerDate,
