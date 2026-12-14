@@ -20,8 +20,8 @@ namespace Tactiqon.Application.Competitions
         private readonly int _seasonNumber;
         private readonly Dictionary<string, LeagueSeason> _leagues =
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> _countryByLeague =
-            new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<string>> _divisionMembership =
+            new Dictionary<string, List<string>>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedRounds = new HashSet<int>();
         private bool _finalized;
 
@@ -64,7 +64,7 @@ namespace Tactiqon.Application.Competitions
         {
             List<string> ids = clubs.Select(club => club.Id).ToList();
             _leagues.Add(leagueId, new LeagueSeason(leagueId, ids));
-            _countryByLeague.Add(leagueId, leagueId.Substring(0, leagueId.Length - 3));
+            _divisionMembership.Add(leagueId, ids);
         }
 
         public LeagueSeason GetLeague(string leagueId)
@@ -127,14 +127,20 @@ namespace Tactiqon.Application.Competitions
 
         public IReadOnlyCollection<int> PlayedRounds => _playedRounds;
 
+        public IReadOnlyList<string> GetDivisionClubIds(string leagueId)
+        {
+            if (!_divisionMembership.TryGetValue(leagueId, out List<string> ids))
+                throw new KeyNotFoundException("B-team division does not exist: " + leagueId);
+            return ids.AsReadOnly();
+        }
+
         public LeagueMovementReport FinalizeSeason()
         {
             if (_finalized) throw new InvalidOperationException("B-team season has already been finalized.");
             if (_leagues.Values.Any(league => !league.IsComplete))
                 throw new InvalidOperationException("Every B-team fixture must be completed before the season can be finalized.");
 
-            var movedUp = new List<string>();
-            var movedDown = new List<string>();
+            var movements = new List<ClubLeagueMovement>();
             foreach (FootballCountry country in _world.World.Countries)
             {
                 string firstId = country.Id + "_b1";
@@ -142,21 +148,23 @@ namespace Tactiqon.Application.Competitions
                 if (!_leagues.ContainsKey(firstId) || !_leagues.ContainsKey(secondId)) continue;
                 LeagueSeason first = _leagues[firstId];
                 LeagueSeason second = _leagues[secondId];
+                List<string> firstMembers = _divisionMembership[firstId];
+                List<string> secondMembers = _divisionMembership[secondId];
                 string relegated = first.Table.Standings.Last().ClubId;
                 string promoted = second.Table.Standings.First().ClubId;
-                ReplaceMembership(first, second, relegated, promoted);
-                movedUp.Add(promoted);
-                movedDown.Add(relegated);
+                if (relegated == promoted)
+                    throw new InvalidOperationException("A club cannot be promoted and relegated in the same B-team season.");
+                firstMembers.Remove(relegated);
+                secondMembers.Remove(promoted);
+                firstMembers.Add(promoted);
+                secondMembers.Add(relegated);
+                movements.Add(new ClubLeagueMovement(promoted, country.Id, secondId, firstId,
+                    2, 1, LeagueMovementDirection.Promoted));
+                movements.Add(new ClubLeagueMovement(relegated, country.Id, firstId, secondId,
+                    1, 2, LeagueMovementDirection.Relegated));
             }
             _finalized = true;
-            return new LeagueMovementReport(movedUp, movedDown);
-        }
-
-        private static void ReplaceMembership(LeagueSeason first, LeagueSeason second,
-            string relegated, string promoted)
-        {
-            // Membership changes are applied by the next season's manager; this method
-            // deliberately leaves completed historical tables immutable.
+            return new LeagueMovementReport(movements);
         }
 
         private static MatchLineup BuildLineup(Club club, int seed)
