@@ -26,9 +26,21 @@ namespace Tactiqon.Simulation.Matches
             if (startingIds == null) throw new ArgumentNullException(nameof(startingIds));
             if (team == ClubTeamType.BTeam && !club.Squads.IsBTeamUnlocked)
                 throw new InvalidOperationException("This club does not have a B-team.");
-            var registered = club.Squads.GetPlayers(team).ToDictionary(player => player.Id, StringComparer.Ordinal);
             List<string> starters = startingIds.ToList();
             List<string> bench = benchIds == null ? new List<string>() : benchIds.ToList();
+            Dictionary<string, Player> registered;
+            if (team == ClubTeamType.BTeam)
+            {
+                // B-team match squads may use up to three first-team players, as
+                // enforced by ClubSquadSystem.SelectBTeamMatchSquad.
+                registered = club.Squads.SelectBTeamMatchSquad(starters.Concat(bench))
+                    .ToDictionary(player => player.Id, StringComparer.Ordinal);
+            }
+            else
+            {
+                registered = club.Squads.GetPlayers(team)
+                    .ToDictionary(player => player.Id, StringComparer.Ordinal);
+            }
             if (starters.Count != 11) throw new InvalidOperationException("A starting lineup must contain exactly 11 players.");
             if (bench.Count > 9) throw new InvalidOperationException("The match bench may contain at most 9 players.");
             if (starters.Concat(bench).Distinct(StringComparer.Ordinal).Count() != starters.Count + bench.Count)
