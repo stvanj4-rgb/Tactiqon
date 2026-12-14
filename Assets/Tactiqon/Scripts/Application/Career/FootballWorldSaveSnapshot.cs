@@ -99,6 +99,8 @@ namespace Tactiqon.Application.Career
             foreach (CountryData countryData in Countries)
             {
                 var country = new FootballCountry(countryData.Id, countryData.Name);
+                if (countryData.LastSeasonTopClubIds != null)
+                    country.LastSeasonTopClubIds.AddRange(countryData.LastSeasonTopClubIds);
                 world.Countries.Add(country);
                 foreach (LeagueData leagueData in countryData.Leagues)
                 {
@@ -178,7 +180,11 @@ namespace Tactiqon.Application.Career
             {
                 if (country == null || string.IsNullOrWhiteSpace(country.Id) ||
                     string.IsNullOrWhiteSpace(country.Name) || !countryIds.Add(country.Id) ||
-                    country.Leagues == null)
+                    country.Leagues == null ||
+                    (country.LastSeasonTopClubIds != null &&
+                     (country.LastSeasonTopClubIds.Length > 6 ||
+                      country.LastSeasonTopClubIds.Any(string.IsNullOrWhiteSpace) ||
+                      country.LastSeasonTopClubIds.Distinct(StringComparer.Ordinal).Count() != country.LastSeasonTopClubIds.Length)))
                     throw new FormatException("Football-world snapshot contains invalid country data.");
                 foreach (LeagueData league in country.Leagues)
                 {
@@ -239,6 +245,17 @@ namespace Tactiqon.Application.Career
 
             if (leagueClubIds.Count != clubIds.Count)
                 throw new FormatException("One or more clubs are not assigned to a league.");
+            foreach (CountryData country in Countries)
+            {
+                if (country.LastSeasonTopClubIds == null) continue;
+                var countryTopTierIds = new HashSet<string>(
+                    country.Leagues.SingleOrDefault(item => item.Tier == 1)?.ClubIds ?? Array.Empty<string>(),
+                    StringComparer.Ordinal);
+                if (country.LastSeasonTopClubIds.Any(id =>
+                    !clubCountryIds.TryGetValue(id, out string clubCountry) || clubCountry != country.Id ||
+                    !countryTopTierIds.Contains(id)))
+                    throw new FormatException("Saved continental qualifiers must belong to the current top division.");
+            }
             if (freeIds.Any(rosterIds.Contains))
                 throw new FormatException("A free agent cannot also be registered in a club squad.");
             if (activeIds.Any(id => !rosterIds.Contains(id) && !freeIds.Contains(id)))
@@ -263,10 +280,12 @@ namespace Tactiqon.Application.Career
         {
             public string Id, Name;
             public LeagueData[] Leagues;
+            public string[] LastSeasonTopClubIds;
             public static CountryData Capture(FootballCountry country) => new CountryData
             {
                 Id = country.Id, Name = country.Name,
-                Leagues = country.Leagues.Select(LeagueData.Capture).ToArray()
+                Leagues = country.Leagues.Select(LeagueData.Capture).ToArray(),
+                LastSeasonTopClubIds = country.LastSeasonTopClubIds.ToArray()
             };
         }
 
