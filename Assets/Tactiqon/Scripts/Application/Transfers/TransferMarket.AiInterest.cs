@@ -44,6 +44,8 @@ namespace Tactiqon.Application.Transfers
 
             long marketValue = EstimateMarketValue(player, date);
             int overall = GetOverall(player);
+            PlayerTransferDesireAssessment desire =
+                PlayerTransferDesireAssessment.Evaluate(seller, player, date);
             var candidates = new List<Tuple<Club, double>>();
             foreach (Club buyer in _world.Clubs.Values)
             {
@@ -64,8 +66,6 @@ namespace Tactiqon.Application.Transfers
                 if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
 
                 double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
-                PlayerTransferDesireAssessment desire =
-                    PlayerTransferDesireAssessment.Evaluate(seller, player, date);
                 // Unhappy, underused players are more realistic targets, while ability
                 // and positional need remain the main drivers of recruitment decisions.
                 double score = recruitmentFit + desire.InterestScore * 0.12;
