@@ -1078,6 +1078,7 @@ namespace Tactiqon.Editor
             Require(formSensitiveId != null,
                 "Development validation must find a player whose growth responds to sustained match form.");
             Player highForm = CreateValidationPlayer(formSensitiveId, 19);
+            Player neutralForm = CreateValidationPlayer(formSensitiveId, 19);
             Player lowForm = CreateValidationPlayer(formSensitiveId, 19);
             Player shortForm = CreateValidationPlayer(formSensitiveId, 19);
             PlayerMatchContribution strongContribution = new PlayerMatchContribution(
@@ -1087,6 +1088,8 @@ namespace Tactiqon.Editor
             for (int match = 0; match < 6; match++)
             {
                 highForm.CareerHistory.RecordMatch(1, strongContribution);
+                neutralForm.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.0m));
                 lowForm.CareerHistory.RecordMatch(1, poorContribution);
             }
             for (int match = 0; match < 4; match++)
@@ -1094,13 +1097,16 @@ namespace Tactiqon.Editor
             PlayerDevelopmentEngine.AdvanceSeason(highForm, 0, 100,
                 highForm.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics highStats) ? highStats.AverageRating : 0m,
                 highStats.MatchesPlayed);
+            PlayerDevelopmentEngine.AdvanceSeason(neutralForm, 0, 100,
+                neutralForm.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics neutralStats) ? neutralStats.AverageRating : 0m,
+                neutralStats.MatchesPlayed);
             PlayerDevelopmentEngine.AdvanceSeason(lowForm, 0, 100,
                 lowForm.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics lowStats) ? lowStats.AverageRating : 0m,
                 lowStats.MatchesPlayed);
             PlayerDevelopmentEngine.AdvanceSeason(shortForm, 0, 100, 8.0m, 4);
-            Require(highForm.Attributes.Pace > lowForm.Attributes.Pace &&
-                    highForm.Attributes.Pace > shortForm.Attributes.Pace &&
-                    lowForm.Attributes.Pace == shortForm.Attributes.Pace,
+            Require(highForm.Attributes.Pace > neutralForm.Attributes.Pace &&
+                    neutralForm.Attributes.Pace > lowForm.Attributes.Pace &&
+                    shortForm.Attributes.Pace == neutralForm.Attributes.Pace,
                 "Sustained high form must improve development, poor form must slow it, and fewer than five appearances must not over-weight a small sample.");
 
             Player lowExposure = CreateValidationPlayer("development_exposure_comparison", 19);
