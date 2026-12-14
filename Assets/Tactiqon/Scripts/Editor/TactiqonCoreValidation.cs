@@ -2156,6 +2156,25 @@ namespace Tactiqon.Editor
             Require(invalidContractHorizonRejected,
                 "The contract-expiry dashboard must reject a negative planning horizon.");
 
+            Player renewalCandidate = seller.Squad[2];
+            DateTime proposedRenewalEnd = renewalCandidate.Contract.EndDate.AddYears(3);
+            DateTime originalRenewalEnd = renewalCandidate.Contract.EndDate;
+            long originalRenewalWage = renewalCandidate.Contract.WeeklyWage;
+            PlayerContractOfferAssessment rejectedRenewal =
+                market.NegotiateContractRenewal(seller.Id, renewalCandidate.Id,
+                    transferDate, proposedRenewalEnd, 0);
+            Require(!rejectedRenewal.IsAcceptable &&
+                    renewalCandidate.Contract.EndDate == originalRenewalEnd &&
+                    renewalCandidate.Contract.WeeklyWage == originalRenewalWage,
+                "A rejected contract renewal must leave the player's existing contract unchanged.");
+            PlayerContractOfferAssessment acceptedRenewal =
+                market.NegotiateContractRenewal(seller.Id, renewalCandidate.Id,
+                    transferDate, proposedRenewalEnd, rejectedRenewal.RequiredWeeklyWage);
+            Require(acceptedRenewal.IsAcceptable &&
+                    renewalCandidate.Contract.EndDate == proposedRenewalEnd.Date &&
+                    renewalCandidate.Contract.WeeklyWage == rejectedRenewal.RequiredWeeklyWage,
+                "An accepted renewal must apply the negotiated wage and extended contract term.");
+
             market.ReleasePlayer(seller.Id, expiringTarget.Id, transferDate);
             PlayerContractOfferAssessment rejectedFreeAgentOffer =
                 market.NegotiateFreeAgentSigning(expiringTarget.Id, seller.Id,
