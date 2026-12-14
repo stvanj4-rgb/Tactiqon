@@ -15,7 +15,7 @@ namespace Tactiqon.Application.Transfers
         private static readonly ConditionalWeakTable<GeneratedFootballWorld, TransferMarket> SharedMarkets = new ConditionalWeakTable<GeneratedFootballWorld, TransferMarket>();
         private readonly GeneratedFootballWorld _world;
         private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
-        private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);\n        private readonly Dictionary<string, ClubTransferRelationship> _clubRelationships =\n            new Dictionary<string, ClubTransferRelationship>(StringComparer.Ordinal);\n        public IReadOnlyCollection<ClubTransferRelationship> ClubRelationships =>\n            _clubRelationships.Values.OrderBy(item => item.FirstClubId, StringComparer.Ordinal)\n                .ThenBy(item => item.SecondClubId, StringComparer.Ordinal).ToList().AsReadOnly();
         public IReadOnlyCollection<TransferOffer> Offers => _offers.Values.ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _world.FreeAgents.Values.OrderBy(player => player.FullName).ToList().AsReadOnly();
         public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
@@ -142,6 +142,44 @@ namespace Tactiqon.Application.Transfers
             if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
             _offers.Add(offerId, offer); return offer;
         }
+        public ClubTransferRelationship GetClubRelationship(string firstClubId, string secondClubId)
+        {
+            if (string.IsNullOrWhiteSpace(firstClubId) || string.IsNullOrWhiteSpace(secondClubId) ||
+                firstClubId == secondClubId)
+                throw new ArgumentException("Two distinct club IDs are required.");
+            GetClub(firstClubId);
+            GetClub(secondClubId);
+            string key = RelationshipKey(firstClubId, secondClubId);
+            ClubTransferRelationship relationship;
+            if (!_clubRelationships.TryGetValue(key, out relationship))
+            {
+                relationship = new ClubTransferRelationship(firstClubId, secondClubId);
+                _clubRelationships.Add(key, relationship);
+            }
+            return relationship;
+        }
+
+        public void RestoreClubRelationships(IEnumerable<ClubTransferRelationship> relationships)
+        {
+            if (relationships == null) throw new ArgumentNullException(nameof(relationships));
+            var restored = relationships.ToList();
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ClubTransferRelationship relationship in restored)
+            {
+                if (relationship == null || !_world.Clubs.ContainsKey(relationship.FirstClubId) ||
+                    !_world.Clubs.ContainsKey(relationship.SecondClubId) ||
+                    !keys.Add(RelationshipKey(relationship.FirstClubId, relationship.SecondClubId)))
+                    throw new FormatException("Restored club relationships contain invalid or duplicate entries.");
+            }
+            _clubRelationships.Clear();
+            foreach (ClubTransferRelationship relationship in restored)
+                _clubRelationships.Add(RelationshipKey(relationship.FirstClubId, relationship.SecondClubId), relationship);
+        }
+
+        private static string RelationshipKey(string firstClubId, string secondClubId) =>
+            string.CompareOrdinal(firstClubId, secondClubId) <= 0
+                ? firstClubId + "|" + secondClubId : secondClubId + "|" + firstClubId;
+
         public void RestoreOffers(IEnumerable<TransferOffer> offers)
         {
             if (offers == null) throw new ArgumentNullException(nameof(offers));
@@ -200,7 +238,7 @@ namespace Tactiqon.Application.Transfers
                 player.Contract.WeeklyWage);
             player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage,
                 offer.SellOnPercentage, offer.AddOnBonus));
-            offer.Complete(); _completedTransfers.Add(offer.Id);
+            offer.Complete(); _completedTransfers.Add(offer.Id);\n            GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordTransferCompleted();
             RecalculateWages(buyer); RecalculateWages(seller);
         }
         /// <summary>Assesses whether a contracted player may be receptive to leaving their current club.</summary>
