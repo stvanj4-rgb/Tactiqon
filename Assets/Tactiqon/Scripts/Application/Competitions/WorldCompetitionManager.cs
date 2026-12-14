@@ -174,6 +174,8 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("A deferred managed match must be completed before the season can be finalized.");
             if (_leagues.Values.Any(league => !league.IsComplete))
                 throw new InvalidOperationException("Every senior league fixture must be completed before promotion and relegation.");
+            if (!_bTeamCompetitions.IsComplete)
+                throw new InvalidOperationException("Every B-team league fixture must be completed before reserve promotion and relegation.");
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
             _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
