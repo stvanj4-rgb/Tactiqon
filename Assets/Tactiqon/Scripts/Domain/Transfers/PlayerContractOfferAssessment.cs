@@ -50,11 +50,11 @@ namespace Tactiqon.Domain.Transfers
             int minimumYears = player.Age >= 33 ? 1 :
                 player.Age <= 26 && ambition >= 75 ? 3 : 2;
             int offeredDays = (offeredEndDate.Date - offerDate.Date).Days;
-            decimal offeredYears = offeredDays / 365.25m;
+            int requiredTermDays = (offerDate.Date.AddYears(minimumYears) - offerDate.Date).Days;
 
             decimal wageCoverage = requiredWage == 0 ? 1m :
                 Math.Min(1m, offeredWeeklyWage / (decimal)requiredWage);
-            decimal termCoverage = Math.Min(1m, offeredYears / minimumYears);
+            decimal termCoverage = Math.Min(1m, offeredDays / (decimal)requiredTermDays);
             int loyaltyBonus = offeredByCurrentClub
                 ? (int)Math.Round(loyalty * 0.10m, MidpointRounding.AwayFromZero) : 0;
             int score = Math.Min(100, (int)Math.Round(
@@ -62,7 +62,7 @@ namespace Tactiqon.Domain.Transfers
                 MidpointRounding.AwayFromZero));
 
             bool wageAccepted = offeredWeeklyWage >= requiredWage;
-            bool termAccepted = offeredYears >= minimumYears;
+            bool termAccepted = offeredEndDate.Date >= offerDate.Date.AddYears(minimumYears);
             bool acceptable = wageAccepted && termAccepted && score >= 80;
             string reason = acceptable ? "The player is satisfied with the wage and contract length." :
                 !wageAccepted ? "The offered weekly wage is below the player's expectations." :
