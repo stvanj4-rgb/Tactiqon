@@ -40,6 +40,82 @@ namespace Tactiqon.Application.Transfers
         }
 
         /// <summary>
+        /// Completes a free-agent signing only when both the player's contract
+        /// assessment and the representative's complete package assessment pass.
+        /// Signing bonus and agent commission are recorded as one-off club expenses.
+        /// </summary>
+        public PlayerAgentNegotiationAssessment NegotiateFreeAgentPackage(
+            string playerId, string clubId, ClubTeamType team, DateTime date,
+            int offeredContractYears, long offeredWeeklyWage,
+            long offeredSigningBonus, long offeredAgentFee,
+            AgentPreferredSquadRole offeredRole)
+        {
+            if (!_world.FreeAgents.ContainsKey(playerId))
+                throw new InvalidOperationException("Player is not a free agent.");
+            Club club = GetClub(clubId);
+            Player player = GetPlayer(playerId);
+            DateTime endDate = date.Date.AddYears(offeredContractYears);
+            PlayerContractOfferAssessment contractAssessment =
+                PlayerContractOfferAssessment.Evaluate(player, offeredWeeklyWage,
+                    date, endDate, false);
+            PlayerAgentNegotiationAssessment package = AssessPlayerAgentNegotiation(
+                playerId, offeredWeeklyWage, offeredContractYears,
+                offeredSigningBonus, offeredAgentFee, offeredRole);
+            long oneOffCost = checked(offeredSigningBonus + offeredAgentFee);
+            if (!contractAssessment.IsAcceptable || !package.IsAcceptable ||
+                !club.Finances.CanAffordWeeklyWage(offeredWeeklyWage) ||
+                oneOffCost > club.Finances.Balance)
+                return package;
+
+            SignFreeAgent(playerId, clubId, team, date, endDate, offeredWeeklyWage);
+            if (oneOffCost > 0)
+                club.Finances.Record(new FinancialTransaction(
+                    "agent_package_" + playerId + "_" + date.ToString("yyyyMMdd"),
+                    date, FinancialTransactionType.OtherExpense, oneOffCost,
+                    "Player signing bonus and representative commission: " + player.FullName));
+            return package;
+        }
+
+        /// <summary>
+        /// Renews an existing contract when the complete agent package is accepted.
+        /// The one-off bonus and commission are recorded separately from weekly wages.
+        /// </summary>
+        public PlayerAgentNegotiationAssessment NegotiateRenewalPackage(
+            string clubId, string playerId, DateTime date, DateTime newEndDate,
+            long offeredWeeklyWage, long offeredSigningBonus, long offeredAgentFee,
+            AgentPreferredSquadRole offeredRole)
+        {
+            Club club = GetClub(clubId);
+            Player player = GetPlayer(playerId);
+            int offeredYears = Math.Max(1, Math.Min(5,
+                (int)Math.Ceiling((newEndDate.Date - date.Date).Days / 365.0)));
+            PlayerTransferDesireAssessment desire = PlayerTransferDesireAssessment.Evaluate(
+                club, player, date);
+            PlayerContractOfferAssessment contractAssessment =
+                PlayerContractOfferAssessment.Evaluate(player, offeredWeeklyWage,
+                    date, newEndDate, true, desire.InterestScore,
+                    HasApprovedTransferRequest(playerId, date));
+            PlayerAgentNegotiationAssessment package = AssessPlayerAgentNegotiation(
+                playerId, offeredWeeklyWage, offeredYears, offeredSigningBonus,
+                offeredAgentFee, offeredRole);
+            long oneOffCost = checked(offeredSigningBonus + offeredAgentFee);
+            long wageIncrease = Math.Max(0, offeredWeeklyWage - player.Contract.WeeklyWage);
+            if (!contractAssessment.IsAcceptable || !package.IsAcceptable ||
+                !club.Finances.CanAffordWeeklyWage(wageIncrease) ||
+                oneOffCost > club.Finances.Balance)
+                return package;
+
+            RenewContract(clubId, playerId, date, newEndDate, offeredWeeklyWage);
+            if (oneOffCost > 0)
+                club.Finances.Record(new FinancialTransaction(
+                    "agent_renewal_" + playerId + "_" + date.ToString("yyyyMMdd") +
+                    "_" + newEndDate.ToString("yyyyMMdd"),
+                    date, FinancialTransactionType.OtherExpense, oneOffCost,
+                    "Contract renewal bonus and representative commission: " + player.FullName));
+            return package;
+        }
+
+        /// <summary>
         /// Finds clubs where the player could plausibly receive the squad role
         /// their representative is seeking. Recommendations never trigger a move.
         /// </summary>
