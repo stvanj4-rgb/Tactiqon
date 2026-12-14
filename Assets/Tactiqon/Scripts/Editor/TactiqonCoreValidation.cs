@@ -255,10 +255,10 @@ namespace Tactiqon.Editor
             foreach (FootballCountry country in world.Countries)
             {
                 Require(expectedCountryIds.Contains(country.Id), "Unexpected country id: " + country.Id);
-                Require(country.Leagues.Count == 5, country.Name + " must contain five league tiers.");
+                Require(country.Leagues.Count == 5, country.FullName + " must contain five league tiers.");
                 Require(country.Leagues[0].Tier == 1, "The top division must be tier one.");
-                Require(country.Leagues[0].Name == (country.Id == "valtorra" ? "Alsvik Liga" : "1. Liga"),
-                    "Unexpected top-division name for " + country.Name + ".");
+                Require(country.Leagues[0].FullName == (country.Id == "valtorra" ? "Alsvik Liga" : "1. Liga"),
+                    "Unexpected top-division name for " + country.FullName + ".");
             }
         }
 
@@ -291,19 +291,19 @@ namespace Tactiqon.Editor
                 foreach (LeagueDefinition league in country.Leagues)
                 {
                     Require(league.ClubIds.Count == LeagueFormat.GetClubCount(league.Tier),
-                        league.Name + " has an incorrect number of clubs.");
+                        league.FullName + " has an incorrect number of clubs.");
                     foreach (string clubId in league.ClubIds)
                     {
                         Require(generated.TryGetClub(clubId, out var club), "A league references a missing club: " + clubId);
-                        Require(club.Squad.Count == 25, club.Name + " must start with 25 first-team players.");
+                        Require(club.Squad.Count == 25, club.FullName + " must start with 25 first-team players.");
                         Require(!club.Squads.IsBTeamUnlocked, "B-teams must not be automatically unlocked for every club.");
                         Require(club.Finances.WeeklyWageTotal > 0 &&
                                 club.Finances.WeeklyWageBudget >= club.Finances.WeeklyWageTotal,
-                            club.Name + " must start with a wage budget that covers its generated squad.");
+                            club.FullName + " must start with a wage budget that covers its generated squad.");
                         Require(club.Finances.TransferBudget <= club.Finances.Balance &&
                                 club.Finances.Balance > club.Finances.WeeklyWageTotal * 4 +
                                     club.Commercial.Stadium.MonthlyOperatingCost,
-                            club.Name + " must have a solvent starting balance after a month of payroll and stadium operations.");
+                            club.FullName + " must have a solvent starting balance after a month of payroll and stadium operations.");
                         foreach (Player player in club.Squad)
                         {
                             Require(player.Attributes.Pace >= 1 && player.Attributes.Pace <= 100,
@@ -332,7 +332,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld repeated = FootballWorldGenerator.Generate(20261211);
             Require(repeated.ClubCount == generated.ClubCount && repeated.PlayerCount == generated.PlayerCount,
                 "The same world-generation seed must produce the same world size.");
-            Require(repeated.Clubs["valtorra_t1_c01"].Name == generated.Clubs["valtorra_t1_c01"].Name,
+            Require(repeated.Clubs["valtorra_t1_c01"].FullName == generated.Clubs["valtorra_t1_c01"].FullName,
                 "The same seed must produce stable club identities and names.");
             var career = new CareerState("ui_validation_career", "valtorra_t1_c01", new DateTime(2026, 7, 1));
             var competitions = new WorldCompetitionManager(generated, career.SeasonNumber);
@@ -704,7 +704,7 @@ namespace Tactiqon.Editor
                 managedClub.Id, deferredRestored, deferredEnvelope.RestoreCareerState());
             Require(restoredCareerUi.HasMatchPlayback &&
                     restoredCareerUi.MatchPlaybackMinute == deferredLive.CurrentMinute &&
-                    restoredCareerUi.MatchHomeName == deferredRestoredWorld.Clubs[managedFixture.HomeClubId].Name &&
+                    restoredCareerUi.MatchHomeName == deferredRestoredWorld.Clubs[managedFixture.HomeClubId].FullName &&
                     !restoredCareerUi.MatchSubstitutionOutOptions.Any(player => player.Id == queuedOff.Id) &&
                     !restoredCareerUi.MatchSubstitutionInOptions.Any(player => player.Id == queuedOn.Id),
                 "Opening the career UI after loading must restore the live match, club context and pending substitution selections.");
@@ -811,7 +811,7 @@ namespace Tactiqon.Editor
                 restoredReport.ScoutId == validationScout.Id &&
                 restoredReport.AnalystQuality == validationAnalyst.Quality,
                 "World snapshot must preserve staff contracts and scouting report detail.");
-            Require(restoredFinanceClub.Commercial.Stadium.Name == financeTestClub.Commercial.Stadium.Name &&
+            Require(restoredFinanceClub.Commercial.Stadium.FullName == financeTestClub.Commercial.Stadium.FullName &&
                 restoredFinanceClub.Commercial.Stadium.Capacity == financeTestClub.Commercial.Stadium.Capacity &&
                 restoredFinanceClub.Commercial.Stadium.Condition == financeTestClub.Commercial.Stadium.Condition &&
                 restoredFinanceClub.Commercial.Stadium.GeneralTicketPrice == 28 &&
@@ -1162,7 +1162,7 @@ namespace Tactiqon.Editor
             Require(world.FreeAgents.Count == report.PlayersReleased,
                 "Released players must remain available in the world free-agent registry.");
             Require(world.Players.Values.Concat(world.RetiredPlayers.Values)
-                    .Select(player => player.Name).Distinct(StringComparer.Ordinal).Count() == world.PlayerCount,
+                    .Select(player => player.FullName).Distinct(StringComparer.Ordinal).Count() == world.PlayerCount,
                 "Player names must remain unique across active and retired players after each world season.");
             var registeredActiveIds = new HashSet<string>(world.FreeAgents.Keys, StringComparer.Ordinal);
             foreach (Club club in world.Clubs.Values)
@@ -1507,7 +1507,7 @@ namespace Tactiqon.Editor
             MatchPitchFrame sameMinuteShotFrame = MatchPitchProjector.CreateFrame(homeLineup, awayLineup,
                 12, new[]
                 {
-                    new MatchEvent(12, MatchEventType.PossessionChange, away.Id, away.Name + " wins possession"),
+                    new MatchEvent(12, MatchEventType.PossessionChange, away.Id, away.FullName + " wins possession"),
                     new MatchEvent(12, MatchEventType.Shot, home.Id, "Home side shoots before losing the ball")
                 }, null, null, home.Id, away.Id);
             Require(sameMinuteShotFrame.Ball.X > 0.5f,
@@ -1543,7 +1543,7 @@ namespace Tactiqon.Editor
                 "Squad analysis must recommend a goalkeeper, a complete starting eleven and a full bench.");
             MatchLineup homeLineup = MatchSquadAnalyzer.CreateLineup(home, homeRecommendation);
             MatchLineup awayLineup = MatchSquadAnalyzer.CreateLineup(away, awayRecommendation);
-            Require(homeLineup.Formation.Name == "4-3-3" && awayLineup.Formation.Name == "4-2-3-1",
+            Require(homeLineup.Formation.FullName == "4-3-3" && awayLineup.Formation.FullName == "4-2-3-1",
                 "The selected formation must be retained by the match lineup.");
 
             var instructedLineup = new MatchLineup(home, ClubTeamType.FirstTeam,
