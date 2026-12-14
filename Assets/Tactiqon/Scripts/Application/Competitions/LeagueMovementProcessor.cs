@@ -101,6 +101,16 @@ namespace Tactiqon.Application.Competitions
                 definition.ClubIds.AddRange(pair.Value);
             }
 
+            // Preserve the actual top-flight finishers for next season's continental
+            // qualification. The six highest places remain in the top tier after movement.
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                LeagueDefinition topTier = country.Leagues.Single(item => item.Tier == 1);
+                country.LastSeasonTopClubIds.Clear();
+                country.LastSeasonTopClubIds.AddRange(completedLeagues[topTier.Id].Table.Standings
+                    .Take(6).Select(item => item.ClubId));
+            }
+
             return new LeagueMovementReport(movements);
         }
     }
