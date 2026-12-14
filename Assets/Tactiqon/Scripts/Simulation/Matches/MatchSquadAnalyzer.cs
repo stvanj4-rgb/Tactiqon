@@ -43,9 +43,8 @@ namespace Tactiqon.Simulation.Matches
                 .OrderByDescending(score).Take(count)) selected.Add(player);
         }
         private static int OverallSuitability(Player p) =>
-            (p.Attributes.Pace + p.Attributes.Shooting + p.Attributes.Passing + p.Attributes.Technique +
-             p.Attributes.Defending + p.Attributes.Physical + p.Attributes.Stamina) / 7 +
-             p.Condition.Fitness / 10 + p.Condition.MatchSharpness / 20;
+            p.OverallRating + p.Condition.Fitness / 10 +
+            p.Condition.MatchSharpness / 20 + (p.Condition.Morale - 50) / 25;
         private static bool IsGoalkeeper(Player p) => p.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0;
         private static bool IsDefender(Player p) => p.PrimaryPosition.IndexOf("Back", StringComparison.OrdinalIgnoreCase) >= 0;
         private static bool IsMidfielder(Player p) => p.PrimaryPosition.IndexOf("Midfielder", StringComparison.OrdinalIgnoreCase) >= 0;
