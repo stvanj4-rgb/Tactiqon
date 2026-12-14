@@ -39,6 +39,7 @@ namespace Tactiqon.Editor
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
+                ValidatePlayerCareerLeaderboards();
                 ValidatePlayerSaveSnapshot();
                 ValidateFootballWorldSaveSnapshot();
                 ValidateWorldCompetitionSaveSnapshot();
@@ -556,6 +557,58 @@ namespace Tactiqon.Editor
             Require(history.YellowCards == 1 && history.CleanSheets == 1 && history.Seasons.Count == 2,
                 "Career cards, clean sheets or season history were not preserved.");
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
+        }
+
+        private static void ValidatePlayerCareerLeaderboards()
+        {
+            Player scorer = CreateValidationPlayer("leaderboard_scorer", 25);
+            Player retiredScorer = CreateValidationPlayer("leaderboard_retired_scorer", 36);
+            Player goalkeeper = CreateValidationPlayer("leaderboard_goalkeeper", 29);
+            Player lowSample = CreateValidationPlayer("leaderboard_low_sample", 24);
+
+            scorer.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 2, 1, 0, 0, false, 8.4m));
+            scorer.CareerHistory.RecordMatch(2,
+                new PlayerMatchContribution(90, 1, 2, 0, 0, false, 8.1m));
+            retiredScorer.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 4, 0, 0, 0, false, 7.8m));
+            retiredScorer.Retire();
+            goalkeeper.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, true, 8.7m, 7));
+            goalkeeper.CareerHistory.RecordMatch(2,
+                new PlayerMatchContribution(90, 0, 1, 0, 0, true, 8.9m, 9));
+            lowSample.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 3, 0, 0, 0, false, 9.9m));
+
+            PlayerCareerRankingEntry topScorer = PlayerCareerLeaderboard.GetTopScorers(
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 1).Single();
+            Require(topScorer.Player.Id == "leaderboard_retired_scorer" && topScorer.Value == 4,
+                "Career scoring leaderboards must include retired players and rank lifetime goals.");
+
+            PlayerCareerRankingEntry topAssists = PlayerCareerLeaderboard.GetTopAssists(
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 1).Single();
+            Require(topAssists.Player.Id == "leaderboard_scorer" && topAssists.Value == 3,
+                "Career assist leaderboards must rank lifetime assists across all seasons.");
+
+            PlayerCareerRankingEntry topKeeper = PlayerCareerLeaderboard.GetTopGoalkeepersBySaves(
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 1).Single();
+            Require(topKeeper.Player.Id == "leaderboard_goalkeeper" && topKeeper.Value == 16,
+                "Goalkeeper save leaderboards must include only goalkeeper career records.");
+
+            PlayerCareerRankingEntry topCleanSheets = PlayerCareerLeaderboard.GetTopGoalkeepersByCleanSheets(
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 1).Single();
+            Require(topCleanSheets.Player.Id == "leaderboard_goalkeeper" && topCleanSheets.Value == 2,
+                "Goalkeeper clean-sheet leaderboards must aggregate career totals.");
+
+            PlayerCareerRankingEntry topRated = PlayerCareerLeaderboard.GetTopRatedPlayers(
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 10, 2).Single();
+            Require(topRated.Player.Id == "leaderboard_goalkeeper" && topRated.Player.CareerHistory.MatchesPlayed == 2,
+                "Average-rating leaderboards must enforce their minimum appearance sample.");
+
+            bool invalidLimitRejected = false;
+            try { PlayerCareerLeaderboard.GetTopScorers(new[] { scorer }, 0); }
+            catch (ArgumentOutOfRangeException) { invalidLimitRejected = true; }
+            Require(invalidLimitRejected, "Career leaderboard limits must be validated.");
         }
 
         private static void ValidatePlayerSaveSnapshot()
