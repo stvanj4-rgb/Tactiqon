@@ -647,6 +647,7 @@ namespace Tactiqon.Simulation.Matches
             private readonly List<Player> _bench;
             private readonly Dictionary<string, MatchPlayerInstruction> _instructions;
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
+            private readonly MatchStaffImpact _staffImpact;
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
             public int PossessionProgress { get; private set; }
             private int _tacticalLoadTotal, _tacticalLoadMinutes;
@@ -660,7 +661,7 @@ namespace Tactiqon.Simulation.Matches
                     + (player.Behavior.RiskTaking - 50) * 0.012
                     + RoleAttackBonus(player) + FocusAttackBonus(player))
                     * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
-                    * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012);
+                    * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012) + _staffImpact.AttackBonus;
             public double AverageDefence => Active.Count == 0 ? 0 :
                 Active.Average(player => (((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
                     + (player.MentalAttributes.Anticipation - 50) * 0.035
@@ -669,7 +670,7 @@ namespace Tactiqon.Simulation.Matches
                     * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
                 + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
-                * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012);
+                * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012) + _staffImpact.DefenceBonus;
             public double AveragePassing => Active.Count == 0 ? 0 :
                 Active.Average(player => (player.Attributes.Passing * 0.75 +
                     player.Attributes.Technique * 0.25 +
@@ -677,7 +678,7 @@ namespace Tactiqon.Simulation.Matches
                     (player.MentalAttributes.Decisions - 50) * 0.035 +
                     (player.MentalAttributes.Teamwork - 50) * 0.02) *
                     (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale)) +
-                (Lineup.Formation.Midfielders - 3) * 1.5;
+                (Lineup.Formation.Midfielders - 3) * 1.5 + _staffImpact.PassingBonus;
             public double AveragePace => Active.Count == 0 ? 0 :
                 Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
             public double AverageDefensivePace
@@ -752,6 +753,7 @@ namespace Tactiqon.Simulation.Matches
             public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
             {
                 Club = club; Lineup = lineup; Tactics = tactics;
+                _staffImpact = MatchStaffImpact.Evaluate(club);
                 Active.AddRange(lineup.StartingEleven);
                 _bench = lineup.Bench.ToList();
                 AllMatchPlayers.AddRange(lineup.StartingEleven);
