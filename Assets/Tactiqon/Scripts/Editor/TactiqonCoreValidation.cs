@@ -2852,26 +2852,17 @@ namespace Tactiqon.Editor
             Club transferClub = transferWorld.Clubs["valtorra_t1_c01"];
             foreach (Player player in transferClub.Squads.GetAllPlayers())
                 player.Condition.AdjustMorale(40);
-            Player transferTarget = null;
-            int highestTransferDesire = -1;
-            foreach (Player candidate in transferClub.Squad.OrderByDescending(item => item.OverallRating))
-            {
-                candidate.Condition.AdjustMorale(-100);
-                int score = PlayerTransferDesireAssessment.Evaluate(
-                    transferClub, candidate, new DateTime(2029, 1, 15)).InterestScore;
-                if (score > highestTransferDesire)
-                {
-                    highestTransferDesire = score;
-                    transferTarget = candidate;
-                }
-                candidate.Condition.AdjustMorale(100);
-            }
-            Require(transferTarget != null && highestTransferDesire >= 70,
-                "The validation world must contain a first-team player whose dissatisfaction reaches the transfer-request threshold.");
+            DateTime requestDate = new DateTime(2029, 1, 15);
+            Player transferTarget = transferClub.Squad.OrderByDescending(item => item.OverallRating).First();
+            transferTarget.TransferContract(requestDate, requestDate.AddDays(90),
+                transferTarget.Contract.WeeklyWage);
             transferTarget.Condition.AdjustMorale(-100);
+            int highestTransferDesire = PlayerTransferDesireAssessment.Evaluate(
+                transferClub, transferTarget, requestDate).InterestScore;
+            Require(highestTransferDesire >= 70,
+                "A key player with low morale and a short contract must reach the transfer-request threshold.");
 
             TransferMarket transferMarket = TransferMarket.ForWorld(transferWorld);
-            DateTime requestDate = new DateTime(2029, 1, 15);
             IReadOnlyList<PlayerClubRequest> transferRequests =
                 transferMarket.ReviewPlayerRequests(requestDate);
             PlayerClubRequest transferRequest = transferRequests.FirstOrDefault(item =>
