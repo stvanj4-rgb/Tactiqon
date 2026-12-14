@@ -1023,6 +1023,37 @@ namespace Tactiqon.Editor
                 "Squad moves must be valid and moving to the same squad must be harmless.");
             IReadOnlyList<Player> valid = squad.SelectBTeamMatchSquad(new[] { "first_1", "first_2", "first_3", "b_player" });
             Require(valid.Count == 4, "A B-team match may include up to three first-team players.");
+
+            var mixedLineupClub = new Club("mixed_b_lineup", "Mixed B Lineup", "valtorra",
+                new[]
+                {
+                    CreateValidationPlayer("mixed_first_1", 25),
+                    CreateValidationPlayer("mixed_first_2", 26),
+                    CreateValidationPlayer("mixed_first_3", 27),
+                    CreateValidationPlayer("mixed_first_4", 28)
+                }, true);
+            for (int i = 0; i < 8; i++)
+                mixedLineupClub.Squads.AddPlayer(ClubTeamType.BTeam,
+                    CreateValidationPlayer("mixed_b_" + i, 18));
+            var mixedLineup = new MatchLineup(mixedLineupClub, ClubTeamType.BTeam,
+                mixedLineupClub.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id)
+                    .Take(8).Concat(mixedLineupClub.Squad.Take(3).Select(player => player.Id)));
+            Require(mixedLineup.StartingEleven.Count == 11 &&
+                    mixedLineup.StartingEleven.Count(player =>
+                        mixedLineupClub.Squad.Any(first => first.Id == player.Id)) == 3,
+                "B-team lineups must accept up to three eligible first-team players.");
+
+            bool mixedLineupFourthRejected = false;
+            try
+            {
+                new MatchLineup(mixedLineupClub, ClubTeamType.BTeam,
+                    mixedLineupClub.Squads.GetPlayers(ClubTeamType.BTeam).Take(7).Select(player => player.Id)
+                        .Concat(mixedLineupClub.Squad.Select(player => player.Id)));
+            }
+            catch (InvalidOperationException) { mixedLineupFourthRejected = true; }
+            Require(mixedLineupFourthRejected,
+                "B-team lineups must reject more than three first-team players.");
+
             bool fourthRejected = false;
             try { squad.SelectBTeamMatchSquad(new[] { "first_1", "first_2", "first_3", "first_4" }); }
             catch (InvalidOperationException) { fourthRejected = true; }
