@@ -347,6 +347,18 @@ namespace Tactiqon.Editor
                 "The same seed must produce stable club identities and names.");
             var career = new CareerState("ui_validation_career", "valtorra_t1_c01", new DateTime(2026, 7, 1));
             var competitions = new WorldCompetitionManager(generated, career.SeasonNumber);
+            Require(competitions.ChampionsLeague.Participants.Count == 24 &&
+                    competitions.ChampionsLeague.Participants.Count(id =>
+                        generated.Clubs[id].CountryId == "castelia") == 6 &&
+                    competitions.ChampionsLeague.Participants.Count(id =>
+                        generated.Clubs[id].CountryId == "germinie") == 6 &&
+                    competitions.ChampionsLeague.Participants.Count(id =>
+                        generated.Clubs[id].CountryId == "valtorra") == 5 &&
+                    competitions.ChampionsLeague.Participants.Count(id =>
+                        generated.Clubs[id].CountryId == "marevia") == 4 &&
+                    competitions.ChampionsLeague.Participants.Count(id =>
+                        generated.Clubs[id].CountryId == "lutavsko") == 3,
+                "Champions League qualification must respect the approved 24-club country allocation.");
             var uiData = new TactiqonCareerUiDataSource(generated, career.ActiveClubId, competitions, career);
             Require(uiData.FirstTeamPlayers.Count == 25, "Career UI adapter must expose the active first-team squad.");
             Require(uiData.LeagueStandings.Count == 16, "Career UI adapter must expose the active league table.");
