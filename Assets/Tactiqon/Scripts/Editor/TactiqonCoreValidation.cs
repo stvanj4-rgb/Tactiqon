@@ -1273,6 +1273,39 @@ namespace Tactiqon.Editor
             Require(veteranReport.ScoutQuality == juniorReport.ScoutQuality &&
                     veteranReport.ScoutId == veteranScout.Id,
                 "Scouting accuracy must reward experience without changing the scout's recorded quality or identity.");
+
+            DateTime reportDate = veteranReport.ReportDate;
+            int freshAbilityWidth = veteranReport.EstimatedAbilityMax - veteranReport.EstimatedAbilityMin;
+            int freshDevelopmentWidth = veteranReport.EstimatedDevelopmentMax - veteranReport.EstimatedDevelopmentMin;
+            Require(veteranReport.GetAgeUncertainty(reportDate.AddDays(29)) == 0 &&
+                    veteranReport.GetAgeUncertainty(reportDate.AddDays(30)) == 1 &&
+                    veteranReport.GetCurrentEstimatedAbilityMin(reportDate.AddDays(30)) ==
+                        Math.Max(1, veteranReport.EstimatedAbilityMin - 1) &&
+                    veteranReport.GetCurrentEstimatedAbilityMax(reportDate.AddDays(30)) ==
+                        Math.Min(100, veteranReport.EstimatedAbilityMax + 1) &&
+                    veteranReport.GetCurrentEstimatedDevelopmentMin(reportDate.AddDays(30)) ==
+                        Math.Max(1, veteranReport.EstimatedDevelopmentMin - 1) &&
+                    veteranReport.GetCurrentEstimatedDevelopmentMax(reportDate.AddDays(30)) ==
+                        Math.Min(100, veteranReport.EstimatedDevelopmentMax + 1),
+                "A scouting report must widen its current ability and development ranges by one point after each 30 days.");
+
+            Require(veteranReport.GetAgeUncertainty(reportDate.AddDays(900)) == 20 &&
+                    veteranReport.GetCurrentEstimatedAbilityMin(reportDate.AddDays(900)) >= 1 &&
+                    veteranReport.GetCurrentEstimatedAbilityMax(reportDate.AddDays(900)) <= 100 &&
+                    veteranReport.GetCurrentEstimatedDevelopmentMin(reportDate.AddDays(900)) >= 1 &&
+                    veteranReport.GetCurrentEstimatedDevelopmentMax(reportDate.AddDays(900)) <= 100 &&
+                    veteranReport.GetCurrentEstimatedAbilityMax(reportDate.AddDays(900)) -
+                        veteranReport.GetCurrentEstimatedAbilityMin(reportDate.AddDays(900)) >= freshAbilityWidth &&
+                    veteranReport.GetCurrentEstimatedDevelopmentMax(reportDate.AddDays(900)) -
+                        veteranReport.GetCurrentEstimatedDevelopmentMin(reportDate.AddDays(900)) >= freshDevelopmentWidth,
+                "Old scouting reports must become less precise over time while keeping estimates inside valid attribute bounds.");
+
+            bool rejectedEarlierValuation = false;
+            try { veteranReport.GetCurrentEstimatedAbilityMin(reportDate.AddDays(-1)); }
+            catch (ArgumentException) { rejectedEarlierValuation = true; }
+            Require(rejectedEarlierValuation,
+                "A scouting report must not be evaluated at a date before it was created.");
+
             Require(typeof(ScoutingReport).GetProperty("ScoutObservedAbility",
                         System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null &&
                     typeof(ScoutingReport).GetProperty("ScoutObservedPotential",
