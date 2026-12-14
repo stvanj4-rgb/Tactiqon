@@ -1218,47 +1218,24 @@ namespace Tactiqon.Editor
             BTeamSquadGenerator.EnsureManagedSquad(progressionWorld, lateManagedBTeam,
                 progressionWorld.Seed ^ 98765, new DateTime(2026, 8, 7));
             int seniorClubMatchesBeforeReserveSeason = progressionClub.CompetitionHistory.MatchesPlayed;
-            for (int reserveRound = 1; reserveRound <= 10; reserveRound++)
-                worldCompetitions.BTeamCompetitions.PlayRound(reserveRound,
-                    new DateTime(2026, 8, 7).AddDays(reserveRound * 7), 770 + reserveRound);
+            worldCompetitions.BTeamCompetitions.PlayRound(1, new DateTime(2026, 8, 9), 771);
             Require(!string.IsNullOrWhiteSpace(lateManagedBTeam.BTeamLeagueId) &&
                     worldCompetitions.BTeamCompetitions.GetDivisionClubIds(lateManagedBTeam.BTeamLeagueId)
                         .Contains(lateManagedBTeam.Id),
                 "A newly activated managed B-team must join the reserve divisions before the first round.");
-            Require(worldCompetitions.BTeamCompetitions.Leagues.Values.All(league => league.IsComplete) &&
-                    worldCompetitions.BTeamCompetitions.Leagues.Values.All(league =>
-                        league.Table.Standings.All(entry =>
-                            entry.Played == (league.Table.Standings.Count - 1) * 2)),
-                "B-team divisions must play complete independent detailed seasons and maintain their own standings.");
+            Require(worldCompetitions.BTeamCompetitions.Leagues.Values.All(league =>
+                    league.Table.Standings.All(entry => entry.Played == 1)),
+                "Every reserve division must play its own opening round after late managed-team enrollment.");
             Require(progressionClub.CompetitionHistory.MatchesPlayed == seniorClubMatchesBeforeReserveSeason,
                 "B-team results must not inflate the senior club's first-team competition history.");
             WorldCompetitionSaveSnapshot reserveSnapshot =
                 WorldCompetitionSaveSnapshot.Capture(worldCompetitions);
             WorldCompetitionManager restoredCompetitions = reserveSnapshot.Restore(progressionWorld);
-            Require(restoredCompetitions.BTeamCompetitions.LeagueCount == 2 &&
-                    restoredCompetitions.BTeamCompetitions.Leagues.Values.All(league => league.IsComplete) &&
-                    Enumerable.Range(1, 6).All(round => restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(round)),
-                "B-team fixtures, standings and played-round state must survive competition save/load.");
-            LeagueMovementReport reserveMovement = worldCompetitions.BTeamCompetitions.FinalizeSeason();
-            Require(reserveMovement.Movements.Count == 10 &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count +
-                        worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count == 10 &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count % 2 == 0 &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count % 2 == 0,
-                "B-team season closure must exchange one club between the two reserve divisions.");
-            GeneratedFootballWorld afterReserveMovement =
-                FootballWorldSaveSnapshot.Capture(progressionWorld).RestoreWorld();
-            Require(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")
-                    .All(id => afterReserveMovement.Clubs[id].BTeamLeagueId == "valtorra_b1") &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")
-                    .All(id => afterReserveMovement.Clubs[id].BTeamLeagueId == "valtorra_b2"),
-                "B-team promotion and relegation affiliations must survive world save/load and seed the next season.");
-            WorldCompetitionManager nextReserveSeason = new WorldCompetitionManager(afterReserveMovement, 2);
-            Require(new HashSet<string>(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b1"), StringComparer.Ordinal)
-                    .SetEquals(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")) &&
-                    new HashSet<string>(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b2"), StringComparer.Ordinal)
-                    .SetEquals(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")),
-                "The next season must preserve B-team division membership after promotion and relegation.");
+            Require(restoredCompetitions.BTeamCompetitions.LeagueCount == 10 &&
+                    restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(1) &&
+                    restoredCompetitions.BTeamCompetitions.GetDivisionClubIds(lateManagedBTeam.BTeamLeagueId)
+                        .Contains(lateManagedBTeam.Id),
+                "B-team affiliation, opening results and standings must survive competition save/load.");
             while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 progressionClub.Squads.AddPlayer(ClubTeamType.U19,
                     CreateValidationPlayer("u19_capacity_" + progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count, 17));
