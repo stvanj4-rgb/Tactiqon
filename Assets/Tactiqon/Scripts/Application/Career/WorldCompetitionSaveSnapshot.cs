@@ -254,11 +254,30 @@ namespace Tactiqon.Application.Career
                     Byes.Distinct(StringComparer.Ordinal).Count() != Byes.Length ||
                     CompletedFixtures.Length > 67 || CurrentFixtures.Length > 34)
                     throw new FormatException("Saved domestic cup bracket contains invalid participants or fixture counts.");
-                foreach (KnockoutFixtureData fixture in CurrentFixtures.Concat(CompletedFixtures))
+                foreach (KnockoutFixtureData fixture in CurrentFixtures)
                 {
-                    if (fixture == null) throw new FormatException("Saved domestic cup contains an empty fixture.");
-                    fixture.Validate(participantSet, expectedSeason, IsComplete);
+                    if (fixture == null) throw new FormatException("Saved domestic cup contains an empty current fixture.");
+                    fixture.Validate(participantSet, false);
+                    if (fixture.Round != CurrentRound)
+                        throw new FormatException("Saved domestic cup current fixture belongs to another round.");
                 }
+                foreach (KnockoutFixtureData fixture in CompletedFixtures)
+                {
+                    if (fixture == null) throw new FormatException("Saved domestic cup contains an empty completed fixture.");
+                    fixture.Validate(participantSet, true);
+                    if (fixture.Round >= CurrentRound && !IsComplete)
+                        throw new FormatException("Saved domestic cup completed fixture is ahead of the current round.");
+                }
+                var roundTeams = new HashSet<string>(StringComparer.Ordinal);
+                var roundIndexes = new HashSet<string>(StringComparer.Ordinal);
+                foreach (KnockoutFixtureData fixture in CurrentFixtures)
+                {
+                    if (!roundTeams.Add(fixture.HomeClubId) || !roundTeams.Add(fixture.AwayClubId) ||
+                        !roundIndexes.Add(fixture.Round + "|" + fixture.Index))
+                        throw new FormatException("Saved domestic cup round contains duplicate teams or fixture indexes.");
+                }
+                if (Byes.Any(id => roundTeams.Contains(id)))
+                    throw new FormatException("A club cannot have both a fixture and a bye in the same cup round.");
                 if (IsComplete)
                 {
                     if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
@@ -299,20 +318,21 @@ namespace Tactiqon.Application.Career
                 Result = fixture.Result == null ? null : MatchDayResultData.Capture(fixture.Index, fixture.Result)
             };
 
-            public void Validate(HashSet<string> participants, int season, bool cupComplete)
+            public void Validate(HashSet<string> participants, bool shouldBePlayed)
             {
                 if (Round < 1 || Round > 7 || Index < 0 ||
                     string.IsNullOrWhiteSpace(HomeClubId) || string.IsNullOrWhiteSpace(AwayClubId) ||
                     HomeClubId == AwayClubId || !participants.Contains(HomeClubId) ||
                     !participants.Contains(AwayClubId))
                     throw new FormatException("Saved knockout fixture identity is invalid.");
-                if (Result == null)
+                if (!shouldBePlayed)
                 {
-                    if (!string.IsNullOrWhiteSpace(WinnerClubId) || DecidedByPenalties || cupComplete)
+                    if (Result != null || !string.IsNullOrWhiteSpace(WinnerClubId) || DecidedByPenalties)
                         throw new FormatException("An unplayed knockout fixture contains a result.");
                 }
                 else
                 {
+                    if (Result == null) throw new FormatException("A completed knockout fixture is missing its match result.");
                     Result.Validate(HomeClubId, AwayClubId);
                     if (Result.FixtureIndex != Index ||
                         (WinnerClubId != HomeClubId && WinnerClubId != AwayClubId) ||
