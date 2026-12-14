@@ -11,7 +11,8 @@ namespace Tactiqon.Application.Seasons
     public static class ClubSeasonProcessor
     {
         public static ClubSeasonReport Process(Club club, int seasonNumber, int seed,
-            IReadOnlyDictionary<string, PlayerSeasonUsage> usageByPlayer = null)
+            IReadOnlyDictionary<string, PlayerSeasonUsage> usageByPlayer = null,
+            HashSet<string> usedPlayerNames = null)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
@@ -74,7 +75,8 @@ namespace Tactiqon.Application.Seasons
             }
 
             int cohortSeed = StableSeed(seed, club.Id, seasonNumber);
-            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort(club.Id, club.CountryId, seasonNumber, 6, cohortSeed);
+            IReadOnlyList<Player> cohort = AcademySeasonGenerator.GenerateCohort(club.Id, club.CountryId,
+                seasonNumber, 6, cohortSeed, usedPlayerNames);
             var added = new List<Player>();
             foreach (Player youth in cohort)
             {
