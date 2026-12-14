@@ -28,6 +28,7 @@ namespace Tactiqon.Application.Transfers
     {
         Reject,
         PromiseMoreMinutes,
+        PromiseHigherRole,
         ApproveTransfer
     }
 
@@ -44,11 +45,13 @@ namespace Tactiqon.Application.Transfers
         public int BaselineMinutes { get; private set; }
         public int TargetMinutes { get; private set; }
         public PlayerSquadRole RequestedRole { get; }
+        public PlayerSquadRole? PromisedRole { get; private set; }
 
         internal PlayerClubRequest(string id, string playerId, string clubId,
             PlayerClubRequestType type, DateTime requestedOn,
             PlayerSquadRole requestedRole, PlayerClubRequestStatus status,
-            DateTime? promiseDeadline, int baselineMinutes, int targetMinutes)
+            DateTime? promiseDeadline, int baselineMinutes, int targetMinutes,
+            PlayerSquadRole? promisedRole = null)
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(playerId) ||
                 string.IsNullOrWhiteSpace(clubId))
@@ -69,6 +72,7 @@ namespace Tactiqon.Application.Transfers
             PromiseDeadline = promiseDeadline.HasValue ? promiseDeadline.Value.Date : (DateTime?)null;
             BaselineMinutes = baselineMinutes;
             TargetMinutes = targetMinutes;
+            PromisedRole = promisedRole;
         }
 
         internal void Reject()
@@ -85,16 +89,22 @@ namespace Tactiqon.Application.Transfers
             Status = PlayerClubRequestStatus.Accepted;
         }
 
-        internal void Promise(DateTime deadline, int baselineMinutes, int targetMinutes)
+        internal void Promise(DateTime deadline, int baselineMinutes, int targetMinutes,
+            PlayerSquadRole? promisedRole = null)
         {
             EnsurePending();
             if (Type == PlayerClubRequestType.Transfer)
-                throw new InvalidOperationException("A transfer request cannot be answered with a playing-time promise.");
-            if (deadline.Date <= RequestedOn || baselineMinutes < 0 || targetMinutes <= baselineMinutes)
-                throw new ArgumentException("The playing-time promise must have a future deadline and a higher target.");
+                throw new InvalidOperationException("A transfer request cannot be answered with a development promise.");
+            if (deadline.Date <= RequestedOn || baselineMinutes < 0 ||
+                (Type == PlayerClubRequestType.MorePlayingTime &&
+                    (targetMinutes <= baselineMinutes || promisedRole.HasValue)) ||
+                (Type == PlayerClubRequestType.HigherSquadRole &&
+                    (!promisedRole.HasValue || (int)promisedRole.Value >= (int)RequestedRole)))
+                throw new ArgumentException("The promise does not match the player's request.");
             PromiseDeadline = deadline.Date;
             BaselineMinutes = baselineMinutes;
             TargetMinutes = targetMinutes;
+            PromisedRole = promisedRole;
             Status = PlayerClubRequestStatus.PromiseActive;
         }
 
@@ -201,8 +211,7 @@ namespace Tactiqon.Application.Transfers
                     request.ApproveTransfer();
                     break;
                 case PlayerClubRequestResponse.PromiseMoreMinutes:
-                    if (request.Type == PlayerClubRequestType.Transfer)
-                        throw new InvalidOperationException("A transfer request must be rejected or approved for negotiations.");
+                case PlayerClubRequestResponse.PromiseHigherRole:
                     Club club = GetClub(request.ClubId);
                     if (!club.Squads.TryGetTeam(player.Id, out ClubTeamType team))
                         throw new InvalidOperationException("The requesting player no longer belongs to this club.");
@@ -210,9 +219,25 @@ namespace Tactiqon.Application.Transfers
                         .DefaultIfEmpty(1).Max();
                     PlayerSquadExpectationAssessment expectation =
                         PlayerSquadExpectationEngine.Evaluate(club, player, team, season);
-                    int increment = Math.Max(180, expectation.ExpectedSeasonMinutes / 4);
-                    request.Promise(date.Date.AddDays(90), expectation.ActualSeasonMinutes,
-                        expectation.ActualSeasonMinutes + increment);
+                    if (request.Type == PlayerClubRequestType.MorePlayingTime &&
+                        response == PlayerClubRequestResponse.PromiseMoreMinutes)
+                    {
+                        int increment = Math.Max(180, expectation.ExpectedSeasonMinutes / 4);
+                        request.Promise(date.Date.AddDays(90), expectation.ActualSeasonMinutes,
+                            expectation.ActualSeasonMinutes + increment);
+                    }
+                    else if (request.Type == PlayerClubRequestType.HigherSquadRole &&
+                        response == PlayerClubRequestResponse.PromiseHigherRole)
+                    {
+                        PlayerSquadRole targetRole = (PlayerSquadRole)Math.Max(
+                            (int)PlayerSquadRole.KeyPlayer, (int)expectation.Role - 1);
+                        request.Promise(date.Date.AddDays(90), expectation.ActualSeasonMinutes,
+                            expectation.ActualSeasonMinutes, targetRole);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("The response does not match the player's request type.");
+                    }
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(response));
@@ -228,12 +253,26 @@ namespace Tactiqon.Application.Transfers
                 .OrderBy(item => item.PromiseDeadline).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
             {
                 Player player = GetPlayer(request.PlayerId);
-                int season = player.CareerHistory.Seasons.Select(item => item.SeasonNumber)
-                    .DefaultIfEmpty(1).Max();
-                int actualMinutes = player.CareerHistory.TryGetSeason(season,
-                    out PlayerSeasonStatistics statistics) ? statistics.MinutesPlayed : 0;
-                bool fulfilled = actualMinutes - request.BaselineMinutes >=
-                    request.TargetMinutes - request.BaselineMinutes;
+                Club currentClub = FindOwner(player.Id);
+                bool fulfilled = false;
+                if (currentClub != null && currentClub.Id == request.ClubId &&
+                    currentClub.Squads.TryGetTeam(player.Id, out ClubTeamType team))
+                {
+                    int season = player.CareerHistory.Seasons.Select(item => item.SeasonNumber)
+                        .DefaultIfEmpty(1).Max();
+                    if (request.PromisedRole.HasValue)
+                    {
+                        PlayerSquadExpectationAssessment expectation =
+                            PlayerSquadExpectationEngine.Evaluate(currentClub, player, team, season);
+                        fulfilled = (int)expectation.Role <= (int)request.PromisedRole.Value;
+                    }
+                    else
+                    {
+                        int actualMinutes = player.CareerHistory.TryGetSeason(season,
+                            out PlayerSeasonStatistics statistics) ? statistics.MinutesPlayed : 0;
+                        fulfilled = actualMinutes >= request.TargetMinutes;
+                    }
+                }
                 request.Complete(fulfilled);
                 if (!fulfilled) player.Condition.AdjustMorale(-6);
                 processed++;
