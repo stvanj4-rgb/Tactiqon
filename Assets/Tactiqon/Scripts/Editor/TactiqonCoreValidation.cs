@@ -2105,6 +2105,24 @@ namespace Tactiqon.Editor
                 "A rejected negative-wage contract transfer must leave the existing contract unchanged.");
             Require(market.GetContractedPlayersAvailable(transferDate).Count >= 8000,
                 "The global transfer market must expose contracted active players.");
+            Player expiringTarget = seller.Squad[1];
+            DateTime expiryReviewDate = expiringTarget.Contract.EndDate.AddDays(-30);
+            IReadOnlyList<Player> expiringPlayers =
+                market.GetPlayersWithExpiringContracts(expiryReviewDate, 30);
+            Require(expiringPlayers.Any(player => player.Id == expiringTarget.Id) &&
+                    expiringPlayers.SequenceEqual(expiringPlayers.OrderBy(
+                        player => player.Contract.RemainingDays(expiryReviewDate))),
+                "The contract dashboard must include players expiring within the selected horizon, ordered by urgency.");
+            Require(!market.GetPlayersWithExpiringContracts(
+                    expiringTarget.Contract.EndDate.AddDays(1), 180)
+                    .Any(player => player.Id == expiringTarget.Id),
+                "Already expired contracts must not appear in the renewal shortlist.");
+            bool invalidContractHorizonRejected = false;
+            try { market.GetPlayersWithExpiringContracts(transferDate, -1); }
+            catch (ArgumentOutOfRangeException) { invalidContractHorizonRejected = true; }
+            Require(invalidContractHorizonRejected,
+                "The contract-expiry dashboard must reject a negative planning horizon.");
+
             Require(seller.Finances.TransferBudget > world.Clubs["lutavsko_t5_c01"].Finances.TransferBudget &&
                     seller.Finances.WeeklyWageBudget > world.Clubs["lutavsko_t5_c01"].Finances.WeeklyWageBudget,
                 "Starting club budgets must reflect country strength and league tier.");
