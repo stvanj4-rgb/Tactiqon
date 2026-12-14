@@ -23,6 +23,16 @@ namespace Tactiqon.Application.Seasons
             _dailyProcessor = dailyProcessor ?? new WorldDailyProcessor();
         }
 
+        private static int StableHash(string value)
+        {
+            unchecked
+            {
+                int hash = 17;
+                foreach (char character in value) hash = hash * 31 + character;
+                return hash;
+            }
+        }
+
         private static void ProcessAiTransferMarketDay(GeneratedFootballWorld world,
             CareerState career, DateTime date)
         {
@@ -50,6 +60,8 @@ namespace Tactiqon.Application.Seasons
             // are allowed to operate without one.
             if (!managedClub.Squads.IsBTeamUnlocked)
                 managedClub.Squads.CreateBTeam();
+            BTeamSquadGenerator.EnsureManagedSquad(world, managedClub,
+                world.Seed ^ StableHash(managedClub.Id));
 
             var reports = new List<WorldDailyReport>();
             int daysToAdvance = world.IsDayProcessed(career.CurrentDate) ? 7 : 0;
