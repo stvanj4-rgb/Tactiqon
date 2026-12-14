@@ -61,7 +61,7 @@ namespace Tactiqon.Simulation.Players
                 (attackingMidfielder && (attribute == "Technique" || attribute == "Passing")) ||
                 (winger && (attribute == "Pace" || attribute == "Technique")) ||
                 (striker && (attribute == "Shooting" || attribute == "Pace")))
-                return 24;
+                return 30;
 
             if (((centreBack || fullBack) && attribute == "Pace") ||
                 (defensiveMidfielder && (attribute == "Physical" || attribute == "Stamina")) ||
