@@ -26,6 +26,8 @@ namespace Tactiqon.Application.Career
         public static WorldCompetitionSaveSnapshot Capture(WorldCompetitionManager manager)
         {
             if (manager == null) throw new ArgumentNullException(nameof(manager));
+            if (manager.HasFinalizedSeason)
+                throw new InvalidOperationException("A finalized season must be replaced by its next-season competition manager before saving.");
             if (manager.HasDeferredManagedRound && manager.DeferredLiveController == null)
                 throw new InvalidOperationException("Register the active live match controller before saving a deferred managed round.");
             var snapshot = new WorldCompetitionSaveSnapshot
