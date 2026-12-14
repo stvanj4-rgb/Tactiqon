@@ -283,6 +283,7 @@ namespace Tactiqon.Application.Career
             public int TeamMorale, Chemistry, ManagementTrust = 50;
             public string CaptainPlayerId;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
+            public PlayerRelationshipData[] PlayerRelationships;
             public FinanceData Finances;
             public StaffMemberData[] Staff;
             public ScoutingReportData[] ScoutingReports;
@@ -297,6 +298,7 @@ namespace Tactiqon.Application.Career
                 Chemistry = club.Dynamics.Chemistry,
                 ManagementTrust = club.Dynamics.ManagementTrust,
                 CaptainPlayerId = club.Dynamics.CaptainPlayerId,
+                PlayerRelationships = club.Dynamics.PlayerRelationships.Select(PlayerRelationshipData.Capture).ToArray(),
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
@@ -375,6 +377,33 @@ namespace Tactiqon.Application.Career
             }
 
             [Serializable]
+        public sealed class PlayerRelationshipData
+        {
+            public string FirstPlayerId, SecondPlayerId;
+            public int Affinity, SharedAppearances;
+            public static PlayerRelationshipData Capture(PlayerRelationship relationship) =>
+                new PlayerRelationshipData
+                {
+                    FirstPlayerId = relationship.FirstPlayerId,
+                    SecondPlayerId = relationship.SecondPlayerId,
+                    Affinity = relationship.Affinity,
+                    SharedAppearances = relationship.SharedAppearances
+                };
+            public PlayerRelationship Restore() => new PlayerRelationship(
+                FirstPlayerId, SecondPlayerId, Affinity, SharedAppearances);
+            public void Validate(HashSet<string> rosterIds)
+            {
+                if (string.IsNullOrWhiteSpace(FirstPlayerId) ||
+                    string.IsNullOrWhiteSpace(SecondPlayerId) ||
+                    string.CompareOrdinal(FirstPlayerId, SecondPlayerId) >= 0 ||
+                    FirstPlayerId == SecondPlayerId ||
+                    !rosterIds.Contains(FirstPlayerId) || !rosterIds.Contains(SecondPlayerId) ||
+                    Affinity < -100 || Affinity > 100 || SharedAppearances < 0)
+                    throw new FormatException("Saved player relationship data is invalid.");
+            }
+        }
+
+        [Serializable]
             public sealed class CommercialData
             {
                 public string StadiumName;
