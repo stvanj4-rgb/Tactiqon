@@ -129,25 +129,23 @@ namespace Tactiqon.Application.Seasons
         {
             switch (team)
             {
-                case ClubTeamType.FirstTeam: return RecordedUsage(player, seasonNumber, 1800, 68);
-                case ClubTeamType.BTeam: return RecordedUsage(player, seasonNumber, 1350, 70);
-                case ClubTeamType.U19: return RecordedUsage(player, seasonNumber, 0, 74);
-                case ClubTeamType.U15: return RecordedUsage(player, seasonNumber, 0, 72);
-                default: return new PlayerSeasonUsage(600, 72);
+                case ClubTeamType.FirstTeam: return RecordedUsage(player, seasonNumber, 68);
+                case ClubTeamType.BTeam: return RecordedUsage(player, seasonNumber, 70);
+                case ClubTeamType.U19: return RecordedUsage(player, seasonNumber, 74);
+                case ClubTeamType.U15: return RecordedUsage(player, seasonNumber, 72);
+                default: return RecordedUsage(player, seasonNumber, 72);
             }
         }
 
         private static PlayerSeasonUsage RecordedUsage(Player player, int seasonNumber,
-            int fallbackMinutes, int trainingQuality)
+            int trainingQuality)
         {
-            // Real competition exposure takes precedence over the AI baseline. Youth players
-            // without a recorded appearance receive zero match exposure rather than
-            // fabricated minutes; development still benefits from their training quality.
-            if (player.CareerHistory.TryGetSeason(seasonNumber, out PlayerSeasonStatistics statistics) &&
-                statistics.MatchesPlayed > 0)
-                return new PlayerSeasonUsage(statistics.MinutesPlayed, trainingQuality);
-
-            return new PlayerSeasonUsage(fallbackMinutes, trainingQuality);
+            // Match exposure must come from this season's recorded career statistics for
+            // every squad level. Missing or empty records mean zero match minutes,
+            // never a fabricated senior or youth appearance estimate.
+            int recordedMinutes = player.CareerHistory.TryGetSeason(seasonNumber,
+                out PlayerSeasonStatistics statistics) ? statistics.MinutesPlayed : 0;
+            return new PlayerSeasonUsage(recordedMinutes, trainingQuality);
         }
 
         private static int StableSeed(int seed, string clubId, int seasonNumber)
