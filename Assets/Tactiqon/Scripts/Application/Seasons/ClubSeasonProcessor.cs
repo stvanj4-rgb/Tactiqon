@@ -51,7 +51,15 @@ namespace Tactiqon.Application.Seasons
 
                 int effectiveTrainingQuality = CalculateEffectiveTrainingQuality(
                     usage.TrainingQuality, club, player);
-                PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed, effectiveTrainingQuality);
+                decimal averageRating = 0m;
+                int appearances = 0;
+                if (player.CareerHistory.TryGetSeason(seasonNumber, out PlayerSeasonStatistics seasonStatistics))
+                {
+                    averageRating = seasonStatistics.AverageRating;
+                    appearances = seasonStatistics.MatchesPlayed;
+                }
+                PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed,
+                    effectiveTrainingQuality, averageRating, appearances);
                 developed++;
 
                 if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
