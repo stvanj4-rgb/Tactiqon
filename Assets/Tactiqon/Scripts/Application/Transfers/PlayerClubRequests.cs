@@ -296,7 +296,8 @@ namespace Tactiqon.Application.Transfers
                     {
                         PlayerSquadExpectationAssessment expectation =
                             PlayerSquadExpectationEngine.Evaluate(currentClub, player, team, season);
-                        fulfilled = (int)expectation.Role <= (int)request.PromisedRole.Value;
+                        fulfilled = team == ClubTeamType.FirstTeam &&
+                            (int)expectation.Role <= (int)request.PromisedRole.Value;
                     }
                     else
                     {
