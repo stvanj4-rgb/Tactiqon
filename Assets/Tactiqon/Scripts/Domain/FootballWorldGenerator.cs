@@ -255,6 +255,8 @@ namespace Tactiqon.Domain
             List<Player> sourcePlayers = firstTeam.OrderBy(player => random.Next())
                 .Take(TargetSquadSize - existing.Count).ToList();
             var generated = new List<Player>(TargetSquadSize - existing.Count);
+            var usedNames = new HashSet<string>(world.Players.Values.Select(player => player.FullName),
+                StringComparer.Ordinal);
             int nextIndex = 1;
             while (existing.Any(player => player.Id == club.Id + "_b" + nextIndex.ToString("D2")) ||
                    generated.Any(player => player.Id == club.Id + "_b" + nextIndex.ToString("D2")))
@@ -275,7 +277,11 @@ namespace Tactiqon.Domain
                 int age = random.Next(17, 24);
                 string id = club.Id + "_b" + nextIndex.ToString("D2");
                 nextIndex++;
-                var player = new Player(id, source.FullName + " II", age,
+                string fullName = source.FullName + " II";
+                int nameSuffix = 2;
+                while (!usedNames.Add(fullName))
+                    fullName = source.FullName + " II " + nameSuffix++;
+                var player = new Player(id, fullName, age,
                     source.PrimaryPosition, attributes);
                 player.TransferContract(new DateTime(2026, 7, 1),
                     new DateTime(2029, 6, 30), Math.Max(100, 100 + player.OverallRating * 5L));
