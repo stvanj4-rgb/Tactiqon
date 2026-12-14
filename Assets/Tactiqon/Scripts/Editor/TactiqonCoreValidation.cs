@@ -2211,6 +2211,24 @@ namespace Tactiqon.Editor
             Require(outsideWindow.Count == 0,
                 "AI clubs must not create transfer offers while the transfer window is closed.");
 
+            GeneratedFootballWorld agentOutreachWorld = FootballWorldGenerator.Generate(20261236);
+            string outreachManagedClubId = "valtorra_t1_c01";
+            DateTime outreachDate = new DateTime(2026, 8, 14);
+            TransferMarket outreachMarket = TransferMarket.ForWorld(agentOutreachWorld);
+            IReadOnlyList<TransferOffer> agentOutreach = outreachMarket.GenerateAgentMarketOutreach(
+                outreachManagedClubId, outreachDate, 20261236, 2, 2);
+            Require(agentOutreach.Count > 0 && agentOutreach.Count <= 4 &&
+                    agentOutreach.All(offer => offer.Status == TransferOfferStatus.Pending &&
+                        offer.BuyingClubId != outreachManagedClubId),
+                "Player representatives must proactively generate a bounded shortlist of pending approaches from AI clubs.");
+            Require(agentOutreach.Select(offer => offer.PlayerId).Distinct(StringComparer.Ordinal).Count() <= 2 &&
+                    agentOutreach.All(offer => agentOutreachWorld.Clubs[offer.SellingClubId].Squads
+                        .GetAllPlayers().Any(player => player.Id == offer.PlayerId)),
+                "Agent outreach must target real contracted players without moving them from their current clubs.");
+            Require(outreachMarket.GenerateAgentMarketOutreach(
+                    outreachManagedClubId, outreachDate, 20261236, 2, 2).Count == 0,
+                "Agent outreach must respect the same-day cooldown and never duplicate its approaches.");
+
             GeneratedFootballWorld transferWorld = FootballWorldGenerator.Generate(20261223);
             Club aiSeller = transferWorld.Clubs["valtorra_t5_c01"];
             Club aiBuyer = transferWorld.Clubs["castelia_t1_c01"];
