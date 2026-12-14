@@ -108,7 +108,7 @@ namespace Tactiqon.Application.Competitions
             foreach (string clubId in ids) _world.Clubs[clubId].AssignBTeamLeague(leagueId);
         }
 
-        private void RefreshUnstartedMembership()
+        private void RefreshUnstartedMembership(DateTime contractStartDate)
         {
             foreach (FootballCountry country in _world.World.Countries)
             {
@@ -117,7 +117,7 @@ namespace Tactiqon.Application.Competitions
                 List<Club> participants = clubs.Where(club => club.Squads.IsBTeamUnlocked).ToList();
                 foreach (Club club in participants)
                     BTeamSquadGenerator.EnsureManagedSquad(_world, club,
-                        _world.Seed ^ StableHash(club.Id));
+                        _world.Seed ^ StableHash(club.Id), contractStartDate);
 
                 while (participants.Count < 8 || participants.Count % 2 != 0)
                 {
@@ -127,7 +127,7 @@ namespace Tactiqon.Application.Competitions
                     if (candidate == null) break;
                     candidate.Squads.CreateBTeam();
                     BTeamSquadGenerator.EnsureManagedSquad(_world, candidate,
-                        _world.Seed ^ StableHash(candidate.Id));
+                        _world.Seed ^ StableHash(candidate.Id), contractStartDate);
                     participants.Add(candidate);
                 }
 
@@ -196,7 +196,7 @@ namespace Tactiqon.Application.Competitions
             if (_finalized) throw new InvalidOperationException("A finalized B-team season cannot accept fixtures.");
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (_playedRounds.Contains(round)) throw new InvalidOperationException("This B-team world round has already been played.");
-            if (_playedRounds.Count == 0) RefreshUnstartedMembership();
+            if (_playedRounds.Count == 0) RefreshUnstartedMembership(matchDate);
             _playedRounds.Add(round);
 
             var results = new List<MatchDayResult>();
