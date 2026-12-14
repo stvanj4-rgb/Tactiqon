@@ -180,6 +180,7 @@ namespace Tactiqon.Domain.Players
         }
 
         // Higher temperament means a calmer, less reactive player under pressure.
+        private static int Adjust(int value, int amount) => Math.Max(1, Math.Min(100, value + amount));
         private static int Improve(int value, int amount) => Math.Min(100, value + Math.Max(0, amount));
         private static int Next(Random random) => random.Next(25, 96);
         private static int Clamp(int value) => Math.Max(1, Math.Min(100, value));
