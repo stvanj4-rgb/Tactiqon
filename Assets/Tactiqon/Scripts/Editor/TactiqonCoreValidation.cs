@@ -2858,7 +2858,7 @@ namespace Tactiqon.Editor
             {
                 candidate.Condition.AdjustMorale(-100);
                 int score = PlayerTransferDesireAssessment.Evaluate(
-                    transferClub, candidate, new DateTime(2026, 8, 14)).InterestScore;
+                    transferClub, candidate, new DateTime(2029, 1, 15)).InterestScore;
                 if (score > highestTransferDesire)
                 {
                     highestTransferDesire = score;
