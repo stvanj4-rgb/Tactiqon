@@ -57,6 +57,7 @@ namespace Tactiqon.Editor
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
                 ValidatePlayerLoans();
+                ValidatePlayerClubRequests();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
@@ -2843,6 +2844,83 @@ namespace Tactiqon.Editor
                 "The managed home club must receive one matchday financial report after full-time.");
             Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
                 "The live match must record player career statistics exactly once at full-time.");
+        }
+
+        private static void ValidatePlayerClubRequests()
+        {
+            GeneratedFootballWorld transferWorld = FootballWorldGenerator.Generate(20261222);
+            Club transferClub = transferWorld.Clubs["valtorra_t1_c01"];
+            Player transferTarget = transferClub.Squad.OrderByDescending(item => item.OverallRating).First();
+            foreach (Player player in transferClub.Squads.GetAllPlayers())
+                if (player.Id != transferTarget.Id) player.Condition.AdjustMorale(40);
+            transferTarget.Condition.AdjustMorale(-60);
+
+            TransferMarket transferMarket = TransferMarket.ForWorld(transferWorld);
+            DateTime requestDate = new DateTime(2026, 8, 14);
+            IReadOnlyList<PlayerClubRequest> transferRequests =
+                transferMarket.ReviewPlayerRequests(requestDate);
+            PlayerClubRequest transferRequest = transferRequests.FirstOrDefault(item =>
+                item.PlayerId == transferTarget.Id &&
+                item.Type == PlayerClubRequestType.Transfer);
+            Require(transferRequest != null &&
+                    transferRequest.Status == PlayerClubRequestStatus.Pending,
+                "A severely dissatisfied key player must be able to submit a pending transfer request.");
+
+            int squadCountBeforeApproval = transferClub.Squads.GetAllPlayers().Count;
+            transferMarket.RespondToPlayerRequest(transferRequest.Id,
+                PlayerClubRequestResponse.ApproveTransfer, requestDate);
+            Require(transferRequest.Status == PlayerClubRequestStatus.Accepted &&
+                    transferClub.Squads.GetAllPlayers().Count == squadCountBeforeApproval,
+                "Approving a transfer request must authorize negotiations without automatically moving the player.");
+
+            GeneratedFootballWorld promiseWorld = FootballWorldGenerator.Generate(20261223);
+            Club promiseClub = promiseWorld.Clubs["valtorra_t1_c01"];
+            Player promiseTarget = promiseClub.Squad.OrderByDescending(item => item.OverallRating).First();
+            foreach (Player player in promiseClub.Squads.GetAllPlayers())
+                if (player.Id != promiseTarget.Id) player.Condition.AdjustMorale(40);
+            promiseTarget.Condition.AdjustMorale(-15);
+
+            TransferMarket promiseMarket = TransferMarket.ForWorld(promiseWorld);
+            IReadOnlyList<PlayerClubRequest> playingTimeRequests =
+                promiseMarket.ReviewPlayerRequests(requestDate);
+            PlayerClubRequest playingTimeRequest = playingTimeRequests.FirstOrDefault(item =>
+                item.PlayerId == promiseTarget.Id &&
+                item.Type != PlayerClubRequestType.Transfer);
+            Require(playingTimeRequest != null,
+                "An underused first-team player must be able to request more involvement or a higher squad role.");
+
+            promiseMarket.RespondToPlayerRequest(playingTimeRequest.Id,
+                PlayerClubRequestResponse.PromiseMoreMinutes, requestDate);
+            Require(playingTimeRequest.Status == PlayerClubRequestStatus.PromiseActive &&
+                    playingTimeRequest.PromiseDeadline == requestDate.AddDays(90),
+                "A management response must create a dated, measurable playing-time promise.");
+
+            TransferMarketSaveSnapshot saved = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(promiseMarket).ToJson());
+            TransferMarket restoredMarket = saved.Restore(promiseWorld);
+            PlayerClubRequest restoredRequest = restoredMarket.PlayerRequests.Single(item =>
+                item.Id == playingTimeRequest.Id);
+            Require(restoredRequest.Status == PlayerClubRequestStatus.PromiseActive &&
+                    restoredRequest.TargetMinutes == playingTimeRequest.TargetMinutes,
+                "Active player promises must survive transfer-market save/load.");
+
+            for (int appearance = 0; appearance < 8; appearance++)
+                promiseTarget.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            int processed = restoredMarket.ProcessPlayerRequestPromises(requestDate.AddDays(90));
+            Require(processed == 1 &&
+                    restoredRequest.Status == PlayerClubRequestStatus.Fulfilled,
+                "A promise must be fulfilled when the player receives the promised additional minutes.");
+
+            bool duplicateResponseRejected = false;
+            try
+            {
+                restoredMarket.RespondToPlayerRequest(restoredRequest.Id,
+                    PlayerClubRequestResponse.Reject, requestDate.AddDays(91));
+            }
+            catch (InvalidOperationException) { duplicateResponseRejected = true; }
+            Require(duplicateResponseRejected,
+                "A player request must not be answered more than once.");
         }
 
         private static void ValidatePlayerLoans()
