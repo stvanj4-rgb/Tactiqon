@@ -313,11 +313,7 @@ namespace Tactiqon.Application.Career
                 }
                 else
                 {
-                    Result.Validate(new[] { new FixtureData
-                    {
-                        Round = Round, Matchday = Round, HomeClubId = HomeClubId,
-                        AwayClubId = AwayClubId
-                    }});
+                    Result.Validate(HomeClubId, AwayClubId);
                     if (Result.FixtureIndex != Index ||
                         (WinnerClubId != HomeClubId && WinnerClubId != AwayClubId) ||
                         (DecidedByPenalties && Result.HomeGoals != Result.AwayGoals) ||
@@ -653,8 +649,15 @@ namespace Tactiqon.Application.Career
 
             public void Validate(FixtureData[] fixtures)
             {
-                if (FixtureIndex < 0 || FixtureIndex >= fixtures.Length || HomeGoals < 0 || AwayGoals < 0 ||
-                    HomeClubId != fixtures[FixtureIndex].HomeClubId || AwayClubId != fixtures[FixtureIndex].AwayClubId ||
+                if (fixtures == null || FixtureIndex < 0 || FixtureIndex >= fixtures.Length)
+                    throw new FormatException("Saved detailed match result references an invalid fixture.");
+                Validate(fixtures[FixtureIndex].HomeClubId, fixtures[FixtureIndex].AwayClubId);
+            }
+
+            public void Validate(string expectedHomeClubId, string expectedAwayClubId)
+            {
+                if (FixtureIndex < 0 || HomeGoals < 0 || AwayGoals < 0 ||
+                    HomeClubId != expectedHomeClubId || AwayClubId != expectedAwayClubId ||
                     HomeStatistics == null || AwayStatistics == null || Events == null ||
                     Performances == null || Substitutions == null || HomePlayerCount < 0 ||
                     HomePlayerCount > Performances.Length)
