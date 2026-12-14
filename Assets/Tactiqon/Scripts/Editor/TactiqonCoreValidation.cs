@@ -1603,6 +1603,7 @@ namespace Tactiqon.Editor
                 homePlayers.Take(11).Select(player => player.Id), homePlayers.Skip(11).Take(5).Select(player => player.Id), homeSubs);
             var awayLineup = new MatchLineup(away, ClubTeamType.FirstTeam,
                 awayPlayers.Take(11).Select(player => player.Id), awayPlayers.Skip(11).Take(5).Select(player => player.Id), awaySubs);
+            int unusedSubstituteMoraleBefore = homePlayers[15].Condition.Morale;
             var simulator = new MatchDaySimulator();
             MatchDaySettings settings = new MatchDaySettings(20261213, 1, new DateTime(2026, 8, 15), 65, "validation_detailed_match");
             MatchDayResult result = simulator.Simulate(home, away, homeLineup, awayLineup,
@@ -1666,6 +1667,8 @@ namespace Tactiqon.Editor
             Require(homePlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1) &&
                     awayPlayers.Take(11).All(item => item.Condition.MatchesPlayed == 1),
                 "Match load must be applied to all players who took part.");
+            Require(homePlayers[15].Condition.Morale == Math.Max(0, unusedSubstituteMoraleBefore - 2),
+                "An unused substitute must lose a small amount of morale because of limited match involvement.");
 
             var playback = new MatchPlaybackSession(result);
             playback.SetSpeed(2);
