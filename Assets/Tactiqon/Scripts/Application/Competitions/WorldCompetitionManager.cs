@@ -179,6 +179,8 @@ namespace Tactiqon.Application.Competitions
             MatchTactics managedTactics = null, bool deferManagedMatch = false)
         {
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (_seasonFinalized)
+                throw new InvalidOperationException("A finalized competition season cannot accept more fixtures.");
             if (_playedWorldRounds.Contains(round))
                 throw new InvalidOperationException("This world competition round has already been played.");
             if (_deferredManagedRound != null)
