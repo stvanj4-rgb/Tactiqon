@@ -48,8 +48,8 @@ namespace Tactiqon.Application.Seasons
                     usage = DefaultUsage(team, player, seasonNumber);
                 }
 
-                int staffTrainingBonus = CalculateTrainingBonus(club, player);
-                int effectiveTrainingQuality = Math.Min(100, usage.TrainingQuality + staffTrainingBonus);
+                int effectiveTrainingQuality = CalculateEffectiveTrainingQuality(
+                    usage.TrainingQuality, club, player);
                 PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed, effectiveTrainingQuality);
                 developed++;
 
@@ -109,6 +109,18 @@ namespace Tactiqon.Application.Seasons
             }
 
             return bonus;
+        }
+
+        /// <summary>
+        /// Combines the supplied base training quality with the club's coaching staff.
+        /// Staff bonuses may raise effective quality above the normal 100-point base
+        /// scale; the development engine supports the full resulting 150-point range.
+        /// </summary>
+        public static int CalculateEffectiveTrainingQuality(int baseTrainingQuality, Club club, Player player)
+        {
+            if (baseTrainingQuality < 1 || baseTrainingQuality > 100)
+                throw new ArgumentOutOfRangeException(nameof(baseTrainingQuality));
+            return Math.Min(150, baseTrainingQuality + CalculateTrainingBonus(club, player));
         }
 
         private static PlayerSeasonUsage DefaultUsage(ClubTeamType team, Player player, int seasonNumber)
