@@ -582,6 +582,13 @@ namespace Tactiqon.Editor
                 "Player snapshot must preserve player identity.");
             Require(restored.CareerStatus == player.CareerStatus,
                 "Player snapshot must preserve active or retired career status.");
+            Require(restored.MentalAttributes.Decisions == player.MentalAttributes.Decisions &&
+                    restored.MentalAttributes.Professionalism == player.MentalAttributes.Professionalism &&
+                    restored.MentalAttributes.Temperament == player.MentalAttributes.Temperament &&
+                    restored.Behavior.RiskTaking == player.Behavior.RiskTaking &&
+                    restored.Behavior.Flair == player.Behavior.Flair &&
+                    restored.Behavior.HoldsUpPlay == player.Behavior.HoldsUpPlay,
+                "Player snapshots must preserve all mental, personality and behaviour values exactly.");
             Require(restored.Attributes.Pace == player.Attributes.Pace &&
                 restored.Attributes.Shooting == player.Attributes.Shooting &&
                 restored.Attributes.Passing == player.Attributes.Passing &&
