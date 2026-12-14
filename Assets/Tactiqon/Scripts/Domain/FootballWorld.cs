@@ -11,6 +11,7 @@ namespace Tactiqon.Domain
         public string Id;
         public string Name;
         public List<LeagueDefinition> Leagues = new List<LeagueDefinition>();
+        public List<string> LastSeasonTopClubIds = new List<string>();
 
         /// <summary>
         /// Academy divisions are derived from the current first-team league membership.
