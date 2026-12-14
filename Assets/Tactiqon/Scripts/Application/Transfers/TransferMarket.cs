@@ -270,18 +270,43 @@ namespace Tactiqon.Application.Transfers
         }
         public void SignFreeAgent(string playerId, string clubId, ClubTeamType team, DateTime date, long weeklyWage)
         {
+            SignFreeAgent(playerId, clubId, team, date, date.AddYears(2), weeklyWage);
+        }
+
+        public void SignFreeAgent(string playerId, string clubId, ClubTeamType team,
+            DateTime date, DateTime contractEndDate, long weeklyWage)
+        {
             EnsureWindow(date);
             if (!_world.FreeAgents.TryGetValue(playerId, out Player player)) throw new InvalidOperationException("Player is not a free agent.");
             Club club = GetClub(clubId);
             if (FindOwner(playerId) != null)
                 throw new InvalidOperationException("A registered free agent cannot already belong to a club.");
+            if (contractEndDate.Date <= date.Date)
+                throw new ArgumentException("The new contract must end after its start date.", nameof(contractEndDate));
             if (!club.Finances.CanAffordWeeklyWage(weeklyWage)) throw new InvalidOperationException("Weekly wage budget exceeded.");
             ValidateDestinationSquad(club, team, player);
             club.Squads.AddPlayer(team, player);
             _world.RegisterSignedPlayer(playerId);
-            player.TransferContract(date, date.AddYears(2), weeklyWage);
+            player.TransferContract(date, contractEndDate, weeklyWage);
             player.RecordTransfer(new PlayerTransferRecord(date, null, clubId, 0, weeklyWage));
             RecalculateWages(club);
+        }
+
+        /// <summary>
+        /// Lets a free agent assess the proposed wage and contract length. The player
+        /// is registered only when the offer meets their expectations and club budget.
+        /// </summary>
+        public PlayerContractOfferAssessment NegotiateFreeAgentSigning(string playerId,
+            string clubId, ClubTeamType team, DateTime date, DateTime contractEndDate,
+            long offeredWeeklyWage)
+        {
+            if (!_world.FreeAgents.TryGetValue(playerId, out Player player))
+                throw new InvalidOperationException("Player is not a free agent.");
+            PlayerContractOfferAssessment assessment = AssessPlayerContractOffer(
+                player, offeredWeeklyWage, date, contractEndDate, false);
+            if (assessment.IsAcceptable)
+                SignFreeAgent(playerId, clubId, team, date, contractEndDate, offeredWeeklyWage);
+            return assessment;
         }
         /// <summary>Returns active contracted players whose contracts expire within the requested number of days.</summary>
         public IReadOnlyList<Player> GetPlayersWithExpiringContracts(DateTime date, int withinDays = 180)
