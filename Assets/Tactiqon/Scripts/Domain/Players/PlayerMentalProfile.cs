@@ -85,6 +85,21 @@ namespace Tactiqon.Domain.Players
             Adaptability = Improve(Adaptability, trainingQuality >= 110 ? 1 : 0);
         }
 
+        public string PersonalityLabel
+        {
+            get
+            {
+                if (Professionalism >= 75 && Discipline >= 70) return "Model professional";
+                if (Determination >= 80 && WorkRate >= 75) return "Relentless competitor";
+                if (Ambition >= 78 && Loyalty <= 45) return "Career-driven";
+                if (Loyalty >= 78 && Teamwork >= 70) return "Loyal team player";
+                if (Temperament >= 78 && Composure >= 70) return "Calm presence";
+                if (Leadership >= 78 && Teamwork >= 70) return "Natural leader";
+                return "Balanced personality";
+            }
+        }
+
+        // Higher temperament means a calmer, less reactive player under pressure.
         private static int Improve(int value, int amount) => Math.Min(100, value + Math.Max(0, amount));
         private static int Next(Random random) => random.Next(25, 96);
         private static int Clamp(int value) => Math.Max(1, Math.Min(100, value));
@@ -142,6 +157,23 @@ namespace Tactiqon.Domain.Players
             return new PlayerBehaviorProfile(riskTaking, flair, offBallMovement,
                 positionalDiscipline, pressingIntensity, defensiveAggression,
                 dribblingTendency, longShotTendency, runsInBehind, holdsUpPlay);
+        }
+
+        public string PlayingStyle(string position, PlayerAttributes attributes)
+        {
+            string role = position ?? string.Empty;
+            if (PressingIntensity >= 76 && RunsInBehind >= 65 &&
+                (role.IndexOf("Striker", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 role.IndexOf("Winger", StringComparison.OrdinalIgnoreCase) >= 0))
+                return "Pressing forward";
+            if (HoldsUpPlay >= 76 && attributes.Physical >= 65) return "Target player";
+            if (Flair >= 76 && DribblingTendency >= 72) return "Creative dribbler";
+            if (RunsInBehind >= 78 && attributes.Pace >= 68) return "Direct runner";
+            if (DefensiveAggression >= 76 && PositionalDiscipline >= 65) return "Ball winner";
+            if (RiskTaking >= 76 && LongShotTendency >= 70) return "High-risk attacker";
+            if (PositionalDiscipline >= 78 && PressingIntensity <= 55) return "Positional specialist";
+            if (DribblingTendency <= 35 && HoldsUpPlay >= 65) return "Link-up player";
+            return "Balanced style";
         }
 
         private static int Next(Random random) => random.Next(20, 96);
