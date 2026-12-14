@@ -17,7 +17,7 @@ namespace Tactiqon.Application.Career
     [Serializable]
     public sealed class FootballWorldSaveSnapshot
     {
-        public int SchemaVersion = 1;
+        public int SchemaVersion = 2;
         public int Seed;
         public CountryData[] Countries;
         public ClubData[] Clubs;
@@ -168,7 +168,7 @@ namespace Tactiqon.Application.Career
 
         public void Validate()
         {
-            if (SchemaVersion != 1) throw new FormatException("Unsupported football-world snapshot version.");
+            if (SchemaVersion < 1 || SchemaVersion > 2) throw new FormatException("Unsupported football-world snapshot version.");
             if (Countries == null || Clubs == null || ActivePlayers == null ||
                 RetiredPlayers == null || FreeAgentIds == null ||
                 ProcessedSeasons == null || ProcessedDays == null)
