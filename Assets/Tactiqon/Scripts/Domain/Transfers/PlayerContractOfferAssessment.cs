@@ -41,7 +41,12 @@ namespace Tactiqon.Domain.Transfers
             decimal wageFactor = 1m + (ambition - 50) * 0.003m;
             wageFactor -= (professionalism - 50) * 0.001m;
             if (offeredByCurrentClub)
+            {
                 wageFactor -= (loyalty - 50) * 0.0015m;
+                // Players who feel underused are harder to retain; satisfied players
+                // are more willing to stay on comparable terms.
+                wageFactor += (50 - player.Condition.Morale) * 0.0015m;
+            }
             if (player.Age >= 32) wageFactor *= 0.95m;
             wageFactor = Math.Max(0.75m, Math.Min(1.35m, wageFactor));
 
@@ -57,9 +62,12 @@ namespace Tactiqon.Domain.Transfers
             decimal termCoverage = Math.Min(1m, offeredDays / (decimal)requiredTermDays);
             int loyaltyBonus = offeredByCurrentClub
                 ? (int)Math.Round(loyalty * 0.10m, MidpointRounding.AwayFromZero) : 0;
-            int score = Math.Min(100, (int)Math.Round(
-                wageCoverage * 70m + termCoverage * 20m + loyaltyBonus,
-                MidpointRounding.AwayFromZero));
+            int moraleBonus = offeredByCurrentClub
+                ? (int)Math.Round((player.Condition.Morale - 50) * 0.16m,
+                    MidpointRounding.AwayFromZero) : 0;
+            int score = Math.Max(0, Math.Min(100, (int)Math.Round(
+                wageCoverage * 70m + termCoverage * 20m + loyaltyBonus + moraleBonus,
+                MidpointRounding.AwayFromZero)));
 
             bool wageAccepted = offeredWeeklyWage >= requiredWage;
             bool termAccepted = offeredEndDate.Date >= offerDate.Date.AddYears(minimumYears);
@@ -67,7 +75,9 @@ namespace Tactiqon.Domain.Transfers
             string reason = acceptable ? "The player is satisfied with the wage and contract length." :
                 !wageAccepted ? "The offered weekly wage is below the player's expectations." :
                 !termAccepted ? "The player wants a longer contract." :
-                "The overall offer does not provide enough appeal.";
+                offeredByCurrentClub && player.Condition.Morale < 40
+                    ? "The player is unhappy with their current situation at the club."
+                    : "The overall offer does not provide enough appeal.";
 
             return new PlayerContractOfferAssessment(requiredWage, minimumYears,
                 score, acceptable, reason);
