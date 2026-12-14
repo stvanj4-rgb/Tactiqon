@@ -305,12 +305,12 @@ namespace Tactiqon.Application.Competitions
                 if (_academyCompetitions.Leagues.Values.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == round)))
                     _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
-                results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate, seed ^ StableHash("b_teams")));
+                results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate.AddDays(2), seed ^ StableHash("b_teams")));
                 if (round % 4 == 0 && round / 4 <= 7)
-                    results.AddRange(_domesticCups.PlayRound(round / 4, matchDate,
+                    results.AddRange(_domesticCups.PlayRound(round / 4, matchDate.AddDays(3),
                         seed ^ StableHash("domestic_cups")));
                 if (championsLeagueRound)
-                    results.AddRange(PlayChampionsLeagueRound(round, matchDate, seed));
+                    results.AddRange(PlayChampionsLeagueRound(round, matchDate.AddDays(4), seed));
                 _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
@@ -372,13 +372,13 @@ namespace Tactiqon.Application.Competitions
             if (_academyCompetitions.Leagues.Values.Any(league =>
                 league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
                 _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
-            pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate,
+            pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate.AddDays(2),
                 pending.Settings.Seed ^ StableHash("b_teams")));
             if (pending.Round % 4 == 0 && pending.Round / 4 <= 7)
-                pending.Results.AddRange(_domesticCups.PlayRound(pending.Round / 4, pending.MatchDate,
+                pending.Results.AddRange(_domesticCups.PlayRound(pending.Round / 4, pending.MatchDate.AddDays(3),
                     pending.Settings.Seed ^ StableHash("domestic_cups")));
             if (IsChampionsLeagueScheduledRound(pending.Round))
-                pending.Results.AddRange(PlayChampionsLeagueRound(pending.Round, pending.MatchDate,
+                pending.Results.AddRange(PlayChampionsLeagueRound(pending.Round, pending.MatchDate.AddDays(4),
                     pending.Settings.Seed ^ StableHash("champions_league")));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
