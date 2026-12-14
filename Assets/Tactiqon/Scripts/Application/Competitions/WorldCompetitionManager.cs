@@ -23,6 +23,7 @@ namespace Tactiqon.Application.Competitions
         private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
         private readonly AcademyCompetitionManager _academyCompetitions;
         private readonly BTeamCompetitionManager _bTeamCompetitions;
+        private readonly DomesticCupManager _domesticCups;
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
         private bool _seasonFinalized;
@@ -45,6 +46,7 @@ namespace Tactiqon.Application.Competitions
         internal bool HasFinalizedSeason => _seasonFinalized;
         public AcademyCompetitionManager AcademyCompetitions => _academyCompetitions;
         public BTeamCompetitionManager BTeamCompetitions => _bTeamCompetitions;
+        public DomesticCupManager DomesticCups => _domesticCups;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
@@ -151,6 +153,8 @@ namespace Tactiqon.Application.Competitions
             _seasonNumber = seasonNumber;
             _academyCompetitions = new AcademyCompetitionManager(world);
             _bTeamCompetitions = new BTeamCompetitionManager(world, seasonNumber);
+            _domesticCups = new DomesticCupManager(world, seasonNumber,
+                world.Seed ^ StableHash("domestic_cups"));
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
@@ -176,6 +180,8 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Every senior league fixture must be completed before promotion and relegation.");
             if (!_bTeamCompetitions.IsComplete)
                 throw new InvalidOperationException("Every B-team league fixture must be completed before reserve promotion and relegation.");
+            if (!_domesticCups.IsComplete)
+                throw new InvalidOperationException("Every domestic cup must be completed before the world season can close.");
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
             _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
@@ -269,6 +275,9 @@ namespace Tactiqon.Application.Competitions
             {
                 _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
                 results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate, seed ^ StableHash("b_teams")));
+                if (round % 4 == 0 && round / 4 <= 7)
+                    results.AddRange(_domesticCups.PlayRound(round / 4, matchDate,
+                        seed ^ StableHash("domestic_cups")));
                 _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
@@ -312,6 +321,9 @@ namespace Tactiqon.Application.Competitions
             _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
             pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate,
                 pending.Settings.Seed ^ StableHash("b_teams")));
+            if (pending.Round % 4 == 0 && pending.Round / 4 <= 7)
+                pending.Results.AddRange(_domesticCups.PlayRound(pending.Round / 4, pending.MatchDate,
+                    pending.Settings.Seed ^ StableHash("domestic_cups")));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
