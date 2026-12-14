@@ -86,6 +86,70 @@ namespace Tactiqon.Application.Competitions
             return selected;
         }
 
+        internal void RestoreState(IEnumerable<int> playedRounds,
+            IEnumerable<KeyValuePair<int, MatchDayResult>> savedResults,
+            KnockoutCompetitionSeason playoff, KnockoutCompetitionSeason knockout,
+            IEnumerable<string> playoffQualifiers)
+        {
+            if (playedRounds == null || savedResults == null || playoffQualifiers == null)
+                throw new FormatException("Saved Champions League state is incomplete.");
+            var resultIndexes = new HashSet<int>();
+            foreach (KeyValuePair<int, MatchDayResult> pair in savedResults)
+            {
+                if (pair.Key < 0 || pair.Key >= _leagueFixtures.Count || pair.Value == null ||
+                    !resultIndexes.Add(pair.Key))
+                    throw new FormatException("Saved Champions League league-phase result is invalid or duplicated.");
+                LeagueFixture fixture = _leagueFixtures[pair.Key];
+                if (pair.Value.HomeClubId != fixture.HomeClubId || pair.Value.AwayClubId != fixture.AwayClubId)
+                    throw new FormatException("Saved Champions League result does not match its fixture.");
+                _table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId,
+                    pair.Value.HomeGoals, pair.Value.AwayGoals);
+                _leagueResults.Add(pair.Key, pair.Value);
+            }
+
+            foreach (int round in playedRounds)
+            {
+                if (round < 1 || round > LeaguePhaseRounds || !_playedLeagueRounds.Add(round) ||
+                    _leagueFixtures.Select((fixture, index) => new { fixture, index })
+                        .Count(item => item.fixture.Round == round && resultIndexes.Contains(item.index)) != 12)
+                    throw new FormatException("Saved Champions League played rounds are invalid or incomplete.");
+            }
+            if (_leagueResults.Count != _playedLeagueRounds.Count * 12)
+                throw new FormatException("Saved Champions League results do not match its completed rounds.");
+
+            _playoff = playoff;
+            _knockout = knockout;
+            _playoffQualifiers = playoffQualifiers.ToList();
+            if (_playoff == null)
+            {
+                if (_knockout != null || _playoffQualifiers.Count != 0)
+                    throw new FormatException("Champions League knockout state exists before its playoff.");
+            }
+            else
+            {
+                if (!IsLeaguePhaseComplete || _playoff.CompletedFixtures.Count != 8 ||
+                    _playoff.InitialParticipants.Count != 16 || _playoffQualifiers.Count != 12 ||
+                    _playoffQualifiers.Distinct(StringComparer.Ordinal).Count() != 12)
+                    throw new FormatException("Saved Champions League playoff state is invalid.");
+                List<string> expectedByes = _table.Standings.Skip(4).Take(4).Select(item => item.ClubId).ToList();
+                List<string> expectedPlayoffTeams = _table.Standings.Skip(8).Take(16).Select(item => item.ClubId).ToList();
+                if (!new HashSet<string>(_playoff.InitialParticipants, StringComparer.Ordinal)
+                    .SetEquals(expectedPlayoffTeams))
+                    throw new FormatException("Saved Champions League playoff participants do not match league standings.");
+                List<string> expectedQualifiers = expectedByes.Concat(_playoff.CompletedFixtures
+                    .Select(item => item.WinnerClubId)).ToList();
+                if (!new HashSet<string>(_playoffQualifiers, StringComparer.Ordinal)
+                    .SetEquals(expectedQualifiers))
+                    throw new FormatException("Saved Champions League playoff qualifiers are inconsistent.");
+                List<string> expectedRoundOf16 = _table.Standings.Take(4).Select(item => item.ClubId)
+                    .Concat(_playoffQualifiers).ToList();
+                if (_knockout == null || _knockout.InitialParticipants.Count != 16 ||
+                    !new HashSet<string>(_knockout.InitialParticipants, StringComparer.Ordinal)
+                        .SetEquals(expectedRoundOf16))
+                    throw new FormatException("Saved Champions League round-of-16 participants are invalid.");
+            }
+        }
+
         public IReadOnlyList<MatchDayResult> PlayLeagueRound(int round, DateTime matchDate, int seed)
         {
             if (round < 1 || round > LeaguePhaseRounds) throw new ArgumentOutOfRangeException(nameof(round));
