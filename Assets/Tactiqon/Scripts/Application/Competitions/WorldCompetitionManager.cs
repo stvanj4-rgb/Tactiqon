@@ -122,6 +122,16 @@ namespace Tactiqon.Application.Competitions
             _academyCompetitions.RestoreLeague(league);
         }
 
+        internal void RestoreBTeamLeague(LeagueSeason league)
+        {
+            _bTeamCompetitions.RestoreLeague(league);
+        }
+
+        internal void RestorePlayedBTeamRounds(IEnumerable<int> rounds)
+        {
+            _bTeamCompetitions.RestorePlayedRounds(rounds);
+        }
+
         internal void RestorePlayedWorldRounds(IEnumerable<int> rounds)
         {
             if (rounds == null) throw new ArgumentNullException(nameof(rounds));
