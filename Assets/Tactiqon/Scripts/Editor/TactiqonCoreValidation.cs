@@ -1045,6 +1045,20 @@ namespace Tactiqon.Editor
             int techniqueLoss = techniqueBeforeAgeing - ageingProfile.Attributes.Technique;
             Require(paceLoss > techniqueLoss,
                 "Veteran ageing must affect physical pace more strongly than retained technical ability.");
+
+            Player veteranRegular = CreateValidationPlayer("retirement_form_comparison", 38);
+            Player veteranFringe = CreateValidationPlayer("retirement_form_comparison", 38);
+            for (int match = 0; match < 25; match++)
+            {
+                veteranRegular.CareerHistory.RecordMatch(2027,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 8.0m));
+                veteranFringe.CareerHistory.RecordMatch(2027,
+                    new PlayerMatchContribution(10, 0, 0, 0, 0, false, 5.5m));
+            }
+            int regularRetirementChance = PlayerRetirementEngine.CalculateRetirementChance(veteranRegular, 2027);
+            int fringeRetirementChance = PlayerRetirementEngine.CalculateRetirementChance(veteranFringe, 2027);
+            Require(regularRetirementChance < fringeRetirementChance,
+                "Veterans who remain regular high-performing players must be less likely to retire than fringe players.");
         }
 
         private static void ValidateScoutingExperience()
