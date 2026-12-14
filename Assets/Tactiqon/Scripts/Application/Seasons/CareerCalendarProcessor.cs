@@ -30,6 +30,11 @@ namespace Tactiqon.Application.Seasons
             // for targets even when the user is not opening the transfer-market screen.
             TransferMarket market = TransferMarket.ForWorld(world);
             market.ReviewPlayerRequests(date, career.ActiveClubId);
+            // Representatives proactively circulate a small shortlist before the
+            // wider AI recruitment scan. Generated bids remain ordinary pending
+            // offers and any bid involving the managed club still requires user action.
+            market.GenerateAgentMarketOutreach(
+                career.ActiveClubId, date, world.Seed ^ date.DayOfYear);
             market.GenerateAiMarketInterest(
                 career.ActiveClubId, date, world.Seed ^ date.DayOfYear);
         }
