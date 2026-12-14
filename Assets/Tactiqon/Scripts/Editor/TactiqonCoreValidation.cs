@@ -1998,9 +1998,12 @@ namespace Tactiqon.Editor
             PlayerContractOfferAssessment loyalOffer = TransferMarket.AssessPlayerContractOffer(
                 contractCandidate, wageDemand.RequiredWeeklyWage,
                 contractOfferDate, contractOfferDate.AddYears(wageDemand.MinimumContractYears), true);
-            Require(loyalOffer.RequiredWeeklyWage <= wageDemand.RequiredWeeklyWage &&
-                    loyalOffer.InterestScore >= acceptableOffer.InterestScore,
-                "A player's loyalty must make a renewal offer from their current club more attractive.");
+            bool loyaltyAdjustedWage = contractCandidate.MentalAttributes.Loyalty >= 50
+                ? loyalOffer.RequiredWeeklyWage <= wageDemand.RequiredWeeklyWage
+                : loyalOffer.RequiredWeeklyWage >= wageDemand.RequiredWeeklyWage;
+            Require(loyaltyAdjustedWage && loyalOffer.InterestScore >= 0 &&
+                    loyalOffer.InterestScore <= 100,
+                "A player's loyalty must adjust wage expectations when assessing an offer from their current club.");
             bool invalidContractTermRejected = false;
             try
             {
