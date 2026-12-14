@@ -1108,8 +1108,8 @@ namespace Tactiqon.Editor
                 string candidateId = "academy_minutes_" + i;
                 Player candidate = CreateValidationPlayer(candidateId, 15);
                 int rate = candidate.DevelopmentProfile.DevelopmentRate;
-                int lowExposureGrowth = rate * 73 / 100;
-                int highExposureGrowth = rate * 87 / 100;
+                int lowExposureGrowth = rate * 73 / 100 + 12;
+                int highExposureGrowth = rate * 81 / 100 + 12;
                 if (lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
                 {
@@ -1123,6 +1123,9 @@ namespace Tactiqon.Editor
             Player highMinutesYouth = CreateValidationPlayer(minutesSensitiveId, 15);
             lowMinutesYouth.CareerHistory.RecordMatch(1,
                 new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            for (int appearance = 0; appearance < 4; appearance++)
+                highMinutesYouth.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
             var lowMinutesClub = new Club("low_minutes_club", "Low Minutes FC", "valtorra",
                 new[] { CreateValidationPlayer("low_minutes_first", 25) });
             var highMinutesClub = new Club("high_minutes_club", "High Minutes FC", "valtorra",
