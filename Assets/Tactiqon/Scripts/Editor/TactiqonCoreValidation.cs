@@ -2448,6 +2448,13 @@ namespace Tactiqon.Editor
                 new DateTime(2026, 8, 14));
             new CareerCalendarProcessor().PrepareNextMatchday(
                 calendarWorld, career, 35, 70);
+            Club calendarManagedClub = calendarWorld.Clubs[activeClubId];
+            Require(calendarManagedClub.Squads.IsBTeamUnlocked &&
+                    calendarManagedClub.Squads.GetPlayers(ClubTeamType.BTeam).Count ==
+                        BTeamSquadGenerator.TargetSquadSize &&
+                    calendarManagedClub.Squads.GetPlayers(ClubTeamType.BTeam)
+                        .All(player => calendarWorld.Players.ContainsKey(player.Id)),
+                "Preparing the career matchday must activate and populate the managed club's independent B-team.");
             Require(TransferMarket.ForWorld(calendarWorld).Offers.Any(offer =>
                     offer.BuyingClubId != activeClubId),
                 "The career calendar must automatically create AI transfer interest during an open transfer window.");
