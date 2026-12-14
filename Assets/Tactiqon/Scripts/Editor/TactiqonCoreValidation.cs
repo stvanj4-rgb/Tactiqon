@@ -397,6 +397,13 @@ namespace Tactiqon.Editor
                         !string.IsNullOrWhiteSpace(cup.WinnerClubId) &&
                         cup.CompletedFixtures.Count == 67),
                 "Every domestic cup must complete its seven-round knockout bracket and crown one winner.");
+            WorldCompetitionSaveSnapshot cupSave = WorldCompetitionSaveSnapshot.Capture(competitions);
+            WorldCompetitionManager restoredCupCompetitions = cupSave.Restore(world);
+            Require(restoredCupCompetitions.DomesticCups.IsComplete &&
+                    restoredCupCompetitions.DomesticCups.Cups.All(pair =>
+                        pair.Value.WinnerClubId == competitions.DomesticCups.GetCup(pair.Key).WinnerClubId &&
+                        pair.Value.CompletedFixtures.Count == 67),
+                "Domestic cup brackets, match results and winners must survive competition save/load.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
