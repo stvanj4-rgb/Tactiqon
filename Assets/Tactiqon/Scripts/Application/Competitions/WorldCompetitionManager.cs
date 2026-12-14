@@ -49,6 +49,7 @@ namespace Tactiqon.Application.Competitions
         public BTeamCompetitionManager BTeamCompetitions => _bTeamCompetitions;
         public DomesticCupManager DomesticCups => _domesticCups;
         public ChampionsLeagueSeason ChampionsLeague => _championsLeague;
+        public LeagueMovementReport LastBTeamMovementReport { get; private set; }
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
@@ -210,7 +211,7 @@ namespace Tactiqon.Application.Competitions
             if (!_championsLeague.IsComplete)
                 throw new InvalidOperationException("The Champions League final must be completed before the world season can close.");
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
-            _bTeamCompetitions.FinalizeSeason();
+            LastBTeamMovementReport = _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
             return report;
         }
