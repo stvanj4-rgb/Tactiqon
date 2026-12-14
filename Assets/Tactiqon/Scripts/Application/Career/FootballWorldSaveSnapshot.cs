@@ -120,6 +120,11 @@ namespace Tactiqon.Application.Career
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
                     clubData.CaptainPlayerId, club.Squads.GetAllPlayers(), clubData.ManagementTrust);
+                club.Dynamics.RestoreRelationships(
+                    clubData.PlayerRelationships == null
+                        ? Enumerable.Empty<PlayerRelationship>()
+                        : clubData.PlayerRelationships.Select(item => item.Restore()),
+                    club.Squads.GetAllPlayers());
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
@@ -320,6 +325,21 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Club snapshot is missing squad collections.");
                 if (ManagementTrust < 0 || ManagementTrust > 100)
                     throw new FormatException("Club management trust must be between 0 and 100.");
+                if (PlayerRelationships != null)
+                {
+                    var clubRosterIds = new HashSet<string>(FirstTeamIds.Concat(BTeamIds)
+                        .Concat(U19Ids).Concat(U15Ids), StringComparer.Ordinal);
+                    var relationshipKeys = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (PlayerRelationshipData relationship in PlayerRelationships)
+                    {
+                        if (relationship == null)
+                            throw new FormatException("Saved player relationship list contains an empty entry.");
+                        relationship.Validate(clubRosterIds);
+                        string key = relationship.FirstPlayerId + "|" + relationship.SecondPlayerId;
+                        if (!relationshipKeys.Add(key))
+                            throw new FormatException("Saved player relationships contain duplicate pairs.");
+                    }
+                }
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
                 if (Staff == null || ScoutingReports == null || Commercial == null)
