@@ -3139,6 +3139,15 @@ namespace Tactiqon.Editor
                     restoredClub.Dynamics.ViceCaptainPlayerId == leaders[1].Id &&
                     restoredClub.Dynamics.LeadershipGroupPlayerIds.Count == 5,
                 "The full club leadership hierarchy must survive career save/load.");
+            FootballWorldSaveSnapshot legacySnapshot = FootballWorldSaveSnapshot.Capture(world);
+            FootballWorldSaveSnapshot.ClubData legacyClubData =
+                legacySnapshot.Clubs.Single(item => item.Id == club.Id);
+            legacyClubData.ViceCaptainPlayerId = null;
+            legacyClubData.LeadershipGroupPlayerIds = null;
+            Club legacyRestoredClub = legacySnapshot.RestoreWorld().Clubs[club.Id];
+            Require(legacyRestoredClub.Dynamics.CaptainPlayerId == leaders[0].Id &&
+                    legacyRestoredClub.Dynamics.LeadershipGroupPlayerIds.Count == 1,
+                "Legacy career saves with captaincy but no leadership-group fields must remain loadable.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
