@@ -293,6 +293,9 @@ namespace Tactiqon.Simulation.Matches
 
             double turnoverChance = Clamp(0.075 +
                 defending.Tactics.Pressing * 0.0017 +
+                (defending.AveragePressingIntensity - 50) * 0.00035 +
+                (defending.AverageAnticipation - 50) * 0.00020 +
+                (attacking.AverageHoldUpPlay - 50) * -0.00025 +
                 (50 - attacking.AveragePassing) * 0.0012 -
                 midfieldEdge, 0.06, 0.30);
             bool possessionLost = random.NextDouble() < turnoverChance;
@@ -322,7 +325,11 @@ namespace Tactiqon.Simulation.Matches
                       attacking.Tactics.Tempo * 0.0001
                     : 0;
                 double chanceQuality = (attacking.AverageAttack - defending.AverageDefence) * 0.0015 +
-                    midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage + counterAttackBonus;
+                    midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage + counterAttackBonus +
+                    (attacking.AverageDribbling - 50) * 0.00030 +
+                    (attacking.AverageLeadership - 50) * 0.00012 +
+                    (attacking.Goals < defending.Goals
+                        ? (attacking.AverageDetermination - 50) * 0.00035 : 0);
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
                     attacking.Club.Dynamics.TeamMorale) /
                     GetTeamMoralePerformanceMultiplier(defending.Club.Dynamics.TeamMorale);
@@ -406,7 +413,8 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
-            double foulChance = Clamp(0.12 + defending.Tactics.Pressing * 0.0008, 0.12, 0.20);
+            double foulChance = Clamp(0.12 + defending.Tactics.Pressing * 0.0008 +
+                (defending.AverageDefensiveAggression - 50) * 0.00045, 0.09, 0.24);
             if (random.NextDouble() < foulChance)
             {
                 defending.Fouls++;
@@ -414,7 +422,9 @@ namespace Tactiqon.Simulation.Matches
                 if (fouled != null)
                 {
                     PlayerStats stats = defending.GetStats(fouled);
-                    double bookingChance = Clamp(0.08 + defending.Tactics.Pressing * 0.0005, 0.08, 0.13);
+                    double bookingChance = Clamp(0.08 + defending.Tactics.Pressing * 0.0005 +
+                        (defending.AverageDefensiveAggression - 50) * 0.00035 -
+                        (defending.AverageDiscipline - 50) * 0.00030, 0.04, 0.18);
                     if (random.NextDouble() < bookingChance)
                     {
                         if (stats.YellowCards == 0)
@@ -656,6 +666,22 @@ namespace Tactiqon.Simulation.Matches
             }
             public int WideThreatCount => Active.Count(player =>
                 RoleFor(player) == MatchPlayerRole.Winger || RoleFor(player) == MatchPlayerRole.FullBack);
+            public double AveragePressingIntensity => Active.Count == 0 ? 50 :
+                Active.Average(player => player.Behavior.PressingIntensity);
+            public double AverageDefensiveAggression => Active.Count == 0 ? 50 :
+                Active.Average(player => player.Behavior.DefensiveAggression);
+            public double AverageDiscipline => Active.Count == 0 ? 50 :
+                Active.Average(player => player.MentalAttributes.Discipline);
+            public double AverageAnticipation => Active.Count == 0 ? 50 :
+                Active.Average(player => player.MentalAttributes.Anticipation);
+            public double AverageHoldUpPlay => Active.Count == 0 ? 50 :
+                Active.Average(player => player.Behavior.HoldsUpPlay);
+            public double AverageDribbling => Active.Count == 0 ? 50 :
+                Active.Average(player => player.Behavior.DribblingTendency);
+            public double AverageLeadership => Active.Count == 0 ? 50 :
+                Active.Average(player => player.MentalAttributes.Leadership);
+            public double AverageDetermination => Active.Count == 0 ? 50 :
+                Active.Average(player => player.MentalAttributes.Determination);
             public double DefensiveWidthCoverage
             {
                 get
@@ -751,7 +777,10 @@ namespace Tactiqon.Simulation.Matches
                 double staminaFactor = (100 - player.Attributes.Stamina) * 0.07;
                 double fitnessFactor = (100 - player.Condition.Fitness) * 0.04;
                 double tacticalLoad = (Tactics.Pressing + Tactics.Tempo) / 200.0 * 5.0;
-                return Math.Min(24.0, playingLoad * (staminaFactor + fitnessFactor + tacticalLoad));
+                double individualPressingLoad = player.Behavior.PressingIntensity / 100.0 * 2.0;
+                double workRateLoad = 0.85 + player.MentalAttributes.WorkRate * 0.003;
+                return Math.Min(24.0, playingLoad *
+                    (staminaFactor + fitnessFactor + tacticalLoad + individualPressingLoad) * workRateLoad);
             }
             private MatchPlayerFocus FocusFor(Player player) =>
                 _instructions.TryGetValue(player.Id, out MatchPlayerInstruction instruction)
