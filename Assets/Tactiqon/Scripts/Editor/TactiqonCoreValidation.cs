@@ -1315,6 +1315,36 @@ namespace Tactiqon.Editor
             Require(lowMinutesYouth.Attributes.Pace < highMinutesYouth.Attributes.Pace,
                 "Academy development must use recorded match minutes instead of a fixed youth exposure estimate.");
 
+            string moraleSensitiveId = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                string candidateId = "academy_morale_" + i;
+                Player candidate = CreateValidationPlayer(candidateId, 15);
+                int personality = (candidate.MentalAttributes.Professionalism - 50) / 10 +
+                    (candidate.MentalAttributes.Determination - 50) / 20 +
+                    (candidate.MentalAttributes.Discipline - 50) / 25;
+                int lowMoraleGrowth = candidate.DevelopmentProfile.DevelopmentRate * 85 / 100 +
+                    12 + personality - 5;
+                int highMoraleGrowth = candidate.DevelopmentProfile.DevelopmentRate * 85 / 100 +
+                    12 + personality + 5;
+                if (lowMoraleGrowth < 75 && highMoraleGrowth >= 75 &&
+                    candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
+                {
+                    moraleSensitiveId = candidateId;
+                    break;
+                }
+            }
+            Require(moraleSensitiveId != null,
+                "Development validation must find a youth profile whose growth responds to morale.");
+            Player lowMoraleYouth = CreateValidationPlayer(moraleSensitiveId, 15);
+            Player highMoraleYouth = CreateValidationPlayer(moraleSensitiveId, 15);
+            lowMoraleYouth.Condition.AdjustMorale(-60);
+            highMoraleYouth.Condition.AdjustMorale(40);
+            PlayerDevelopmentEngine.AdvanceSeason(lowMoraleYouth, 0, 100);
+            PlayerDevelopmentEngine.AdvanceSeason(highMoraleYouth, 0, 100);
+            Require(lowMoraleYouth.Attributes.Pace < highMoraleYouth.Attributes.Pace,
+                "High player morale must support seasonal development more effectively than low morale.");
+
             string seniorMinutesSensitiveId = null;
             for (int i = 0; i < 10000; i++)
             {
