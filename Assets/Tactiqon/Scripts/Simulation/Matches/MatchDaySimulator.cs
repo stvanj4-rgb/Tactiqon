@@ -273,6 +273,17 @@ namespace Tactiqon.Simulation.Matches
             return 0.975 + morale * 0.0005;
         }
 
+        /// <summary>
+        /// Individual confidence has a smaller, bounded effect than ability or fitness:
+        /// low morale reduces execution slightly, while high morale provides a modest lift.
+        /// </summary>
+        public static double GetPlayerMoralePerformanceMultiplier(int morale)
+        {
+            if (morale < 0 || morale > 100)
+                throw new ArgumentOutOfRangeException(nameof(morale));
+            return 0.97 + morale * 0.0006;
+        }
+
         private static bool SimulateTeamMinute(TeamRuntime attacking, TeamRuntime defending,
             int minute, Random random, List<MatchEvent> events, bool counterAttack)
         {
@@ -646,14 +657,14 @@ namespace Tactiqon.Simulation.Matches
                     + (player.Behavior.Flair - 50) * 0.018
                     + (player.Behavior.RiskTaking - 50) * 0.012
                     + RoleAttackBonus(player) + FocusAttackBonus(player))
-                    * (1.0 - FatiguePenalty(player) / 100.0))
+                    * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
                     * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012);
             public double AverageDefence => Active.Count == 0 ? 0 :
                 Active.Average(player => (((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
                     + (player.MentalAttributes.Anticipation - 50) * 0.035
                     + (player.MentalAttributes.Concentration - 50) * 0.02
                     + (player.Behavior.PositionalDiscipline - 50) * 0.035)
-                    * (1.0 - FatiguePenalty(player) / 100.0))
+                    * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
                 + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
                 * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012);
@@ -663,10 +674,10 @@ namespace Tactiqon.Simulation.Matches
                     (player.MentalAttributes.Vision - 50) * 0.05 +
                     (player.MentalAttributes.Decisions - 50) * 0.035 +
                     (player.MentalAttributes.Teamwork - 50) * 0.02) *
-                    (1.0 - FatiguePenalty(player) / 100.0)) +
+                    (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale)) +
                 (Lineup.Formation.Midfielders - 3) * 1.5;
             public double AveragePace => Active.Count == 0 ? 0 :
-                Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
+                Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
             public double AverageDefensivePace
             {
                 get
@@ -676,7 +687,7 @@ namespace Tactiqon.Simulation.Matches
                         RoleFor(player) == MatchPlayerRole.FullBack).ToList();
                     if (defenders.Count == 0) return AveragePace;
                     return defenders.Average(player =>
-                        player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
+                        player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
                 }
             }
             public int WideThreatCount => Active.Count(player =>
@@ -714,7 +725,7 @@ namespace Tactiqon.Simulation.Matches
                     return wideDefenders.Average(player =>
                         (player.Attributes.Defending * 0.70 + player.Attributes.Stamina * 0.30 +
                          FocusDefenceBonus(player)) *
-                        (1.0 - FatiguePenalty(player) / 100.0));
+                        (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
                 }
             }
             public double MidfieldControl
@@ -731,7 +742,7 @@ namespace Tactiqon.Simulation.Matches
                          player.Attributes.Technique * 0.30 +
                          player.MentalAttributes.Vision * 0.05 +
                          player.MentalAttributes.Decisions * 0.05) *
-                        (1.0 - FatiguePenalty(player) / 100.0)) +
+                        (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale)) +
                         (Lineup.Formation.Midfielders - 3) * 1.5;
                 }
             }
