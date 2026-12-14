@@ -2880,6 +2880,18 @@ namespace Tactiqon.Editor
                     transferClub.Squads.GetAllPlayers().Count == squadCountBeforeApproval,
                 "Approving a transfer request must authorize negotiations without automatically moving the player.");
 
+            PlayerContractOfferAssessment pressuredRenewal = transferMarket.NegotiateContractRenewal(
+                transferClub.Id, transferTarget.Id, requestDate,
+                transferTarget.Contract.EndDate.AddYears(2), 0);
+            PlayerContractOfferAssessment neutralRenewal = PlayerContractOfferAssessment.Evaluate(
+                transferTarget, 0, requestDate, transferTarget.Contract.EndDate.AddYears(2),
+                true, 0, false);
+            Require(pressuredRenewal.HasApprovedTransferRequest &&
+                    pressuredRenewal.TransferDesirePressure >= 70 &&
+                    pressuredRenewal.RequiredWeeklyWage > neutralRenewal.RequiredWeeklyWage &&
+                    pressuredRenewal.InterestScore < neutralRenewal.InterestScore,
+                "A player who formally requested a transfer must demand stronger retention terms than in a neutral renewal.");
+
             GeneratedFootballWorld promiseWorld = FootballWorldGenerator.Generate(20261223);
             Club promiseClub = promiseWorld.Clubs["valtorra_t1_c01"];
             foreach (Player player in promiseClub.Squads.GetAllPlayers())
