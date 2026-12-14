@@ -23,7 +23,7 @@ namespace Tactiqon.Application.Seasons
             // Keep academy names unique across clubs and seasons, including retired players.
             var usedPlayerNames = new HashSet<string>(
                 world.Players.Values.Concat(world.RetiredPlayers.Values)
-                    .Select(player => player.Name), StringComparer.Ordinal);
+                    .Select(player => player.FullName), StringComparer.Ordinal);
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             {
                 ClubSeasonReport report = ClubSeasonProcessor.Process(
