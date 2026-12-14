@@ -918,6 +918,17 @@ namespace Tactiqon.Editor
             Require(report.PreviousAge == 19 && report.NewAge == 20, "A player must age by one year after seasonal development.");
             Require(player.Attributes != null && player.DevelopmentProfile != null,
                 "Every player must retain attributes and an individual development profile.");
+            Require(player.MentalAttributes != null && player.Behavior != null &&
+                    player.MentalAttributes.Decisions >= 1 && player.MentalAttributes.Decisions <= 100 &&
+                    player.Behavior.RiskTaking >= 1 && player.Behavior.RiskTaking <= 100,
+                "Every player must have valid individual mental and on-pitch behaviour profiles.");
+            Player sameIdentity = CreateValidationPlayer("development_test", 19);
+            Require(player.MentalAttributes.Decisions == sameIdentity.MentalAttributes.Decisions &&
+                    player.MentalAttributes.Professionalism == sameIdentity.MentalAttributes.Professionalism &&
+                    player.Behavior.RiskTaking == sameIdentity.Behavior.RiskTaking &&
+                    player.Behavior.OffBallMovement == sameIdentity.Behavior.OffBallMovement,
+                "A player's mental and behaviour profiles must remain stable when reconstructed from a save.");
+
             Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
                 "Development must preserve valid attribute ranges.");
 
@@ -958,7 +969,8 @@ namespace Tactiqon.Editor
                 lowStats.MatchesPlayed);
             PlayerDevelopmentEngine.AdvanceSeason(shortForm, 0, 100, 8.0m, 4);
             Require(highForm.Attributes.Pace > lowForm.Attributes.Pace &&
-                    highForm.Attributes.Pace == shortForm.Attributes.Pace,
+                    highForm.Attributes.Pace > shortForm.Attributes.Pace &&
+                    lowForm.Attributes.Pace == shortForm.Attributes.Pace,
                 "Sustained high form must improve development, poor form must slow it, and fewer than five appearances must not over-weight a small sample.");
 
             Player lowExposure = CreateValidationPlayer("development_exposure_comparison", 19);
