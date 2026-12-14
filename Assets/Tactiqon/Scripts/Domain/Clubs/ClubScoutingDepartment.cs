@@ -92,6 +92,15 @@ namespace Tactiqon.Domain.Clubs
         internal int ScoutObservedAbility { get; }
         internal int ScoutObservedPotential { get; }
 
+        /// <summary>Uncertainty added as a report ages; estimates drift by one point per 30 days.</summary>
+        public int GetAgeUncertainty(DateTime valuationDate)
+        {
+            if (valuationDate.Date < ReportDate)
+                throw new ArgumentException("A scouting report cannot be evaluated before it was created.", nameof(valuationDate));
+            int ageDays = (valuationDate.Date - ReportDate).Days;
+            return Math.Min(20, ageDays / 30);
+        }
+
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
             int abilityMin, int abilityMax, int developmentMin, int developmentMax,
             string scoutId, int quality, int analystQuality, int observedAbility, int observedPotential)
