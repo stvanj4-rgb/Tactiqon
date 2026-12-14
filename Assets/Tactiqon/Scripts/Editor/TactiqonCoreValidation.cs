@@ -2879,6 +2879,9 @@ namespace Tactiqon.Editor
                     transferMarket.HasApprovedTransferRequest(transferTarget.Id, requestDate) &&
                     transferClub.Squads.GetAllPlayers().Count == squadCountBeforeApproval,
                 "Approving a transfer request must authorize negotiations without automatically moving the player.");
+            Require(transferClub.Dynamics.ManagementTrust == 48 &&
+                    transferClub.Dynamics.TeamMorale == 59,
+                "Approving a departure request must have a modest, persistent effect on club trust and team morale.");
 
             PlayerContractOfferAssessment pressuredRenewal = transferMarket.NegotiateContractRenewal(
                 transferClub.Id, transferTarget.Id, requestDate,
@@ -2929,6 +2932,9 @@ namespace Tactiqon.Editor
 
             promiseMarket.RespondToPlayerRequest(playingTimeRequest.Id,
                 PlayerClubRequestResponse.PromiseMoreMinutes, requestDate);
+            Require(promiseClub.Dynamics.ManagementTrust == 52 &&
+                    promiseClub.Dynamics.TeamMorale == 61,
+                "Making a credible playing-time promise must improve management trust and team morale.");
             Require(playingTimeRequest.Status == PlayerClubRequestStatus.PromiseActive &&
                     playingTimeRequest.PromiseDeadline == requestDate.AddDays(90),
                 "A management response must create a dated, measurable playing-time promise.");
@@ -2948,7 +2954,9 @@ namespace Tactiqon.Editor
                     new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
             int processed = restoredMarket.ProcessPlayerRequestPromises(requestDate.AddDays(90));
             Require(processed == 1 &&
-                    restoredRequest.Status == PlayerClubRequestStatus.Fulfilled,
+                    restoredRequest.Status == PlayerClubRequestStatus.Fulfilled &&
+                    promiseClub.Dynamics.ManagementTrust >= 54,
+                "Fulfilling a player promise must restore management trust.");
                 "A promise must be fulfilled when the player receives the promised additional minutes.");
 
             bool duplicateResponseRejected = false;
