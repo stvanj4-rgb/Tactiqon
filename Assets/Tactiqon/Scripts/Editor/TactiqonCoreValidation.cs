@@ -2437,6 +2437,16 @@ namespace Tactiqon.Editor
             Require(home.Commercial.Stadium.Condition > conditionBefore,
                 "Stadium maintenance must restore condition.");
 
+            var underdogSupporters = new ClubSupporters(15000, 65, 60, 50);
+            underdogSupporters.RecordMatch(2, 0, 30, 80, 1.5);
+            Require(underdogSupporters.Mood > 64 && underdogSupporters.Expectations > 50,
+                "An important underdog victory must boost supporter mood and raise future expectations.");
+
+            var favouriteSupporters = new ClubSupporters(15000, 65, 60, 50);
+            favouriteSupporters.RecordMatch(0, 2, 80, 20, 1.5);
+            Require(favouriteSupporters.Mood < 54 && favouriteSupporters.Expectations < 50,
+                "Losing to a much weaker opponent must cause stronger supporter disappointment.");
+
             int moodBeforeLoss = home.Commercial.Supporters.Mood;
             home.Commercial.Supporters.RecordMatch(0, 3);
             Require(home.Commercial.Supporters.Mood < moodBeforeLoss,
