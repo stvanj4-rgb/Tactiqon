@@ -1187,6 +1187,12 @@ namespace Tactiqon.Editor
             Require(load.FitnessAfter < initialFitness, "A full-intensity match must reduce player fitness.");
             Require(player.Condition.MatchesPlayed == 1 && player.Condition.MinutesPlayed == 90,
                 "Match load must be recorded in the player's condition history.");
+            bool duplicateSameDayMatchBlocked = false;
+            try { PlayerConditionEngine.ApplyMatch(player, new DateTime(2026, 8, 15), 10, 50, 4456); }
+            catch (InvalidOperationException) { duplicateSameDayMatchBlocked = true; }
+            Require(duplicateSameDayMatchBlocked && player.Condition.MatchesPlayed == 1 &&
+                    player.Condition.MinutesPlayed == 90,
+                "A player must not receive duplicate match-condition updates or minutes on the same date.");
             bool duplicateInjuredMatchBlocked = false;
             if (player.Condition.IsInjured)
             {
