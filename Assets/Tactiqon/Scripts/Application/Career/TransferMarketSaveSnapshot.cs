@@ -139,7 +139,6 @@ namespace Tactiqon.Application.Career
         }
 
         [Serializable]
-        [Serializable]
         public sealed class ClubRelationshipData
         {
             public string FirstClubId, SecondClubId;
