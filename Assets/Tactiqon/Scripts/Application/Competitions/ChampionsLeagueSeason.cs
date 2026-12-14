@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Matches;
+
+namespace Tactiqon.Application.Competitions
+{
+    /// <summary>
+    /// Twenty-four-club continental competition: eight-round league phase, a playoff
+    /// that produces twelve additional round-of-16 places, then a sixteen-club knockout.
+    /// </summary>
+    public sealed class ChampionsLeagueSeason
+    {
+        public const int LeaguePhaseRounds = 8;
+        private static readonly Dictionary<string, int> CountryQuotas =
+            new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
+                { "marevia", 4 }, { "lutavsko", 3 }
+            };
+
+        private readonly GeneratedFootballWorld _world;
+        private readonly List<string> _participants;
+        private readonly List<LeagueFixture> _leagueFixtures;
+        private readonly Dictionary<int, MatchDayResult> _leagueResults = new Dictionary<int, MatchDayResult>();
+        private readonly HashSet<int> _playedLeagueRounds = new HashSet<int>();
+        private readonly LeagueTable _table = new LeagueTable();
+        private readonly MatchDaySimulator _simulator = new MatchDaySimulator();
+        private KnockoutCompetitionSeason _playoff;
+        private KnockoutCompetitionSeason _knockout;
+        private List<string> _playoffQualifiers = new List<string>();
+
+        public int SeasonNumber { get; }
+        public IReadOnlyList<string> Participants => _participants.AsReadOnly();
+        public IReadOnlyList<LeagueFixture> LeagueFixtures => _leagueFixtures.AsReadOnly();
+        public IReadOnlyDictionary<int, MatchDayResult> LeagueResults => _leagueResults;
+        public IReadOnlyCollection<int> PlayedLeagueRounds => _playedLeagueRounds;
+        public IReadOnlyList<LeagueTableEntry> Standings => _table.Standings;
+        public bool IsLeaguePhaseComplete => _playedLeagueRounds.Count == LeaguePhaseRounds;
+        public bool IsPlayoffComplete => _playoff != null && _playoff.CompletedFixtures.Count == 8;
+        public bool IsComplete => _knockout != null && _knockout.IsComplete;
+        public string WinnerClubId => IsComplete ? _knockout.WinnerClubId : null;
+        public IReadOnlyList<string> PlayoffQualifiers => _playoffQualifiers.AsReadOnly();
+        public KnockoutCompetitionSeason Playoff => _playoff;
+        public KnockoutCompetitionSeason Knockout => _knockout;
+
+        public ChampionsLeagueSeason(GeneratedFootballWorld world, int seasonNumber, int seed)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            SeasonNumber = seasonNumber;
+            _participants = SelectParticipants(world);
+            if (_participants.Count != 24 ||
+                _participants.Distinct(StringComparer.Ordinal).Count() != 24)
+                throw new InvalidOperationException("Champions League must contain exactly 24 unique clubs.");
+
+            foreach (string clubId in _participants) _table.AddClub(clubId);
+            _leagueFixtures = LeagueScheduleGenerator.CreateDoubleRoundRobin(_participants)
+                .Where(fixture => fixture.Round <= LeaguePhaseRounds).ToList();
+            if (_leagueFixtures.Count != 96)
+                throw new InvalidOperationException("The Champions League league phase must schedule 96 fixtures.");
+        }
+
+        private static List<string> SelectParticipants(GeneratedFootballWorld world)
+        {
+            var selected = new List<string>();
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                if (!CountryQuotas.TryGetValue(country.Id, out int quota))
+                    throw new InvalidOperationException("Champions League country quota is missing: " + country.Id);
+                LeagueDefinition topTier = country.Leagues.Single(item => item.Tier == 1);
+                List<string> ranked = country.LastSeasonTopClubIds != null &&
+                    country.LastSeasonTopClubIds.Count >= quota
+                    ? country.LastSeasonTopClubIds.Take(quota).ToList()
+                    : topTier.ClubIds.OrderByDescending(id => world.Clubs[id].Commercial.Reputation.Value)
+                        .ThenByDescending(id => world.Clubs[id].Squad.Average(player => player.OverallRating))
+                        .ThenBy(id => id, StringComparer.Ordinal).Take(quota).ToList();
+                if (ranked.Count != quota || ranked.Any(id => !topTier.ClubIds.Contains(id)))
+                    throw new InvalidOperationException("Champions League qualifiers must be retained top-flight clubs.");
+                selected.AddRange(ranked);
+            }
+            return selected;
+        }
+
+        public IReadOnlyList<MatchDayResult> PlayLeagueRound(int round, DateTime matchDate, int seed)
+        {
+            if (round < 1 || round > LeaguePhaseRounds) throw new ArgumentOutOfRangeException(nameof(round));
+            if (_playoff != null) throw new InvalidOperationException("The Champions League league phase is already closed.");
+            if (!_playedLeagueRounds.Add(round))
+                throw new InvalidOperationException("This Champions League league round has already been played.");
+
+            var results = new List<MatchDayResult>();
+            for (int index = 0; index < _leagueFixtures.Count; index++)
+            {
+                LeagueFixture fixture = _leagueFixtures[index];
+                if (fixture.Round != round) continue;
+                Club home = _world.Clubs[fixture.HomeClubId];
+                Club away = _world.Clubs[fixture.AwayClubId];
+                int matchSeed = seed ^ StableHash("champions_league") ^ (round * 7919) ^ (index * 104729);
+                MatchLineup homeLineup = BuildLineup(home, matchSeed);
+                MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
+                MatchTactics homeTactics = BuildTactics(home);
+                MatchTactics awayTactics = BuildTactics(away);
+                string matchId = "champions_league_season_" + SeasonNumber +
+                    "_round_" + round + "_fixture_" + index;
+                var settings = new MatchDaySettings(matchSeed, SeasonNumber, matchDate, 70, matchId);
+                MatchDayResult result = _simulator.Simulate(home, away, homeLineup, awayLineup,
+                    homeTactics, awayTactics, settings);
+                _table.RecordMatch(home.Id, away.Id, result.HomeGoals, result.AwayGoals);
+                home.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+                away.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+                home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
+                    away.Commercial.Reputation.Value, 1.2, 1.0, result.HomeGoals, result.AwayGoals);
+                _leagueResults.Add(index, result);
+                results.Add(result);
+            }
+            if (results.Count != 12)
+                throw new InvalidOperationException("Every Champions League round must contain twelve fixtures.");
+            return results.AsReadOnly();
+        }
+
+        public IReadOnlyList<MatchDayResult> PlayPlayoff(DateTime matchDate, int seed)
+        {
+            if (!IsLeaguePhaseComplete)
+                throw new InvalidOperationException("All eight Champions League league rounds must finish before the playoff.");
+            if (_playoff != null) throw new InvalidOperationException("The Champions League playoff has already been played.");
+
+            List<string> ranked = _table.Standings.Select(item => item.ClubId).ToList();
+            List<string> directByes = ranked.Skip(4).Take(4).ToList();
+            List<string> playoffTeams = ranked.Skip(8).Take(16).ToList();
+            _playoff = new KnockoutCompetitionSeason("champions_league_playoff", _world,
+                SeasonNumber, playoffTeams, seed);
+            IReadOnlyList<KnockoutFixture> results = _playoff.PlayRound(matchDate, seed);
+            _playoffQualifiers = directByes.Concat(results.Select(item => item.WinnerClubId))
+                .Distinct(StringComparer.Ordinal).ToList();
+            if (_playoffQualifiers.Count != 12)
+                throw new InvalidOperationException("Champions League playoff must produce twelve round-of-16 qualifiers.");
+            List<string> roundOf16 = ranked.Take(4).Concat(_playoffQualifiers).ToList();
+            if (roundOf16.Count != 16 || roundOf16.Distinct(StringComparer.Ordinal).Count() != 16)
+                throw new InvalidOperationException("Champions League round of 16 must contain sixteen unique clubs.");
+            _knockout = new KnockoutCompetitionSeason("champions_league_knockout",
+                _world, SeasonNumber, roundOf16, seed ^ StableHash("round_of_16"));
+            return results.Where(item => item.Result != null).Select(item => item.Result).ToList().AsReadOnly();
+        }
+
+        public IReadOnlyList<MatchDayResult> PlayKnockoutRound(DateTime matchDate, int seed)
+        {
+            if (_knockout == null)
+                throw new InvalidOperationException("Champions League playoff must finish before the round of 16.");
+            if (_knockout.IsComplete)
+                throw new InvalidOperationException("Champions League season is already complete.");
+            return _knockout.PlayRound(matchDate, seed).Select(item => item.Result).ToList().AsReadOnly();
+        }
+
+        private static MatchLineup BuildLineup(Club club, int seed)
+        {
+            MatchFormation formation = (seed & int.MaxValue) % 3 == 0
+                ? MatchFormation.Create433()
+                : (seed & int.MaxValue) % 3 == 1
+                    ? MatchFormation.Create4231() : MatchFormation.Create442();
+            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendFirstTeam(club, formation);
+            List<Player> starters = recommendation.StartingEleven.ToList();
+            List<Player> bench = recommendation.Bench.ToList();
+            var substitutions = new List<PlannedSubstitution>();
+            int changes = Math.Min(3, bench.Count);
+            for (int i = 0; i < changes; i++)
+                substitutions.Add(new PlannedSubstitution(60 + i * 10, starters[10 - i].Id, bench[i].Id));
+            return new MatchLineup(club, ClubTeamType.FirstTeam,
+                starters.Select(player => player.Id), bench.Select(player => player.Id),
+                substitutions, formation);
+        }
+
+        private static MatchTactics BuildTactics(Club club)
+        {
+            double passing = club.Squad.Average(player => player.Attributes.Passing);
+            double stamina = club.Squad.Average(player => player.Attributes.Stamina);
+            double pace = club.Squad.Average(player => player.Attributes.Pace);
+            return new MatchTactics(Clamp((int)Math.Round(38 + stamina * 0.25), 35, 70),
+                Clamp((int)Math.Round(45 + passing * 0.18), 35, 72), 50,
+                Clamp((int)Math.Round(40 + pace * 0.17), 35, 68), 50);
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked { int hash = 17; foreach (char character in value) hash = hash * 31 + character; return hash; }
+        }
+
+        private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+    }
+}
