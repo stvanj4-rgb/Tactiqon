@@ -25,6 +25,8 @@ namespace Tactiqon.Domain.Players
         public PlayerCareerStatus CareerStatus { get; private set; }
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
         public int OverallRating => PlayerRatingCalculator.GetOverall(this);
+        public string PlayingStyle => Behavior.PlayingStyle(PrimaryPosition, Attributes);
+        public string PersonalityLabel => MentalAttributes.PersonalityLabel;
 
         public Player(string id, string fullName, int age, string primaryPosition, PlayerAttributes attributes)
         {
@@ -43,8 +45,7 @@ namespace Tactiqon.Domain.Players
             MentalAttributes = PlayerMentalAttributes.CreateFor(id);
             Behavior = PlayerBehaviorProfile.CreateFor(id);
             CareerStatus = PlayerCareerStatus.Active;
-            int overall = (attributes.Pace + attributes.Shooting + attributes.Passing + attributes.Technique +
-                attributes.Defending + attributes.Physical + attributes.Stamina) / 7;
+            int overall = OverallRating;
             Contract = new PlayerContract(new DateTime(2026, 7, 1), new DateTime(2029, 6, 30),
                 200 + overall * 30L);
         }
