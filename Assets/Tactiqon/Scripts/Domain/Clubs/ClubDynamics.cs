@@ -108,12 +108,11 @@ namespace Tactiqon.Domain.Clubs
             TeamMorale = teamMorale;
             Chemistry = chemistry;
             ManagementTrust = managementTrust;
-            if (!string.IsNullOrWhiteSpace(captainPlayerId))
-                SetCaptain(captainPlayerId, squad);
-            else
-                CaptainPlayerId = null;
+            CaptainPlayerId = null;
             ViceCaptainPlayerId = null;
             _leadershipGroupPlayerIds.Clear();
+            if (!string.IsNullOrWhiteSpace(captainPlayerId))
+                SetCaptain(captainPlayerId, squad);
             if (!string.IsNullOrWhiteSpace(viceCaptainPlayerId))
                 SetViceCaptain(viceCaptainPlayerId, squad);
             if (leadershipGroupPlayerIds != null)
