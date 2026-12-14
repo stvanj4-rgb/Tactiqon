@@ -92,7 +92,7 @@ namespace Tactiqon.Domain.Clubs
         internal int ScoutObservedAbility { get; }
         internal int ScoutObservedPotential { get; }
 
-        /// <summary>Uncertainty added as a report ages; estimates drift by one point per 30 days.</summary>
+        /// <summary>Uncertainty added as a report ages; estimates widen by one point per 30 days, up to 20 points.</summary>
         public int GetAgeUncertainty(DateTime valuationDate)
         {
             if (valuationDate.Date < ReportDate)
@@ -100,6 +100,25 @@ namespace Tactiqon.Domain.Clubs
             int ageDays = (valuationDate.Date - ReportDate).Days;
             return Math.Min(20, ageDays / 30);
         }
+
+        /// <summary>Returns the current lower ability estimate after accounting for report age.</summary>
+        public int GetCurrentEstimatedAbilityMin(DateTime valuationDate) =>
+            Clamp(EstimatedAbilityMin - GetAgeUncertainty(valuationDate), 1, 100);
+
+        /// <summary>Returns the current upper ability estimate after accounting for report age.</summary>
+        public int GetCurrentEstimatedAbilityMax(DateTime valuationDate) =>
+            Clamp(EstimatedAbilityMax + GetAgeUncertainty(valuationDate), 1, 100);
+
+        /// <summary>Returns the current lower development estimate after accounting for report age.</summary>
+        public int GetCurrentEstimatedDevelopmentMin(DateTime valuationDate) =>
+            Clamp(EstimatedDevelopmentMin - GetAgeUncertainty(valuationDate), 1, 100);
+
+        /// <summary>Returns the current upper development estimate after accounting for report age.</summary>
+        public int GetCurrentEstimatedDevelopmentMax(DateTime valuationDate) =>
+            Clamp(EstimatedDevelopmentMax + GetAgeUncertainty(valuationDate), 1, 100);
+
+        private static int Clamp(int value, int min, int max) =>
+            value < min ? min : value > max ? max : value;
 
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
             int abilityMin, int abilityMax, int developmentMin, int developmentMax,
