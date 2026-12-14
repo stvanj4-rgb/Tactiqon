@@ -1032,7 +1032,10 @@ namespace Tactiqon.Editor
                     CreateValidationPlayer("mixed_first_3", 27),
                     CreateValidationPlayer("mixed_first_4", 28)
                 }, true);
-            for (int i = 0; i < 8; i++)
+            mixedLineupClub.Squads.AddPlayer(ClubTeamType.BTeam,
+                new Player("mixed_b_0", "Mixed B Goalkeeper", 18, "Goalkeeper",
+                    new PlayerAttributes(50, 50, 50, 50, 50, 50, 50)));
+            for (int i = 1; i < 8; i++)
                 mixedLineupClub.Squads.AddPlayer(ClubTeamType.BTeam,
                     CreateValidationPlayer("mixed_b_" + i, 18));
             var mixedLineup = new MatchLineup(mixedLineupClub, ClubTeamType.BTeam,
@@ -1042,6 +1045,15 @@ namespace Tactiqon.Editor
                     mixedLineup.StartingEleven.Count(player =>
                         mixedLineupClub.Squad.Any(first => first.Id == player.Id)) == 3,
                 "B-team lineups must accept up to three eligible first-team players.");
+            MatchSquadRecommendation bTeamRecommendation =
+                MatchSquadAnalyzer.RecommendBTeam(mixedLineupClub, MatchFormation.Create433());
+            MatchLineup recommendedBTeamLineup =
+                MatchSquadAnalyzer.CreateLineup(mixedLineupClub, bTeamRecommendation);
+            Require(bTeamRecommendation.Team == ClubTeamType.BTeam &&
+                    recommendedBTeamLineup.StartingEleven.Count == 11 &&
+                    recommendedBTeamLineup.StartingEleven.Count(player =>
+                        mixedLineupClub.Squad.Any(first => first.Id == player.Id)) <= 3,
+                "B-team squad recommendations must build valid mixed lineups without exceeding first-team eligibility.");
 
             bool mixedLineupFourthRejected = false;
             try
