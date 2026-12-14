@@ -4,6 +4,7 @@ using System.Linq;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Transfers;
+using Tactiqon.Application.Seasons;
 
 namespace Tactiqon.Application.Transfers
 {
@@ -62,7 +63,12 @@ namespace Tactiqon.Application.Transfers
                 long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
                 if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
 
-                double score = CalculateAiRecruitmentFit(buyer, player, overall);
+                double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
+                PlayerTransferDesireAssessment desire =
+                    PlayerTransferDesireAssessment.Evaluate(seller, player, date);
+                // Unhappy, underused players are more realistic targets, while ability
+                // and positional need remain the main drivers of recruitment decisions.
+                double score = recruitmentFit + desire.InterestScore * 0.12;
                 if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
 
