@@ -971,7 +971,11 @@ namespace Tactiqon.Editor
             {
                 string candidateId = "development_form_" + i;
                 Player candidate = CreateValidationPlayer(candidateId, 19);
-                int baseline = candidate.DevelopmentProfile.DevelopmentRate * 85 / 100 + 12;
+                int personalityGrowth = (candidate.MentalAttributes.Professionalism - 50) / 10 +
+                    (candidate.MentalAttributes.Determination - 50) / 20 +
+                    (candidate.MentalAttributes.Discipline - 50) / 25;
+                int baseline = candidate.DevelopmentProfile.DevelopmentRate * 85 / 100 +
+                    12 + personalityGrowth;
                 if (baseline < 75 && baseline + 5 >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
                 {
@@ -1194,8 +1198,11 @@ namespace Tactiqon.Editor
                 string candidateId = "academy_minutes_" + i;
                 Player candidate = CreateValidationPlayer(candidateId, 15);
                 int rate = candidate.DevelopmentProfile.DevelopmentRate;
-                int lowExposureGrowth = rate * 73 / 100 + 12;
-                int highExposureGrowth = rate * 81 / 100 + 12;
+                int personalityGrowth = (candidate.MentalAttributes.Professionalism - 50) / 10 +
+                    (candidate.MentalAttributes.Determination - 50) / 20 +
+                    (candidate.MentalAttributes.Discipline - 50) / 25;
+                int lowExposureGrowth = rate * 73 / 100 + 12 + personalityGrowth;
+                int highExposureGrowth = rate * 81 / 100 + 12 + personalityGrowth;
                 if (lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
                 {
@@ -1232,8 +1239,11 @@ namespace Tactiqon.Editor
                 // The engine applies its late-peak adjustment only within two years
                 // of the individual player's peak age.
                 int ageAdjustment = 25 >= candidate.DevelopmentProfile.PeakAge - 2 ? 10 : 0;
-                int lowExposureGrowth = rate * 71 / 100 - ageAdjustment;
-                int highExposureGrowth = rate * 119 / 100 - ageAdjustment;
+                int personalityGrowth = (candidate.MentalAttributes.Professionalism - 50) / 10 +
+                    (candidate.MentalAttributes.Determination - 50) / 20 +
+                    (candidate.MentalAttributes.Discipline - 50) / 25;
+                int lowExposureGrowth = rate * 71 / 100 - ageAdjustment + personalityGrowth;
+                int highExposureGrowth = rate * 119 / 100 - ageAdjustment + personalityGrowth;
                 if (candidate.DevelopmentProfile.PeakAge > 25 &&
                     lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
