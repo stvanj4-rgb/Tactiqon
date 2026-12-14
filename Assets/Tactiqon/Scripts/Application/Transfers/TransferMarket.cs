@@ -212,6 +212,31 @@ namespace Tactiqon.Application.Transfers
                 offerDate, offeredEndDate, offeredByCurrentClub);
         }
 
+        /// <summary>
+        /// Negotiates a renewal with an existing player. A rejected offer leaves the
+        /// current contract and club finances unchanged.
+        /// </summary>
+        public PlayerContractOfferAssessment NegotiateContractRenewal(string clubId,
+            string playerId, DateTime date, DateTime newEndDate, long offeredWeeklyWage)
+        {
+            Club club = GetClub(clubId);
+            Player player = GetPlayer(playerId);
+            LoanAgreement activeLoan = GetActiveLoan(playerId);
+            string permanentClubId = activeLoan == null ? FindOwner(playerId)?.Id : activeLoan.ParentClubId;
+            if (permanentClubId != clubId)
+                throw new InvalidOperationException("Only the player's permanent parent club may negotiate a renewal.");
+            if (player.Contract.IsExpired(date))
+                throw new InvalidOperationException("An expired contract cannot be renewed; sign the player as a free agent instead.");
+            if (newEndDate.Date <= player.Contract.EndDate.Date)
+                throw new ArgumentException("A renewal must extend the player's current contract.", nameof(newEndDate));
+
+            PlayerContractOfferAssessment assessment = AssessPlayerContractOffer(
+                player, offeredWeeklyWage, date, newEndDate, true);
+            if (assessment.IsAcceptable)
+                RenewContract(clubId, playerId, date, newEndDate, offeredWeeklyWage);
+            return assessment;
+        }
+
         public void RenewContract(string clubId, string playerId, DateTime date, DateTime newEndDate, long newWeeklyWage)
         {
             Club club = GetClub(clubId);
