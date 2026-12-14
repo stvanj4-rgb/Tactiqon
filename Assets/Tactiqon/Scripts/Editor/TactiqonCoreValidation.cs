@@ -1120,8 +1120,11 @@ namespace Tactiqon.Editor
                     progressionWorld.Seed ^ (12345 + index));
             }
             var worldCompetitions = new WorldCompetitionManager(progressionWorld, 1);
-            Require(worldCompetitions.BTeamCompetitions.LeagueCount == 2,
-                "Four eligible clubs in a country must create two separate B-team divisions.");
+            Require(worldCompetitions.BTeamCompetitions.LeagueCount == 10 &&
+                    progressionWorld.World.Countries.All(country =>
+                        worldCompetitions.BTeamCompetitions.Leagues.ContainsKey(country.Id + "_b1") &&
+                        worldCompetitions.BTeamCompetitions.Leagues.ContainsKey(country.Id + "_b2")),
+                "Every country must have two independent B-team divisions with dynamically seeded participants.");
             int seniorClubMatchesBeforeReserveSeason = progressionClub.CompetitionHistory.MatchesPlayed;
             worldCompetitions.BTeamCompetitions.PlayRound(1, new DateTime(2026, 8, 14), 771);
             worldCompetitions.BTeamCompetitions.PlayRound(2, new DateTime(2026, 8, 21), 772);
@@ -1140,7 +1143,7 @@ namespace Tactiqon.Editor
                     restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(2),
                 "B-team fixtures, standings and played-round state must survive competition save/load.");
             LeagueMovementReport reserveMovement = worldCompetitions.BTeamCompetitions.FinalizeSeason();
-            Require(reserveMovement.Movements.Count == 2 &&
+            Require(reserveMovement.Movements.Count == 10 &&
                     worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count == 2 &&
                     worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count == 2,
                 "B-team season closure must exchange one club between the two reserve divisions.");
