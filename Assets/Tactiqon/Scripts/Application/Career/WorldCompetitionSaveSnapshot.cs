@@ -261,14 +261,17 @@ namespace Tactiqon.Application.Career
                     .Select(pair => MatchDayResultData.Capture(pair.Key, pair.Value)).ToArray()
             };
 
-            public LeagueSeason RestoreBTeam(GeneratedFootballWorld world,
-                BTeamCompetitionManager manager)
+            public LeagueSeason RestoreBTeam(GeneratedFootballWorld world)
             {
                 Validate();
-                if (manager == null) throw new ArgumentNullException(nameof(manager));
-                HashSet<string> expected = new HashSet<string>(manager.GetDivisionClubIds(LeagueId), StringComparer.Ordinal);
-                if (!expected.SetEquals(Standings.Select(item => item.ClubId)))
-                    throw new FormatException("Saved B-team division does not match current B-team membership.");
+                if (world == null) throw new ArgumentNullException(nameof(world));
+                string countryId = LeagueId.Substring(0, LeagueId.Length - 3);
+                HashSet<string> members = new HashSet<string>(Standings.Select(item => item.ClubId), StringComparer.Ordinal);
+                if (members.Count != Standings.Length || members.Count < 2 || members.Count % 2 != 0 ||
+                    members.Any(id => !world.Clubs.TryGetValue(id, out var club) ||
+                        club.CountryId != countryId || !club.Squads.IsBTeamUnlocked ||
+                        club.Squads.GetPlayers(Tactiqon.Domain.Clubs.ClubTeamType.BTeam).Count < 11))
+                    throw new FormatException("Saved B-team division contains an invalid participant.");
                 var fixtures = Fixtures.Select(item => item.Restore()).ToList();
                 var table = Standings.Select(item => item.Restore()).ToList();
                 var season = new LeagueSeason(LeagueId, fixtures, table);
