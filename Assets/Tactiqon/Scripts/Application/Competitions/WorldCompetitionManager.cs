@@ -50,6 +50,9 @@ namespace Tactiqon.Application.Competitions
         public DomesticCupManager DomesticCups => _domesticCups;
         public ChampionsLeagueSeason ChampionsLeague => _championsLeague;
         public LeagueMovementReport LastBTeamMovementReport { get; private set; }
+        public bool IsSeasonReadyToFinalize =>
+            _leagues.Values.All(league => league.IsComplete) &&
+            _bTeamCompetitions.IsComplete && _domesticCups.IsComplete && _championsLeague.IsComplete;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
