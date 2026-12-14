@@ -8,16 +8,33 @@ namespace Tactiqon.Simulation.Players
     {
         public static PlayerDevelopmentReport AdvanceSeason(Player player, int minutesPlayed, int trainingQuality)
         {
+            return AdvanceSeason(player, minutesPlayed, trainingQuality, 0m, 0);
+        }
+
+        public static PlayerDevelopmentReport AdvanceSeason(Player player, int minutesPlayed,
+            int trainingQuality, decimal averageRating, int appearances)
+        {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (!player.IsActive) throw new InvalidOperationException("A retired player cannot be developed.");
             if (minutesPlayed < 0) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
             if (trainingQuality < 1 || trainingQuality > 150) throw new ArgumentOutOfRangeException(nameof(trainingQuality));
+            if (averageRating < 0m || averageRating > 10m) throw new ArgumentOutOfRangeException(nameof(averageRating));
+            if (appearances < 0) throw new ArgumentOutOfRangeException(nameof(appearances));
 
             PlayerAttributes before = player.Attributes;
             PlayerDevelopmentProfile profile = player.DevelopmentProfile;
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
             int growthFactor = profile.DevelopmentRate * (35 + trainingQuality / 2 + exposure / 2) / 100;
+            // A sustained run of strong performances accelerates development slightly;
+            // poor form can slow it, while fewer than five appearances are too small a sample.
+            if (appearances >= 5)
+            {
+                if (averageRating >= 7.5m) growthFactor += 5;
+                else if (averageRating >= 6.5m) growthFactor += 2;
+                else if (averageRating > 0m && averageRating < 5.5m) growthFactor -= 4;
+            }
+            growthFactor = Math.Max(1, growthFactor);
             // Players mature at different rates: the late-teen years are the strongest
             // development window, while players approaching their peak progress more slowly.
             if (age < 21) growthFactor += 12;
