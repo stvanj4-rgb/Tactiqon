@@ -14,7 +14,7 @@ namespace Tactiqon.Application.Career
     [Serializable]
     public sealed class WorldCompetitionSaveSnapshot
     {
-        public int SchemaVersion = 1;
+        public int SchemaVersion = 2;
         public int SeasonNumber;
         public LeagueData[] Leagues;
         public LeagueData[] AcademyLeagues;
@@ -138,7 +138,7 @@ namespace Tactiqon.Application.Career
 
         public void Validate()
         {
-            if (SchemaVersion != 1) throw new FormatException("Unsupported world competition snapshot version.");
+            if (SchemaVersion < 1 || SchemaVersion > 2) throw new FormatException("Unsupported world competition snapshot version.");
             if (SeasonNumber < 1 || Leagues == null || PlayedWorldRounds == null)
                 throw new FormatException("World competition snapshot is missing required data.");
             var leagueIds = new HashSet<string>(StringComparer.Ordinal);
