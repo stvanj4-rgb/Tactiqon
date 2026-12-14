@@ -61,6 +61,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerRelationships();
                 ValidateClubLeadershipHierarchy();
                 ValidatePlayerAgentNegotiations();
+                ValidateClubTransferRelationships();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
@@ -3134,6 +3135,44 @@ namespace Tactiqon.Editor
                     assessment.AgentWageDemandPressure == first.WageDemandPressure &&
                     assessment.RequiredWeeklyWage >= 0,
                 "A player's agent must participate in contract assessment and expose their negotiation influence.");
+        }
+
+        private static void ValidateClubTransferRelationships()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261234);
+            Club seller = world.Clubs["valtorra_t1_c01"];
+            Club buyer = world.Clubs["castelia_t1_c01"];
+            DateTime date = new DateTime(2026, 8, 14);
+            TransferMarket market = TransferMarket.ForWorld(world);
+            ClubTransferRelationship relationship = market.GetClubRelationship(seller.Id, buyer.Id);
+            Require(relationship.Trust == 50 && relationship.Rivalry == 0,
+                "A new club relationship must begin neutral.");
+            relationship.SetRivalry(80);
+
+            TransferOffer rejected = market.MakeOffer("relationship_rejected",
+                seller.Squad[0].Id, buyer.Id, 1000, date);
+            market.RejectOffer(rejected.Id);
+            Require(relationship.Trust == 49 && relationship.RejectedOffers == 1,
+                "Rejecting an offer must modestly reduce trust between the clubs.");
+
+            TransferOffer accepted = market.MakeOffer("relationship_accepted",
+                seller.Squad[1].Id, buyer.Id, 1000, date);
+            market.AcceptOffer(accepted.Id);
+            market.CompleteTransfer(accepted.Id, ClubTeamType.FirstTeam, date);
+            Require(relationship.Trust == 54 && relationship.AcceptedOffers == 1 &&
+                    relationship.CompletedTransfers == 1 && relationship.Rivalry == 80,
+                "A completed transfer must improve negotiating trust while preserving rivalry.");
+
+            TransferMarketSaveSnapshot snapshot = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(market).ToJson());
+            TransferMarket restored = snapshot.Restore(world);
+            ClubTransferRelationship restoredRelationship = restored.GetClubRelationship(seller.Id, buyer.Id);
+            Require(restoredRelationship.Trust == relationship.Trust &&
+                    restoredRelationship.Rivalry == relationship.Rivalry &&
+                    restoredRelationship.AcceptedOffers == 1 &&
+                    restoredRelationship.RejectedOffers == 1 &&
+                    restoredRelationship.CompletedTransfers == 1,
+                "Club trust, rivalry and transfer history must survive transfer-market save/load.");
         }
 
         private static void ValidateClubLeadershipHierarchy()
