@@ -318,7 +318,7 @@ namespace Tactiqon.Application.Competitions
         private static bool IsChampionsLeagueScheduledRound(int round)
         {
             return (round >= 2 && round <= 30 && (round - 2) % 4 == 0) ||
-                round == 32 || round == 34 || round == 36 || round == 38 || round == 40;
+                (round >= 31 && round <= 35);
         }
 
         private IReadOnlyList<MatchDayResult> PlayChampionsLeagueRound(int worldRound,
@@ -327,7 +327,7 @@ namespace Tactiqon.Application.Competitions
             if (worldRound >= 2 && worldRound <= 30 && (worldRound - 2) % 4 == 0)
                 return _championsLeague.PlayLeagueRound((worldRound - 2) / 4 + 1,
                     matchDate, seed ^ StableHash("champions_league"));
-            if (worldRound == 32)
+            if (worldRound == 31)
                 return _championsLeague.PlayPlayoff(matchDate, seed ^ StableHash("champions_playoff"));
             return _championsLeague.PlayKnockoutRound(matchDate,
                 seed ^ StableHash("champions_knockout") ^ worldRound);
