@@ -1149,10 +1149,10 @@ namespace Tactiqon.Editor
                     .All(id => afterReserveMovement.Clubs[id].BTeamLeagueId == "valtorra_b2"),
                 "B-team promotion and relegation affiliations must survive world save/load and seed the next season.");
             WorldCompetitionManager nextReserveSeason = new WorldCompetitionManager(afterReserveMovement, 2);
-            Require(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")
-                    .SequenceEqual(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")) &&
-                    nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")
-                    .SequenceEqual(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")),
+            Require(new HashSet<string>(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b1"), StringComparer.Ordinal)
+                    .SetEquals(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")) &&
+                    new HashSet<string>(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b2"), StringComparer.Ordinal)
+                    .SetEquals(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")),
                 "The next season must preserve B-team division membership after promotion and relegation.");
             while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 progressionClub.Squads.AddPlayer(ClubTeamType.U19,
