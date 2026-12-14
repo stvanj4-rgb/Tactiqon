@@ -123,7 +123,13 @@ namespace Tactiqon.Application.Transfers
 
             List<Player> candidates = GetContractedPlayersAvailable(date)
                 .Where(player => player.Age <= 31)
-                .OrderByDescending(player => EstimateMarketValue(player, date))
+                .OrderByDescending(player =>
+                {
+                    Club currentClub = FindOwner(player.Id);
+                    return currentClub == null ? 0 :
+                        PlayerTransferDesireAssessment.Evaluate(currentClub, player, date).InterestScore;
+                })
+                .ThenByDescending(player => EstimateMarketValue(player, date))
                 .ThenBy(player => player.Id, StringComparer.Ordinal)
                 .ToList();
             if (candidates.Count == 0) return Array.Empty<TransferOffer>();
