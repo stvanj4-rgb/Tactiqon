@@ -24,6 +24,7 @@ namespace Tactiqon.Application.Competitions
         private readonly AcademyCompetitionManager _academyCompetitions;
         private readonly BTeamCompetitionManager _bTeamCompetitions;
         private readonly DomesticCupManager _domesticCups;
+        private readonly ChampionsLeagueSeason _championsLeague;
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
         private bool _seasonFinalized;
@@ -47,6 +48,7 @@ namespace Tactiqon.Application.Competitions
         public AcademyCompetitionManager AcademyCompetitions => _academyCompetitions;
         public BTeamCompetitionManager BTeamCompetitions => _bTeamCompetitions;
         public DomesticCupManager DomesticCups => _domesticCups;
+        public ChampionsLeagueSeason ChampionsLeague => _championsLeague;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
@@ -169,6 +171,8 @@ namespace Tactiqon.Application.Competitions
             _bTeamCompetitions = new BTeamCompetitionManager(world, seasonNumber);
             _domesticCups = new DomesticCupManager(world, seasonNumber,
                 world.Seed ^ StableHash("domestic_cups"));
+            _championsLeague = new ChampionsLeagueSeason(world, seasonNumber,
+                world.Seed ^ StableHash("champions_league"));
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
@@ -196,6 +200,8 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Every B-team league fixture must be completed before reserve promotion and relegation.");
             if (!_domesticCups.IsComplete)
                 throw new InvalidOperationException("Every domestic cup must be completed before the world season can close.");
+            if (!_championsLeague.IsComplete)
+                throw new InvalidOperationException("The Champions League final must be completed before the world season can close.");
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
             _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
@@ -283,18 +289,41 @@ namespace Tactiqon.Application.Competitions
                 }
             }
 
-            if (fixturesProcessed == 0 && _deferredManagedRound == null)
+            bool championsLeagueRound = IsChampionsLeagueScheduledRound(round);
+            if (fixturesProcessed == 0 && _deferredManagedRound == null && !championsLeagueRound)
                 throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
             if (!deferManagedMatch)
             {
-                _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
+                if (_academyCompetitions.Leagues.Values.Any(league =>
+                    league.Fixtures.Any(fixture => fixture.Round == round)))
+                    _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
                 results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate, seed ^ StableHash("b_teams")));
                 if (round % 4 == 0 && round / 4 <= 7)
                     results.AddRange(_domesticCups.PlayRound(round / 4, matchDate,
                         seed ^ StableHash("domestic_cups")));
+                if (championsLeagueRound)
+                    results.AddRange(PlayChampionsLeagueRound(round, matchDate, seed));
                 _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
+        }
+
+        private static bool IsChampionsLeagueScheduledRound(int round)
+        {
+            return (round >= 2 && round <= 30 && (round - 2) % 4 == 0) ||
+                round == 32 || round == 34 || round == 36 || round == 38 || round == 40;
+        }
+
+        private IReadOnlyList<MatchDayResult> PlayChampionsLeagueRound(int worldRound,
+            DateTime matchDate, int seed)
+        {
+            if (worldRound >= 2 && worldRound <= 30 && (worldRound - 2) % 4 == 0)
+                return _championsLeague.PlayLeagueRound((worldRound - 2) / 4 + 1,
+                    matchDate, seed ^ StableHash("champions_league"));
+            if (worldRound == 32)
+                return _championsLeague.PlayPlayoff(matchDate, seed ^ StableHash("champions_playoff"));
+            return _championsLeague.PlayKnockoutRound(matchDate,
+                seed ^ StableHash("champions_knockout") ^ worldRound);
         }
 
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
@@ -332,12 +361,17 @@ namespace Tactiqon.Application.Competitions
                 pending.MatchImportance, pending.WeatherFactor,
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
-            _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
+            if (_academyCompetitions.Leagues.Values.Any(league =>
+                league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
+                _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
             pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate,
                 pending.Settings.Seed ^ StableHash("b_teams")));
             if (pending.Round % 4 == 0 && pending.Round / 4 <= 7)
                 pending.Results.AddRange(_domesticCups.PlayRound(pending.Round / 4, pending.MatchDate,
                     pending.Settings.Seed ^ StableHash("domestic_cups")));
+            if (IsChampionsLeagueScheduledRound(pending.Round))
+                pending.Results.AddRange(PlayChampionsLeagueRound(pending.Round, pending.MatchDate,
+                    pending.Settings.Seed ^ StableHash("champions_league")));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
