@@ -13,10 +13,11 @@ namespace Tactiqon.Simulation.Players
             { "Goalkeeper", "Centre Back", "Full Back", "Defensive Midfielder", "Central Midfielder",
               "Attacking Midfielder", "Winger", "Striker" };
 
-        public static IReadOnlyList<Player> GenerateCohort(string clubId, string countryId, int seasonNumber, int count, int seed)
+        public static IReadOnlyList<Player> GenerateCohort(string clubId, string countryId, int seasonNumber,
+            int count, int seed, HashSet<string> usedNames = null)
         {
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
-            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false);
+            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false, usedNames);
         }
 
         public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId,
