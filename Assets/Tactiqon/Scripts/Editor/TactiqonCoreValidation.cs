@@ -3115,7 +3115,7 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261231);
             Club club = world.Clubs["valtorra_t1_c01"];
-            List<Player> squad = club.Squads.GetAllPlayers().Where(player => player.IsActive).ToList();
+            List<Player> squad = club.Squad.Where(player => player.IsActive).ToList();
             List<Player> leaders = squad.OrderByDescending(player => player.MentalAttributes.Leadership)
                 .ThenBy(player => player.Id, StringComparer.Ordinal).Take(5).ToList();
             Require(leaders.Count == 5, "A full senior leadership group requires five available players.");
