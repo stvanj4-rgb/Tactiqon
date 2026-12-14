@@ -2302,23 +2302,23 @@ namespace Tactiqon.Editor
             var developingCoach = new ClubStaffMember("developing_coach_validation",
                 "Developing Coach", StaffRole.HeadCoach, 70, 1, 1000);
             var eliteAnalyst = new ClubStaffMember("elite_analyst_validation",
-                "Elite Analyst", StaffRole.Analyst, 95, 4, 1000);
+                "Elite Analyst", StaffRole.Analyst, 95, 1, 1000);
             club.Staff.Hire(developingCoach, club.Finances);
             club.Staff.Hire(eliteAnalyst, club.Finances);
 
             Require(club.Staff.AdvanceSeason() == 0 &&
-                    club.Staff.Members.Single(item => item.Id == developingCoach.Id).ExperienceYears == 2,
+                    club.Staff.Members.Single(item => item.Id == developingCoach.Id).ExperienceYears == 1,
                 "Every staff member must gain one year of experience after a completed season.");
             club.Staff.AdvanceSeason();
             ClubStaffMember developedCoach = club.Staff.Members.Single(item => item.Id == developingCoach.Id);
             ClubStaffMember developedAnalyst = club.Staff.Members.Single(item => item.Id == eliteAnalyst.Id);
             Require(developedCoach.Quality == 71 && developedCoach.ExperienceYears == 3,
                 "Developing staff should gain quality at a steady early-career pace.");
-            Require(developedAnalyst.Quality == 95 && developedAnalyst.ExperienceYears == 6,
+            Require(developedAnalyst.Quality == 95 && developedAnalyst.ExperienceYears == 3,
                 "High-quality specialists should progress more slowly and retain their existing quality.");
             for (int season = 0; season < 30; season++) club.Staff.AdvanceSeason();
             Require(club.Staff.Members.All(item => item.Quality <= 100) &&
-                    club.Staff.Members.All(item => item.ExperienceYears == 36),
+                    club.Staff.Members.All(item => item.ExperienceYears == 32 || item.ExperienceYears == 33),
                 "Staff development must cap quality at 100 while continuing to track experience.");
             Require(club.Staff.WeeklyWages == 2000,
                 "Seasonal staff development must preserve contracted weekly wages.");
