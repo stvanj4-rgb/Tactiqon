@@ -16,5 +16,17 @@ namespace Tactiqon.Domain.Clubs
             if (quality < 1 || quality > 100 || experienceYears < 0 || weeklyWage < 0) throw new ArgumentOutOfRangeException(nameof(quality));
             Id = id; Name = name; Role = role; Quality = quality; ExperienceYears = experienceYears; WeeklyWage = weeklyWage;
         }
+
+        /// <summary>Returns this staff member after one completed season of professional experience.</summary>
+        public ClubStaffMember AdvanceSeason()
+        {
+            int nextExperience = checked(ExperienceYears + 1);
+            int developmentInterval = Quality >= 90 ? 5 : Quality >= 80 ? 3 : 2;
+            int nextQuality = Quality;
+            if (nextQuality < 100 && nextExperience % developmentInterval == 0)
+                nextQuality++;
+
+            return new ClubStaffMember(Id, Name, Role, nextQuality, nextExperience, WeeklyWage);
+        }
     }
 }
