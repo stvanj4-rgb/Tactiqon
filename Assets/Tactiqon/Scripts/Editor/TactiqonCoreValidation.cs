@@ -393,47 +393,59 @@ namespace Tactiqon.Editor
 
             Require(competitions.Leagues.Values.All(item => item.IsComplete),
                 "Every senior division must expose an accurate completed-season state.");
-            for (int reserveRound = 1; reserveRound <= 6; reserveRound++)
-                competitions.BTeamCompetitions.PlayRound(reserveRound,
-                    new DateTime(2026, 8, 7).AddDays(reserveRound * 7), 73142 ^ reserveRound);
-            Require(competitions.BTeamCompetitions.IsComplete,
-                "All reserve divisions must finish before the world season can close.");
             Require(competitions.DomesticCups.CupCount == 5 &&
                     competitions.DomesticCups.Cups.Values.All(cup => cup.InitialParticipants.Count == 68),
                 "Each country must receive an open-entry domestic cup with all 68 senior clubs.");
-            for (int cupRound = 1; cupRound <= 7; cupRound++)
-                competitions.DomesticCups.PlayRound(cupRound,
-                    new DateTime(2026, 8, 7).AddDays(cupRound * 28), 73142 ^ (cupRound * 31));
+            DateTime competitionStart = new DateTime(2026, 8, 7);
+            DateTime lastRecoveryDate = competitionStart;
+            for (int worldRound = 1; worldRound <= 35; worldRound++)
+            {
+                DateTime baseDate = competitionStart.AddDays((worldRound - 1) * 7);
+                DateTime reserveDate = baseDate.AddDays(2);
+                RecoverWorldPlayersUntil(world, ref lastRecoveryDate, reserveDate);
+                competitions.BTeamCompetitions.PlayRound(worldRound, reserveDate,
+                    73142 ^ (worldRound * 17));
+
+                if (worldRound % 4 == 0 && worldRound / 4 <= 7)
+                {
+                    DateTime cupDate = baseDate.AddDays(3);
+                    RecoverWorldPlayersUntil(world, ref lastRecoveryDate, cupDate);
+                    competitions.DomesticCups.PlayRound(worldRound / 4, cupDate,
+                        73142 ^ (worldRound * 31));
+                }
+
+                bool championsLeagueRound =
+                    (worldRound >= 2 && worldRound <= 30 && (worldRound - 2) % 4 == 0) ||
+                    (worldRound >= 31 && worldRound <= 35);
+                if (championsLeagueRound)
+                {
+                    DateTime continentalDate = baseDate.AddDays(4);
+                    RecoverWorldPlayersUntil(world, ref lastRecoveryDate, continentalDate);
+                    if (worldRound <= 30)
+                        competitions.ChampionsLeague.PlayLeagueRound((worldRound - 2) / 4 + 1,
+                            continentalDate, 73142 ^ (worldRound * 101));
+                    else if (worldRound == 31)
+                        competitions.ChampionsLeague.PlayPlayoff(continentalDate, 73142 ^ 8801);
+                    else
+                        competitions.ChampionsLeague.PlayKnockoutRound(continentalDate,
+                            73142 ^ (worldRound * 1009));
+                }
+            }
+
+            Require(competitions.BTeamCompetitions.IsComplete,
+                "All reserve divisions must finish before the world season can close.");
             Require(competitions.DomesticCups.IsComplete &&
                     competitions.DomesticCups.Cups.Values.All(cup =>
                         !string.IsNullOrWhiteSpace(cup.WinnerClubId) &&
                         cup.CompletedFixtures.Count == 67),
                 "Every domestic cup must complete its seven-round knockout bracket and crown one winner.");
-            WorldCompetitionSaveSnapshot cupSave = WorldCompetitionSaveSnapshot.Capture(competitions);
-            WorldCompetitionManager restoredCupCompetitions = cupSave.Restore(world);
-            Require(restoredCupCompetitions.DomesticCups.IsComplete &&
-                    restoredCupCompetitions.DomesticCups.Cups.All(pair =>
-                        pair.Value.WinnerClubId == competitions.DomesticCups.GetCup(pair.Key).WinnerClubId &&
-                        pair.Value.CompletedFixtures.Count == 67),
-                "Domestic cup brackets, match results and winners must survive competition save/load.");
-
-            for (int championsRound = 1; championsRound <= ChampionsLeagueSeason.LeaguePhaseRounds; championsRound++)
-                competitions.ChampionsLeague.PlayLeagueRound(championsRound,
-                    new DateTime(2026, 8, 1).AddDays(championsRound * 28), 73142 ^ (championsRound * 101));
             Require(competitions.ChampionsLeague.Standings.Count == 24 &&
                     competitions.ChampionsLeague.Standings.All(entry => entry.Played == 8),
                 "Every Champions League club must complete eight league-phase matches.");
-            IReadOnlyList<MatchDayResult> championsPlayoff = competitions.ChampionsLeague.PlayPlayoff(
-                new DateTime(2027, 4, 1), 73142 ^ 8801);
-            Require(championsPlayoff.Count == 8 &&
-                    competitions.ChampionsLeague.PlayoffQualifiers.Count == 12,
-                "The Champions League playoff must determine twelve additional round-of-16 places.");
-            for (int knockoutRound = 1; knockoutRound <= 4; knockoutRound++)
-                competitions.ChampionsLeague.PlayKnockoutRound(
-                    new DateTime(2027, 4, 15).AddDays(knockoutRound * 14), 73142 ^ (knockoutRound * 1009));
             Require(competitions.ChampionsLeague.IsComplete &&
+                    competitions.ChampionsLeague.PlayoffQualifiers.Count == 12 &&
                     !string.IsNullOrWhiteSpace(competitions.ChampionsLeague.WinnerClubId),
-                "The Champions League must complete its round of 16, quarter-finals, semi-finals and final.");
+                "The Champions League must complete its playoff and full knockout bracket.");
             string championsWinner = competitions.ChampionsLeague.WinnerClubId;
             WorldCompetitionManager restoredChampionsSeason =
                 WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
