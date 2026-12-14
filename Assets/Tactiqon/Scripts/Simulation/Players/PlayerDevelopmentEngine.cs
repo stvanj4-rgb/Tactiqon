@@ -34,7 +34,10 @@ namespace Tactiqon.Simulation.Players
                 else if (averageRating >= 6.5m) growthFactor += 2;
                 else if (averageRating > 0m && averageRating < 5.5m) growthFactor -= 4;
             }
-            growthFactor = Math.Max(1, growthFactor);
+            int personalityGrowth = (player.MentalAttributes.Professionalism - 50) / 10 +
+                (player.MentalAttributes.Determination - 50) / 20 +
+                (player.MentalAttributes.Discipline - 50) / 25;
+            growthFactor = Math.Max(1, growthFactor + personalityGrowth);
             // Players mature at different rates: the late-teen years are the strongest
             // development window, while players approaching their peak progress more slowly.
             if (age < 21) growthFactor += 12;
@@ -54,7 +57,7 @@ namespace Tactiqon.Simulation.Players
                 Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical"),
                 Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina"));
 
-            player.ApplySeasonDevelopment(after);
+            player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after, declining);
         }
 
