@@ -1102,6 +1102,15 @@ namespace Tactiqon.Editor
             Require(BTeamSquadGenerator.EnsureManagedSquad(
                     progressionWorld, progressionClub, progressionWorld.Seed ^ 12345) == 0,
                 "Managed B-team generation must be idempotent.");
+            GeneratedFootballWorld restoredBTeamWorld =
+                FootballWorldSaveSnapshot.Capture(progressionWorld).RestoreWorld();
+            Club restoredBTeamClub = restoredBTeamWorld.Clubs[progressionClub.Id];
+            Require(restoredBTeamClub.Squads.IsBTeamUnlocked &&
+                    restoredBTeamClub.Squads.GetPlayers(ClubTeamType.BTeam).Count ==
+                        BTeamSquadGenerator.TargetSquadSize &&
+                    restoredBTeamClub.Squads.GetPlayers(ClubTeamType.BTeam)
+                        .All(player => restoredBTeamWorld.Players.ContainsKey(player.Id)),
+                "Managed B-team activation, reserve players and player registry must survive world save/load.");
             while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 progressionClub.Squads.AddPlayer(ClubTeamType.U19,
                     CreateValidationPlayer("u19_capacity_" + progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count, 17));
