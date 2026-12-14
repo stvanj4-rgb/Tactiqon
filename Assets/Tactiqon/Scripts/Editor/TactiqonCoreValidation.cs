@@ -939,6 +939,11 @@ namespace Tactiqon.Editor
             int initialOffBallMovement = player.Behavior.OffBallMovement;
             PlayerDevelopmentReport report = PlayerDevelopmentEngine.AdvanceSeason(player, 2400, 90);
             Require(report.PreviousAge == 19 && report.NewAge == 20, "A player must age by one year after seasonal development.");
+            Require(report.PreviousMentalAttributes != null && report.NewMentalAttributes != null &&
+                    report.NewMentalAttributes.Decisions >= report.PreviousMentalAttributes.Decisions &&
+                    report.NewMentalAttributes.Vision >= report.PreviousMentalAttributes.Vision &&
+                    report.NewMentalAttributes.Professionalism == report.PreviousMentalAttributes.Professionalism,
+                "Seasonal development reports must expose football intelligence growth while preserving stable personality traits.");
             Require(player.Attributes != null && player.DevelopmentProfile != null,
                 "Every player must retain attributes and an individual development profile.");
             Require(player.MentalAttributes != null && player.Behavior != null &&
