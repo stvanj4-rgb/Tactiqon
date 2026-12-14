@@ -84,14 +84,14 @@ namespace Tactiqon.Application.Competitions
                 }
                 else
                 {
-                    foreach (Club club in unassigned)
+                    if (first.Count % 2 != 0 || second.Count % 2 != 0 || unassigned.Count % 2 != 0)
+                        throw new InvalidOperationException("Existing B-team division membership must remain balanced and even.");
+                    for (int index = 0; index < unassigned.Count; index += 2)
                     {
-                        if (first.Count <= second.Count) first.Add(club);
-                        else second.Add(club);
+                        List<Club> target = first.Count <= second.Count ? first : second;
+                        target.Add(unassigned[index]);
+                        target.Add(unassigned[index + 1]);
                     }
-                    // A valid double round-robin requires an even number of participants.
-                    if (first.Count % 2 != 0) first.RemoveAt(first.Count - 1);
-                    if (second.Count % 2 != 0) second.RemoveAt(second.Count - 1);
                 }
 
                 if (first.Count < 2 || second.Count < 2) continue;
