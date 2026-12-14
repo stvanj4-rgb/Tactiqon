@@ -23,8 +23,10 @@ namespace Tactiqon.Simulation.Players
             int agePenalty = Math.Max(0, player.Age - 29) / 2;
             int fitnessCost = minutesPlayed == 0 ? 0 :
                 Math.Max(1, minutesPlayed * matchIntensity / 180 - staminaProtection + agePenalty);
+            int workRateExposure = Math.Max(0, player.MentalAttributes.WorkRate - 60) / 20;
             int injuryRisk = minutesPlayed == 0 ? 0 :
-                Math.Max(0, (matchIntensity - 55) / 8 + (65 - before) / 7 + agePenalty - staminaProtection / 2);
+                Math.Max(0, (matchIntensity - 55) / 8 + (65 - before) / 7 +
+                    agePenalty + workRateExposure - staminaProtection / 2);
             injuryRisk = Math.Min(18, injuryRisk);
             var random = new Random(StableSeed(seed, player.Id, matchDate));
             bool injured = injuryRisk > 0 && random.Next(1000) < injuryRisk * 10;
@@ -49,9 +51,15 @@ namespace Tactiqon.Simulation.Players
             int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 +
                 fitnessRecoveryBonus + staminaRecoveryBonus - ageRecoveryPenalty);
             int sharpnessLoss = trainingLoad < 20 ? 2 : 1;
+            int rehabilitationDiscipline = Math.Max(0, player.MentalAttributes.Discipline - 50) / 25;
             int injuryRecovery = Math.Max(1, (medicalQuality >= 75 ? 2 : 1) +
-                injuryRecoveryBonus + staminaRecoveryBonus - ageRecoveryPenalty);
-            int moraleChange = trainingLoad >= 35 && trainingLoad <= 75 ? 1 : 0;
+                injuryRecoveryBonus + staminaRecoveryBonus + rehabilitationDiscipline - ageRecoveryPenalty);
+            int moraleChange = trainingLoad >= 35 && trainingLoad <= 75
+                ? (player.MentalAttributes.Professionalism >= 75 ? 2 : 1) : 0;
+            if (trainingLoad > 85 && player.MentalAttributes.Professionalism < 40)
+                moraleChange = -1;
+            if (player.MentalAttributes.Discipline < 35 && trainingLoad >= 75)
+                moraleChange--;
             if (player.Condition.IsInjured) recovery = Math.Max(1, recovery / 2);
             player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery, moraleChange);
         }
