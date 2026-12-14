@@ -166,8 +166,10 @@ namespace Tactiqon.Application.Competitions
                     first.Count % 2 != 0 || second.Count % 2 != 0)
                     throw new InvalidOperationException("Each country must maintain two even B-team divisions with at least four clubs.");
 
-                if (!_divisionMembership[firstId].ToHashSet(StringComparer.Ordinal).SetEquals(first.Select(club => club.Id)) ||
-                    !_divisionMembership[secondId].ToHashSet(StringComparer.Ordinal).SetEquals(second.Select(club => club.Id)))
+                if (!new HashSet<string>(_divisionMembership[firstId], StringComparer.Ordinal)
+                        .SetEquals(first.Select(club => club.Id)) ||
+                    !new HashSet<string>(_divisionMembership[secondId], StringComparer.Ordinal)
+                        .SetEquals(second.Select(club => club.Id)))
                 {
                     _divisionMembership[firstId] = first.Select(club => club.Id).ToList();
                     _divisionMembership[secondId] = second.Select(club => club.Id).ToList();
