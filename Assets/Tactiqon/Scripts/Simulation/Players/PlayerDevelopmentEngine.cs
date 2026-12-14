@@ -22,6 +22,7 @@ namespace Tactiqon.Simulation.Players
             if (appearances < 0) throw new ArgumentOutOfRangeException(nameof(appearances));
 
             PlayerAttributes before = player.Attributes;
+            PlayerMentalAttributes mentalBefore = player.MentalAttributes.Clone();
             PlayerDevelopmentProfile profile = player.DevelopmentProfile;
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
@@ -58,7 +59,8 @@ namespace Tactiqon.Simulation.Players
                 Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina"));
 
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating);
-            return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after, declining);
+            return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
+                mentalBefore, player.MentalAttributes.Clone(), declining);
         }
 
         private static int TrainingFocusBonus(string position, string attribute)
@@ -132,13 +134,20 @@ namespace Tactiqon.Simulation.Players
         public int NewAge { get; }
         public PlayerAttributes PreviousAttributes { get; }
         public PlayerAttributes NewAttributes { get; }
+        public PlayerMentalAttributes PreviousMentalAttributes { get; }
+        public PlayerMentalAttributes NewMentalAttributes { get; }
         public bool IsDeclining { get; }
 
         internal PlayerDevelopmentReport(string playerId, int previousAge, int newAge,
-            PlayerAttributes previousAttributes, PlayerAttributes newAttributes, bool isDeclining)
+            PlayerAttributes previousAttributes, PlayerAttributes newAttributes,
+            PlayerMentalAttributes previousMentalAttributes,
+            PlayerMentalAttributes newMentalAttributes, bool isDeclining)
         {
             PlayerId = playerId; PreviousAge = previousAge; NewAge = newAge;
-            PreviousAttributes = previousAttributes; NewAttributes = newAttributes; IsDeclining = isDeclining;
+            PreviousAttributes = previousAttributes; NewAttributes = newAttributes;
+            PreviousMentalAttributes = previousMentalAttributes;
+            NewMentalAttributes = newMentalAttributes;
+            IsDeclining = isDeclining;
         }
     }
 }
