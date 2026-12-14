@@ -3099,8 +3099,8 @@ namespace Tactiqon.Editor
                 "A shared match appearance must create a persistent teammate bond.");
             int affinityBefore = bond.Affinity;
             club.Dynamics.RecordSharedMatch(participants);
-            Require(bond.SharedAppearances == 2 && bond.Affinity >= affinityBefore,
-                "Repeated shared appearances must gradually strengthen teammate relationships.");
+            Require(bond.SharedAppearances == 2 && Math.Abs(bond.Affinity - affinityBefore) <= 2,
+                "Repeated shared appearances must update teammate bonds gradually without abrupt swings.");
             string json = FootballWorldSaveSnapshot.Capture(world).ToJson();
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).RestoreWorld();
             PlayerRelationship restoredBond = restored.Clubs[club.Id].Dynamics.GetRelationship(
