@@ -617,18 +617,28 @@ namespace Tactiqon.Simulation.Matches
             public int AverageTacticalLoad => _tacticalLoadMinutes == 0 ? 50 : _tacticalLoadTotal / _tacticalLoadMinutes;
             public double AverageAttack => Active.Count == 0 ? 0 :
                 Active.Average(player => ((player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
+                    + (player.MentalAttributes.Composure - 50) * 0.025
+                    + (player.Behavior.OffBallMovement - 50) * 0.035
+                    + (player.Behavior.RunsInBehind - 50) * 0.02
                     + RoleAttackBonus(player) + FocusAttackBonus(player))
                     * (1.0 - FatiguePenalty(player) / 100.0))
                     * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012);
             public double AverageDefence => Active.Count == 0 ? 0 :
-                Active.Average(player => ((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                Active.Average(player => (((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                    + (player.MentalAttributes.Anticipation - 50) * 0.035
+                    + (player.MentalAttributes.Concentration - 50) * 0.02
+                    + (player.Behavior.PositionalDiscipline - 50) * 0.035)
                     * (1.0 - FatiguePenalty(player) / 100.0))
                 + Tactics.DefensiveLine * 0.05 + Tactics.Pressing * 0.04
                 + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
                 * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012);
             public double AveragePassing => Active.Count == 0 ? 0 :
                 Active.Average(player => (player.Attributes.Passing * 0.75 +
-                    player.Attributes.Technique * 0.25) * (1.0 - FatiguePenalty(player) / 100.0)) +
+                    player.Attributes.Technique * 0.25 +
+                    (player.MentalAttributes.Vision - 50) * 0.05 +
+                    (player.MentalAttributes.Decisions - 50) * 0.035 +
+                    (player.MentalAttributes.Teamwork - 50) * 0.02) *
+                    (1.0 - FatiguePenalty(player) / 100.0)) +
                 (Lineup.Formation.Midfielders - 3) * 1.5;
             public double AveragePace => Active.Count == 0 ? 0 :
                 Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0));
@@ -752,7 +762,11 @@ namespace Tactiqon.Simulation.Matches
             public Player PickCreator(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25 +
+                    player.MentalAttributes.Vision * 0.10 +
+                    player.MentalAttributes.Decisions * 0.06 +
+                    player.MentalAttributes.Teamwork * 0.04 +
+                    player.Behavior.RiskTaking * 0.04 +
                     (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
                      RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 8 : 0) +
                     (FocusFor(player) == MatchPlayerFocus.Roam ? 5 : 0)) *
@@ -790,8 +804,13 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAttacker(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Shooting * 0.60 + player.Attributes.Technique * 0.25 +
-                    player.Attributes.Pace * 0.15 + RoleAttackBonus(player) + FocusAttackBonus(player)) *
+                    (player.Attributes.Shooting * 0.52 + player.Attributes.Technique * 0.20 +
+                    player.Attributes.Pace * 0.12 + player.MentalAttributes.Composure * 0.08 +
+                    player.MentalAttributes.Decisions * 0.04 +
+                    player.Behavior.OffBallMovement * 0.06 +
+                    player.Behavior.RunsInBehind * 0.04 +
+                    player.Behavior.LongShotTendency * 0.02 +
+                    RoleAttackBonus(player) + FocusAttackBonus(player)) *
                     (1.0 - FatiguePenalty(player) / 100.0);
                 List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
@@ -814,8 +833,12 @@ namespace Tactiqon.Simulation.Matches
             public Player PickDefender(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Defending * 0.55 + player.Attributes.Physical * 0.25 +
-                    player.Attributes.Stamina * 0.20 + RoleDefenceBonus(player) + FocusDefenceBonus(player)) *
+                    (player.Attributes.Defending * 0.45 + player.Attributes.Physical * 0.20 +
+                    player.Attributes.Stamina * 0.15 + player.MentalAttributes.Anticipation * 0.08 +
+                    player.MentalAttributes.Decisions * 0.04 +
+                    player.Behavior.PositionalDiscipline * 0.04 +
+                    player.Behavior.DefensiveAggression * 0.04 +
+                    RoleDefenceBonus(player) + FocusDefenceBonus(player)) *
                     (1.0 - FatiguePenalty(player) / 100.0);
                 List<Player> candidates = Active.OrderByDescending(score)
                     .Take(Math.Max(1, (Active.Count + 1) / 2)).ToList();
