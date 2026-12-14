@@ -113,10 +113,7 @@ namespace Tactiqon.Application.Transfers
             return completed;
         }
 
-        private static int GetOverall(Player player) =>
-            (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
-             player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical +
-             player.Attributes.Stamina) / 7;
+        private static int GetOverall(Player player) => PlayerRatingCalculator.GetOverall(player);
 
         public static long EstimateMinimumAcceptedFee(Player player, Club sellingClub, Club buyingClub, DateTime date)
         {
