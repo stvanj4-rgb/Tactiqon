@@ -13,13 +13,13 @@ namespace Tactiqon.Application.Seasons
         public IReadOnlyList<Player> RetiredPlayers { get; }
         public IReadOnlyList<Player> ReleasedPlayers { get; }
         public IReadOnlyList<Player> NewAcademyPlayers { get; }
-        public IReadOnlyList<PlayerSeasonSatisfactionResult> PlayerSatisfaction { get; }
-        public int PlayersSatisfiedWithPlayingTime => PlayerSatisfaction.Count(item => item.MoraleChange > 0);
-        public int PlayersFrustratedWithPlayingTime => PlayerSatisfaction.Count(item => item.MoraleChange < 0);
+        public IReadOnlyList<PlayerSquadExpectationAssessment> PlayerExpectations { get; }
+        public int PlayersSatisfiedWithPlayingTime => PlayerExpectations.Count(item => item.MoraleAdjustment > 0);
+        public int PlayersFrustratedWithPlayingTime => PlayerExpectations.Count(item => item.MoraleAdjustment < 0);
 
         internal ClubSeasonReport(string clubId, int developed, int promoted, int released,
             List<Player> retired, List<Player> releasedPlayers, List<Player> newAcademyPlayers,
-            IReadOnlyList<PlayerSeasonSatisfactionResult> playerSatisfaction)
+            IReadOnlyList<PlayerSquadExpectationAssessment> playerExpectations)
         {
             ClubId = clubId;
             PlayersDeveloped = developed;
@@ -28,7 +28,7 @@ namespace Tactiqon.Application.Seasons
             RetiredPlayers = retired.AsReadOnly();
             ReleasedPlayers = releasedPlayers.AsReadOnly();
             NewAcademyPlayers = newAcademyPlayers.AsReadOnly();
-            PlayerSatisfaction = playerSatisfaction ?? throw new System.ArgumentNullException(nameof(playerSatisfaction));
+            PlayerExpectations = playerExpectations ?? throw new System.ArgumentNullException(nameof(playerExpectations));
         }
     }
 }
