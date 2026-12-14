@@ -134,6 +134,20 @@ namespace Tactiqon.Application.Competitions
             _bTeamCompetitions.RestorePlayedRounds(rounds);
         }
 
+        internal void RestoreDomesticCup(KnockoutCompetitionSeason cup)
+        {
+            if (cup == null || !cup.CompetitionId.EndsWith("_domestic_cup", StringComparison.Ordinal))
+                throw new FormatException("Saved domestic cup identity is invalid.");
+            string countryId = cup.CompetitionId.Substring(0,
+                cup.CompetitionId.Length - "_domestic_cup".Length);
+            _domesticCups.RestoreCup(countryId, cup);
+        }
+
+        internal void RestorePlayedDomesticCupRounds(IEnumerable<int> rounds)
+        {
+            _domesticCups.RestorePlayedRounds(rounds);
+        }
+
         internal void RestorePlayedWorldRounds(IEnumerable<int> rounds)
         {
             if (rounds == null) throw new ArgumentNullException(nameof(rounds));
