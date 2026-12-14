@@ -2850,10 +2850,25 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld transferWorld = FootballWorldGenerator.Generate(20261222);
             Club transferClub = transferWorld.Clubs["valtorra_t1_c01"];
-            Player transferTarget = transferClub.Squad.OrderByDescending(item => item.OverallRating).First();
             foreach (Player player in transferClub.Squads.GetAllPlayers())
-                if (player.Id != transferTarget.Id) player.Condition.AdjustMorale(40);
-            transferTarget.Condition.AdjustMorale(-60);
+                player.Condition.AdjustMorale(40);
+            Player transferTarget = null;
+            int highestTransferDesire = -1;
+            foreach (Player candidate in transferClub.Squad.OrderByDescending(item => item.OverallRating))
+            {
+                candidate.Condition.AdjustMorale(-100);
+                int score = PlayerTransferDesireAssessment.Evaluate(
+                    transferClub, candidate, new DateTime(2026, 8, 14)).InterestScore;
+                if (score > highestTransferDesire)
+                {
+                    highestTransferDesire = score;
+                    transferTarget = candidate;
+                }
+                candidate.Condition.AdjustMorale(100);
+            }
+            Require(transferTarget != null && highestTransferDesire >= 70,
+                "The validation world must contain a first-team player whose dissatisfaction reaches the transfer-request threshold.");
+            transferTarget.Condition.AdjustMorale(-100);
 
             TransferMarket transferMarket = TransferMarket.ForWorld(transferWorld);
             DateTime requestDate = new DateTime(2026, 8, 14);
@@ -2875,10 +2890,29 @@ namespace Tactiqon.Editor
 
             GeneratedFootballWorld promiseWorld = FootballWorldGenerator.Generate(20261223);
             Club promiseClub = promiseWorld.Clubs["valtorra_t1_c01"];
-            Player promiseTarget = promiseClub.Squad.OrderByDescending(item => item.OverallRating).First();
             foreach (Player player in promiseClub.Squads.GetAllPlayers())
-                if (player.Id != promiseTarget.Id) player.Condition.AdjustMorale(40);
-            promiseTarget.Condition.AdjustMorale(-15);
+                player.Condition.AdjustMorale(40);
+            Player promiseTarget = null;
+            foreach (Player candidate in promiseClub.Squad.OrderByDescending(item => item.OverallRating))
+            {
+                for (int morale = 0; morale <= 100; morale++)
+                {
+                    candidate.Condition.AdjustMorale(morale - candidate.Condition.Morale);
+                    PlayerTransferDesireAssessment assessment =
+                        PlayerTransferDesireAssessment.Evaluate(promiseClub, candidate, requestDate);
+                    if (assessment.SquadRole != PlayerSquadRole.Prospect &&
+                        assessment.ExpectedSeasonMinutes > 0 &&
+                        assessment.InterestScore >= 40 && assessment.InterestScore < 70)
+                    {
+                        promiseTarget = candidate;
+                        break;
+                    }
+                }
+                if (promiseTarget != null) break;
+                candidate.Condition.AdjustMorale(100 - candidate.Condition.Morale);
+            }
+            Require(promiseTarget != null,
+                "The validation world must contain an underused player who requests more involvement without immediately requesting a transfer.");
 
             TransferMarket promiseMarket = TransferMarket.ForWorld(promiseWorld);
             IReadOnlyList<PlayerClubRequest> playingTimeRequests =
