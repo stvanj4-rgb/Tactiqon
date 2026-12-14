@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Players;
+
 namespace Tactiqon.Simulation.Matches
 {
     public static class MatchSquadAnalyzer
@@ -10,38 +11,83 @@ namespace Tactiqon.Simulation.Matches
         public static MatchSquadRecommendation RecommendFirstTeam(Club club, MatchFormation formation, int benchSize = 9)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
-            if (formation == null) throw new ArgumentNullException(nameof(formation));
-            if (benchSize < 0 || benchSize > 9) throw new ArgumentOutOfRangeException(nameof(benchSize));
-            List<Player> available = club.Squads.GetPlayers(ClubTeamType.FirstTeam)
-                .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
-            if (available.Count < 11) throw new InvalidOperationException("At least eleven fit first-team players are required.");
-            var scores = available.ToDictionary(player => player.Id, OverallSuitability);
-            var selected = new List<Player>();
-            Player goalkeeper = available.Where(IsGoalkeeper).OrderByDescending(player => scores[player.Id]).FirstOrDefault();
-            if (goalkeeper == null) throw new InvalidOperationException("The club has no available goalkeeper.");
-            selected.Add(goalkeeper);
-            AddBest(selected, available, formation.Defenders, IsDefender, player => scores[player.Id] + player.Attributes.Defending + player.Attributes.Physical);
-            AddBest(selected, available, formation.Midfielders, IsMidfielder, player => scores[player.Id] + player.Attributes.Passing + player.Attributes.Technique + player.Attributes.Stamina);
-            AddBest(selected, available, formation.Forwards, IsForward, player => scores[player.Id] + player.Attributes.Shooting + player.Attributes.Pace + player.Attributes.Technique);
-            foreach (Player player in available.Where(player => !selected.Contains(player)).OrderByDescending(player => scores[player.Id]).Take(11 - selected.Count))
-                selected.Add(player);
-            if (selected.Count != 11) throw new InvalidOperationException("Could not assemble a complete starting eleven.");
-            List<Player> bench = available.Where(player => !selected.Contains(player)).OrderByDescending(player => scores[player.Id]).Take(benchSize).ToList();
-            return new MatchSquadRecommendation(selected, bench, scores, formation);
+            return Recommend(club, ClubTeamType.FirstTeam,
+                club.Squads.GetPlayers(ClubTeamType.FirstTeam), formation, benchSize, 0);
         }
+
+        public static MatchSquadRecommendation RecommendBTeam(Club club, MatchFormation formation, int benchSize = 9)
+        {
+            if (club == null) throw new ArgumentNullException(nameof(club));
+            if (!club.Squads.IsBTeamUnlocked)
+                throw new InvalidOperationException("This club does not have a B-team.");
+            List<Player> eligible = club.Squads.GetPlayers(ClubTeamType.BTeam)
+                .Concat(club.Squads.GetPlayers(ClubTeamType.FirstTeam))
+                .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
+            return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize, 3);
+        }
+
         public static MatchLineup CreateLineup(Club club, MatchSquadRecommendation recommendation)
         {
             if (club == null || recommendation == null) throw new ArgumentNullException();
-            return new MatchLineup(club, ClubTeamType.FirstTeam,
+            return new MatchLineup(club, recommendation.Team,
                 recommendation.StartingEleven.Select(player => player.Id),
                 recommendation.Bench.Select(player => player.Id), null, recommendation.Formation);
         }
-        private static void AddBest(List<Player> selected, List<Player> available, int count,
-            Func<Player, bool> predicate, Func<Player, int> score)
+
+        private static MatchSquadRecommendation Recommend(Club club, ClubTeamType team,
+            IEnumerable<Player> candidates, MatchFormation formation, int benchSize, int maxFirstTeamPlayers)
         {
-            foreach (Player player in available.Where(player => !selected.Contains(player) && predicate(player))
-                .OrderByDescending(score).Take(count)) selected.Add(player);
+            if (formation == null) throw new ArgumentNullException(nameof(formation));
+            if (benchSize < 0 || benchSize > 9) throw new ArgumentOutOfRangeException(nameof(benchSize));
+            List<Player> available = candidates.Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
+            if (available.Count < 11)
+                throw new InvalidOperationException("At least eleven fit players are required for this team.");
+            var scores = available.ToDictionary(player => player.Id, OverallSuitability);
+            var selected = new List<Player>();
+
+            bool CanSelect(Player player, IEnumerable<Player> current)
+            {
+                return team != ClubTeamType.BTeam ||
+                    !club.Squads.GetPlayers(ClubTeamType.FirstTeam).Any(first => first.Id == player.Id) ||
+                    current.Count(item => club.Squads.GetPlayers(ClubTeamType.FirstTeam)
+                        .Any(first => first.Id == item.Id)) < maxFirstTeamPlayers;
+            }
+
+            Player goalkeeper = available.Where(IsGoalkeeper)
+                .Where(player => CanSelect(player, selected))
+                .OrderByDescending(player => scores[player.Id]).FirstOrDefault();
+            if (goalkeeper == null)
+                throw new InvalidOperationException("The selected team has no eligible available goalkeeper.");
+            selected.Add(goalkeeper);
+            AddBest(selected, available, formation.Defenders, IsDefender,
+                player => scores[player.Id] + player.Attributes.Defending + player.Attributes.Physical,
+                player => CanSelect(player, selected));
+            AddBest(selected, available, formation.Midfielders, IsMidfielder,
+                player => scores[player.Id] + player.Attributes.Passing + player.Attributes.Technique + player.Attributes.Stamina,
+                player => CanSelect(player, selected));
+            AddBest(selected, available, formation.Forwards, IsForward,
+                player => scores[player.Id] + player.Attributes.Shooting + player.Attributes.Pace + player.Attributes.Technique,
+                player => CanSelect(player, selected));
+            foreach (Player player in available.Where(player => !selected.Contains(player) && CanSelect(player, selected))
+                .OrderByDescending(player => scores[player.Id]).Take(11 - selected.Count))
+                selected.Add(player);
+            if (selected.Count != 11)
+                throw new InvalidOperationException("Could not assemble a complete starting eleven within the team eligibility rules.");
+
+            List<Player> bench = available.Where(player => !selected.Contains(player) && CanSelect(player, selected.Concat(bench)))
+                .OrderByDescending(player => scores[player.Id]).Take(benchSize).ToList();
+            return new MatchSquadRecommendation(selected, bench, scores, formation, team);
         }
+
+        private static void AddBest(List<Player> selected, List<Player> available, int count,
+            Func<Player, bool> predicate, Func<Player, int> score, Func<Player, bool> canSelect)
+        {
+            foreach (Player player in available.Where(player =>
+                !selected.Contains(player) && predicate(player) && canSelect(player))
+                .OrderByDescending(score).Take(count))
+                selected.Add(player);
+        }
+
         private static int OverallSuitability(Player p) =>
             p.OverallRating + p.Condition.Fitness / 10 +
             p.Condition.MatchSharpness / 20 + (p.Condition.Morale - 50) / 25;
