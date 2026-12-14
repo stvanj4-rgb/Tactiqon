@@ -640,6 +640,20 @@ namespace Tactiqon.Editor
             try { captured.ToJson(); }
             catch (FormatException) { rejectedInvalidAge = true; }
             Require(rejectedInvalidAge, "Player snapshots must reject invalid player ages before serialization.");
+            PlayerSaveSnapshot invalidMental = PlayerSaveSnapshot.Capture(player);
+            invalidMental.Mental.Decisions = 101;
+            bool rejectedInvalidMental = false;
+            try { invalidMental.ToJson(); }
+            catch (FormatException) { rejectedInvalidMental = true; }
+            Require(rejectedInvalidMental,
+                "Player snapshots must reject mental attributes outside the 1-100 range.");
+            PlayerSaveSnapshot invalidBehaviour = PlayerSaveSnapshot.Capture(player);
+            invalidBehaviour.Behaviour.RiskTaking = 0;
+            bool rejectedInvalidBehaviour = false;
+            try { invalidBehaviour.ToJson(); }
+            catch (FormatException) { rejectedInvalidBehaviour = true; }
+            Require(rejectedInvalidBehaviour,
+                "Player snapshots must reject behaviour tendencies outside the 1-100 range.");
         }
 
         private static void ValidateWorldCompetitionSaveSnapshot()
