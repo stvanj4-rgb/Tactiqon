@@ -22,6 +22,7 @@ namespace Tactiqon.Application.Seasons
             int developed = 0;
             int promoted = 0;
             int released = 0;
+            var playerExpectations = new List<PlayerSquadExpectationAssessment>();
             List<Player> rosterSnapshot = club.Squads.GetAllPlayers().ToList();
 
             foreach (Player player in rosterSnapshot)
@@ -94,13 +95,10 @@ namespace Tactiqon.Application.Seasons
                 added.Add(youth);
             }
 
-            IReadOnlyList<PlayerSeasonSatisfactionResult> satisfaction =
-                PlayerSeasonSatisfactionEngine.Evaluate(club.Squads, seasonNumber);
-
             club.Staff.AdvanceSeason();
 
             return new ClubSeasonReport(club.Id, developed, promoted, released, retired,
-                releasedPlayers, added, satisfaction);
+                releasedPlayers, added, playerExpectations.AsReadOnly());
         }
 
         /// <summary>Returns the seasonal training bonus supplied by the club's coaching staff.</summary>
