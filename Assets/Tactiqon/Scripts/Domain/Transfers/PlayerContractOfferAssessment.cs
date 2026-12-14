@@ -15,11 +15,11 @@ namespace Tactiqon.Domain.Transfers
         public bool IsAcceptable { get; }
         public string Reason { get; }
         public int TransferDesirePressure { get; }
-        public bool HasApprovedTransferRequest { get; }
+        public bool HasApprovedTransferRequest { get; }\n        public PlayerAgentProfile AgentProfile { get; }\n        public int AgentWageDemandPressure { get; }
 
         private PlayerContractOfferAssessment(long requiredWeeklyWage,
             int minimumContractYears, int interestScore, bool isAcceptable, string reason,
-            int transferDesirePressure, bool hasApprovedTransferRequest)
+            int transferDesirePressure, bool hasApprovedTransferRequest,\n            PlayerAgentProfile agentProfile, int agentWageDemandPressure)
         {
             RequiredWeeklyWage = requiredWeeklyWage;
             MinimumContractYears = minimumContractYears;
@@ -27,7 +27,7 @@ namespace Tactiqon.Domain.Transfers
             IsAcceptable = isAcceptable;
             Reason = reason;
             TransferDesirePressure = transferDesirePressure;
-            HasApprovedTransferRequest = hasApprovedTransferRequest;
+            HasApprovedTransferRequest = hasApprovedTransferRequest;\n            AgentProfile = agentProfile;\n            AgentWageDemandPressure = agentWageDemandPressure;
         }
 
         public static PlayerContractOfferAssessment Evaluate(Player player,
@@ -44,7 +44,7 @@ namespace Tactiqon.Domain.Transfers
 
             int ambition = player.MentalAttributes.Ambition;
             int professionalism = player.MentalAttributes.Professionalism;
-            int loyalty = player.MentalAttributes.Loyalty;
+            int loyalty = player.MentalAttributes.Loyalty;\n            PlayerAgentProfile agent = PlayerAgentProfile.CreateFor(player);\n            int agentPressure = agent.WageDemandPressure;
 
             decimal wageFactor = 1m + (ambition - 50) * 0.003m;
             wageFactor -= (professionalism - 50) * 0.001m;
@@ -54,10 +54,10 @@ namespace Tactiqon.Domain.Transfers
                 // Players who feel underused are harder to retain; satisfied players
                 // are more willing to stay on comparable terms.
                 wageFactor += (50 - player.Condition.Morale) * 0.0015m;
-                wageFactor += transferDesirePressure * 0.0008m;
+                wageFactor += transferDesirePressure * 0.0008m;\n                // The representative pushes for stronger terms, moderated by their\n                // negotiation style and loyalty to the player. This remains a modest\n                // influence rather than overriding the player's own preferences.\n                wageFactor += agentPressure * 0.0015m;
                 if (hasApprovedTransferRequest) wageFactor += 0.06m;
             }
-            if (player.Age >= 32) wageFactor *= 0.95m;
+            if (!offeredByCurrentClub)\n                wageFactor += agentPressure * 0.0010m;\n            if (player.Age >= 32) wageFactor *= 0.95m;
             wageFactor = Math.Max(0.75m, Math.Min(1.35m, wageFactor));
 
             long requiredWage = Math.Max(0L,
