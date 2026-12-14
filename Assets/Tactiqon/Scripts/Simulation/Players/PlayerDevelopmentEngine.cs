@@ -38,7 +38,10 @@ namespace Tactiqon.Simulation.Players
             int personalityGrowth = (player.MentalAttributes.Professionalism - 50) / 10 +
                 (player.MentalAttributes.Determination - 50) / 20 +
                 (player.MentalAttributes.Discipline - 50) / 25;
-            growthFactor = Math.Max(1, growthFactor + personalityGrowth);
+            // Confidence and satisfaction affect how consistently a player benefits
+            // from training. The effect is deliberately modest and never overrides ability.
+            int moraleGrowth = (player.Condition.Morale - 50) / 10;
+            growthFactor = Math.Max(1, growthFactor + personalityGrowth + moraleGrowth);
             // Players mature at different rates: the late-teen years are the strongest
             // development window, while players approaching their peak progress more slowly.
             if (age < 21) growthFactor += 12;
