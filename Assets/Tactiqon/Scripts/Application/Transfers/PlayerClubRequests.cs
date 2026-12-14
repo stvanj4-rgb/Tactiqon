@@ -238,9 +238,13 @@ namespace Tactiqon.Application.Transfers
                 case PlayerClubRequestResponse.Reject:
                     request.Reject();
                     player.Condition.AdjustMorale(-4);
+                    GetClub(request.ClubId).Dynamics.AdjustManagementTrust(-3);
+                    GetClub(request.ClubId).Dynamics.AdjustTeamMorale(-1);
                     break;
                 case PlayerClubRequestResponse.ApproveTransfer:
                     request.ApproveTransfer();
+                    GetClub(request.ClubId).Dynamics.AdjustManagementTrust(-2);
+                    GetClub(request.ClubId).Dynamics.AdjustTeamMorale(-1);
                     break;
                 case PlayerClubRequestResponse.PromiseMoreMinutes:
                 case PlayerClubRequestResponse.PromiseHigherRole:
@@ -257,6 +261,8 @@ namespace Tactiqon.Application.Transfers
                         int increment = Math.Max(180, expectation.ExpectedSeasonMinutes / 4);
                         request.Promise(date.Date.AddDays(90), expectation.ActualSeasonMinutes,
                             expectation.ActualSeasonMinutes + increment, season);
+                        club.Dynamics.AdjustManagementTrust(2);
+                        club.Dynamics.AdjustTeamMorale(1);
                     }
                     else if (request.Type == PlayerClubRequestType.HigherSquadRole &&
                         response == PlayerClubRequestResponse.PromiseHigherRole)
@@ -265,6 +271,8 @@ namespace Tactiqon.Application.Transfers
                             (int)PlayerSquadRole.KeyPlayer, (int)expectation.Role - 1);
                         request.Promise(date.Date.AddDays(90), expectation.ActualSeasonMinutes,
                             expectation.ActualSeasonMinutes, season, targetRole);
+                        club.Dynamics.AdjustManagementTrust(2);
+                        club.Dynamics.AdjustTeamMorale(1);
                     }
                     else
                     {
@@ -309,6 +317,8 @@ namespace Tactiqon.Application.Transfers
                 }
                 request.Complete(fulfilled);
                 player.Condition.AdjustMorale(fulfilled ? 3 : -6);
+                currentClub?.Dynamics.AdjustManagementTrust(fulfilled ? 4 : -6);
+                currentClub?.Dynamics.AdjustTeamMorale(fulfilled ? 2 : -3);
                 processed++;
             }
             return processed;
