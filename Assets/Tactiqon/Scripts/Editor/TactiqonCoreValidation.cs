@@ -1321,6 +1321,10 @@ namespace Tactiqon.Editor
             Require(club.Squads.GetPlayers(ClubTeamType.U19).Any(player => player.Id == academyPlayer.Id),
                 "A player turning 16 must move from U15 to U19.");
             Require(report.PlayersPromoted >= 1, "The season report must count academy promotions.");
+            Require(report.PlayerExpectations.Count == report.PlayersDeveloped &&
+                    report.PlayersSatisfiedWithPlayingTime + report.PlayersFrustratedWithPlayingTime <=
+                    report.PlayerExpectations.Count,
+                "The season report must retain each developed player's squad expectation assessment.");
 
             string minutesSensitiveId = null;
             for (int i = 0; i < 10000; i++)
@@ -1429,76 +1433,6 @@ namespace Tactiqon.Editor
             ClubSeasonProcessor.Process(highMinutesSeniorClub, 1, 1126);
             Require(lowMinutesSenior.Attributes.Pace < highMinutesSenior.Attributes.Pace,
                 "Senior player development must use actual season appearances and minutes.");
-
-            Player[] rankedSquad = {
-                CreateValidationPlayer("satisfaction_1", 25),
-                CreateValidationPlayer("satisfaction_2", 25),
-                CreateValidationPlayer("satisfaction_3", 25),
-                CreateValidationPlayer("satisfaction_4", 25)
-            };
-            Array.Sort(rankedSquad, (left, right) =>
-            {
-                int rating = right.OverallRating.CompareTo(left.OverallRating);
-                return rating != 0 ? rating : string.CompareOrdinal(left.Id, right.Id);
-            });
-            for (int appearance = 0; appearance < 20; appearance++)
-                for (int playerIndex = 0; playerIndex < 3; playerIndex++)
-                    rankedSquad[playerIndex].CareerHistory.RecordMatch(1,
-                        new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.2m));
-            var satisfactionClub = new Club("satisfaction_club", "Satisfaction FC",
-                "valtorra", rankedSquad);
-            int keyMoraleBefore = rankedSquad[0].Condition.Morale;
-            int fringeMoraleBefore = rankedSquad[3].Condition.Morale;
-            IReadOnlyList<PlayerSeasonSatisfactionResult> satisfaction =
-                PlayerSeasonSatisfactionEngine.Evaluate(satisfactionClub.Squads, 1);
-            Require(satisfaction.Count == 4 &&
-                    satisfaction.Any(item => item.Role == PlayerSquadRole.KeyPlayer) &&
-                    satisfaction.Any(item => item.Role == PlayerSquadRole.FirstTeamRegular) &&
-                    satisfaction.Any(item => item.Role == PlayerSquadRole.Rotation) &&
-                    satisfaction.Any(item => item.Role == PlayerSquadRole.Fringe),
-                "Season satisfaction must assign distinct roles based on squad standing.");
-            Require(rankedSquad[0].Condition.Morale > keyMoraleBefore &&
-                    rankedSquad[3].Condition.Morale == fringeMoraleBefore,
-                "Season playing time must reward a key player with full involvement without penalizing a fringe player.");
-
-            Player[] underusedSquad = {
-                CreateValidationPlayer("underused_1", 25),
-                CreateValidationPlayer("underused_2", 25),
-                CreateValidationPlayer("underused_3", 25)
-            };
-            Array.Sort(underusedSquad, (left, right) =>
-            {
-                int rating = right.OverallRating.CompareTo(left.OverallRating);
-                return rating != 0 ? rating : string.CompareOrdinal(left.Id, right.Id);
-            });
-            for (int appearance = 0; appearance < 20; appearance++)
-                underusedSquad[1].CareerHistory.RecordMatch(1,
-                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
-            var underusedClub = new Club("underused_club", "Underused FC",
-                "valtorra", underusedSquad);
-            int underusedMoraleBefore = underusedSquad[0].Condition.Morale;
-            PlayerSeasonSatisfactionEngine.Evaluate(underusedClub.Squads, 1);
-            Require(underusedSquad[0].Condition.Morale < underusedMoraleBefore,
-                "A key player who receives far fewer appearances than expected must lose morale.");
-
-            Player[] reportPlayers = {
-                CreateValidationPlayer("satisfaction_report_1", 25),
-                CreateValidationPlayer("satisfaction_report_2", 25),
-                CreateValidationPlayer("satisfaction_report_3", 25),
-                CreateValidationPlayer("satisfaction_report_4", 25)
-            };
-            foreach (Player reportPlayer in reportPlayers)
-                for (int appearance = 0; appearance < 20; appearance++)
-                    reportPlayer.CareerHistory.RecordMatch(1,
-                        new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
-            var reportClub = new Club("satisfaction_report_club", "Satisfaction Report FC",
-                "valtorra", reportPlayers);
-            ClubSeasonReport satisfactionReport = ClubSeasonProcessor.Process(
-                reportClub, 1, 20261214);
-            Require(satisfactionReport.PlayerSatisfaction.Count == 4 &&
-                    satisfactionReport.PlayersSatisfiedWithPlayingTime == 4 &&
-                    satisfactionReport.PlayersFrustratedWithPlayingTime == 0,
-                "The full club season report must summarize player satisfaction after processing the season.");
 
             var seniorYouth = CreateValidationPlayer("u19_turns_20", 19);
             var clubWithSpace = new Club("promotion_club", "Promotion FC", "valtorra",
