@@ -42,8 +42,8 @@ namespace Tactiqon.Domain.Players
             CareerHistory = new PlayerCareerHistory();
             DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
             Condition = new PlayerCondition();
-            MentalAttributes = PlayerMentalAttributes.CreateFor(id);
-            Behavior = PlayerBehaviorProfile.CreateFor(id);
+            MentalAttributes = PlayerMentalAttributes.CreateFor(id, primaryPosition);
+            Behavior = PlayerBehaviorProfile.CreateFor(id, primaryPosition);
             CareerStatus = PlayerCareerStatus.Active;
             int overall = OverallRating;
             Contract = new PlayerContract(new DateTime(2026, 7, 1), new DateTime(2029, 6, 30),
@@ -56,8 +56,8 @@ namespace Tactiqon.Domain.Players
             PlayerContract contract, IEnumerable<PlayerTransferRecord> transferHistory,
             PlayerCareerStatus careerStatus)
             : this(id, fullName, age, primaryPosition, attributes, careerHistory,
-                developmentProfile, condition, PlayerMentalAttributes.CreateFor(id),
-                PlayerBehaviorProfile.CreateFor(id), contract, transferHistory, careerStatus)
+                developmentProfile, condition, PlayerMentalAttributes.CreateFor(id, primaryPosition),
+                PlayerBehaviorProfile.CreateFor(id, primaryPosition), contract, transferHistory, careerStatus)
         {
         }
 
