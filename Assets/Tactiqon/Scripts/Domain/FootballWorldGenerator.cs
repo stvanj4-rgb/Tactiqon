@@ -252,6 +252,8 @@ namespace Tactiqon.Domain
                 throw new InvalidOperationException("At least eleven first-team players are required to generate a reserve squad.");
 
             var random = new Random(seed);
+            List<Player> sourcePlayers = firstTeam.OrderBy(player => random.Next())
+                .Take(TargetSquadSize - existing.Count).ToList();
             var generated = new List<Player>(TargetSquadSize - existing.Count);
             int nextIndex = 1;
             while (existing.Any(player => player.Id == club.Id + "_b" + nextIndex.ToString("D2")) ||
@@ -260,16 +262,16 @@ namespace Tactiqon.Domain
 
             for (int i = existing.Count; i < TargetSquadSize; i++)
             {
-                Player source = firstTeam[(i * 7 + random.Next(firstTeam.Count)) % firstTeam.Count];
+                Player source = sourcePlayers[i - existing.Count];
                 int reduction = random.Next(7, 16);
                 var attributes = new PlayerAttributes(
-                    source.Attributes.Pace - reduction,
-                    source.Attributes.Shooting - reduction,
-                    source.Attributes.Passing - reduction,
-                    source.Attributes.Technique - reduction,
-                    source.Attributes.Defending - reduction,
-                    source.Attributes.Physical - reduction,
-                    source.Attributes.Stamina - reduction);
+                    Math.Max(1, source.Attributes.Pace - reduction),
+                    Math.Max(1, source.Attributes.Shooting - reduction),
+                    Math.Max(1, source.Attributes.Passing - reduction),
+                    Math.Max(1, source.Attributes.Technique - reduction),
+                    Math.Max(1, source.Attributes.Defending - reduction),
+                    Math.Max(1, source.Attributes.Physical - reduction),
+                    Math.Max(1, source.Attributes.Stamina - reduction));
                 int age = random.Next(17, 24);
                 string id = club.Id + "_b" + nextIndex.ToString("D2");
                 nextIndex++;
