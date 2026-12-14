@@ -11,7 +11,18 @@ namespace Tactiqon.Domain.Clubs
         public string Id { get; }
         public string Name { get; }
         public string CountryId { get; }
+        public string BTeamLeagueId { get; private set; }
         public ClubSquadSystem Squads { get; }
+
+        internal void AssignBTeamLeague(string leagueId)
+        {
+            if (string.IsNullOrWhiteSpace(leagueId) ||
+                !leagueId.StartsWith(CountryId + "_b", StringComparison.Ordinal))
+                throw new ArgumentException("B-team league must belong to the club's country.", nameof(leagueId));
+            if (!Squads.IsBTeamUnlocked)
+                throw new InvalidOperationException("A club without an active B-team cannot join a reserve league.");
+            BTeamLeagueId = leagueId;
+        }
         public ClubDynamics Dynamics { get; }
         public ClubCompetitionHistory CompetitionHistory { get; }
         public ClubFinances Finances { get; }
