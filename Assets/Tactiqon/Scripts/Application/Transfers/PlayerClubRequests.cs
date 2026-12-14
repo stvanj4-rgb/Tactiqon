@@ -149,7 +149,7 @@ namespace Tactiqon.Application.Transfers
                     date.Date <= item.RequestedOn.AddDays(180));
         }
 
-        public IReadOnlyList<PlayerClubRequest> ReviewPlayerRequests(DateTime date)
+        public IReadOnlyList<PlayerClubRequest> ReviewPlayerRequests(DateTime date, string managedClubId = null)
         {
             ProcessPlayerRequestPromises(date);
             var generated = new List<PlayerClubRequest>();
@@ -197,6 +197,16 @@ namespace Tactiqon.Application.Transfers
                     expectation.ActualSeasonMinutes, 0);
                 _playerRequests.Add(id, request);
                 generated.Add(request);
+                if (!string.IsNullOrWhiteSpace(managedClubId) && club.Id != managedClubId)
+                {
+                    PlayerClubRequestResponse aiResponse = type.Value == PlayerClubRequestType.Transfer
+                        ? (desire.InterestScore >= 85 ? PlayerClubRequestResponse.ApproveTransfer :
+                            PlayerClubRequestResponse.Reject)
+                        : type.Value == PlayerClubRequestType.HigherSquadRole
+                            ? PlayerClubRequestResponse.PromiseHigherRole
+                            : PlayerClubRequestResponse.PromiseMoreMinutes;
+                    RespondToPlayerRequest(request.Id, aiResponse, date);
+                }
             }
             return generated.AsReadOnly();
         }
