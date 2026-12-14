@@ -586,8 +586,8 @@ namespace Tactiqon.Editor
             legacySnapshot.Mental = null;
             legacySnapshot.Behaviour = null;
             Player legacyRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
-            PlayerMentalAttributes legacyMental = PlayerMentalAttributes.CreateFor(player.Id);
-            PlayerBehaviorProfile legacyBehaviour = PlayerBehaviorProfile.CreateFor(player.Id);
+            PlayerMentalAttributes legacyMental = PlayerMentalAttributes.CreateFor(player.Id, player.PrimaryPosition);
+            PlayerBehaviorProfile legacyBehaviour = PlayerBehaviorProfile.CreateFor(player.Id, player.PrimaryPosition);
             Require(legacyRestored.MentalAttributes.Decisions == legacyMental.Decisions &&
                     legacyRestored.MentalAttributes.Professionalism == legacyMental.Professionalism &&
                     legacyRestored.Behavior.RiskTaking == legacyBehaviour.RiskTaking &&
@@ -951,6 +951,13 @@ namespace Tactiqon.Editor
                     !string.IsNullOrWhiteSpace(player.PlayingStyle) &&
                     !string.IsNullOrWhiteSpace(player.PersonalityLabel),
                 "Every player must expose a valid position-aware overall rating, playing style and personality summary.");
+            Player positionalStriker = new Player("positional_identity_test", "Positional Striker",
+                21, "Striker", new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            Player positionalDefender = new Player("positional_identity_test", "Positional Defender",
+                21, "Centre Back", new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            Require(positionalStriker.Behavior.RunsInBehind > positionalDefender.Behavior.RunsInBehind &&
+                    positionalDefender.Behavior.PositionalDiscipline > positionalStriker.Behavior.PositionalDiscipline,
+                "Natural player behaviour must reflect the player's primary position instead of using identical generic tendencies.");
             Player mentalGrowth = CreateValidationPlayer("mental_growth_validation", 19);
             int decisionsBefore = mentalGrowth.MentalAttributes.Decisions;
             int visionBefore = mentalGrowth.MentalAttributes.Vision;
