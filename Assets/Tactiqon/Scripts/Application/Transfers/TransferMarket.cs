@@ -257,7 +257,8 @@ namespace Tactiqon.Application.Transfers
                 player.Contract.WeeklyWage);
             player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage,
                 offer.SellOnPercentage, offer.AddOnBonus));
-            offer.Complete(); _completedTransfers.Add(offer.Id);\n            GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordTransferCompleted();
+            offer.Complete(); _completedTransfers.Add(offer.Id);
+            GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordTransferCompleted();
             RecalculateWages(buyer); RecalculateWages(seller);
         }
         /// <summary>Assesses whether a contracted player may be receptive to leaving their current club.</summary>
