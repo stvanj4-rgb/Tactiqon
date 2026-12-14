@@ -3002,6 +3002,7 @@ namespace Tactiqon.Editor
                 ClubTeamType.FirstTeam, 1).Role == PlayerSquadRole.Backup)
             {
                 Player displaced = roleClub.Squad.OrderByDescending(item => item.OverallRating)
+                    .ThenBy(item => item.Id, StringComparer.Ordinal)
                     .First(item => item.Id != roleTarget.Id);
                 roleClub.Squads.RemovePlayer(displaced.Id);
             }
