@@ -229,6 +229,65 @@ namespace Tactiqon.Domain
         }
     }
 
+    /// <summary>Creates a deterministic, separate reserve squad when a career's managed club activates its B-team.</summary>
+    public static class BTeamSquadGenerator
+    {
+        public const int TargetSquadSize = 18;
+
+        public static int EnsureManagedSquad(GeneratedFootballWorld world, Club club, int seed)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (club == null) throw new ArgumentNullException(nameof(club));
+            if (!world.Clubs.TryGetValue(club.Id, out Club registeredClub) ||
+                !ReferenceEquals(registeredClub, club))
+                throw new InvalidOperationException("The B-team club must belong to the supplied football world.");
+            if (!club.Squads.IsBTeamUnlocked)
+                throw new InvalidOperationException("The club must activate its B-team before generating its squad.");
+
+            var existing = club.Squads.GetPlayers(ClubTeamType.BTeam);
+            if (existing.Count >= TargetSquadSize) return 0;
+            if (existing.Count > 25) throw new InvalidOperationException("The B-team exceeds its squad limit.");
+            List<Player> firstTeam = club.Squad.ToList();
+            if (firstTeam.Count < 11)
+                throw new InvalidOperationException("At least eleven first-team players are required to generate a reserve squad.");
+
+            var random = new Random(seed);
+            var generated = new List<Player>(TargetSquadSize - existing.Count);
+            int nextIndex = 1;
+            while (existing.Any(player => player.Id == club.Id + "_b" + nextIndex.ToString("D2")) ||
+                   generated.Any(player => player.Id == club.Id + "_b" + nextIndex.ToString("D2")))
+                nextIndex++;
+
+            for (int i = existing.Count; i < TargetSquadSize; i++)
+            {
+                Player source = firstTeam[(i * 7 + random.Next(firstTeam.Count)) % firstTeam.Count];
+                int reduction = random.Next(7, 16);
+                var attributes = new PlayerAttributes(
+                    source.Attributes.Pace - reduction,
+                    source.Attributes.Shooting - reduction,
+                    source.Attributes.Passing - reduction,
+                    source.Attributes.Technique - reduction,
+                    source.Attributes.Defending - reduction,
+                    source.Attributes.Physical - reduction,
+                    source.Attributes.Stamina - reduction);
+                int age = random.Next(17, 24);
+                string id = club.Id + "_b" + nextIndex.ToString("D2");
+                nextIndex++;
+                generated.Add(new Player(id, source.FullName + " II", age,
+                    source.PrimaryPosition, attributes));
+            }
+
+            foreach (Player player in generated)
+            {
+                world.RegisterAcademyPlayer(player);
+                club.Squads.AddPlayer(ClubTeamType.BTeam, player);
+            }
+            club.Finances.SetPlayerWages(club.Squads.GetAllPlayers()
+                .Sum(player => player.Contract.WeeklyWage));
+            return generated.Count;
+        }
+    }
+
     /// <summary>Generated football world plus active-player, free-agent and retired-player registries.</summary>
     public sealed class GeneratedFootballWorld
     {
