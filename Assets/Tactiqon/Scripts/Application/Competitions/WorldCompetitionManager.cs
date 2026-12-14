@@ -22,6 +22,7 @@ namespace Tactiqon.Application.Competitions
             new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedWorldRounds = new HashSet<int>();
         private readonly AcademyCompetitionManager _academyCompetitions;
+        private readonly BTeamCompetitionManager _bTeamCompetitions;
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
         private bool _seasonFinalized;
@@ -43,6 +44,7 @@ namespace Tactiqon.Application.Competitions
         public int SeasonNumber => _seasonNumber;
         internal bool HasFinalizedSeason => _seasonFinalized;
         public AcademyCompetitionManager AcademyCompetitions => _academyCompetitions;
+        public BTeamCompetitionManager BTeamCompetitions => _bTeamCompetitions;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
         public LiveMatchController DeferredLiveController => _deferredLiveController;
@@ -138,6 +140,7 @@ namespace Tactiqon.Application.Competitions
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             _seasonNumber = seasonNumber;
             _academyCompetitions = new AcademyCompetitionManager(world);
+            _bTeamCompetitions = new BTeamCompetitionManager(world, seasonNumber);
 
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
@@ -162,6 +165,7 @@ namespace Tactiqon.Application.Competitions
             if (_leagues.Values.Any(league => !league.IsComplete))
                 throw new InvalidOperationException("Every senior league fixture must be completed before promotion and relegation.");
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
+            _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
             return report;
         }
@@ -252,6 +256,7 @@ namespace Tactiqon.Application.Competitions
             if (!deferManagedMatch)
             {
                 _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
+                results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate, seed ^ StableHash("b_teams")));
                 _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
@@ -293,6 +298,8 @@ namespace Tactiqon.Application.Competitions
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
             _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
+            pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate,
+                pending.Settings.Seed ^ StableHash("b_teams")));
             _playedWorldRounds.Add(pending.Round);
             var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
             _deferredManagedRound = null;
