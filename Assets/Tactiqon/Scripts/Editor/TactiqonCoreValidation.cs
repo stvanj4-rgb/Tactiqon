@@ -66,6 +66,7 @@ namespace Tactiqon.Editor
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
+                ValidateMatchStaffImpact();
                 ValidateClubFinancialForecast();
                 ValidateWorldCompetitionRound();
                 ValidateDeferredLiveWorldRound();
@@ -2577,6 +2578,44 @@ namespace Tactiqon.Editor
                 "Club income must update the financial ledger and staff quality must reflect the currently employed staff.");
         }
 
+
+        private static void ValidateMatchStaffImpact()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261222);
+            Club club = world.Clubs["valtorra_t1_c01"];
+            MatchStaffImpact emptyImpact = MatchStaffImpact.Evaluate(club);
+            Require(emptyImpact.AttackBonus == 0 && emptyImpact.DefenceBonus == 0 &&
+                    emptyImpact.PassingBonus == 0,
+                "A club without coaching or analysis staff must receive no artificial match preparation bonus.");
+
+            club.Staff.Hire(new ClubStaffMember("match_head_validation", "Match Head Coach",
+                StaffRole.HeadCoach, 90, 10, 0), club.Finances);
+            club.Staff.Hire(new ClubStaffMember("match_assistant_validation", "Match Assistant",
+                StaffRole.AssistantCoach, 85, 8, 0), club.Finances);
+            MatchStaffImpact coachingImpact = MatchStaffImpact.Evaluate(club);
+            Require(coachingImpact.AttackBonus > 0 && coachingImpact.DefenceBonus > 0 &&
+                    coachingImpact.PassingBonus > 0,
+                "Head and assistant coaches must contribute to match preparation and tactical execution.");
+
+            club.Staff.Hire(new ClubStaffMember("match_analyst_validation", "Match Analyst",
+                StaffRole.Analyst, 95, 12, 0), club.Finances);
+            MatchStaffImpact completeImpact = MatchStaffImpact.Evaluate(club);
+            Require(Math.Abs(completeImpact.AttackBonus - coachingImpact.AttackBonus) < 0.0001 &&
+                    completeImpact.DefenceBonus > coachingImpact.DefenceBonus &&
+                    completeImpact.PassingBonus > coachingImpact.PassingBonus &&
+                    completeImpact.AttackBonus <= 2.0 &&
+                    completeImpact.DefenceBonus <= 2.0 &&
+                    completeImpact.PassingBonus <= 2.0,
+                "Analysts must improve defensive preparation and passing decisions without directly increasing attacking coaching bonuses.");
+
+            string json = FootballWorldSaveSnapshot.Capture(world).ToJson();
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).RestoreWorld();
+            MatchStaffImpact restoredImpact = MatchStaffImpact.Evaluate(restored.Clubs[club.Id]);
+            Require(Math.Abs(restoredImpact.AttackBonus - completeImpact.AttackBonus) < 0.0001 &&
+                    Math.Abs(restoredImpact.DefenceBonus - completeImpact.DefenceBonus) < 0.0001 &&
+                    Math.Abs(restoredImpact.PassingBonus - completeImpact.PassingBonus) < 0.0001,
+                "Match preparation bonuses must remain consistent after full career save/load.");
+        }
 
         private static void ValidateStaffSeasonalDevelopment()
         {
