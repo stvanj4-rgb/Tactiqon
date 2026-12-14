@@ -68,7 +68,8 @@ namespace Tactiqon.Application.Transfers
                 double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
                 // Unhappy, underused players are more realistic targets, while ability
                 // and positional need remain the main drivers of recruitment decisions.
-                double score = recruitmentFit + desire.InterestScore * 0.12;
+                double releaseApprovalBonus = HasApprovedTransferRequest(player.Id) ? 12.0 : 0.0;
+                double score = recruitmentFit + desire.InterestScore * 0.12 + releaseApprovalBonus;
                 if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
 
@@ -127,7 +128,8 @@ namespace Tactiqon.Application.Transfers
                 {
                     Club currentClub = FindOwner(player.Id);
                     return currentClub == null ? 0 :
-                        PlayerTransferDesireAssessment.Evaluate(currentClub, player, date).InterestScore;
+                        PlayerTransferDesireAssessment.Evaluate(currentClub, player, date).InterestScore +
+                        (HasApprovedTransferRequest(player.Id) ? 20 : 0);
                 })
                 .ThenByDescending(player => EstimateMarketValue(player, date))
                 .ThenBy(player => player.Id, StringComparer.Ordinal)
