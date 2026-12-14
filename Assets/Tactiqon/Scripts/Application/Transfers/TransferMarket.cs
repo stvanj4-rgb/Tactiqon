@@ -203,6 +203,15 @@ namespace Tactiqon.Application.Transfers
             offer.Complete(); _completedTransfers.Add(offer.Id);
             RecalculateWages(buyer); RecalculateWages(seller);
         }
+        /// <summary>Evaluates a proposed player contract without changing the player's current contract.</summary>
+        public static PlayerContractOfferAssessment AssessPlayerContractOffer(
+            Player player, long offeredWeeklyWage, DateTime offerDate,
+            DateTime offeredEndDate, bool offeredByCurrentClub)
+        {
+            return PlayerContractOfferAssessment.Evaluate(player, offeredWeeklyWage,
+                offerDate, offeredEndDate, offeredByCurrentClub);
+        }
+
         public void RenewContract(string clubId, string playerId, DateTime date, DateTime newEndDate, long newWeeklyWage)
         {
             Club club = GetClub(clubId);
