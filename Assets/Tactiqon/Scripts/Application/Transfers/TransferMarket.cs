@@ -77,8 +77,20 @@ namespace Tactiqon.Application.Transfers
                 }
 
                 long requiredFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
-                if (offer.Fee >= requiredFee) offer.Accept();
-                else offer.Reject();
+                ClubTransferRelationship relationship = GetClubRelationship(offer.SellingClubId, offer.BuyingClubId);
+                double trustAdjustment = (50 - relationship.Trust) * 0.00025;
+                double rivalryAdjustment = relationship.Rivalry * 0.00020;
+                requiredFee = Math.Max(1000, (long)(requiredFee * (1.0 + trustAdjustment + rivalryAdjustment)));
+                if (offer.Fee >= requiredFee)
+                {
+                    offer.Accept();
+                    relationship.RecordOfferAccepted();
+                }
+                else
+                {
+                    offer.Reject();
+                    relationship.RecordOfferRejected();
+                }
                 processed++;
             }
             return processed;
@@ -140,6 +152,7 @@ namespace Tactiqon.Application.Transfers
             if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage)) throw new InvalidOperationException("Weekly wage budget is insufficient.");
             var offer = new TransferOffer(offerId, playerId, seller.Id, buyer.Id, fee, date, sellOnPercentage, addOnBonus);
             if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
+            GetClubRelationship(seller.Id, buyer.Id);
             _offers.Add(offerId, offer); return offer;
         }
         public ClubTransferRelationship GetClubRelationship(string firstClubId, string secondClubId)
@@ -208,8 +221,14 @@ namespace Tactiqon.Application.Transfers
         {
             TransferOffer offer = GetOffer(offerId);
             offer.Accept();
+            GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordOfferAccepted();
         }
-        public void RejectOffer(string offerId) => GetOffer(offerId).Reject();
+        public void RejectOffer(string offerId)
+        {
+            TransferOffer offer = GetOffer(offerId);
+            offer.Reject();
+            GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordOfferRejected();
+        }
         public void CompleteTransfer(string offerId, ClubTeamType destinationTeam, DateTime date)
         {
             TransferOffer offer = GetOffer(offerId);
