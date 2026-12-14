@@ -116,9 +116,9 @@ namespace Tactiqon.Application.Career
             // Older career files predate explicit personality sections. Recreate their
             // original deterministic identity profile once, then persist it on next save.
             PlayerMentalAttributes mental = Mental == null
-                ? PlayerMentalAttributes.CreateFor(Id) : Mental.Restore();
+                ? PlayerMentalAttributes.CreateFor(Id, PrimaryPosition) : Mental.Restore();
             PlayerBehaviorProfile behaviour = Behaviour == null
-                ? PlayerBehaviorProfile.CreateFor(Id) : Behaviour.Restore();
+                ? PlayerBehaviorProfile.CreateFor(Id, PrimaryPosition) : Behaviour.Restore();
             return new Player(Id, FullName, Age, PrimaryPosition, Attributes.Restore(),
                 history, Development.Restore(), Condition.Restore(), mental, behaviour,
                 Contract.Restore(), transfers, (PlayerCareerStatus)CareerStatus);
