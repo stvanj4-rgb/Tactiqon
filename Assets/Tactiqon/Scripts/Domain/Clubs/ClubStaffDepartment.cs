@@ -26,6 +26,20 @@ namespace Tactiqon.Domain.Clubs
         public ClubStaffMember Best(StaffRole role) => _members.Where(member => member.Role == role)
             .OrderByDescending(member => member.Quality).FirstOrDefault();
 
+        /// <summary>Advances every employed staff member by one season and returns the number who improved.</summary>
+        public int AdvanceSeason()
+        {
+            int improved = 0;
+            for (int i = 0; i < _members.Count; i++)
+            {
+                ClubStaffMember current = _members[i];
+                ClubStaffMember advanced = current.AdvanceSeason();
+                if (advanced.Quality > current.Quality) improved++;
+                _members[i] = advanced;
+            }
+            return improved;
+        }
+
         internal void RestoreMembers(IEnumerable<ClubStaffMember> members, ClubFinances finances)
         {
             if (members == null || finances == null)
