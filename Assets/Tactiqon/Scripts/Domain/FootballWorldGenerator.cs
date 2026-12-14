@@ -245,8 +245,8 @@ namespace Tactiqon.Domain
                 throw new InvalidOperationException("The club must activate its B-team before generating its squad.");
 
             var existing = club.Squads.GetPlayers(ClubTeamType.BTeam);
-            if (existing.Count >= TargetSquadSize) return 0;
             if (existing.Count > 25) throw new InvalidOperationException("The B-team exceeds its squad limit.");
+            if (existing.Count >= TargetSquadSize) return 0;
             List<Player> firstTeam = club.Squad.ToList();
             if (firstTeam.Count < 11)
                 throw new InvalidOperationException("At least eleven first-team players are required to generate a reserve squad.");
