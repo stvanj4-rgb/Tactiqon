@@ -1479,6 +1479,25 @@ namespace Tactiqon.Editor
             Require(underusedSquad[0].Condition.Morale < underusedMoraleBefore,
                 "A key player who receives far fewer appearances than expected must lose morale.");
 
+            Player[] reportPlayers = {
+                CreateValidationPlayer("satisfaction_report_1", 25),
+                CreateValidationPlayer("satisfaction_report_2", 25),
+                CreateValidationPlayer("satisfaction_report_3", 25),
+                CreateValidationPlayer("satisfaction_report_4", 25)
+            };
+            foreach (Player reportPlayer in reportPlayers)
+                for (int appearance = 0; appearance < 20; appearance++)
+                    reportPlayer.CareerHistory.RecordMatch(1,
+                        new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            var reportClub = new Club("satisfaction_report_club", "Satisfaction Report FC",
+                "valtorra", reportPlayers);
+            ClubSeasonReport satisfactionReport = ClubSeasonProcessor.Process(
+                reportClub, 1, 20261214);
+            Require(satisfactionReport.PlayerSatisfaction.Count == 4 &&
+                    satisfactionReport.PlayersSatisfiedWithPlayingTime == 4 &&
+                    satisfactionReport.PlayersFrustratedWithPlayingTime == 0,
+                "The full club season report must summarize player satisfaction after processing the season.");
+
             var seniorYouth = CreateValidationPlayer("u19_turns_20", 19);
             var clubWithSpace = new Club("promotion_club", "Promotion FC", "valtorra",
                 new[] { CreateValidationPlayer("promotion_first", 25) });
