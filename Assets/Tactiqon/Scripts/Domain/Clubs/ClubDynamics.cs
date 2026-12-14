@@ -90,7 +90,7 @@ namespace Tactiqon.Domain.Clubs
                 int teamwork = (first.MentalAttributes.Teamwork + second.MentalAttributes.Teamwork) / 2;
                 int temperamentGap = Math.Abs(first.MentalAttributes.Temperament -
                     second.MentalAttributes.Temperament);
-                int change = 1 + (teamwork >= 70 ? 1 : 0) - (temperamentGap >= 40 ? 1 : 0);
+                int change = 1 + (teamwork >= 70 ? 1 : 0) - (temperamentGap >= 40 ? 2 : 0);
                 if (change < 0 && captain != null && captain.MentalAttributes.Leadership >= 65)
                     change = 0;
                 relationship.RecordAppearance(change);
