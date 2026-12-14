@@ -31,6 +31,12 @@ namespace Tactiqon.Application.Transfers
                 !TransferWindow.Winter(date.Year).IsOpen(date))
                 return Array.Empty<TransferOffer>();
 
+            // The marker is an ordinary saved transfer offer, so this cooldown also
+            // survives a save/load and prevents a second outreach sweep on the same day.
+            if (_offers.Values.Any(offer => offer.OfferDate == date.Date &&
+                offer.Id.StartsWith("agent_outreach_", StringComparison.Ordinal)))
+                return Array.Empty<TransferOffer>();
+
             var candidates = new List<Tuple<Player, int>>();
             foreach (Player player in GetContractedPlayersAvailable(date))
             {
@@ -61,7 +67,8 @@ namespace Tactiqon.Application.Transfers
             {
                 IReadOnlyList<TransferOffer> offers = GenerateAiInterestOffers(
                     candidate.Item1.Id, managedClubId,
-                    date, seed ^ StableHash(candidate.Item1.Id), offersPerTarget);
+                    date, seed ^ StableHash(candidate.Item1.Id), offersPerTarget,
+                    "agent_outreach_");
                 if (offers.Count == 0) continue;
                 generated.AddRange(offers);
                 successfulTargets++;
