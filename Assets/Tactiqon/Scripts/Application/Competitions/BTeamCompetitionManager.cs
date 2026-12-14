@@ -121,7 +121,8 @@ namespace Tactiqon.Application.Competitions
                     var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 60,
                         pair.Key + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index);
                     MatchDayResult result = league.PlayDetailedFixture(index, home, away,
-                        homeLineup, awayLineup, homeTactics, awayTactics, settings);
+                        homeLineup, awayLineup, homeTactics, awayTactics, settings,
+                        recordClubHistory: false);
                     results.Add(result);
                 }
             }
