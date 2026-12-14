@@ -101,7 +101,7 @@ namespace Tactiqon.Application.Career
                 if (BTeamLeagues.Length != manager.BTeamCompetitions.LeagueCount)
                     throw new FormatException("Saved B-team league count does not match the generated world.");
                 foreach (LeagueData data in BTeamLeagues)
-                    manager.RestoreBTeamLeague(data.RestoreBTeam(world, manager.BTeamCompetitions));
+                    manager.RestoreBTeamLeague(data.RestoreBTeam(world));
             }
             if (PlayedBTeamRounds != null)
                 manager.RestorePlayedBTeamRounds(PlayedBTeamRounds);
