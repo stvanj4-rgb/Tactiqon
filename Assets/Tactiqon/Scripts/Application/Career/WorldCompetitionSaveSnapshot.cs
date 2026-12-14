@@ -220,9 +220,22 @@ namespace Tactiqon.Application.Career
             {
                 if (round < 1 || !rounds.Add(round))
                     throw new FormatException("Played world round list contains an invalid or duplicate round.");
-                if (Leagues.Any(league => !league.IsRoundFullyPlayed(round)))
+                bool hasSeniorFixtures = Leagues.Any(league =>
+                    league.Fixtures.Any(fixture => fixture.Round == round));
+                if (hasSeniorFixtures && Leagues.Any(league =>
+                    league.Fixtures.Any(fixture => fixture.Round == round) &&
+                    !league.IsRoundFullyPlayed(round)))
                     throw new FormatException("A completed world round contains an unplayed league fixture.");
+                if (!hasSeniorFixtures && (ChampionsLeague == null ||
+                    !IsChampionsLeagueWorldRound(round)))
+                    throw new FormatException("A world round without senior fixtures must contain a scheduled continental stage.");
             }
+        }
+
+        private static bool IsChampionsLeagueWorldRound(int round)
+        {
+            return (round >= 2 && round <= 30 && (round - 2) % 4 == 0) ||
+                (round >= 31 && round <= 35);
         }
 
         [Serializable]
