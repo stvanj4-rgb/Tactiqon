@@ -2885,7 +2885,7 @@ namespace Tactiqon.Editor
             transferMarket.RespondToPlayerRequest(transferRequest.Id,
                 PlayerClubRequestResponse.ApproveTransfer, requestDate);
             Require(transferRequest.Status == PlayerClubRequestStatus.Accepted &&
-                    transferMarket.HasApprovedTransferRequest(transferTarget.Id) &&
+                    transferMarket.HasApprovedTransferRequest(transferTarget.Id, requestDate) &&
                     transferClub.Squads.GetAllPlayers().Count == squadCountBeforeApproval,
                 "Approving a transfer request must authorize negotiations without automatically moving the player.");
 
