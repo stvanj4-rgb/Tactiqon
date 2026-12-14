@@ -50,6 +50,21 @@ namespace Tactiqon.Application.Competitions
         public IReadOnlyList<string> InitialParticipants => _initialParticipants.AsReadOnly();
         public IReadOnlyList<KnockoutFixture> CurrentFixtures => _currentFixtures.AsReadOnly();
         public IReadOnlyList<KnockoutFixture> CompletedFixtures => _completedFixtures.AsReadOnly();
+        internal IReadOnlyList<string> SavedByes => _byes.AsReadOnly();
+
+        internal void RestoreState(int currentRound, bool complete, string winnerClubId,
+            IEnumerable<string> byes, IEnumerable<KnockoutFixture> currentFixtures,
+            IEnumerable<KnockoutFixture> completedFixtures)
+        {
+            if (currentRound < 1 || byes == null || currentFixtures == null || completedFixtures == null)
+                throw new FormatException("Saved knockout competition state is incomplete.");
+            _currentRound = currentRound;
+            _complete = complete;
+            WinnerClubId = winnerClubId;
+            _byes.Clear(); _byes.AddRange(byes);
+            _currentFixtures.Clear(); _currentFixtures.AddRange(currentFixtures);
+            _completedFixtures.Clear(); _completedFixtures.AddRange(completedFixtures);
+        }
 
         public KnockoutCompetitionSeason(string competitionId, GeneratedFootballWorld world,
             int seasonNumber, IEnumerable<string> participantIds, int seed)
