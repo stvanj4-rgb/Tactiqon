@@ -14,23 +14,6 @@ namespace Tactiqon.Simulation.Players
             if (player.Age < 33) return false;
             if (player.Age >= 45) return true;
 
-            int baseChance;
-            switch (player.Age)
-            {
-                case 33: baseChance = 2; break;
-                case 34: baseChance = 4; break;
-                case 35: baseChance = 7; break;
-                case 36: baseChance = 12; break;
-                case 37: baseChance = 19; break;
-                case 38: baseChance = 27; break;
-                case 39: baseChance = 36; break;
-                case 40: baseChance = 47; break;
-                case 41: baseChance = 59; break;
-                case 42: baseChance = 72; break;
-                case 43: baseChance = 84; break;
-                default: baseChance = 94; break;
-            }
-
             int adjustedChance = CalculateRetirementChance(player, seasonNumber);
             int roll = StableHash(player.Id + "|retirement|" + seasonNumber) % 100;
             return roll < adjustedChance;
