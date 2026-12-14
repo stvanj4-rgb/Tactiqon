@@ -38,12 +38,32 @@ namespace Tactiqon.Application.Competitions
 
             foreach (FootballCountry country in world.World.Countries)
             {
-                List<Club> participants = country.Leagues.SelectMany(league => league.ClubIds)
-                    .Distinct(StringComparer.Ordinal)
-                    .Select(id => world.Clubs[id])
-                    .Where(club => club.Squads.IsBTeamUnlocked &&
+                List<Club> countryClubs = country.Leagues.SelectMany(league => league.ClubIds)
+                    .Distinct(StringComparer.Ordinal).Select(id => world.Clubs[id]).ToList();
+                List<Club> participants = countryClubs.Where(club => club.Squads.IsBTeamUnlocked).ToList();
+                foreach (Club club in participants)
+                    BTeamSquadGenerator.EnsureManagedSquad(world, club,
+                        world.Seed ^ StableHash(club.Id));
+
+                // Every country starts with two reserve divisions. Only four clubs are
+                // guaranteed an initial place; additional activated B-teams are admitted
+                // dynamically and all available places are filled in pairs.
+                while (participants.Count < 4 || participants.Count % 2 != 0)
+                {
+                    Club candidate = countryClubs.Where(club => !club.Squads.IsBTeamUnlocked)
+                        .OrderByDescending(club => club.Squad.Average(player => player.OverallRating))
+                        .ThenBy(club => club.Id, StringComparer.Ordinal).FirstOrDefault();
+                    if (candidate == null) break;
+                    candidate.Squads.CreateBTeam();
+                    BTeamSquadGenerator.EnsureManagedSquad(world, candidate,
+                        world.Seed ^ StableHash(candidate.Id));
+                    participants.Add(candidate);
+                }
+
+                participants = participants.Where(club =>
                         club.Squads.GetPlayers(ClubTeamType.BTeam).Count >= 11)
-                    .OrderBy(club => club.Id, StringComparer.Ordinal).ToList();
+                    .OrderByDescending(club => club.Squad.Average(player => player.OverallRating))
+                    .ThenBy(club => club.Id, StringComparer.Ordinal).ToList();
 
                 // Existing league assignments survive season changes and save/load.
                 string firstId = country.Id + "_b1";
