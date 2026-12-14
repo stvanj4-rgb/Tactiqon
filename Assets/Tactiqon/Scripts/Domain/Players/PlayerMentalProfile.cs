@@ -302,13 +302,44 @@ namespace Tactiqon.Domain.Players
         public string PlayingStyle(string position, PlayerAttributes attributes)
         {
             string role = position ?? string.Empty;
-            if (PressingIntensity >= 76 && RunsInBehind >= 65 &&
-                (role.IndexOf("Striker", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 role.IndexOf("Winger", StringComparison.OrdinalIgnoreCase) >= 0))
-                return "Pressing forward";
-            if (HoldsUpPlay >= 76 && attributes.Physical >= 65) return "Target player";
+            if (role.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0)
+                return RiskTaking >= 75 && OffBallMovement >= 60
+                    ? "Sweeper keeper" : "Line goalkeeper";
+            if (role.IndexOf("Centre Back", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (DefensiveAggression >= 75) return "Front-foot defender";
+                if (PositionalDiscipline >= 75) return "Cover defender";
+            }
+            if (role.IndexOf("Full Back", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (OffBallMovement >= 72 && PressingIntensity >= 65) return "Attacking full-back";
+                if (PositionalDiscipline >= 75) return "Defensive full-back";
+            }
+            if (role.IndexOf("Defensive Midfielder", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (DefensiveAggression >= 72 && PositionalDiscipline >= 65) return "Ball-winning midfielder";
+                if (RiskTaking <= 40 && PositionalDiscipline >= 65) return "Holding midfielder";
+            }
+            if (role.IndexOf("Central Midfielder", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (PressingIntensity >= 72 && OffBallMovement >= 68) return "Box-to-box midfielder";
+                if (RiskTaking >= 72 && Flair >= 65) return "Progressive midfielder";
+            }
+            if (role.IndexOf("Attacking Midfielder", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                Flair >= 72 && DribblingTendency >= 68) return "Creative playmaker";
+            if (role.IndexOf("Winger", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (Flair >= 72 && DribblingTendency >= 70) return "Inverted winger";
+                if (RunsInBehind >= 76 && attributes.Pace >= 68) return "Direct winger";
+            }
+            if (role.IndexOf("Striker", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                if (PressingIntensity >= 76 && RunsInBehind >= 65) return "Pressing forward";
+                if (HoldsUpPlay >= 76 && attributes.Physical >= 65) return "Target forward";
+                if (RunsInBehind >= 78 && attributes.Pace >= 68) return "Advanced runner";
+                if (LongShotTendency >= 76 && RiskTaking >= 65) return "Long-shot forward";
+            }
             if (Flair >= 76 && DribblingTendency >= 72) return "Creative dribbler";
-            if (RunsInBehind >= 78 && attributes.Pace >= 68) return "Direct runner";
             if (DefensiveAggression >= 76 && PositionalDiscipline >= 65) return "Ball winner";
             if (RiskTaking >= 76 && LongShotTendency >= 70) return "High-risk attacker";
             if (PositionalDiscipline >= 78 && PressingIntensity <= 55) return "Positional specialist";
