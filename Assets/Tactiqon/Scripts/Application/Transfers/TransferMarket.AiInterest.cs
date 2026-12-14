@@ -68,7 +68,7 @@ namespace Tactiqon.Application.Transfers
                 double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
                 // Unhappy, underused players are more realistic targets, while ability
                 // and positional need remain the main drivers of recruitment decisions.
-                double releaseApprovalBonus = HasApprovedTransferRequest(player.Id) ? 12.0 : 0.0;
+                double releaseApprovalBonus = HasApprovedTransferRequest(player.Id, date) ? 12.0 : 0.0;
                 double score = recruitmentFit + desire.InterestScore * 0.12 + releaseApprovalBonus;
                 if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
