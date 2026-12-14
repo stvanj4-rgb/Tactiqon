@@ -14,23 +14,31 @@ namespace Tactiqon.Domain.Transfers
         public int InterestScore { get; }
         public bool IsAcceptable { get; }
         public string Reason { get; }
+        public int TransferDesirePressure { get; }
+        public bool HasApprovedTransferRequest { get; }
 
         private PlayerContractOfferAssessment(long requiredWeeklyWage,
-            int minimumContractYears, int interestScore, bool isAcceptable, string reason)
+            int minimumContractYears, int interestScore, bool isAcceptable, string reason,
+            int transferDesirePressure, bool hasApprovedTransferRequest)
         {
             RequiredWeeklyWage = requiredWeeklyWage;
             MinimumContractYears = minimumContractYears;
             InterestScore = interestScore;
             IsAcceptable = isAcceptable;
             Reason = reason;
+            TransferDesirePressure = transferDesirePressure;
+            HasApprovedTransferRequest = hasApprovedTransferRequest;
         }
 
         public static PlayerContractOfferAssessment Evaluate(Player player,
             long offeredWeeklyWage, DateTime offerDate, DateTime offeredEndDate,
-            bool offeredByCurrentClub)
+            bool offeredByCurrentClub, int transferDesirePressure = 0,
+            bool hasApprovedTransferRequest = false)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (offeredWeeklyWage < 0) throw new ArgumentOutOfRangeException(nameof(offeredWeeklyWage));
+            if (transferDesirePressure < 0 || transferDesirePressure > 100)
+                throw new ArgumentOutOfRangeException(nameof(transferDesirePressure));
             if (offeredEndDate.Date <= offerDate.Date)
                 throw new ArgumentException("The proposed contract must end after its start date.", nameof(offeredEndDate));
 
@@ -46,6 +54,8 @@ namespace Tactiqon.Domain.Transfers
                 // Players who feel underused are harder to retain; satisfied players
                 // are more willing to stay on comparable terms.
                 wageFactor += (50 - player.Condition.Morale) * 0.0015m;
+                wageFactor += transferDesirePressure * 0.0008m;
+                if (hasApprovedTransferRequest) wageFactor += 0.06m;
             }
             if (player.Age >= 32) wageFactor *= 0.95m;
             wageFactor = Math.Max(0.75m, Math.Min(1.35m, wageFactor));
@@ -66,7 +76,8 @@ namespace Tactiqon.Domain.Transfers
                 ? (int)Math.Round((player.Condition.Morale - 50) * 0.16m,
                     MidpointRounding.AwayFromZero) : 0;
             int score = Math.Max(0, Math.Min(100, (int)Math.Round(
-                wageCoverage * 70m + termCoverage * 20m + loyaltyBonus + moraleBonus,
+                wageCoverage * 70m + termCoverage * 20m + loyaltyBonus + moraleBonus -
+                transferDesirePressure * 0.20m - (hasApprovedTransferRequest ? 15m : 0m),
                 MidpointRounding.AwayFromZero)));
 
             bool wageAccepted = offeredWeeklyWage >= requiredWage;
@@ -75,12 +86,16 @@ namespace Tactiqon.Domain.Transfers
             string reason = acceptable ? "The player is satisfied with the wage and contract length." :
                 !wageAccepted ? "The offered weekly wage is below the player's expectations." :
                 !termAccepted ? "The player wants a longer contract." :
-                offeredByCurrentClub && player.Condition.Morale < 40
+                hasApprovedTransferRequest
+                    ? "The player has formally asked to leave; a substantially stronger offer may be needed to retain them."
+                    : transferDesirePressure >= 60
+                        ? "The player is considering a move and may demand improved terms to stay."
+                        : offeredByCurrentClub && player.Condition.Morale < 40
                     ? "The player is unhappy with their current situation at the club."
                     : "The overall offer does not provide enough appeal.";
 
             return new PlayerContractOfferAssessment(requiredWage, minimumYears,
-                score, acceptable, reason);
+                score, acceptable, reason, transferDesirePressure, hasApprovedTransferRequest);
         }
     }
 }
