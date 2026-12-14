@@ -19,6 +19,8 @@ namespace Tactiqon.Application.Career
         public string PrimaryPosition;
         public int CareerStatus;
         public AttributeData Attributes;
+        public MentalData Mental;
+        public BehaviourData Behaviour;
         public DevelopmentData Development;
         public ConditionData Condition;
         public ContractData Contract;
@@ -38,6 +40,8 @@ namespace Tactiqon.Application.Career
                 PrimaryPosition = player.PrimaryPosition,
                 CareerStatus = (int)player.CareerStatus,
                 Attributes = AttributeData.Capture(player.Attributes),
+                Mental = MentalData.Capture(player.MentalAttributes),
+                Behaviour = BehaviourData.Capture(player.Behavior),
                 Development = DevelopmentData.Capture(player.DevelopmentProfile),
                 Condition = ConditionData.Capture(player.Condition),
                 Contract = ContractData.Capture(player.Contract),
@@ -109,9 +113,15 @@ namespace Tactiqon.Application.Career
             foreach (TransferData transfer in Transfers)
                 transfers.Add(transfer.Restore());
 
+            // Older career files predate explicit personality sections. Recreate their
+            // original deterministic identity profile once, then persist it on next save.
+            PlayerMentalAttributes mental = Mental == null
+                ? PlayerMentalAttributes.CreateFor(Id) : Mental.Restore();
+            PlayerBehaviorProfile behaviour = Behaviour == null
+                ? PlayerBehaviorProfile.CreateFor(Id) : Behaviour.Restore();
             return new Player(Id, FullName, Age, PrimaryPosition, Attributes.Restore(),
-                history, Development.Restore(), Condition.Restore(), Contract.Restore(),
-                transfers, (PlayerCareerStatus)CareerStatus);
+                history, Development.Restore(), Condition.Restore(), mental, behaviour,
+                Contract.Restore(), transfers, (PlayerCareerStatus)CareerStatus);
         }
 
         public void Validate()
@@ -163,9 +173,85 @@ namespace Tactiqon.Application.Career
             }
 
             Attributes.Validate();
+            if (Mental != null) Mental.Validate();
+            if (Behaviour != null) Behaviour.Validate();
             Development.Validate();
             Condition.Validate();
             Contract.Validate();
+        }
+
+        [Serializable]
+        public sealed class MentalData
+        {
+            public int Decisions, Anticipation, Composure, Concentration, Vision, Teamwork;
+            public int WorkRate, Leadership, Determination, Discipline, Professionalism;
+            public int Ambition, Loyalty, Temperament, Adaptability;
+
+            public static MentalData Capture(PlayerMentalAttributes value) => new MentalData
+            {
+                Decisions = value.Decisions, Anticipation = value.Anticipation,
+                Composure = value.Composure, Concentration = value.Concentration,
+                Vision = value.Vision, Teamwork = value.Teamwork, WorkRate = value.WorkRate,
+                Leadership = value.Leadership, Determination = value.Determination,
+                Discipline = value.Discipline, Professionalism = value.Professionalism,
+                Ambition = value.Ambition, Loyalty = value.Loyalty,
+                Temperament = value.Temperament, Adaptability = value.Adaptability
+            };
+
+            public PlayerMentalAttributes Restore()
+            {
+                Validate();
+                return PlayerMentalAttributes.Restore(Decisions, Anticipation, Composure,
+                    Concentration, Vision, Teamwork, WorkRate, Leadership, Determination,
+                    Discipline, Professionalism, Ambition, Loyalty, Temperament, Adaptability);
+            }
+
+            public void Validate()
+            {
+                int[] values = { Decisions, Anticipation, Composure, Concentration, Vision,
+                    Teamwork, WorkRate, Leadership, Determination, Discipline, Professionalism,
+                    Ambition, Loyalty, Temperament, Adaptability };
+                foreach (int value in values)
+                    if (value < 1 || value > 100)
+                        throw new FormatException("Player mental attributes are outside the valid range.");
+            }
+        }
+
+        [Serializable]
+        public sealed class BehaviourData
+        {
+            public int RiskTaking, Flair, OffBallMovement, PositionalDiscipline, PressingIntensity;
+            public int DefensiveAggression, DribblingTendency, LongShotTendency, RunsInBehind, HoldsUpPlay;
+
+            public static BehaviourData Capture(PlayerBehaviorProfile value) => new BehaviourData
+            {
+                RiskTaking = value.RiskTaking, Flair = value.Flair,
+                OffBallMovement = value.OffBallMovement,
+                PositionalDiscipline = value.PositionalDiscipline,
+                PressingIntensity = value.PressingIntensity,
+                DefensiveAggression = value.DefensiveAggression,
+                DribblingTendency = value.DribblingTendency,
+                LongShotTendency = value.LongShotTendency,
+                RunsInBehind = value.RunsInBehind, HoldsUpPlay = value.HoldsUpPlay
+            };
+
+            public PlayerBehaviorProfile Restore()
+            {
+                Validate();
+                return PlayerBehaviorProfile.Restore(RiskTaking, Flair, OffBallMovement,
+                    PositionalDiscipline, PressingIntensity, DefensiveAggression,
+                    DribblingTendency, LongShotTendency, RunsInBehind, HoldsUpPlay);
+            }
+
+            public void Validate()
+            {
+                int[] values = { RiskTaking, Flair, OffBallMovement, PositionalDiscipline,
+                    PressingIntensity, DefensiveAggression, DribblingTendency,
+                    LongShotTendency, RunsInBehind, HoldsUpPlay };
+                foreach (int value in values)
+                    if (value < 1 || value > 100)
+                        throw new FormatException("Player behaviour values are outside the valid range.");
+            }
         }
 
         [Serializable]
