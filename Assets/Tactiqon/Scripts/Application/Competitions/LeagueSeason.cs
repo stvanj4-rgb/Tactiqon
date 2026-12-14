@@ -177,6 +177,8 @@ namespace Tactiqon.Application.Competitions
             return roundResults.AsReadOnly();
         }
 
+        public bool IsComplete => _playedFixtureIndexes.Count == Fixtures.Count;
+
         public bool IsFixturePlayed(int fixtureIndex)
         {
             return _playedFixtureIndexes.Contains(fixtureIndex);
