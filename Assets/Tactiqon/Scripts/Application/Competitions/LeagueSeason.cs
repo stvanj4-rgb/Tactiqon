@@ -103,7 +103,7 @@ namespace Tactiqon.Application.Competitions
             MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
             MatchTactics awayTactics, MatchDaySettings settings,
             IEnumerable<MatchTacticalChange> homeChanges = null,
-            IEnumerable<MatchTacticalChange> awayChanges = null)
+            IEnumerable<MatchTacticalChange> awayChanges = null, bool recordClubHistory = true)
         {
             if (fixtureIndex < 0 || fixtureIndex >= Fixtures.Count)
                 throw new ArgumentOutOfRangeException(nameof(fixtureIndex));
@@ -117,13 +117,17 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("The supplied clubs do not match the scheduled fixture.");
 
             string matchId = settings.MatchId ?? LeagueId + "_season_" + settings.SeasonNumber + "_fixture_" + fixtureIndex;
-            if (homeClub.CompetitionHistory.HasRecorded(matchId) || awayClub.CompetitionHistory.HasRecorded(matchId))
+            if (recordClubHistory &&
+                (homeClub.CompetitionHistory.HasRecorded(matchId) || awayClub.CompetitionHistory.HasRecorded(matchId)))
                 throw new InvalidOperationException("This match is already present in a club's permanent history.");
             MatchDayResult result = _detailedSimulator.Simulate(homeClub, awayClub,
                 homeLineup, awayLineup, homeTactics, awayTactics, settings, homeChanges, awayChanges);
             Table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId, result.HomeGoals, result.AwayGoals);
-            homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
-            awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            if (recordClubHistory)
+            {
+                homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+                awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            }
             _detailedResults.Add(fixtureIndex, result);
             _playedFixtureIndexes.Add(fixtureIndex);
             return result;
