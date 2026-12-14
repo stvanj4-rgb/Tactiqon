@@ -2158,7 +2158,7 @@ namespace Tactiqon.Editor
 
             market.ReleasePlayer(seller.Id, expiringTarget.Id, transferDate);
             PlayerContractOfferAssessment rejectedFreeAgentOffer =
-                market.NegotiateFreeAgentSigning(expiringTarget.Id, buyer.Id,
+                market.NegotiateFreeAgentSigning(expiringTarget.Id, seller.Id,
                     ClubTeamType.FirstTeam, transferDate, transferDate.AddYears(2), 0);
             Require(!rejectedFreeAgentOffer.IsAcceptable &&
                     world.FreeAgents.ContainsKey(expiringTarget.Id),
@@ -2166,12 +2166,12 @@ namespace Tactiqon.Editor
             DateTime negotiatedContractEnd = transferDate.AddYears(
                 Math.Max(2, rejectedFreeAgentOffer.MinimumContractYears));
             PlayerContractOfferAssessment acceptedFreeAgentOffer =
-                market.NegotiateFreeAgentSigning(expiringTarget.Id, buyer.Id,
+                market.NegotiateFreeAgentSigning(expiringTarget.Id, seller.Id,
                     ClubTeamType.FirstTeam, transferDate, negotiatedContractEnd,
                     rejectedFreeAgentOffer.RequiredWeeklyWage);
             Require(acceptedFreeAgentOffer.IsAcceptable &&
                     !world.FreeAgents.ContainsKey(expiringTarget.Id) &&
-                    buyer.Squad.Any(player => player.Id == expiringTarget.Id) &&
+                    seller.Squad.Any(player => player.Id == expiringTarget.Id) &&
                     expiringTarget.Contract.EndDate == negotiatedContractEnd.Date,
                 "An accepted free-agent negotiation must register the player with the agreed wage and contract length.");
 
