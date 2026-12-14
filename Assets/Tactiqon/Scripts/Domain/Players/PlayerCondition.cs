@@ -35,6 +35,34 @@ namespace Tactiqon.Domain.Players
                 InjuryDaysRemaining = Math.Max(0, InjuryDaysRemaining - injuryRecovery);
         }
 
+        /// <summary>
+        /// Updates morale from a player's matchday experience: involvement, performance
+        /// and the team result. Unused substitutes can become frustrated by limited minutes.
+        /// </summary>
+        internal void ApplyMatchdayMorale(int minutesPlayed, decimal rating, bool teamWon)
+        {
+            if (minutesPlayed < 0 || minutesPlayed > 130)
+                throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
+            if (rating < 0m || rating > 10m)
+                throw new ArgumentOutOfRangeException(nameof(rating));
+
+            int change;
+            if (minutesPlayed == 0)
+            {
+                change = -2;
+            }
+            else
+            {
+                change = minutesPlayed >= 60 ? 1 : minutesPlayed <= 20 ? -1 : 0;
+                if (rating >= 7.5m) change++;
+                else if (rating < 5.5m) change--;
+                if (teamWon) change++;
+                else if (rating > 0m) change--;
+            }
+
+            Morale = Clamp(Morale + change, 0, 100);
+        }
+
         public void AdjustMorale(int amount)
         {
             Morale = Clamp(Morale + amount, 0, 100);
