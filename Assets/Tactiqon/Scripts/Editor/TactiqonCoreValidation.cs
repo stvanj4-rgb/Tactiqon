@@ -1024,6 +1024,27 @@ namespace Tactiqon.Editor
                 highResistance.Attributes.Physical + highResistance.Attributes.Stamina);
             Require(lowResistanceLoss >= highResistanceLoss && lowResistanceLoss <= 14,
                 "Age-related decline must respect individual resistance without causing extreme single-season attribute losses.");
+
+            Player ageingProfile = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                Player candidate = CreateValidationPlayer("ageing_attribute_profile_" + i, 39);
+                if (candidate.DevelopmentProfile.DeclineResistance <= 75 &&
+                    candidate.DevelopmentProfile.PeakAge <= 27)
+                {
+                    ageingProfile = candidate;
+                    break;
+                }
+            }
+            Require(ageingProfile != null,
+                "Development validation must find a veteran profile with meaningful age-related decline.");
+            int paceBeforeAgeing = ageingProfile.Attributes.Pace;
+            int techniqueBeforeAgeing = ageingProfile.Attributes.Technique;
+            PlayerDevelopmentEngine.AdvanceSeason(ageingProfile, 1800, 60);
+            int paceLoss = paceBeforeAgeing - ageingProfile.Attributes.Pace;
+            int techniqueLoss = techniqueBeforeAgeing - ageingProfile.Attributes.Technique;
+            Require(paceLoss > techniqueLoss,
+                "Veteran ageing must affect physical pace more strongly than retained technical ability.");
         }
 
         private static void ValidateScoutingExperience()
