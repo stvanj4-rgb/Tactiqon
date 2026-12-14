@@ -47,6 +47,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerDevelopment();
                 ValidateScoutingExperience();
                 ValidateSeasonalProgression();
+                ValidateSquadExpectations();
                 ValidateWholeWorldSeason();
                 ValidateDailyPlayerAndClubSystems();
                 ValidateWholeWorldDailyProcessing();
@@ -1264,6 +1265,49 @@ namespace Tactiqon.Editor
                     typeof(ScoutingReport).GetProperty("ScoutObservedPotential",
                         System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null,
                 "Exact scouting observations must remain hidden from the public gameplay-facing report API.");
+        }
+
+        private static void ValidateSquadExpectations()
+        {
+            var keyPlayer = CreateValidationPlayer("expectation_key", 27);
+            var rotationPlayer = CreateValidationPlayer("expectation_rotation", 24);
+            var prospect = CreateValidationPlayer("expectation_prospect", 18);
+            var club = new Club("expectation_club", "Expectations FC", "valtorra",
+                new[] { keyPlayer, rotationPlayer });
+            club.Squads.AddPlayer(ClubTeamType.U19, prospect);
+
+            PlayerSquadExpectationAssessment keyAssessment =
+                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
+            Require(keyAssessment.Role == PlayerSquadRole.KeyPlayer &&
+                keyAssessment.ExpectedSeasonMinutes >= 2000 &&
+                keyAssessment.MoraleAdjustment < 0,
+                "A key first-team player with no recorded minutes must be disappointed by insufficient use.");
+
+            PlayerSquadExpectationAssessment prospectAssessment =
+                PlayerSquadExpectationEngine.Evaluate(club, prospect, ClubTeamType.U19, 1);
+            Require(prospectAssessment.Role == PlayerSquadRole.Prospect &&
+                prospectAssessment.MoraleAdjustment == 0,
+                "A youth prospect must not be penalized for limited senior match exposure.");
+
+            keyPlayer.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            keyPlayer.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            PlayerSquadExpectationAssessment usedKeyAssessment =
+                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
+            Require(usedKeyAssessment.ActualSeasonMinutes == 180 &&
+                usedKeyAssessment.MoraleAdjustment < keyAssessment.MoraleAdjustment,
+                "The squad-expectation assessment must respond deterministically to recorded season minutes.");
+
+            bool rejectedInvalidSeason = false;
+            try
+            {
+                PlayerSquadExpectationEngine.Evaluate(club, keyPlayer,
+                    ClubTeamType.FirstTeam, 0);
+            }
+            catch (ArgumentOutOfRangeException) { rejectedInvalidSeason = true; }
+            Require(rejectedInvalidSeason,
+                "Squad-expectation reviews must reject invalid season numbers.");
         }
 
         private static void ValidateSeasonalProgression()
