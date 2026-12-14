@@ -139,7 +139,7 @@ namespace Tactiqon.Application.Transfers
             return generated.AsReadOnly();
         }
 
-        internal static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
+        public static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
         {
             IReadOnlyList<Player> squad = buyer.Squads.GetPlayers(ClubTeamType.FirstTeam);
             string position = player.PrimaryPosition ?? string.Empty;
