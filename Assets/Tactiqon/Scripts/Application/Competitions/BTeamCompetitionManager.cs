@@ -48,9 +48,10 @@ namespace Tactiqon.Application.Competitions
                 // Two independent divisions need at least two clubs each. No club is
                 // invented or duplicated to fill a division with too few participants.
                 if (participants.Count < 4) continue;
-                int firstDivisionCount = (participants.Count + 1) / 2;
+                int usableParticipantCount = participants.Count - participants.Count % 2;
+                int firstDivisionCount = usableParticipantCount / 2;
                 if (firstDivisionCount % 2 != 0) firstDivisionCount--;
-                int secondDivisionCount = participants.Count - firstDivisionCount;
+                int secondDivisionCount = usableParticipantCount - firstDivisionCount;
                 if (firstDivisionCount < 2 || secondDivisionCount < 2 ||
                     firstDivisionCount % 2 != 0 || secondDivisionCount % 2 != 0)
                     continue;
