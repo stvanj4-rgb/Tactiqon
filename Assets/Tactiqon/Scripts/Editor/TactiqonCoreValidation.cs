@@ -2168,6 +2168,16 @@ namespace Tactiqon.Editor
             Player target = seller.Squad.First(player => player.Age <= 27 && player.PrimaryPosition != "Goalkeeper");
             var market = TransferMarket.ForWorld(world);
             DateTime date = new DateTime(2026, 8, 14);
+            PlayerTransferDesireAssessment baselineDesire =
+                market.AssessPlayerTransferDesire(target.Id, date);
+            target.Condition.AdjustMorale(-20);
+            PlayerTransferDesireAssessment unhappyTargetDesire =
+                market.AssessPlayerTransferDesire(target.Id, date);
+            target.Condition.AdjustMorale(20);
+            Require(baselineDesire.PlayerId == target.Id &&
+                baselineDesire.InterestScore >= 0 && baselineDesire.InterestScore <= 100 &&
+                unhappyTargetDesire.InterestScore > baselineDesire.InterestScore,
+                "The transfer market must expose a bounded player transfer-desire assessment that responds to morale.");
 
             IReadOnlyList<TransferOffer> offers = market.GenerateAiInterestOffers(
                 target.Id, managedClub.Id, date, 20261221, 3);
