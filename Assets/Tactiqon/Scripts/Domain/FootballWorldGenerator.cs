@@ -273,8 +273,11 @@ namespace Tactiqon.Domain
                 int age = random.Next(17, 24);
                 string id = club.Id + "_b" + nextIndex.ToString("D2");
                 nextIndex++;
-                generated.Add(new Player(id, source.FullName + " II", age,
-                    source.PrimaryPosition, attributes));
+                var player = new Player(id, source.FullName + " II", age,
+                    source.PrimaryPosition, attributes);
+                player.TransferContract(new DateTime(2026, 7, 1),
+                    new DateTime(2029, 6, 30), Math.Max(100, 100 + player.OverallRating * 5L));
+                generated.Add(player);
             }
 
             foreach (Player player in generated)
