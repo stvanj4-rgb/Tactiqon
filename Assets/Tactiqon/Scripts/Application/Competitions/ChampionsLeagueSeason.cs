@@ -90,7 +90,7 @@ namespace Tactiqon.Application.Competitions
         {
             if (round < 1 || round > LeaguePhaseRounds) throw new ArgumentOutOfRangeException(nameof(round));
             if (_playoff != null) throw new InvalidOperationException("The Champions League league phase is already closed.");
-            if (!_playedLeagueRounds.Add(round))
+            if (_playedLeagueRounds.Contains(round))
                 throw new InvalidOperationException("This Champions League league round has already been played.");
 
             var results = new List<MatchDayResult>();
@@ -120,6 +120,7 @@ namespace Tactiqon.Application.Competitions
             }
             if (results.Count != 12)
                 throw new InvalidOperationException("Every Champions League round must contain twelve fixtures.");
+            _playedLeagueRounds.Add(round);
             return results.AsReadOnly();
         }
 
