@@ -34,7 +34,13 @@ namespace Tactiqon.Domain.Clubs
             if (active.Count == 0) { Chemistry = 0; return; }
             double averageMorale = active.Average(player => player.Condition.Morale);
             double spread = active.Max(player => player.Condition.Morale) - active.Min(player => player.Condition.Morale);
-            int cohesion = (int)Math.Round(averageMorale * 0.75 + (100 - spread) * 0.25);
+            double squadMentality = active.Average(player =>
+                player.MentalAttributes.Teamwork * 0.70 + player.MentalAttributes.Leadership * 0.30);
+            Player captain = active.FirstOrDefault(player => player.Id == CaptainPlayerId);
+            double captainInfluence = captain == null ? 0 :
+                (captain.MentalAttributes.Leadership - 50) * 0.12;
+            int cohesion = (int)Math.Round(averageMorale * 0.55 +
+                (100 - spread) * 0.20 + squadMentality * 0.25 + captainInfluence);
             Chemistry = Clamp((cohesion + TeamMorale) / 2, 0, 100);
         }
 
