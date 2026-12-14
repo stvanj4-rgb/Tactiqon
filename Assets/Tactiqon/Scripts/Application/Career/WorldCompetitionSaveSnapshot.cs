@@ -500,7 +500,8 @@ namespace Tactiqon.Application.Career
                 if (IsComplete)
                 {
                     if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
-                        CompletedFixtures.Length != 67 || CurrentFixtures.Length != 0 || Byes.Length != 0)
+                        CompletedFixtures.Length != 67 || CurrentFixtures.Length != 0 || Byes.Length != 0 ||
+                        CompletedFixtures.Last().WinnerClubId != WinnerClubId)
                         throw new FormatException("Completed domestic cup is missing its winner or final bracket.");
                 }
                 else if (!string.IsNullOrWhiteSpace(WinnerClubId))
