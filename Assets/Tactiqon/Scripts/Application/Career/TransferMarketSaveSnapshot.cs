@@ -173,6 +173,7 @@ namespace Tactiqon.Application.Career
             }
         }
 
+        [Serializable]
         public sealed class PlayerRequestData
         {
             public string Id, PlayerId, ClubId, RequestedOn, PromiseDeadline;
