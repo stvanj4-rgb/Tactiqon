@@ -108,6 +108,79 @@ namespace Tactiqon.Application.Competitions
             foreach (string clubId in ids) _world.Clubs[clubId].AssignBTeamLeague(leagueId);
         }
 
+        private void RefreshUnstartedMembership()
+        {
+            foreach (FootballCountry country in _world.World.Countries)
+            {
+                List<Club> clubs = country.Leagues.SelectMany(league => league.ClubIds)
+                    .Distinct(StringComparer.Ordinal).Select(id => _world.Clubs[id]).ToList();
+                List<Club> participants = clubs.Where(club => club.Squads.IsBTeamUnlocked).ToList();
+                foreach (Club club in participants)
+                    BTeamSquadGenerator.EnsureManagedSquad(_world, club,
+                        _world.Seed ^ StableHash(club.Id));
+
+                while (participants.Count < 8 || participants.Count % 2 != 0)
+                {
+                    Club candidate = clubs.Where(club => !club.Squads.IsBTeamUnlocked)
+                        .OrderByDescending(club => club.Squad.Average(player => player.OverallRating))
+                        .ThenBy(club => club.Id, StringComparer.Ordinal).FirstOrDefault();
+                    if (candidate == null) break;
+                    candidate.Squads.CreateBTeam();
+                    BTeamSquadGenerator.EnsureManagedSquad(_world, candidate,
+                        _world.Seed ^ StableHash(candidate.Id));
+                    participants.Add(candidate);
+                }
+
+                string firstId = country.Id + "_b1";
+                string secondId = country.Id + "_b2";
+                List<Club> first = participants.Where(club => club.BTeamLeagueId == firstId).ToList();
+                List<Club> second = participants.Where(club => club.BTeamLeagueId == secondId).ToList();
+                List<Club> unassigned = participants.Where(club =>
+                    club.BTeamLeagueId != firstId && club.BTeamLeagueId != secondId).ToList();
+
+                if (first.Count == 0 && second.Count == 0)
+                {
+                    int usableCount = participants.Count - participants.Count % 2;
+                    int firstCount = usableCount / 2;
+                    if (firstCount % 2 != 0) firstCount--;
+                    first = participants.OrderByDescending(club => club.Squad.Average(player => player.OverallRating))
+                        .ThenBy(club => club.Id, StringComparer.Ordinal).Take(firstCount).ToList();
+                    var firstIds = new HashSet<string>(first.Select(club => club.Id), StringComparer.Ordinal);
+                    second = participants.Where(club => !firstIds.Contains(club.Id))
+                        .Take(usableCount - firstCount).ToList();
+                    unassigned.Clear();
+                }
+                else
+                {
+                    if (first.Count % 2 != 0 || second.Count % 2 != 0 || unassigned.Count % 2 != 0)
+                        throw new InvalidOperationException("Unstarted B-team divisions must have even participant counts.");
+                    for (int index = 0; index < unassigned.Count; index += 2)
+                    {
+                        List<Club> target = first.Count <= second.Count ? first : second;
+                        target.Add(unassigned[index]);
+                        target.Add(unassigned[index + 1]);
+                    }
+                }
+
+                if (first.Count < 4 || second.Count < 4 ||
+                    first.Count % 2 != 0 || second.Count % 2 != 0)
+                    throw new InvalidOperationException("Each country must maintain two even B-team divisions with at least four clubs.");
+
+                if (!_divisionMembership[firstId].ToHashSet(StringComparer.Ordinal).SetEquals(first.Select(club => club.Id)) ||
+                    !_divisionMembership[secondId].ToHashSet(StringComparer.Ordinal).SetEquals(second.Select(club => club.Id)))
+                {
+                    _divisionMembership[firstId] = first.Select(club => club.Id).ToList();
+                    _divisionMembership[secondId] = second.Select(club => club.Id).ToList();
+                    _leagues[firstId] = new LeagueSeason(firstId, _divisionMembership[firstId]);
+                    _leagues[secondId] = new LeagueSeason(secondId, _divisionMembership[secondId]);
+                    foreach (string clubId in _divisionMembership[firstId])
+                        _world.Clubs[clubId].AssignBTeamLeague(firstId);
+                    foreach (string clubId in _divisionMembership[secondId])
+                        _world.Clubs[clubId].AssignBTeamLeague(secondId);
+                }
+            }
+        }
+
         public LeagueSeason GetLeague(string leagueId)
         {
             if (string.IsNullOrWhiteSpace(leagueId)) throw new ArgumentException("League id is required.", nameof(leagueId));
@@ -120,7 +193,9 @@ namespace Tactiqon.Application.Competitions
         {
             if (_finalized) throw new InvalidOperationException("A finalized B-team season cannot accept fixtures.");
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
-            if (!_playedRounds.Add(round)) throw new InvalidOperationException("This B-team world round has already been played.");
+            if (_playedRounds.Contains(round)) throw new InvalidOperationException("This B-team world round has already been played.");
+            if (_playedRounds.Count == 0) RefreshUnstartedMembership();
+            _playedRounds.Add(round);
 
             var results = new List<MatchDayResult>();
             foreach (KeyValuePair<string, LeagueSeason> pair in _leagues.OrderBy(item => item.Key, StringComparer.Ordinal))
