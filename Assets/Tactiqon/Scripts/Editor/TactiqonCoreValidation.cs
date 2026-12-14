@@ -478,6 +478,17 @@ namespace Tactiqon.Editor
             Require(nextSeason.LeagueCount == 25 &&
                     nextSeason.Leagues.Values.All(item => item.Table.Standings.All(entry => entry.Played == 0)),
                 "The next season must build fresh league schedules and empty tables from the promoted and relegated membership.");
+            var continentalQuotas = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
+                { "marevia", 4 }, { "lutavsko", 3 }
+            };
+            foreach (FootballCountry country in world.World.Countries)
+                Require(new HashSet<string>(nextSeason.ChampionsLeague.Participants
+                        .Where(id => world.Clubs[id].CountryId == country.Id), StringComparer.Ordinal)
+                    .SetEquals(country.LastSeasonTopClubIds.Take(continentalQuotas[country.Id])),
+                    "Next-season Champions League entrants must follow the actual previous top-flight table.");
+
 
             GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(
                 FootballWorldSaveSnapshot.Capture(world).ToJson()).RestoreWorld();
