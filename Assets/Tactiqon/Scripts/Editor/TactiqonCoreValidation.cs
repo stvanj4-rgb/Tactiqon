@@ -2936,7 +2936,8 @@ namespace Tactiqon.Editor
             PlayerClubRequest restoredRequest = restoredMarket.PlayerRequests.Single(item =>
                 item.Id == playingTimeRequest.Id);
             Require(restoredRequest.Status == PlayerClubRequestStatus.PromiseActive &&
-                    restoredRequest.TargetMinutes == playingTimeRequest.TargetMinutes,
+                    restoredRequest.TargetMinutes == playingTimeRequest.TargetMinutes &&
+                    restoredRequest.PromiseSeasonNumber == playingTimeRequest.PromiseSeasonNumber,
                 "Active player promises must survive transfer-market save/load.");
 
             for (int appearance = 0; appearance < 8; appearance++)
