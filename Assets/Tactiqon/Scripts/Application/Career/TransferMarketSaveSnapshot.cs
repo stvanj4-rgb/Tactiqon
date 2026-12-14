@@ -16,6 +16,7 @@ namespace Tactiqon.Application.Career
     {
         public int SchemaVersion = 1;
         public OfferData[] Offers;
+        public ClubRelationshipData[] ClubRelationships;
         public LoanData[] Loans;
         public PlayerRequestData[] PlayerRequests;
 
@@ -26,7 +27,8 @@ namespace Tactiqon.Application.Career
             {
                 Offers = market.Offers.OrderBy(offer => offer.Id, StringComparer.Ordinal)
                     .Select(OfferData.Capture).ToArray(),
-                ClubRelationships = market.ClubRelationships.Select(ClubRelationshipData.Capture).ToArray(),\n                Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
+                ClubRelationships = market.ClubRelationships.Select(ClubRelationshipData.Capture).ToArray(),
+                Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
                     .Select(LoanData.Capture).ToArray(),
                 PlayerRequests = market.PlayerRequests.OrderBy(request => request.Id, StringComparer.Ordinal)
                     .Select(PlayerRequestData.Capture).ToArray()
@@ -127,7 +129,9 @@ namespace Tactiqon.Application.Career
             Validate();
             var restoredOffers = Offers.Select(offer => offer.Restore()).ToArray();
             TransferMarket market = TransferMarket.ForWorld(world);
-            market.RestoreOffers(restoredOffers);\n            market.RestoreClubRelationships((ClubRelationships ?? Array.Empty<ClubRelationshipData>())\n                .Select(relationship => relationship.Restore()));
+            market.RestoreOffers(restoredOffers);
+            market.RestoreClubRelationships((ClubRelationships ?? Array.Empty<ClubRelationshipData>())
+                .Select(relationship => relationship.Restore()));
             market.RestoreLoans((Loans ?? Array.Empty<LoanData>()).Select(loan => loan.Restore()));
             market.RestorePlayerRequests((PlayerRequests ?? Array.Empty<PlayerRequestData>())
                 .Select(request => request.Restore()));
