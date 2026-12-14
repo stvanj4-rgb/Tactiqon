@@ -257,6 +257,8 @@ namespace Tactiqon.Presentation.UI
         public string MatchHomeName => _matchHomeName ?? string.Empty;
         public string MatchAwayName => _matchAwayName ?? string.Empty;
         public int LastMatchdayMatchCount => _lastMatchdayReport == null ? 0 : _lastMatchdayReport.MatchesPlayed;
+        public bool HasLiveMatch => _liveMatch != null && !_liveMatch.IsComplete;
+        public bool IsAutomatedCompetitionMatchday => _liveMatch == null && _lastMatchdayReport != null;
         public IReadOnlyList<MatchEvent> MatchPlaybackEvents => _liveMatch == null
             ? Array.Empty<MatchEvent>() : _liveMatch.LiveEvents;
         public MatchPitchFrame LivePitchFrame => _liveMatch == null ? null : _liveMatch.CreatePitchFrame();
@@ -396,8 +398,21 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("Finish the current live match before starting another matchday.");
 
             int fixtureIndex = FindNextFixtureIndex();
+            // The active club may finish its domestic league before the continental
+            // competition ends. Continue those scheduled world rounds without opening
+            // a fictitious managed-club live match.
             if (fixtureIndex < 0)
-                throw new InvalidOperationException("There are no remaining league fixtures for the active club.");
+            {
+                int nextWorldRound = _competitions.GetNextWorldRound();
+                if (!_competitions.HasScheduledRound(nextWorldRound))
+                    throw new InvalidOperationException("There are no remaining scheduled world competition fixtures.");
+                _calendarProcessor.PrepareNextMatchday(_world, _career, 55, 80);
+                int automatedSeed = unchecked(20261212 + nextWorldRound * 7919 +
+                    _career.SeasonNumber * 104729);
+                _lastMatchdayReport = _competitions.PlayRound(nextWorldRound,
+                    _career.CurrentDate, automatedSeed);
+                return;
+            }
 
             // Advance the world calendar only when the previous managed matchday has finished.
             // The first matchday processes the career start date without skipping a week.
