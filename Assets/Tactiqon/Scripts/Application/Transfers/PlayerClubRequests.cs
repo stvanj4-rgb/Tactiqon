@@ -283,7 +283,7 @@ namespace Tactiqon.Application.Transfers
                     }
                 }
                 request.Complete(fulfilled);
-                if (!fulfilled) player.Condition.AdjustMorale(-6);
+                player.Condition.AdjustMorale(fulfilled ? 3 : -6);
                 processed++;
             }
             return processed;
