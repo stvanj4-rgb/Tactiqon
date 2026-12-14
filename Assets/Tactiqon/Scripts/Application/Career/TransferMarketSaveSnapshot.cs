@@ -16,6 +16,7 @@ namespace Tactiqon.Application.Career
         public int SchemaVersion = 1;
         public OfferData[] Offers;
         public LoanData[] Loans;
+        public PlayerRequestData[] PlayerRequests;
 
         public static TransferMarketSaveSnapshot Capture(TransferMarket market)
         {
@@ -25,7 +26,9 @@ namespace Tactiqon.Application.Career
                 Offers = market.Offers.OrderBy(offer => offer.Id, StringComparer.Ordinal)
                     .Select(OfferData.Capture).ToArray(),
                 Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
-                    .Select(LoanData.Capture).ToArray()
+                    .Select(LoanData.Capture).ToArray(),
+                PlayerRequests = market.PlayerRequests.OrderBy(request => request.Id, StringComparer.Ordinal)
+                    .Select(PlayerRequestData.Capture).ToArray()
             };
             snapshot.Validate();
             return snapshot;
@@ -77,6 +80,17 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Transfer offer references a player or club missing from the saved world.");
             }
 
+            var requestIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PlayerRequestData request in PlayerRequests ?? Array.Empty<PlayerRequestData>())
+            {
+                if (request == null) throw new FormatException("Transfer market snapshot contains an empty player request.");
+                request.Validate();
+                if (!requestIds.Add(request.Id))
+                    throw new FormatException("Transfer market snapshot contains duplicate player request IDs.");
+                if (world != null && (!playerIds.Contains(request.PlayerId) || !clubIds.Contains(request.ClubId)))
+                    throw new FormatException("Player request references a player or club missing from the saved world.");
+            }
+
             var loanIds = new HashSet<string>(StringComparer.Ordinal);
             var activeLoanPlayers = new HashSet<string>(StringComparer.Ordinal);
             foreach (LoanData loan in Loans ?? Array.Empty<LoanData>())
@@ -99,7 +113,62 @@ namespace Tactiqon.Application.Career
             TransferMarket market = TransferMarket.ForWorld(world);
             market.RestoreOffers(restoredOffers);
             market.RestoreLoans((Loans ?? Array.Empty<LoanData>()).Select(loan => loan.Restore()));
+            market.RestorePlayerRequests((PlayerRequests ?? Array.Empty<PlayerRequestData>())
+                .Select(request => request.Restore()));
             return market;
+        }
+
+        [Serializable]
+        public sealed class PlayerRequestData
+        {
+            public string Id, PlayerId, ClubId, RequestedOn, PromiseDeadline;
+            public int Type, Status, RequestedRole, BaselineMinutes, TargetMinutes;
+
+            public static PlayerRequestData Capture(PlayerClubRequest request) => new PlayerRequestData
+            {
+                Id = request.Id,
+                PlayerId = request.PlayerId,
+                ClubId = request.ClubId,
+                Type = (int)request.Type,
+                Status = (int)request.Status,
+                RequestedRole = (int)request.RequestedRole,
+                RequestedOn = request.RequestedOn.ToString("O", CultureInfo.InvariantCulture),
+                PromiseDeadline = request.PromiseDeadline.HasValue
+                    ? request.PromiseDeadline.Value.ToString("O", CultureInfo.InvariantCulture) : string.Empty,
+                BaselineMinutes = request.BaselineMinutes,
+                TargetMinutes = request.TargetMinutes
+            };
+
+            public void Validate()
+            {
+                DateTime requestedOn, deadline;
+                bool hasDeadline = !string.IsNullOrWhiteSpace(PromiseDeadline);
+                if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(PlayerId) ||
+                    string.IsNullOrWhiteSpace(ClubId) ||
+                    !Enum.IsDefined(typeof(PlayerClubRequestType), Type) ||
+                    !Enum.IsDefined(typeof(PlayerClubRequestStatus), Status) ||
+                    !Enum.IsDefined(typeof(PlayerSquadRole), RequestedRole) ||
+                    BaselineMinutes < 0 || TargetMinutes < 0 ||
+                    !DateTime.TryParse(RequestedOn, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out requestedOn) ||
+                    (hasDeadline && (!DateTime.TryParse(PromiseDeadline, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out deadline) || deadline.Date <= requestedOn.Date)) ||
+                    ((PlayerClubRequestStatus)Status == PlayerClubRequestStatus.PromiseActive &&
+                        (!hasDeadline || TargetMinutes <= BaselineMinutes)))
+                    throw new FormatException("Saved player request is invalid.");
+            }
+
+            public PlayerClubRequest Restore()
+            {
+                Validate();
+                DateTime requestedOn = DateTime.Parse(RequestedOn, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind);
+                DateTime? deadline = string.IsNullOrWhiteSpace(PromiseDeadline) ? (DateTime?)null :
+                    DateTime.Parse(PromiseDeadline, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                return new PlayerClubRequest(Id, PlayerId, ClubId,
+                    (PlayerClubRequestType)Type, requestedOn, (PlayerSquadRole)RequestedRole,
+                    (PlayerClubRequestStatus)Status, deadline, BaselineMinutes, TargetMinutes);
+            }
         }
 
         [Serializable]
