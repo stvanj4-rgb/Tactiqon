@@ -50,6 +50,12 @@ namespace Tactiqon.Application.Seasons
                     usage = DefaultUsage(team, player, seasonNumber);
                 }
 
+                PlayerSquadExpectationAssessment expectation =
+                    PlayerSquadExpectationEngine.Evaluate(club, player, team, seasonNumber);
+                playerExpectations.Add(expectation);
+                if (expectation.MoraleAdjustment != 0)
+                    player.Condition.AdjustMorale(expectation.MoraleAdjustment);
+
                 int effectiveTrainingQuality = CalculateEffectiveTrainingQuality(
                     usage.TrainingQuality, club, player);
                 decimal averageRating = 0m;
