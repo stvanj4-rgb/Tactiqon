@@ -386,6 +386,17 @@ namespace Tactiqon.Editor
                     new DateTime(2026, 8, 7).AddDays(reserveRound * 7), 73142 ^ reserveRound);
             Require(competitions.BTeamCompetitions.IsComplete,
                 "All reserve divisions must finish before the world season can close.");
+            Require(competitions.DomesticCups.CupCount == 5 &&
+                    competitions.DomesticCups.Cups.Values.All(cup => cup.InitialParticipants.Count == 68),
+                "Each country must receive an open-entry domestic cup with all 68 senior clubs.");
+            for (int cupRound = 1; cupRound <= 7; cupRound++)
+                competitions.DomesticCups.PlayRound(cupRound,
+                    new DateTime(2026, 8, 7).AddDays(cupRound * 28), 73142 ^ (cupRound * 31));
+            Require(competitions.DomesticCups.IsComplete &&
+                    competitions.DomesticCups.Cups.Values.All(cup =>
+                        !string.IsNullOrWhiteSpace(cup.WinnerClubId) &&
+                        cup.CompletedFixtures.Count == 67),
+                "Every domestic cup must complete its seven-round knockout bracket and crown one winner.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
