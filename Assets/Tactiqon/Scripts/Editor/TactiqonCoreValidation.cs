@@ -2871,7 +2871,7 @@ namespace Tactiqon.Editor
             transferTarget.Condition.AdjustMorale(-100);
 
             TransferMarket transferMarket = TransferMarket.ForWorld(transferWorld);
-            DateTime requestDate = new DateTime(2026, 8, 14);
+            DateTime requestDate = new DateTime(2029, 1, 15);
             IReadOnlyList<PlayerClubRequest> transferRequests =
                 transferMarket.ReviewPlayerRequests(requestDate);
             PlayerClubRequest transferRequest = transferRequests.FirstOrDefault(item =>
