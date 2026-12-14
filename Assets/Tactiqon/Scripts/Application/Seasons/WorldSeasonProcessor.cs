@@ -20,9 +20,14 @@ namespace Tactiqon.Application.Seasons
                 throw new InvalidOperationException("This world season has already been processed.");
 
             var reports = new List<ClubSeasonReport>();
+            // Keep academy names unique across clubs and seasons, including retired players.
+            var usedPlayerNames = new HashSet<string>(
+                world.Players.Values.Concat(world.RetiredPlayers.Values)
+                    .Select(player => player.Name), StringComparer.Ordinal);
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             {
-                ClubSeasonReport report = ClubSeasonProcessor.Process(club, seasonNumber, seed, usageByPlayer);
+                ClubSeasonReport report = ClubSeasonProcessor.Process(
+                    club, seasonNumber, seed, usageByPlayer, usedPlayerNames);
                 reports.Add(report);
                 foreach (Player player in report.RetiredPlayers) world.ArchiveRetiredPlayer(player);
                 foreach (Player player in report.ReleasedPlayers) world.RegisterFreeAgent(player);
