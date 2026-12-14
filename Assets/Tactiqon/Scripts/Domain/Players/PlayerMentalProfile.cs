@@ -132,6 +132,11 @@ namespace Tactiqon.Domain.Players
         /// </summary>
         public void Develop(int trainingQuality, int appearances, decimal averageRating)
         {
+            if (trainingQuality < 1 || trainingQuality > 150)
+                throw new ArgumentOutOfRangeException(nameof(trainingQuality));
+            if (appearances < 0) throw new ArgumentOutOfRangeException(nameof(appearances));
+            if (averageRating < 0m || averageRating > 10m)
+                throw new ArgumentOutOfRangeException(nameof(averageRating));
             int exposure = Math.Min(100, appearances * 5);
             int learning = trainingQuality >= 90 ? 1 : 0;
             if (trainingQuality >= 120 && Adaptability >= 60) learning++;
