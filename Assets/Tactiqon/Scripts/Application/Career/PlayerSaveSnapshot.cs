@@ -88,6 +88,16 @@ namespace Tactiqon.Application.Career
             }
 
             if (snapshot == null) throw new FormatException("Player snapshot is empty.");
+
+            // Unity JsonUtility can materialize a null nested serializable object as
+            // an empty instance whose integer fields are all zero. Treat that exact
+            // shape as an omitted legacy section; partially populated/corrupt data
+            // still goes through strict range validation below.
+            if (snapshot.Mental != null && snapshot.Mental.IsUninitialized())
+                snapshot.Mental = null;
+            if (snapshot.Behaviour != null && snapshot.Behaviour.IsUninitialized())
+                snapshot.Behaviour = null;
+
             snapshot.Validate();
             return snapshot;
         }
@@ -206,6 +216,13 @@ namespace Tactiqon.Application.Career
                     Discipline, Professionalism, Ambition, Loyalty, Temperament, Adaptability);
             }
 
+            public bool IsUninitialized() =>
+                Decisions == 0 && Anticipation == 0 && Composure == 0 &&
+                Concentration == 0 && Vision == 0 && Teamwork == 0 && WorkRate == 0 &&
+                Leadership == 0 && Determination == 0 && Discipline == 0 &&
+                Professionalism == 0 && Ambition == 0 && Loyalty == 0 &&
+                Temperament == 0 && Adaptability == 0;
+
             public void Validate()
             {
                 int[] values = { Decisions, Anticipation, Composure, Concentration, Vision,
@@ -242,6 +259,12 @@ namespace Tactiqon.Application.Career
                     PositionalDiscipline, PressingIntensity, DefensiveAggression,
                     DribblingTendency, LongShotTendency, RunsInBehind, HoldsUpPlay);
             }
+
+            public bool IsUninitialized() =>
+                RiskTaking == 0 && Flair == 0 && OffBallMovement == 0 &&
+                PositionalDiscipline == 0 && PressingIntensity == 0 &&
+                DefensiveAggression == 0 && DribblingTendency == 0 &&
+                LongShotTendency == 0 && RunsInBehind == 0 && HoldsUpPlay == 0;
 
             public void Validate()
             {
