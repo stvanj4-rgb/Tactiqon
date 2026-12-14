@@ -1289,10 +1289,9 @@ namespace Tactiqon.Editor
                 prospectAssessment.MoraleAdjustment == 0,
                 "A youth prospect must not be penalized for limited senior match exposure.");
 
-            keyPlayer.CareerHistory.RecordMatch(1,
-                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
-            keyPlayer.CareerHistory.RecordMatch(1,
-                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            for (int appearance = 0; appearance < 14; appearance++)
+                keyPlayer.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
             PlayerSquadExpectationAssessment usedKeyAssessment =
                 PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
             Require(usedKeyAssessment.ActualSeasonMinutes == 180 &&
