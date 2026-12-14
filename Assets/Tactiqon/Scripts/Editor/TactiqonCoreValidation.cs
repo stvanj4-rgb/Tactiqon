@@ -3654,6 +3654,17 @@ namespace Tactiqon.Editor
                 "Legacy career saves with captaincy but no leadership-group fields must remain loadable.");
         }
 
+        private static void RecoverWorldPlayersUntil(GeneratedFootballWorld world,
+            ref DateTime lastRecoveryDate, DateTime targetDate)
+        {
+            while (lastRecoveryDate.Date < targetDate.Date)
+            {
+                lastRecoveryDate = lastRecoveryDate.Date.AddDays(1);
+                foreach (Player player in world.Players.Values)
+                    PlayerConditionEngine.RecoverDay(player, 35, 75);
+            }
+        }
+
         private static Player CreateValidationPlayer(string id, int age)
         {
             return new Player(id, "Validation Player " + id, age, "Central Midfielder",
