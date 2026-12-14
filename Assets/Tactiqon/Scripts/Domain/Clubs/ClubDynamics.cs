@@ -10,6 +10,7 @@ namespace Tactiqon.Domain.Clubs
     {
         public int TeamMorale { get; private set; } = 60;
         public int Chemistry { get; private set; } = 50;
+        public int ManagementTrust { get; private set; } = 50;
         public string CaptainPlayerId { get; private set; }
 
         public void SetCaptain(string playerId, IEnumerable<Player> squad)
@@ -39,22 +40,30 @@ namespace Tactiqon.Domain.Clubs
             Player captain = active.FirstOrDefault(player => player.Id == CaptainPlayerId);
             double captainInfluence = captain == null ? 0 :
                 (captain.MentalAttributes.Leadership - 50) * 0.12;
+            double managementInfluence = (ManagementTrust - 50) * 0.10;
             int cohesion = (int)Math.Round(averageMorale * 0.55 +
-                (100 - spread) * 0.20 + squadMentality * 0.25 + captainInfluence);
+                (100 - spread) * 0.20 + squadMentality * 0.25 + captainInfluence + managementInfluence);
             Chemistry = Clamp((cohesion + TeamMorale) / 2, 0, 100);
         }
 
         internal void RestoreState(int teamMorale, int chemistry,
-            string captainPlayerId, IEnumerable<Player> squad)
+            string captainPlayerId, IEnumerable<Player> squad, int managementTrust = 50)
         {
-            if (teamMorale < 0 || teamMorale > 100 || chemistry < 0 || chemistry > 100)
+            if (teamMorale < 0 || teamMorale > 100 || chemistry < 0 || chemistry > 100 ||
+                managementTrust < 0 || managementTrust > 100)
                 throw new ArgumentOutOfRangeException(nameof(teamMorale));
             TeamMorale = teamMorale;
             Chemistry = chemistry;
+            ManagementTrust = managementTrust;
             if (!string.IsNullOrWhiteSpace(captainPlayerId))
                 SetCaptain(captainPlayerId, squad);
             else
                 CaptainPlayerId = null;
+        }
+
+        public void AdjustManagementTrust(int amount)
+        {
+            ManagementTrust = Clamp(ManagementTrust + amount, 0, 100);
         }
 
         public void AdjustTeamMorale(int amount)
