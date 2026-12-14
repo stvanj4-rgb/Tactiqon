@@ -15,8 +15,8 @@ namespace Tactiqon.Domain.Players
         public PlayerCareerHistory CareerHistory { get; }
         public PlayerDevelopmentProfile DevelopmentProfile { get; }
         public PlayerCondition Condition { get; }
-        public PlayerMentalAttributes MentalAttributes { get; }
-        public PlayerBehaviorProfile Behavior { get; }
+        public PlayerMentalAttributes MentalAttributes { get; private set; }
+        public PlayerBehaviorProfile Behavior { get; private set; }
         public PlayerContract Contract { get; private set; }
         private readonly List<PlayerTransferRecord> _transferHistory = new List<PlayerTransferRecord>();
         public IReadOnlyList<PlayerTransferRecord> TransferHistory => _transferHistory.AsReadOnly();
@@ -53,6 +53,18 @@ namespace Tactiqon.Domain.Players
             PlayerDevelopmentProfile developmentProfile, PlayerCondition condition,
             PlayerContract contract, IEnumerable<PlayerTransferRecord> transferHistory,
             PlayerCareerStatus careerStatus)
+            : this(id, fullName, age, primaryPosition, attributes, careerHistory,
+                developmentProfile, condition, PlayerMentalAttributes.CreateFor(id),
+                PlayerBehaviorProfile.CreateFor(id), contract, transferHistory, careerStatus)
+        {
+        }
+
+        internal Player(string id, string fullName, int age, string primaryPosition,
+            PlayerAttributes attributes, PlayerCareerHistory careerHistory,
+            PlayerDevelopmentProfile developmentProfile, PlayerCondition condition,
+            PlayerMentalAttributes mentalAttributes, PlayerBehaviorProfile behavior,
+            PlayerContract contract, IEnumerable<PlayerTransferRecord> transferHistory,
+            PlayerCareerStatus careerStatus)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Player id is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(fullName)) throw new ArgumentException("Player name is required.", nameof(fullName));
@@ -66,8 +78,8 @@ namespace Tactiqon.Domain.Players
             CareerHistory = careerHistory ?? throw new ArgumentNullException(nameof(careerHistory));
             DevelopmentProfile = developmentProfile ?? throw new ArgumentNullException(nameof(developmentProfile));
             Condition = condition ?? throw new ArgumentNullException(nameof(condition));
-            MentalAttributes = PlayerMentalAttributes.CreateFor(id);
-            Behavior = PlayerBehaviorProfile.CreateFor(id);
+            MentalAttributes = mentalAttributes ?? throw new ArgumentNullException(nameof(mentalAttributes));
+            Behavior = behavior ?? throw new ArgumentNullException(nameof(behavior));
             Contract = contract ?? throw new ArgumentNullException(nameof(contract));
             if (careerStatus != PlayerCareerStatus.Active && careerStatus != PlayerCareerStatus.Retired)
                 throw new ArgumentOutOfRangeException(nameof(careerStatus));
@@ -93,11 +105,13 @@ namespace Tactiqon.Domain.Players
             _transferHistory.Add(record);
         }
 
-        internal void ApplySeasonDevelopment(PlayerAttributes attributes)
+        internal void ApplySeasonDevelopment(PlayerAttributes attributes,
+            int trainingQuality, int appearances, decimal averageRating)
         {
             if (attributes == null) throw new ArgumentNullException(nameof(attributes));
             if (!IsActive) throw new InvalidOperationException("A retired player cannot develop further.");
             if (Age >= 45) throw new InvalidOperationException("A player cannot age beyond 45.");
+            MentalAttributes.Develop(trainingQuality, appearances, averageRating);
             Age++;
             Attributes = attributes;
         }
