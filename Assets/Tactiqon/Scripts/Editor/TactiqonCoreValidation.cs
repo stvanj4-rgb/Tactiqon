@@ -58,6 +58,7 @@ namespace Tactiqon.Editor
                 ValidateTransfersAndClubOperations();
                 ValidatePlayerLoans();
                 ValidatePlayerClubRequests();
+                ValidatePlayerRelationships();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
@@ -3084,6 +3085,29 @@ namespace Tactiqon.Editor
                     borrower.Finances.WeeklyPlayerWages == borrowerWagesBefore &&
                     player.TransferHistory.Count == permanentHistoryBefore,
                 "Returning a loan must restore wage totals without creating a permanent transfer.");
+        }
+
+        private static void ValidatePlayerRelationships()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261230);
+            Club club = world.Clubs["valtorra_t1_c01"];
+            List<Player> participants = club.Squad.Take(4).ToList();
+            club.Dynamics.RecordSharedMatch(participants);
+            PlayerRelationship bond = club.Dynamics.GetRelationship(
+                participants[0].Id, participants[1].Id);
+            Require(bond != null && bond.SharedAppearances == 1,
+                "A shared match appearance must create a persistent teammate bond.");
+            int affinityBefore = bond.Affinity;
+            club.Dynamics.RecordSharedMatch(participants);
+            Require(bond.SharedAppearances == 2 && bond.Affinity >= affinityBefore,
+                "Repeated shared appearances must gradually strengthen teammate relationships.");
+            string json = FootballWorldSaveSnapshot.Capture(world).ToJson();
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).Restore();
+            PlayerRelationship restoredBond = restored.Clubs[club.Id].Dynamics.GetRelationship(
+                participants[0].Id, participants[1].Id);
+            Require(restoredBond != null && restoredBond.Affinity == bond.Affinity &&
+                    restoredBond.SharedAppearances == bond.SharedAppearances,
+                "Player relationships must survive full career save/load.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
