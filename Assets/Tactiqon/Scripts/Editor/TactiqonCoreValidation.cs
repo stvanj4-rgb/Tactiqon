@@ -2096,6 +2096,27 @@ namespace Tactiqon.Editor
             Require(loyaltyAdjustedWage && loyalOffer.InterestScore >= 0 &&
                     loyalOffer.InterestScore <= 100,
                 "A player's loyalty must adjust wage expectations when assessing an offer from their current club.");
+            PlayerContractOfferAssessment neutralRetentionDemand =
+                TransferMarket.AssessPlayerContractOffer(contractCandidate, 0,
+                    contractOfferDate, contractOfferDate.AddYears(2), true);
+            long comparableRetentionWage = neutralRetentionDemand.RequiredWeeklyWage;
+            PlayerContractOfferAssessment neutralRetention =
+                TransferMarket.AssessPlayerContractOffer(contractCandidate, comparableRetentionWage,
+                    contractOfferDate, contractOfferDate.AddYears(2), true);
+            contractCandidate.Condition.AdjustMorale(-60);
+            PlayerContractOfferAssessment unhappyRetention =
+                TransferMarket.AssessPlayerContractOffer(contractCandidate, comparableRetentionWage,
+                    contractOfferDate, contractOfferDate.AddYears(2), true);
+            contractCandidate.Condition.AdjustMorale(100);
+            PlayerContractOfferAssessment satisfiedRetention =
+                TransferMarket.AssessPlayerContractOffer(contractCandidate, comparableRetentionWage,
+                    contractOfferDate, contractOfferDate.AddYears(2), true);
+            Require(unhappyRetention.RequiredWeeklyWage > neutralRetentionDemand.RequiredWeeklyWage &&
+                    unhappyRetention.InterestScore < neutralRetention.InterestScore &&
+                    satisfiedRetention.RequiredWeeklyWage < neutralRetentionDemand.RequiredWeeklyWage &&
+                    satisfiedRetention.InterestScore > neutralRetention.InterestScore,
+                "Player morale must affect both retention wage expectations and willingness to renew with the current club.");
+
             bool invalidContractTermRejected = false;
             try
             {
