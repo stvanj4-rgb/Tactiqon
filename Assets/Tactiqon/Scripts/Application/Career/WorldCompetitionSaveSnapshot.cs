@@ -20,6 +20,7 @@ namespace Tactiqon.Application.Career
         public LeagueData[] AcademyLeagues;
         public LeagueData[] BTeamLeagues;
         public DomesticCupData[] DomesticCups;
+        public ChampionsLeagueData ChampionsLeague;
         public int[] PlayedWorldRounds;
         public int[] PlayedBTeamRounds;
         public int[] PlayedDomesticCupRounds;
@@ -47,6 +48,7 @@ namespace Tactiqon.Application.Career
                     .Select(LeagueData.Capture).ToArray(),
                 DomesticCups = manager.DomesticCups.Cups.OrderBy(item => item.Key, StringComparer.Ordinal)
                     .Select(item => DomesticCupData.Capture(item.Key, item.Value)).ToArray(),
+                ChampionsLeague = ChampionsLeagueData.Capture(manager.ChampionsLeague),
                 PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
                 PlayedBTeamRounds = manager.BTeamCompetitions.PlayedRounds.OrderBy(value => value).ToArray(),
                 PlayedDomesticCupRounds = manager.DomesticCups.PlayedRounds.OrderBy(value => value).ToArray(),
@@ -119,6 +121,8 @@ namespace Tactiqon.Application.Career
             }
             if (PlayedDomesticCupRounds != null)
                 manager.RestorePlayedDomesticCupRounds(PlayedDomesticCupRounds);
+            if (ChampionsLeague != null)
+                manager.RestoreChampionsLeague(ChampionsLeague.Restore(world));
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
@@ -183,6 +187,8 @@ namespace Tactiqon.Application.Career
                     if (round < 1 || round > 7 || !cupRounds.Add(round))
                         throw new FormatException("Played domestic cup rounds are invalid or duplicated.");
             }
+            if (ChampionsLeague != null)
+                ChampionsLeague.Validate(SeasonNumber);
             if (AcademyLeagues != null)
             {
                 if (AcademyLeagues.Length != 50)
