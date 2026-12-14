@@ -1295,7 +1295,7 @@ namespace Tactiqon.Editor
             PlayerSquadExpectationAssessment usedKeyAssessment =
                 PlayerSquadExpectationEngine.Evaluate(club, keyPlayer, ClubTeamType.FirstTeam, 1);
             Require(usedKeyAssessment.ActualSeasonMinutes == 1260 &&
-                usedKeyAssessment.MoraleAdjustment < keyAssessment.MoraleAdjustment,
+                usedKeyAssessment.MoraleAdjustment > keyAssessment.MoraleAdjustment,
                 "The squad-expectation assessment must respond deterministically to recorded season minutes.");
 
             bool rejectedInvalidSeason = false;
