@@ -59,7 +59,8 @@ namespace Tactiqon.Editor
                 ValidatePlayerLoans();
                 ValidatePlayerClubRequests();
                 ValidatePlayerRelationships();
-                ValidateClubLeadershipHierarchy();\n                ValidatePlayerAgentNegotiations();
+                ValidateClubLeadershipHierarchy();
+                ValidatePlayerAgentNegotiations();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
