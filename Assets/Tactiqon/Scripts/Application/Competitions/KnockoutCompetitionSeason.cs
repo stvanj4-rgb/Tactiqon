@@ -130,8 +130,8 @@ namespace Tactiqon.Application.Competitions
                 return _completedFixtures.Where(item => item.Round == _currentRound).ToList().AsReadOnly();
             }
 
-            CreateFixtures(winners, seed ^ StableHash(CompetitionId) ^ (_currentRound * 65537));
             _currentRound++;
+            CreateFixtures(winners, seed ^ StableHash(CompetitionId) ^ (_currentRound * 65537));
             return _completedFixtures.Where(item => item.Round == _currentRound - 1).ToList().AsReadOnly();
         }
 
