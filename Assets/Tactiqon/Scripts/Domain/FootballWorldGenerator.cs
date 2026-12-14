@@ -284,7 +284,7 @@ namespace Tactiqon.Domain
                 var player = new Player(id, fullName, age,
                     source.PrimaryPosition, attributes);
                 player.TransferContract(new DateTime(2026, 7, 1),
-                    new DateTime(2029, 6, 30), Math.Max(100, 100 + player.OverallRating * 5L));
+                    new DateTime(2029, 6, 30), Math.Max(50, 50 + player.OverallRating * 2L));
                 generated.Add(player);
             }
 
