@@ -563,7 +563,8 @@ namespace Tactiqon.Editor
         {
             Player scorer = CreateValidationPlayer("leaderboard_scorer", 25);
             Player retiredScorer = CreateValidationPlayer("leaderboard_retired_scorer", 36);
-            Player goalkeeper = CreateValidationPlayer("leaderboard_goalkeeper", 29);
+            Player goalkeeper = new Player("leaderboard_goalkeeper", "Validation Player leaderboard_goalkeeper", 29, "Goalkeeper",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
             Player lowSample = CreateValidationPlayer("leaderboard_low_sample", 24);
 
             scorer.CareerHistory.RecordMatch(1,
