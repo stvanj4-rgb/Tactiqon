@@ -361,6 +361,16 @@ namespace Tactiqon.Editor
 
         private static void ValidateLeagueMovement()
         {
+            GeneratedFootballWorld incompleteWorld = FootballWorldGenerator.Generate(73143);
+            var incompleteCompetitions = new WorldCompetitionManager(incompleteWorld, 1);
+            bool incompleteSeasonRejected = false;
+            try { incompleteCompetitions.FinalizeSeason(); }
+            catch (InvalidOperationException) { incompleteSeasonRejected = true; }
+            Require(incompleteSeasonRejected &&
+                    incompleteWorld.World.Countries.All(country =>
+                        country.Leagues.Sum(league => league.ClubIds.Count) == 68),
+                "Promotion and relegation must refuse to mutate a world while any senior league fixtures remain unplayed.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(73142);
             var competitions = new WorldCompetitionManager(world, 1);
             foreach (LeagueSeason league in competitions.Leagues.Values)
@@ -372,6 +382,11 @@ namespace Tactiqon.Editor
             Require(competitions.Leagues.Values.All(item => item.IsComplete),
                 "Every senior division must expose an accurate completed-season state.");
             LeagueMovementReport report = competitions.FinalizeSeason();
+            bool repeatedFinalizationRejected = false;
+            try { competitions.FinalizeSeason(); }
+            catch (InvalidOperationException) { repeatedFinalizationRejected = true; }
+            Require(repeatedFinalizationRejected,
+                "A league season may apply promotion and relegation only once.");
             Require(report.Movements.Count == 120,
                 "Four adjacent tier boundaries in each of five countries must exchange three clubs in both directions.");
 
