@@ -2885,6 +2885,7 @@ namespace Tactiqon.Editor
             transferMarket.RespondToPlayerRequest(transferRequest.Id,
                 PlayerClubRequestResponse.ApproveTransfer, requestDate);
             Require(transferRequest.Status == PlayerClubRequestStatus.Accepted &&
+                    transferMarket.HasApprovedTransferRequest(transferTarget.Id) &&
                     transferClub.Squads.GetAllPlayers().Count == squadCountBeforeApproval,
                 "Approving a transfer request must authorize negotiations without automatically moving the player.");
 
@@ -2919,7 +2920,7 @@ namespace Tactiqon.Editor
                 promiseMarket.ReviewPlayerRequests(requestDate);
             PlayerClubRequest playingTimeRequest = playingTimeRequests.FirstOrDefault(item =>
                 item.PlayerId == promiseTarget.Id &&
-                item.Type != PlayerClubRequestType.Transfer);
+                item.Type == PlayerClubRequestType.MorePlayingTime);
             Require(playingTimeRequest != null,
                 "An underused first-team player must be able to request more involvement or a higher squad role.");
 
