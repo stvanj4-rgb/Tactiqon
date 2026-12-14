@@ -133,7 +133,7 @@ namespace Tactiqon.Application.Transfers
                     Club currentClub = FindOwner(player.Id);
                     return currentClub == null ? 0 :
                         PlayerTransferDesireAssessment.Evaluate(currentClub, player, date).InterestScore +
-                        (HasApprovedTransferRequest(player.Id) ? 20 : 0);
+                        (HasApprovedTransferRequest(player.Id, date) ? 20 : 0);
                 })
                 .ThenByDescending(player => EstimateMarketValue(player, date))
                 .ThenBy(player => player.Id, StringComparer.Ordinal)
