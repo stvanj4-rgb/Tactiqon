@@ -241,8 +241,11 @@ namespace Tactiqon.Application.Transfers
             if (newEndDate.Date <= player.Contract.EndDate.Date)
                 throw new ArgumentException("A renewal must extend the player's current contract.", nameof(newEndDate));
 
-            PlayerContractOfferAssessment assessment = AssessPlayerContractOffer(
-                player, offeredWeeklyWage, date, newEndDate, true);
+            PlayerTransferDesireAssessment desire = PlayerTransferDesireAssessment.Evaluate(club, player, date);
+            bool approvedTransferRequest = HasApprovedTransferRequest(playerId, date);
+            PlayerContractOfferAssessment assessment = PlayerContractOfferAssessment.Evaluate(
+                player, offeredWeeklyWage, date, newEndDate, true,
+                desire.InterestScore, approvedTransferRequest);
             if (assessment.IsAcceptable)
                 RenewContract(clubId, playerId, date, newEndDate, offeredWeeklyWage);
             return assessment;
