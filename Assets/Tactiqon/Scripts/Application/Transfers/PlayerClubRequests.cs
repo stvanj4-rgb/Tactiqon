@@ -317,8 +317,9 @@ namespace Tactiqon.Application.Transfers
                 }
                 request.Complete(fulfilled);
                 player.Condition.AdjustMorale(fulfilled ? 3 : -6);
-                currentClub?.Dynamics.AdjustManagementTrust(fulfilled ? 4 : -6);
-                currentClub?.Dynamics.AdjustTeamMorale(fulfilled ? 2 : -3);
+                Club promiseClub = GetClub(request.ClubId);
+                promiseClub.Dynamics.AdjustManagementTrust(fulfilled ? 4 : -6);
+                promiseClub.Dynamics.AdjustTeamMorale(fulfilled ? 2 : -3);
                 processed++;
             }
             return processed;
