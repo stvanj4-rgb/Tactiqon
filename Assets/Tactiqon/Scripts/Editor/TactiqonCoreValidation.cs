@@ -2156,6 +2156,25 @@ namespace Tactiqon.Editor
             Require(invalidContractHorizonRejected,
                 "The contract-expiry dashboard must reject a negative planning horizon.");
 
+            market.ReleasePlayer(seller.Id, expiringTarget.Id, transferDate);
+            PlayerContractOfferAssessment rejectedFreeAgentOffer =
+                market.NegotiateFreeAgentSigning(expiringTarget.Id, buyer.Id,
+                    ClubTeamType.FirstTeam, transferDate, transferDate.AddYears(2), 0);
+            Require(!rejectedFreeAgentOffer.IsAcceptable &&
+                    world.FreeAgents.ContainsKey(expiringTarget.Id),
+                "A free agent must remain unsigned when the proposed wage does not meet their expectations.");
+            DateTime negotiatedContractEnd = transferDate.AddYears(
+                Math.Max(2, rejectedFreeAgentOffer.MinimumContractYears));
+            PlayerContractOfferAssessment acceptedFreeAgentOffer =
+                market.NegotiateFreeAgentSigning(expiringTarget.Id, buyer.Id,
+                    ClubTeamType.FirstTeam, transferDate, negotiatedContractEnd,
+                    rejectedFreeAgentOffer.RequiredWeeklyWage);
+            Require(acceptedFreeAgentOffer.IsAcceptable &&
+                    !world.FreeAgents.ContainsKey(expiringTarget.Id) &&
+                    buyer.Squad.Any(player => player.Id == expiringTarget.Id) &&
+                    expiringTarget.Contract.EndDate == negotiatedContractEnd.Date,
+                "An accepted free-agent negotiation must register the player with the agreed wage and contract length.");
+
             Require(seller.Finances.TransferBudget > world.Clubs["lutavsko_t5_c01"].Finances.TransferBudget &&
                     seller.Finances.WeeklyWageBudget > world.Clubs["lutavsko_t5_c01"].Finances.WeeklyWageBudget,
                 "Starting club budgets must reflect country strength and league tier.");
