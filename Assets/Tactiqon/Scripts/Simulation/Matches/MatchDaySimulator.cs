@@ -433,7 +433,9 @@ namespace Tactiqon.Simulation.Matches
                     PlayerStats stats = defending.GetStats(fouled);
                     double bookingChance = Clamp(0.08 + defending.Tactics.Pressing * 0.0005 +
                         (defending.AverageDefensiveAggression - 50) * 0.00035 -
-                        (defending.AverageDiscipline - 50) * 0.00030, 0.04, 0.18);
+                        (defending.AverageDiscipline - 50) * 0.00030 -
+                        (fouled.MentalAttributes.Temperament - 50) * 0.00035 -
+                        (fouled.MentalAttributes.Discipline - 50) * 0.00025, 0.03, 0.20);
                     if (random.NextDouble() < bookingChance)
                     {
                         if (stats.YellowCards == 0)
