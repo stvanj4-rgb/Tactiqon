@@ -36,6 +36,7 @@ namespace Tactiqon.Editor
                 ValidateAcademyCompetitionStructure();
                 ValidateAcademyCompetitionSeasons();
                 ValidateLeagueFormatsAndSchedules();
+                ValidateLeagueMovement();
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
@@ -356,6 +357,59 @@ namespace Tactiqon.Editor
             uiData.SelectPlayer(selectedPlayerId);
             Require(uiData.SelectedPlayer != null && uiData.SelectedPlayer.Id == selectedPlayerId,
                 "Career UI adapter must preserve the selected player for the profile screen.");
+        }
+
+        private static void ValidateLeagueMovement()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(73142);
+            var competitions = new WorldCompetitionManager(world, 1);
+            foreach (LeagueSeason league in competitions.Leagues.Values)
+            {
+                for (int index = 0; index < league.Fixtures.Count; index++)
+                    league.PlayFixture(index, new MatchSimulationSettings(73142 ^ index, 1.0, 1.0));
+            }
+
+            Require(competitions.Leagues.Values.All(item => item.IsComplete),
+                "Every senior division must expose an accurate completed-season state.");
+            LeagueMovementReport report = competitions.FinalizeSeason();
+            Require(report.Movements.Count == 120,
+                "Four adjacent tier boundaries in each of five countries must exchange three clubs in both directions.");
+
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                Require(country.Leagues.Count == 5, "League movement must preserve all five senior tiers per country.");
+                var membership = new HashSet<string>(StringComparer.Ordinal);
+                foreach (LeagueDefinition league in country.Leagues.OrderBy(item => item.Tier))
+                {
+                    Require(league.ClubIds.Count == LeagueFormat.GetClubCount(league.Tier),
+                        "Promotion and relegation must preserve each division's approved capacity.");
+                    foreach (string clubId in league.ClubIds)
+                        Require(membership.Add(clubId) && world.Clubs[clubId].CountryId == country.Id,
+                            "A club must appear in exactly one senior division in its own country after movement.");
+                }
+                Require(membership.Count == 68,
+                    "Every country must retain all 68 senior clubs after promotion and relegation.");
+            }
+
+            bool finalizedSaveBlocked = false;
+            try { WorldCompetitionSaveSnapshot.Capture(competitions); }
+            catch (InvalidOperationException) { finalizedSaveBlocked = true; }
+            Require(finalizedSaveBlocked,
+                "A completed season must not be saved against post-movement league membership.");
+
+            var nextSeason = new WorldCompetitionManager(world, 2);
+            Require(nextSeason.LeagueCount == 25 &&
+                    nextSeason.Leagues.Values.All(item => item.Table.Standings.All(entry => entry.Played == 0)),
+                "The next season must build fresh league schedules and empty tables from the promoted and relegated membership.");
+
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(world).ToJson()).RestoreWorld();
+            foreach (FootballCountry country in restored.World.Countries)
+                foreach (LeagueDefinition league in country.Leagues)
+                    Require(league.ClubIds.SequenceEqual(world.World.Countries
+                        .Single(item => item.Id == country.Id).Leagues
+                        .Single(item => item.Id == league.Id).ClubIds),
+                        "Promoted and relegated league membership must survive full world save/load.");
         }
 
         private static void ValidateLeagueTablePoints()
