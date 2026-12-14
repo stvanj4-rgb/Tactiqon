@@ -1286,8 +1286,8 @@ namespace Tactiqon.Editor
                 int personalityGrowth = (candidate.MentalAttributes.Professionalism - 50) / 10 +
                     (candidate.MentalAttributes.Determination - 50) / 20 +
                     (candidate.MentalAttributes.Discipline - 50) / 25;
-                int lowExposureGrowth = rate * 73 / 100 + 12 + personalityGrowth;
-                int highExposureGrowth = rate * 81 / 100 + 12 + personalityGrowth;
+                int lowExposureGrowth = rate * 73 / 100 + 12 + personalityGrowth + 1;
+                int highExposureGrowth = rate * 81 / 100 + 12 + personalityGrowth + 1;
                 if (lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
                 {
@@ -1357,8 +1357,8 @@ namespace Tactiqon.Editor
                 int personalityGrowth = (candidate.MentalAttributes.Professionalism - 50) / 10 +
                     (candidate.MentalAttributes.Determination - 50) / 20 +
                     (candidate.MentalAttributes.Discipline - 50) / 25;
-                int lowExposureGrowth = rate * 71 / 100 - ageAdjustment + personalityGrowth;
-                int highExposureGrowth = rate * 119 / 100 - ageAdjustment + personalityGrowth;
+                int lowExposureGrowth = rate * 71 / 100 - ageAdjustment + personalityGrowth + 1;
+                int highExposureGrowth = rate * 119 / 100 - ageAdjustment + personalityGrowth + 1;
                 if (candidate.DevelopmentProfile.PeakAge > 25 &&
                     lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
