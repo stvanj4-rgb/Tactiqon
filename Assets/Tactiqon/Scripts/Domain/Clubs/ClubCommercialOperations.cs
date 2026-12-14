@@ -140,7 +140,7 @@ namespace Tactiqon.Domain.Clubs
 
             finances.RecordIncome("matchday_" + matchId, date, FinancialTransactionType.OtherIncome,
                 ticketRevenue, "Home match ticket revenue");
-            Supporters.RecordMatch(goalsFor, goalsAgainst);
+            Supporters.RecordMatch(goalsFor, goalsAgainst, Reputation.Value, opponentReputation, matchImportance);
             Reputation.RecordMatch(goalsFor, goalsAgainst, opponentReputation, matchImportance);
             Stadium.RecordMatchdayWear(attendance);
             var report = new MatchdayFinancialReport(matchId, attendance, ticketRevenue,
