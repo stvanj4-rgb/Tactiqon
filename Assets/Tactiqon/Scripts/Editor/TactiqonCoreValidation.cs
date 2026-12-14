@@ -2959,29 +2959,34 @@ namespace Tactiqon.Editor
                 "A player request must not be answered more than once.");
 
             GeneratedFootballWorld roleWorld = FootballWorldGenerator.Generate(20261224);
-            Club roleClub = roleWorld.Clubs["valtorra_t1_c01"];
-            foreach (Player player in roleClub.Squads.GetAllPlayers())
-                player.Condition.AdjustMorale(40);
+            Club roleClub = null;
             Player roleTarget = null;
-            foreach (Player candidate in roleClub.Squad.OrderByDescending(item => item.OverallRating))
+            foreach (Club candidateClub in roleWorld.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             {
-                for (int morale = 0; morale < 55; morale++)
+                foreach (Player player in candidateClub.Squads.GetAllPlayers())
+                    player.Condition.AdjustMorale(40);
+                foreach (Player candidate in candidateClub.Squad.OrderByDescending(item => item.OverallRating))
                 {
-                    candidate.Condition.AdjustMorale(morale - candidate.Condition.Morale);
-                    PlayerTransferDesireAssessment assessment =
-                        PlayerTransferDesireAssessment.Evaluate(roleClub, candidate, requestDate);
-                    if (assessment.SquadRole == PlayerSquadRole.Backup &&
-                        candidate.MentalAttributes.Ambition >= 65 &&
-                        assessment.InterestScore >= 45 && assessment.InterestScore < 70)
+                    for (int morale = 0; morale < 55; morale++)
                     {
-                        roleTarget = candidate;
-                        break;
+                        candidate.Condition.AdjustMorale(morale - candidate.Condition.Morale);
+                        PlayerTransferDesireAssessment assessment =
+                            PlayerTransferDesireAssessment.Evaluate(candidateClub, candidate, requestDate);
+                        if (assessment.SquadRole == PlayerSquadRole.Backup &&
+                            candidate.MentalAttributes.Ambition >= 65 &&
+                            assessment.InterestScore >= 45 && assessment.InterestScore < 70)
+                        {
+                            roleClub = candidateClub;
+                            roleTarget = candidate;
+                            break;
+                        }
                     }
+                    if (roleTarget != null) break;
+                    candidate.Condition.AdjustMorale(100 - candidate.Condition.Morale);
                 }
                 if (roleTarget != null) break;
-                candidate.Condition.AdjustMorale(100 - candidate.Condition.Morale);
             }
-            Require(roleTarget != null,
+            Require(roleTarget != null && roleClub != null,
                 "The validation world must contain an ambitious backup who wants a higher squad role.");
 
             TransferMarket roleMarket = TransferMarket.ForWorld(roleWorld);
