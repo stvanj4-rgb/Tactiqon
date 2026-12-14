@@ -2956,8 +2956,7 @@ namespace Tactiqon.Editor
             Require(processed == 1 &&
                     restoredRequest.Status == PlayerClubRequestStatus.Fulfilled &&
                     promiseClub.Dynamics.ManagementTrust >= 54,
-                "Fulfilling a player promise must restore management trust.");
-                "A promise must be fulfilled when the player receives the promised additional minutes.");
+                "A promise must be fulfilled when the player receives the promised additional minutes and restore management trust.");
 
             bool duplicateResponseRejected = false;
             try
