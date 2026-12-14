@@ -27,14 +27,13 @@ namespace Tactiqon.Simulation.Players
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
             int growthFactor = profile.DevelopmentRate * (35 + trainingQuality / 2 + exposure / 2) / 100;
-            // A sustained run of strong performances accelerates development slightly;
-            // poor form can slow it, while fewer than five appearances are too small a sample.
-            if (appearances >= 5)
-            {
-                if (averageRating >= 7.5m) growthFactor += 5;
-                else if (averageRating >= 6.5m) growthFactor += 2;
-                else if (averageRating > 0m && averageRating < 5.5m) growthFactor -= 4;
-            }
+            // Form is applied as a small, direct adjustment to seasonal attribute
+            // progress. This avoids integer growth thresholds swallowing the effect.
+            // Five appearances are required before a rating can influence development.
+            int formDevelopmentModifier = appearances >= 5
+                ? (averageRating >= 7.5m ? 1 :
+                    averageRating > 0m && averageRating < 5.5m ? -1 : 0)
+                : 0;
             int personalityGrowth = (player.MentalAttributes.Professionalism - 50) / 10 +
                 (player.MentalAttributes.Determination - 50) / 20 +
                 (player.MentalAttributes.Discipline - 50) / 25;
@@ -53,13 +52,13 @@ namespace Tactiqon.Simulation.Players
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
-                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining, age, "Pace"),
-                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining, age, "Shooting"),
-                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining, age, "Passing"),
-                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining, age, "Technique"),
-                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining, age, "Defending"),
-                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical"),
-                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina"));
+                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining, age, "Pace", formDevelopmentModifier),
+                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining, age, "Shooting", formDevelopmentModifier),
+                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining, age, "Passing", formDevelopmentModifier),
+                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining, age, "Technique", formDevelopmentModifier),
+                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining, age, "Defending", formDevelopmentModifier),
+                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier),
+                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier));
 
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
@@ -100,7 +99,7 @@ namespace Tactiqon.Simulation.Players
         }
 
         private static int Change(int current, int estimatedPotential, int growthFactor,
-            int declineFactor, bool declining, int age, string attribute)
+            int declineFactor, bool declining, int age, string attribute, int formDevelopmentModifier)
         {
             if (declining)
             {
@@ -121,6 +120,7 @@ namespace Tactiqon.Simulation.Players
             int increase = growthFactor >= 75 ? 1 : 0;
             if (distance > 12 && growthFactor >= 45) increase++;
             else if (distance <= 0 && growthFactor < 120) increase = 0;
+            increase = Math.Max(0, increase + formDevelopmentModifier);
 
             // Late-peak players retain a chance to improve, but it takes more sustained
             // training and match exposure than it does for a younger prospect.
