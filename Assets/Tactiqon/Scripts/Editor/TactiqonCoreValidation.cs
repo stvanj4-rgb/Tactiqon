@@ -2956,6 +2956,60 @@ namespace Tactiqon.Editor
             catch (InvalidOperationException) { duplicateResponseRejected = true; }
             Require(duplicateResponseRejected,
                 "A player request must not be answered more than once.");
+
+            GeneratedFootballWorld roleWorld = FootballWorldGenerator.Generate(20261224);
+            Club roleClub = roleWorld.Clubs["valtorra_t1_c01"];
+            foreach (Player player in roleClub.Squads.GetAllPlayers())
+                player.Condition.AdjustMorale(40);
+            Player roleTarget = null;
+            foreach (Player candidate in roleClub.Squad.OrderByDescending(item => item.OverallRating))
+            {
+                for (int morale = 0; morale < 55; morale++)
+                {
+                    candidate.Condition.AdjustMorale(morale - candidate.Condition.Morale);
+                    PlayerTransferDesireAssessment assessment =
+                        PlayerTransferDesireAssessment.Evaluate(roleClub, candidate, requestDate);
+                    if (assessment.SquadRole == PlayerSquadRole.Backup &&
+                        candidate.MentalAttributes.Ambition >= 65 &&
+                        assessment.InterestScore >= 45 && assessment.InterestScore < 70)
+                    {
+                        roleTarget = candidate;
+                        break;
+                    }
+                }
+                if (roleTarget != null) break;
+                candidate.Condition.AdjustMorale(100 - candidate.Condition.Morale);
+            }
+            Require(roleTarget != null,
+                "The validation world must contain an ambitious backup who wants a higher squad role.");
+
+            TransferMarket roleMarket = TransferMarket.ForWorld(roleWorld);
+            PlayerClubRequest roleRequest = roleMarket.ReviewPlayerRequests(requestDate)
+                .FirstOrDefault(item => item.PlayerId == roleTarget.Id &&
+                    item.Type == PlayerClubRequestType.HigherSquadRole);
+            Require(roleRequest != null,
+                "An ambitious backup must be able to request a higher squad role.");
+            roleMarket.RespondToPlayerRequest(roleRequest.Id,
+                PlayerClubRequestResponse.PromiseHigherRole, requestDate);
+            TransferMarket roleRestoredMarket = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(roleMarket).ToJson()).Restore(roleWorld);
+            PlayerClubRequest restoredRoleRequest = roleRestoredMarket.PlayerRequests.Single(item =>
+                item.Id == roleRequest.Id);
+            Require(restoredRoleRequest.PromisedRole == PlayerSquadRole.Rotation,
+                "A higher-role promise must retain its specific target role in career saves.");
+
+            while (PlayerSquadExpectationEngine.Evaluate(roleClub, roleTarget,
+                ClubTeamType.FirstTeam, 1).Role == PlayerSquadRole.Backup)
+            {
+                Player displaced = roleClub.Squad.OrderByDescending(item => item.OverallRating)
+                    .First(item => item.Id != roleTarget.Id);
+                roleClub.Squads.RemovePlayer(displaced.Id);
+            }
+            int rolePromisesProcessed = roleRestoredMarket.ProcessPlayerRequestPromises(
+                requestDate.AddDays(90));
+            Require(rolePromisesProcessed == 1 &&
+                    restoredRoleRequest.Status == PlayerClubRequestStatus.Fulfilled,
+                "A higher-role promise must be fulfilled when the player's squad standing improves before its deadline.");
         }
 
         private static void ValidatePlayerLoans()
