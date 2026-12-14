@@ -1141,6 +1141,19 @@ namespace Tactiqon.Editor
                     worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count == 2 &&
                     worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count == 2,
                 "B-team season closure must exchange one club between the two reserve divisions.");
+            GeneratedFootballWorld afterReserveMovement =
+                FootballWorldSaveSnapshot.Capture(progressionWorld).RestoreWorld();
+            Require(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")
+                    .All(id => afterReserveMovement.Clubs[id].BTeamLeagueId == "valtorra_b1") &&
+                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")
+                    .All(id => afterReserveMovement.Clubs[id].BTeamLeagueId == "valtorra_b2"),
+                "B-team promotion and relegation affiliations must survive world save/load and seed the next season.");
+            WorldCompetitionManager nextReserveSeason = new WorldCompetitionManager(afterReserveMovement, 2);
+            Require(nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")
+                    .SequenceEqual(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1")) &&
+                    nextReserveSeason.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")
+                    .SequenceEqual(worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2")),
+                "The next season must preserve B-team division membership after promotion and relegation.");
             while (progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 progressionClub.Squads.AddPlayer(ClubTeamType.U19,
                     CreateValidationPlayer("u19_capacity_" + progressionClub.Squads.GetPlayers(ClubTeamType.U19).Count, 17));
