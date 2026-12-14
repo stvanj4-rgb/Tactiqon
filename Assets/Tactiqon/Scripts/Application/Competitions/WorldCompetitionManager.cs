@@ -24,7 +24,7 @@ namespace Tactiqon.Application.Competitions
         private readonly AcademyCompetitionManager _academyCompetitions;
         private readonly BTeamCompetitionManager _bTeamCompetitions;
         private readonly DomesticCupManager _domesticCups;
-        private readonly ChampionsLeagueSeason _championsLeague;
+        private ChampionsLeagueSeason _championsLeague;
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
         private bool _seasonFinalized;
@@ -148,6 +148,13 @@ namespace Tactiqon.Application.Competitions
         internal void RestorePlayedDomesticCupRounds(IEnumerable<int> rounds)
         {
             _domesticCups.RestorePlayedRounds(rounds);
+        }
+
+        internal void RestoreChampionsLeague(ChampionsLeagueSeason season)
+        {
+            if (season == null || season.SeasonNumber != _seasonNumber)
+                throw new FormatException("Saved Champions League season does not match the world competition season.");
+            _championsLeague = season;
         }
 
         internal void RestorePlayedWorldRounds(IEnumerable<int> rounds)
