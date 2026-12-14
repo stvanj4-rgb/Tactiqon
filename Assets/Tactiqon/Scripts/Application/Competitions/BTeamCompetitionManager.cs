@@ -112,6 +112,20 @@ namespace Tactiqon.Application.Competitions
         {
             if (league == null || !_leagues.ContainsKey(league.LeagueId))
                 throw new FormatException("Saved B-team competition references an unknown division.");
+            string countryId = league.LeagueId.Substring(0, league.LeagueId.Length - 3);
+            List<string> members = league.Table.Standings.Select(item => item.ClubId).ToList();
+            if (members.Count < 2 || members.Count % 2 != 0 ||
+                members.Distinct(StringComparer.Ordinal).Count() != members.Count ||
+                members.Any(id => !_world.Clubs.TryGetValue(id, out Club club) ||
+                    club.CountryId != countryId || !club.Squads.IsBTeamUnlocked ||
+                    club.Squads.GetPlayers(ClubTeamType.BTeam).Count < 11))
+                throw new FormatException("Saved B-team division contains an invalid club or squad.");
+            string otherId = countryId + (league.LeagueId.EndsWith("_b1", StringComparison.Ordinal) ? "_b2" : "_b1");
+            if (_divisionMembership.ContainsKey(otherId) &&
+                _divisionMembership[otherId].Intersect(members, StringComparer.Ordinal).Any())
+                throw new FormatException("A club cannot belong to both B-team divisions.");
+            _divisionMembership[league.LeagueId].Clear();
+            _divisionMembership[league.LeagueId].AddRange(members);
             _leagues[league.LeagueId] = league;
         }
 
