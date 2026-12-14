@@ -48,7 +48,7 @@ namespace Tactiqon.Application.Competitions
                 // Every country starts with two reserve divisions. Only four clubs are
                 // guaranteed an initial place; additional activated B-teams are admitted
                 // dynamically and all available places are filled in pairs.
-                while (participants.Count < 4 || participants.Count % 2 != 0)
+                while (participants.Count < 8 || participants.Count % 2 != 0)
                 {
                     Club candidate = countryClubs.Where(club => !club.Squads.IsBTeamUnlocked)
                         .OrderByDescending(club => club.Squad.Average(player => player.OverallRating))
