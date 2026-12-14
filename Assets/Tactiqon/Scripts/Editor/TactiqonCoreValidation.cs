@@ -1161,6 +1161,9 @@ namespace Tactiqon.Editor
                 "Active, retired and newly generated players must all remain accounted for in the world.");
             Require(world.FreeAgents.Count == report.PlayersReleased,
                 "Released players must remain available in the world free-agent registry.");
+            Require(world.Players.Values.Concat(world.RetiredPlayers.Values)
+                    .Select(player => player.Name).Distinct(StringComparer.Ordinal).Count() == world.PlayerCount,
+                "Player names must remain unique across active and retired players after each world season.");
             var registeredActiveIds = new HashSet<string>(world.FreeAgents.Keys, StringComparer.Ordinal);
             foreach (Club club in world.Clubs.Values)
             {
