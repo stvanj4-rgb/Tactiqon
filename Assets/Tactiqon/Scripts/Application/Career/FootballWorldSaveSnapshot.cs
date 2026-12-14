@@ -248,8 +248,9 @@ namespace Tactiqon.Application.Career
             foreach (CountryData country in Countries)
             {
                 if (country.LastSeasonTopClubIds == null) continue;
+                LeagueData topTierData = country.Leagues.SingleOrDefault(item => item.Tier == 1);
                 var countryTopTierIds = new HashSet<string>(
-                    country.Leagues.SingleOrDefault(item => item.Tier == 1)?.ClubIds ?? Array.Empty<string>(),
+                    topTierData == null ? Enumerable.Empty<string>() : topTierData.ClubIds,
                     StringComparer.Ordinal);
                 if (country.LastSeasonTopClubIds.Any(id =>
                     !clubCountryIds.TryGetValue(id, out string clubCountry) || clubCountry != country.Id ||
