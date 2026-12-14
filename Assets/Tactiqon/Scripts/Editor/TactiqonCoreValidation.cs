@@ -1143,8 +1143,10 @@ namespace Tactiqon.Editor
                 string candidateId = "senior_minutes_" + i;
                 Player candidate = CreateValidationPlayer(candidateId, 25);
                 int rate = candidate.DevelopmentProfile.DevelopmentRate;
-                int lowExposureGrowth = rate * 71 / 100;
-                int highExposureGrowth = rate * 119 / 100;
+                // At age 25 the development engine applies its late-maturation
+                // adjustment after calculating match exposure.
+                int lowExposureGrowth = rate * 71 / 100 - 10;
+                int highExposureGrowth = rate * 119 / 100 - 10;
                 if (candidate.DevelopmentProfile.PeakAge > 25 &&
                     lowExposureGrowth < 75 && highExposureGrowth >= 75 &&
                     candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
