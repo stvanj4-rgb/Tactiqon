@@ -156,6 +156,11 @@ namespace Tactiqon.Application.Transfers
         {
             ProcessPlayerRequestPromises(date);
             var generated = new List<PlayerClubRequest>();
+            DateTime seasonStart = date.Month >= 7
+                ? new DateTime(date.Year, 7, 1)
+                : new DateTime(date.Year - 1, 7, 1);
+            if (date.Date < seasonStart.AddDays(30))
+                return generated.AsReadOnly();
             foreach (Club club in _world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             foreach (Player player in club.Squads.GetAllPlayers().Where(item => item.IsActive)
                 .OrderBy(item => item.Id, StringComparer.Ordinal))
