@@ -339,8 +339,8 @@ namespace Tactiqon.Application.Career
                 foreach (string id in Participants) table.AddClub(id);
                 foreach (ChampionsLeagueMatchData item in LeagueResults)
                 {
-                    if (item == null || item.FixtureIndex < 0 || item.FixtureIndex >= schedule.Count ||
-                        !resultIndexes.Add(item.FixtureIndex))
+                    if (item == null || item.Result == null || item.FixtureIndex < 0 ||
+                        item.FixtureIndex >= schedule.Count || !resultIndexes.Add(item.FixtureIndex))
                         throw new FormatException("Saved Champions League result index is invalid or duplicated.");
                     LeagueFixture fixture = schedule[item.FixtureIndex];
                     item.Result.Validate(fixture.HomeClubId, fixture.AwayClubId);
