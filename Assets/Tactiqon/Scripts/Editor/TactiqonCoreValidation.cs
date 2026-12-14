@@ -2589,9 +2589,13 @@ namespace Tactiqon.Editor
             club.Staff.Hire(developingCoach, club.Finances);
             club.Staff.Hire(eliteAnalyst, club.Finances);
 
-            Require(club.Staff.AdvanceSeason() == 0 &&
-                    club.Staff.Members.Single(item => item.Id == developingCoach.Id).ExperienceYears == 1,
-                "Every staff member must gain one year of experience after a completed season.");
+            int firstSeasonImprovements = club.Staff.AdvanceSeason();
+            ClubStaffMember firstSeasonCoach = club.Staff.Members.Single(item => item.Id == developingCoach.Id);
+            ClubStaffMember firstSeasonAnalyst = club.Staff.Members.Single(item => item.Id == eliteAnalyst.Id);
+            Require(firstSeasonImprovements == 1 &&
+                    firstSeasonCoach.ExperienceYears == 2 &&
+                    firstSeasonAnalyst.ExperienceYears == 2,
+                "Every employed staff member must gain exactly one year of experience after a completed season, independently of quality improvement.");
             club.Staff.AdvanceSeason();
             ClubStaffMember developedCoach = club.Staff.Members.Single(item => item.Id == developingCoach.Id);
             ClubStaffMember developedAnalyst = club.Staff.Members.Single(item => item.Id == eliteAnalyst.Id);
