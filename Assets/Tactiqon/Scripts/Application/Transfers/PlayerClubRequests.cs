@@ -28,7 +28,6 @@ namespace Tactiqon.Application.Transfers
     {
         Reject,
         PromiseMoreMinutes,
-        PromiseHigherRole,
         ApproveTransfer
     }
 
@@ -134,6 +133,10 @@ namespace Tactiqon.Application.Transfers
             foreach (Player player in club.Squads.GetAllPlayers().Where(item => item.IsActive)
                 .OrderBy(item => item.Id, StringComparer.Ordinal))
             {
+                if (_playerRequests.Values.Any(item => item.ClubId == club.Id &&
+                    item.RequestedOn > date.Date.AddDays(-30) && item.RequestedOn <= date.Date) ||
+                    generated.Any(item => item.ClubId == club.Id))
+                    continue;
                 if (_playerRequests.Values.Any(item => item.PlayerId == player.Id &&
                     (item.Status == PlayerClubRequestStatus.Pending ||
                      item.Status == PlayerClubRequestStatus.PromiseActive)))
@@ -198,7 +201,6 @@ namespace Tactiqon.Application.Transfers
                     request.ApproveTransfer();
                     break;
                 case PlayerClubRequestResponse.PromiseMoreMinutes:
-                case PlayerClubRequestResponse.PromiseHigherRole:
                     if (request.Type == PlayerClubRequestType.Transfer)
                         throw new InvalidOperationException("A transfer request must be rejected or approved for negotiations.");
                     Club club = GetClub(request.ClubId);
