@@ -416,6 +416,24 @@ namespace Tactiqon.Editor
                         pair.Value.WinnerClubId == competitions.DomesticCups.GetCup(pair.Key).WinnerClubId &&
                         pair.Value.CompletedFixtures.Count == 67),
                 "Domestic cup brackets, match results and winners must survive competition save/load.");
+
+            for (int championsRound = 1; championsRound <= ChampionsLeagueSeason.LeaguePhaseRounds; championsRound++)
+                competitions.ChampionsLeague.PlayLeagueRound(championsRound,
+                    new DateTime(2026, 8, 1).AddDays(championsRound * 28), 73142 ^ (championsRound * 101));
+            Require(competitions.ChampionsLeague.Standings.Count == 24 &&
+                    competitions.ChampionsLeague.Standings.All(entry => entry.Played == 8),
+                "Every Champions League club must complete eight league-phase matches.");
+            IReadOnlyList<MatchDayResult> championsPlayoff = competitions.ChampionsLeague.PlayPlayoff(
+                new DateTime(2027, 4, 1), 73142 ^ 8801);
+            Require(championsPlayoff.Count == 8 &&
+                    competitions.ChampionsLeague.PlayoffQualifiers.Count == 12,
+                "The Champions League playoff must determine twelve additional round-of-16 places.");
+            for (int knockoutRound = 1; knockoutRound <= 4; knockoutRound++)
+                competitions.ChampionsLeague.PlayKnockoutRound(
+                    new DateTime(2027, 4, 15).AddDays(knockoutRound * 14), 73142 ^ (knockoutRound * 1009));
+            Require(competitions.ChampionsLeague.IsComplete &&
+                    !string.IsNullOrWhiteSpace(competitions.ChampionsLeague.WinnerClubId),
+                "The Champions League must complete its round of 16, quarter-finals, semi-finals and final.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
