@@ -35,15 +35,85 @@ namespace Tactiqon.Domain.Players
             Temperament = Clamp(temperament); Adaptability = Clamp(adaptability);
         }
 
-        public static PlayerMentalAttributes CreateFor(string playerId)
+        public static PlayerMentalAttributes CreateFor(string playerId) =>
+            CreateFor(playerId, null);
+
+        public static PlayerMentalAttributes CreateFor(string playerId, string position)
         {
             if (string.IsNullOrWhiteSpace(playerId))
                 throw new ArgumentException("Player id is required.", nameof(playerId));
             var random = new Random(StableHash(playerId, 7919));
-            return new PlayerMentalAttributes(
+            var profile = new PlayerMentalAttributes(
                 Next(random), Next(random), Next(random), Next(random), Next(random),
                 Next(random), Next(random), Next(random), Next(random), Next(random),
                 Next(random), Next(random), Next(random), Next(random), Next(random));
+            profile.Decisions = Adjust(profile.Decisions, PositionBonus(position, "Decisions"));
+            profile.Anticipation = Adjust(profile.Anticipation, PositionBonus(position, "Anticipation"));
+            profile.Composure = Adjust(profile.Composure, PositionBonus(position, "Composure"));
+            profile.Concentration = Adjust(profile.Concentration, PositionBonus(position, "Concentration"));
+            profile.Vision = Adjust(profile.Vision, PositionBonus(position, "Vision"));
+            profile.Teamwork = Adjust(profile.Teamwork, PositionBonus(position, "Teamwork"));
+            profile.WorkRate = Adjust(profile.WorkRate, PositionBonus(position, "WorkRate"));
+            profile.Leadership = Adjust(profile.Leadership, PositionBonus(position, "Leadership"));
+            profile.Determination = Adjust(profile.Determination, PositionBonus(position, "Determination"));
+            profile.Discipline = Adjust(profile.Discipline, PositionBonus(position, "Discipline"));
+            profile.Adaptability = Adjust(profile.Adaptability, PositionBonus(position, "Adaptability"));
+            return profile;
+        }
+
+        private static int PositionBonus(string position, string attribute)
+        {
+            string role = position ?? string.Empty;
+            bool goalkeeper = role.Equals("Goalkeeper", StringComparison.OrdinalIgnoreCase);
+            bool centreBack = role.Equals("Centre Back", StringComparison.OrdinalIgnoreCase);
+            bool fullBack = role.Equals("Full Back", StringComparison.OrdinalIgnoreCase);
+            bool defensiveMidfielder = role.Equals("Defensive Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool centralMidfielder = role.Equals("Central Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool attackingMidfielder = role.Equals("Attacking Midfielder", StringComparison.OrdinalIgnoreCase);
+            bool winger = role.Equals("Winger", StringComparison.OrdinalIgnoreCase);
+            bool striker = role.Equals("Striker", StringComparison.OrdinalIgnoreCase);
+            if (goalkeeper)
+            {
+                if (attribute == "Anticipation" || attribute == "Concentration") return 7;
+                if (attribute == "Composure" || attribute == "Decisions") return 4;
+            }
+            if (centreBack)
+            {
+                if (attribute == "Anticipation" || attribute == "Concentration") return 5;
+                if (attribute == "Discipline" || attribute == "Teamwork") return 3;
+            }
+            if (fullBack)
+            {
+                if (attribute == "WorkRate") return 7;
+                if (attribute == "Teamwork" || attribute == "Adaptability") return 4;
+            }
+            if (defensiveMidfielder)
+            {
+                if (attribute == "Decisions" || attribute == "Anticipation") return 5;
+                if (attribute == "Teamwork" || attribute == "Vision") return 4;
+                if (attribute == "Discipline") return 3;
+            }
+            if (centralMidfielder)
+            {
+                if (attribute == "Vision" || attribute == "Teamwork") return 5;
+                if (attribute == "Decisions" || attribute == "WorkRate") return 3;
+            }
+            if (attackingMidfielder)
+            {
+                if (attribute == "Vision") return 7;
+                if (attribute == "Decisions" || attribute == "Adaptability") return 4;
+            }
+            if (winger)
+            {
+                if (attribute == "Determination" || attribute == "Adaptability") return 3;
+                if (attribute == "WorkRate") return 2;
+            }
+            if (striker)
+            {
+                if (attribute == "Composure" || attribute == "Anticipation") return 5;
+                if (attribute == "Determination") return 3;
+            }
+            return 0;
         }
 
         public static PlayerMentalAttributes Restore(int decisions, int anticipation, int composure,
@@ -140,15 +210,75 @@ namespace Tactiqon.Domain.Players
             RunsInBehind = Clamp(runsInBehind); HoldsUpPlay = Clamp(holdsUpPlay);
         }
 
-        public static PlayerBehaviorProfile CreateFor(string playerId)
+        public static PlayerBehaviorProfile CreateFor(string playerId) =>
+            CreateFor(playerId, null);
+
+        public static PlayerBehaviorProfile CreateFor(string playerId, string position)
         {
             if (string.IsNullOrWhiteSpace(playerId))
                 throw new ArgumentException("Player id is required.", nameof(playerId));
             var random = new Random(PlayerMentalAttributes.StableHash(playerId, 104729));
-            return new PlayerBehaviorProfile(Next(random), Next(random), Next(random),
+            var profile = new PlayerBehaviorProfile(Next(random), Next(random), Next(random),
                 Next(random), Next(random), Next(random), Next(random), Next(random),
                 Next(random), Next(random));
+            string role = position ?? string.Empty;
+            if (role.Equals("Goalkeeper", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.PositionalDiscipline = Adjust(profile.PositionalDiscipline, 8);
+                profile.PressingIntensity = Adjust(profile.PressingIntensity, -12);
+                profile.RunsInBehind = Adjust(profile.RunsInBehind, -20);
+            }
+            else if (role.Equals("Centre Back", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.PositionalDiscipline = Adjust(profile.PositionalDiscipline, 9);
+                profile.DefensiveAggression = Adjust(profile.DefensiveAggression, 5);
+                profile.RunsInBehind = Adjust(profile.RunsInBehind, -12);
+                profile.DribblingTendency = Adjust(profile.DribblingTendency, -5);
+            }
+            else if (role.Equals("Full Back", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.PressingIntensity = Adjust(profile.PressingIntensity, 5);
+                profile.OffBallMovement = Adjust(profile.OffBallMovement, 4);
+                profile.PositionalDiscipline = Adjust(profile.PositionalDiscipline, 3);
+            }
+            else if (role.Equals("Defensive Midfielder", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.PositionalDiscipline = Adjust(profile.PositionalDiscipline, 7);
+                profile.DefensiveAggression = Adjust(profile.DefensiveAggression, 4);
+                profile.PressingIntensity = Adjust(profile.PressingIntensity, 4);
+                profile.LongShotTendency = Adjust(profile.LongShotTendency, -3);
+            }
+            else if (role.Equals("Central Midfielder", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.OffBallMovement = Adjust(profile.OffBallMovement, 4);
+                profile.PressingIntensity = Adjust(profile.PressingIntensity, 3);
+                profile.HoldsUpPlay = Adjust(profile.HoldsUpPlay, 3);
+            }
+            else if (role.Equals("Attacking Midfielder", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.Flair = Adjust(profile.Flair, 7);
+                profile.RiskTaking = Adjust(profile.RiskTaking, 5);
+                profile.DribblingTendency = Adjust(profile.DribblingTendency, 5);
+                profile.OffBallMovement = Adjust(profile.OffBallMovement, 4);
+            }
+            else if (role.Equals("Winger", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.Flair = Adjust(profile.Flair, 5);
+                profile.DribblingTendency = Adjust(profile.DribblingTendency, 7);
+                profile.RunsInBehind = Adjust(profile.RunsInBehind, 6);
+                profile.LongShotTendency = Adjust(profile.LongShotTendency, 3);
+            }
+            else if (role.Equals("Striker", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.OffBallMovement = Adjust(profile.OffBallMovement, 7);
+                profile.RunsInBehind = Adjust(profile.RunsInBehind, 8);
+                profile.LongShotTendency = Adjust(profile.LongShotTendency, 3);
+                profile.HoldsUpPlay = Adjust(profile.HoldsUpPlay, 3);
+            }
+            return profile;
         }
+
+        private static int Adjust(int value, int amount) => Math.Max(1, Math.Min(100, value + amount));
 
         public static PlayerBehaviorProfile Restore(int riskTaking, int flair, int offBallMovement,
             int positionalDiscipline, int pressingIntensity, int defensiveAggression,
