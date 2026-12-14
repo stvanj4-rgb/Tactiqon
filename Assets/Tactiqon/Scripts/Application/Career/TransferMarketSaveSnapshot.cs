@@ -26,7 +26,7 @@ namespace Tactiqon.Application.Career
             {
                 Offers = market.Offers.OrderBy(offer => offer.Id, StringComparer.Ordinal)
                     .Select(OfferData.Capture).ToArray(),
-                Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
+                ClubRelationships = market.ClubRelationships.Select(ClubRelationshipData.Capture).ToArray(),\n                Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
                     .Select(LoanData.Capture).ToArray(),
                 PlayerRequests = market.PlayerRequests.OrderBy(request => request.Id, StringComparer.Ordinal)
                     .Select(PlayerRequestData.Capture).ToArray()
@@ -81,6 +81,21 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Transfer offer references a player or club missing from the saved world.");
             }
 
+            var relationshipKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ClubRelationshipData relationship in ClubRelationships ?? Array.Empty<ClubRelationshipData>())
+            {
+                if (relationship == null) throw new FormatException("Transfer market snapshot contains an empty club relationship.");
+                relationship.Validate();
+                string key = string.CompareOrdinal(relationship.FirstClubId, relationship.SecondClubId) <= 0
+                    ? relationship.FirstClubId + "|" + relationship.SecondClubId
+                    : relationship.SecondClubId + "|" + relationship.FirstClubId;
+                if (!relationshipKeys.Add(key))
+                    throw new FormatException("Transfer market snapshot contains duplicate club relationships.");
+                if (world != null && (!clubIds.Contains(relationship.FirstClubId) ||
+                    !clubIds.Contains(relationship.SecondClubId)))
+                    throw new FormatException("Club relationship references a club missing from the saved world.");
+            }
+
             var requestIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (PlayerRequestData request in PlayerRequests ?? Array.Empty<PlayerRequestData>())
             {
@@ -112,7 +127,7 @@ namespace Tactiqon.Application.Career
             Validate();
             var restoredOffers = Offers.Select(offer => offer.Restore()).ToArray();
             TransferMarket market = TransferMarket.ForWorld(world);
-            market.RestoreOffers(restoredOffers);
+            market.RestoreOffers(restoredOffers);\n            market.RestoreClubRelationships((ClubRelationships ?? Array.Empty<ClubRelationshipData>())\n                .Select(relationship => relationship.Restore()));
             market.RestoreLoans((Loans ?? Array.Empty<LoanData>()).Select(loan => loan.Restore()));
             market.RestorePlayerRequests((PlayerRequests ?? Array.Empty<PlayerRequestData>())
                 .Select(request => request.Restore()));
@@ -120,6 +135,41 @@ namespace Tactiqon.Application.Career
         }
 
         [Serializable]
+        [Serializable]
+        public sealed class ClubRelationshipData
+        {
+            public string FirstClubId, SecondClubId;
+            public int Trust, Rivalry, CompletedTransfers, AcceptedOffers, RejectedOffers;
+
+            public static ClubRelationshipData Capture(ClubTransferRelationship relationship) =>
+                new ClubRelationshipData
+                {
+                    FirstClubId = relationship.FirstClubId,
+                    SecondClubId = relationship.SecondClubId,
+                    Trust = relationship.Trust,
+                    Rivalry = relationship.Rivalry,
+                    CompletedTransfers = relationship.CompletedTransfers,
+                    AcceptedOffers = relationship.AcceptedOffers,
+                    RejectedOffers = relationship.RejectedOffers
+                };
+
+            public void Validate()
+            {
+                if (string.IsNullOrWhiteSpace(FirstClubId) || string.IsNullOrWhiteSpace(SecondClubId) ||
+                    FirstClubId == SecondClubId || Trust < 0 || Trust > 100 ||
+                    Rivalry < 0 || Rivalry > 100 || CompletedTransfers < 0 ||
+                    AcceptedOffers < 0 || RejectedOffers < 0 || CompletedTransfers > AcceptedOffers)
+                    throw new FormatException("Saved club relationship is invalid.");
+            }
+
+            public ClubTransferRelationship Restore()
+            {
+                Validate();
+                return new ClubTransferRelationship(FirstClubId, SecondClubId, Trust, Rivalry,
+                    CompletedTransfers, AcceptedOffers, RejectedOffers);
+            }
+        }
+
         public sealed class PlayerRequestData
         {
             public string Id, PlayerId, ClubId, RequestedOn, PromiseDeadline;
