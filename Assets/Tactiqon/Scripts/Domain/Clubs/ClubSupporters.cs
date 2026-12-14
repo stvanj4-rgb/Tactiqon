@@ -55,11 +55,40 @@ namespace Tactiqon.Domain.Clubs
 
         public void RecordMatch(int goalsFor, int goalsAgainst)
         {
+            RecordMatch(goalsFor, goalsAgainst, 50, 50, 1.0);
+        }
+
+        /// <summary>
+        /// Updates supporter sentiment using the result relative to the clubs' reputations.
+        /// Beating a stronger opponent lifts expectations more than a routine win; losing to
+        /// a weaker opponent causes a sharper drop in mood and future expectations.
+        /// </summary>
+        public void RecordMatch(int goalsFor, int goalsAgainst, int clubReputation,
+            int opponentReputation, double matchImportance)
+        {
             if (goalsFor < 0 || goalsAgainst < 0) throw new ArgumentOutOfRangeException(nameof(goalsFor));
+            if (clubReputation < 1 || clubReputation > 100)
+                throw new ArgumentOutOfRangeException(nameof(clubReputation));
+            if (opponentReputation < 1 || opponentReputation > 100)
+                throw new ArgumentOutOfRangeException(nameof(opponentReputation));
+            if (matchImportance < 0.5 || matchImportance > 2.0)
+                throw new ArgumentOutOfRangeException(nameof(matchImportance));
+
+            int actualPoints = goalsFor > goalsAgainst ? 3 : goalsFor == goalsAgainst ? 1 : 0;
+            double expectedPoints = Math.Max(0, Math.Min(3,
+                1.0 + (clubReputation - opponentReputation) / 35.0));
+            double overperformance = actualPoints - expectedPoints;
             int resultChange = goalsFor > goalsAgainst ? 4 : goalsFor == goalsAgainst ? 1 : -4;
-            Mood = Clamp(Mood + resultChange, 1, 100);
+            int moodChange = resultChange + (int)Math.Round(overperformance * 1.5 * matchImportance,
+                MidpointRounding.AwayFromZero);
+            Mood = Clamp(Mood + moodChange, 1, 100);
+
             if (goalsFor > goalsAgainst) Loyalty = Clamp(Loyalty + 1, 1, 100);
             else if (goalsFor < goalsAgainst && Expectations >= 70) Loyalty = Clamp(Loyalty - 1, 1, 100);
+
+            int expectationChange = (int)Math.Round(overperformance * 0.6 * matchImportance,
+                MidpointRounding.AwayFromZero);
+            Expectations = Clamp(Expectations + expectationChange, 1, 100);
         }
 
         public void SetSupporterBase(int count)
