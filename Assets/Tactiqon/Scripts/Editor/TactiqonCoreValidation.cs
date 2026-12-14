@@ -1126,11 +1126,12 @@ namespace Tactiqon.Editor
                         worldCompetitions.BTeamCompetitions.Leagues.ContainsKey(country.Id + "_b2")),
                 "Every country must have two independent B-team divisions with dynamically seeded participants.");
             int seniorClubMatchesBeforeReserveSeason = progressionClub.CompetitionHistory.MatchesPlayed;
-            worldCompetitions.BTeamCompetitions.PlayRound(1, new DateTime(2026, 8, 14), 771);
-            worldCompetitions.BTeamCompetitions.PlayRound(2, new DateTime(2026, 8, 21), 772);
+            for (int reserveRound = 1; reserveRound <= 6; reserveRound++)
+                worldCompetitions.BTeamCompetitions.PlayRound(reserveRound,
+                    new DateTime(2026, 8, 7).AddDays(reserveRound * 7), 770 + reserveRound);
             Require(worldCompetitions.BTeamCompetitions.Leagues.Values.All(league => league.IsComplete) &&
                     worldCompetitions.BTeamCompetitions.Leagues.Values.All(league =>
-                        league.Table.Standings.All(entry => entry.Played == 2)),
+                        league.Table.Standings.All(entry => entry.Played == 6)),
                 "B-team divisions must play independent detailed fixtures and maintain their own standings.");
             Require(progressionClub.CompetitionHistory.MatchesPlayed == seniorClubMatchesBeforeReserveSeason,
                 "B-team results must not inflate the senior club's first-team competition history.");
@@ -1139,13 +1140,12 @@ namespace Tactiqon.Editor
             WorldCompetitionManager restoredCompetitions = reserveSnapshot.Restore(progressionWorld);
             Require(restoredCompetitions.BTeamCompetitions.LeagueCount == 2 &&
                     restoredCompetitions.BTeamCompetitions.Leagues.Values.All(league => league.IsComplete) &&
-                    restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(1) &&
-                    restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(2),
+                    Enumerable.Range(1, 6).All(round => restoredCompetitions.BTeamCompetitions.PlayedRounds.Contains(round)),
                 "B-team fixtures, standings and played-round state must survive competition save/load.");
             LeagueMovementReport reserveMovement = worldCompetitions.BTeamCompetitions.FinalizeSeason();
             Require(reserveMovement.Movements.Count == 10 &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count == 2 &&
-                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count == 2,
+                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b1").Count == 4 &&
+                    worldCompetitions.BTeamCompetitions.GetDivisionClubIds("valtorra_b2").Count == 4,
                 "B-team season closure must exchange one club between the two reserve divisions.");
             GeneratedFootballWorld afterReserveMovement =
                 FootballWorldSaveSnapshot.Capture(progressionWorld).RestoreWorld();
