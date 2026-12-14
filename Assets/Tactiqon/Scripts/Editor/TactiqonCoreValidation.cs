@@ -582,6 +582,18 @@ namespace Tactiqon.Editor
                 "Player snapshot must preserve player identity.");
             Require(restored.CareerStatus == player.CareerStatus,
                 "Player snapshot must preserve active or retired career status.");
+            PlayerSaveSnapshot legacySnapshot = PlayerSaveSnapshot.Capture(player);
+            legacySnapshot.Mental = null;
+            legacySnapshot.Behaviour = null;
+            Player legacyRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
+            PlayerMentalAttributes legacyMental = PlayerMentalAttributes.CreateFor(player.Id);
+            PlayerBehaviorProfile legacyBehaviour = PlayerBehaviorProfile.CreateFor(player.Id);
+            Require(legacyRestored.MentalAttributes.Decisions == legacyMental.Decisions &&
+                    legacyRestored.MentalAttributes.Professionalism == legacyMental.Professionalism &&
+                    legacyRestored.Behavior.RiskTaking == legacyBehaviour.RiskTaking &&
+                    legacyRestored.Behavior.Flair == legacyBehaviour.Flair,
+                "Older player saves without explicit profile sections must restore the original deterministic identity profile.");
+
             Require(restored.MentalAttributes.Decisions == player.MentalAttributes.Decisions &&
                     restored.MentalAttributes.Professionalism == player.MentalAttributes.Professionalism &&
                     restored.MentalAttributes.Temperament == player.MentalAttributes.Temperament &&
@@ -929,6 +941,21 @@ namespace Tactiqon.Editor
                     player.MentalAttributes.Decisions >= 1 && player.MentalAttributes.Decisions <= 100 &&
                     player.Behavior.RiskTaking >= 1 && player.Behavior.RiskTaking <= 100,
                 "Every player must have valid individual mental and on-pitch behaviour profiles.");
+            Require(player.OverallRating >= 1 && player.OverallRating <= 100 &&
+                    PlayerRatingCalculator.GetPositionRating(player, "Goalkeeper") >= 1 &&
+                    PlayerRatingCalculator.GetPositionRating(player, "Striker") <= 100 &&
+                    !string.IsNullOrWhiteSpace(player.PlayingStyle) &&
+                    !string.IsNullOrWhiteSpace(player.PersonalityLabel),
+                "Every player must expose a valid position-aware overall rating, playing style and personality summary.");
+            Player mentalGrowth = CreateValidationPlayer("mental_growth_validation", 19);
+            int decisionsBefore = mentalGrowth.MentalAttributes.Decisions;
+            int visionBefore = mentalGrowth.MentalAttributes.Vision;
+            int professionalismBefore = mentalGrowth.MentalAttributes.Professionalism;
+            PlayerDevelopmentEngine.AdvanceSeason(mentalGrowth, 2400, 150, 8.0m, 30);
+            Require(mentalGrowth.MentalAttributes.Decisions >= decisionsBefore &&
+                    mentalGrowth.MentalAttributes.Vision >= visionBefore &&
+                    mentalGrowth.MentalAttributes.Professionalism == professionalismBefore,
+                "Football intelligence must develop through sustained training and match experience while core personality remains stable.");
             Player sameIdentity = CreateValidationPlayer("development_test", 19);
             Require(player.MentalAttributes.Decisions == sameIdentity.MentalAttributes.Decisions &&
                     player.MentalAttributes.Professionalism == sameIdentity.MentalAttributes.Professionalism &&
