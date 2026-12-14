@@ -15,6 +15,8 @@ namespace Tactiqon.Domain.Players
         public PlayerCareerHistory CareerHistory { get; }
         public PlayerDevelopmentProfile DevelopmentProfile { get; }
         public PlayerCondition Condition { get; }
+        public PlayerMentalAttributes MentalAttributes { get; }
+        public PlayerBehaviorProfile Behavior { get; }
         public PlayerContract Contract { get; private set; }
         private readonly List<PlayerTransferRecord> _transferHistory = new List<PlayerTransferRecord>();
         public IReadOnlyList<PlayerTransferRecord> TransferHistory => _transferHistory.AsReadOnly();
@@ -37,6 +39,8 @@ namespace Tactiqon.Domain.Players
             CareerHistory = new PlayerCareerHistory();
             DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
             Condition = new PlayerCondition();
+            MentalAttributes = PlayerMentalAttributes.CreateFor(id);
+            Behavior = PlayerBehaviorProfile.CreateFor(id);
             CareerStatus = PlayerCareerStatus.Active;
             int overall = (attributes.Pace + attributes.Shooting + attributes.Passing + attributes.Technique +
                 attributes.Defending + attributes.Physical + attributes.Stamina) / 7;
@@ -62,6 +66,8 @@ namespace Tactiqon.Domain.Players
             CareerHistory = careerHistory ?? throw new ArgumentNullException(nameof(careerHistory));
             DevelopmentProfile = developmentProfile ?? throw new ArgumentNullException(nameof(developmentProfile));
             Condition = condition ?? throw new ArgumentNullException(nameof(condition));
+            MentalAttributes = PlayerMentalAttributes.CreateFor(id);
+            Behavior = PlayerBehaviorProfile.CreateFor(id);
             Contract = contract ?? throw new ArgumentNullException(nameof(contract));
             if (careerStatus != PlayerCareerStatus.Active && careerStatus != PlayerCareerStatus.Retired)
                 throw new ArgumentOutOfRangeException(nameof(careerStatus));
