@@ -29,8 +29,7 @@ namespace Tactiqon.Domain.Clubs
                 throw new InvalidOperationException("The captain must be an active player in this club.");
             CaptainPlayerId = playerId;
             if (ViceCaptainPlayerId == playerId) ViceCaptainPlayerId = null;
-            if (!_leadershipGroupPlayerIds.Contains(playerId, StringComparer.Ordinal))
-                _leadershipGroupPlayerIds.Add(playerId);
+            AddLeadershipMember(playerId, squad);
             RecalculateLeadershipStrength(squad);
         }
 
@@ -42,8 +41,7 @@ namespace Tactiqon.Domain.Clubs
             if (squad == null || !squad.Any(player => player.Id == playerId && player.IsActive))
                 throw new InvalidOperationException("The vice-captain must be an active player in this club.");
             ViceCaptainPlayerId = playerId;
-            if (!_leadershipGroupPlayerIds.Contains(playerId, StringComparer.Ordinal))
-                _leadershipGroupPlayerIds.Add(playerId);
+            AddLeadershipMember(playerId, squad);
             RecalculateLeadershipStrength(squad);
         }
 
@@ -90,7 +88,8 @@ namespace Tactiqon.Domain.Clubs
             Player captain = active.FirstOrDefault(player => player.Id == CaptainPlayerId);
             double captainInfluence = captain == null ? 0 :
                 (captain.MentalAttributes.Leadership - 50) * 0.12;
-            double leadershipInfluence = (LeadershipStrength - 50) * 0.06;
+            double leadershipInfluence = _leadershipGroupPlayerIds.Count == 0
+                ? 0 : (LeadershipStrength - 50) * 0.06;
             double managementInfluence = (ManagementTrust - 50) * 0.10;
             double relationshipInfluence = GetAverageRelationshipInfluence(active);
             int cohesion = (int)Math.Round(averageMorale * 0.55 +
@@ -190,6 +189,27 @@ namespace Tactiqon.Domain.Clubs
                     throw new FormatException("Saved player relationships contain duplicate pairs.");
                 _relationships.Add(key, relationship);
             }
+        }
+
+        private void AddLeadershipMember(string playerId, IEnumerable<Player> squad)
+        {
+            if (_leadershipGroupPlayerIds.Contains(playerId, StringComparer.Ordinal)) return;
+            if (_leadershipGroupPlayerIds.Count >= 5)
+            {
+                var playerLookup = squad.Where(player => player != null && player.IsActive)
+                    .GroupBy(player => player.Id, StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+                string removable = _leadershipGroupPlayerIds
+                    .Where(id => id != CaptainPlayerId && id != ViceCaptainPlayerId && id != playerId &&
+                        playerLookup.ContainsKey(id))
+                    .OrderBy(id => playerLookup[id].MentalAttributes.Leadership)
+                    .ThenBy(id => id, StringComparer.Ordinal)
+                    .FirstOrDefault();
+                if (removable == null)
+                    throw new InvalidOperationException("The five-player leadership group is already full.");
+                _leadershipGroupPlayerIds.Remove(removable);
+            }
+            _leadershipGroupPlayerIds.Add(playerId);
         }
 
         private void ReconcileLeadership(IEnumerable<Player> squad)
