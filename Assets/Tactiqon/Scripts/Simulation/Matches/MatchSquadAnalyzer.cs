@@ -74,8 +74,14 @@ namespace Tactiqon.Simulation.Matches
             if (selected.Count != 11)
                 throw new InvalidOperationException("Could not assemble a complete starting eleven within the team eligibility rules.");
 
-            List<Player> bench = available.Where(player => !selected.Contains(player) && CanSelect(player, selected.Concat(bench)))
-                .OrderByDescending(player => scores[player.Id]).Take(benchSize).ToList();
+            var bench = new List<Player>();
+            foreach (Player player in available.Where(player => !selected.Contains(player))
+                .OrderByDescending(player => scores[player.Id]))
+            {
+                if (bench.Count >= benchSize) break;
+                if (CanSelect(player, selected.Concat(bench)))
+                    bench.Add(player);
+            }
             return new MatchSquadRecommendation(selected, bench, scores, formation, team);
         }
 
