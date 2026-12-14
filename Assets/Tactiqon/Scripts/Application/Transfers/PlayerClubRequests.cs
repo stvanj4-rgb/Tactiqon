@@ -135,13 +135,18 @@ namespace Tactiqon.Application.Transfers
             _playerRequests.Values.OrderByDescending(item => item.RequestedOn)
                 .ThenBy(item => item.Id, StringComparer.Ordinal).ToList().AsReadOnly();
 
-        public bool HasApprovedTransferRequest(string playerId)
+        public bool HasApprovedTransferRequest(string playerId, DateTime date)
         {
             if (string.IsNullOrWhiteSpace(playerId))
                 throw new ArgumentException("Player id is required.", nameof(playerId));
-            return _playerRequests.Values.Any(item => item.PlayerId == playerId &&
-                item.Type == PlayerClubRequestType.Transfer &&
-                item.Status == PlayerClubRequestStatus.Accepted);
+            string currentClubId = FindOwner(playerId)?.Id;
+            return !string.IsNullOrWhiteSpace(currentClubId) &&
+                _playerRequests.Values.Any(item => item.PlayerId == playerId &&
+                    item.ClubId == currentClubId &&
+                    item.Type == PlayerClubRequestType.Transfer &&
+                    item.Status == PlayerClubRequestStatus.Accepted &&
+                    date.Date >= item.RequestedOn &&
+                    date.Date <= item.RequestedOn.AddDays(180));
         }
 
         public IReadOnlyList<PlayerClubRequest> ReviewPlayerRequests(DateTime date)
