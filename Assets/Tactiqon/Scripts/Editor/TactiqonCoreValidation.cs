@@ -1086,7 +1086,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld progressionWorld = FootballWorldGenerator.Generate(20261221);
             Club progressionClub = progressionWorld.Clubs["valtorra_t1_c01"];
             progressionClub.Squads.CreateBTeam();
-            long payrollBeforeBTeam = progressionClub.Finances.PlayerWages;
+            long payrollBeforeBTeam = progressionClub.Finances.WeeklyPlayerWages;
             int generatedBTeamPlayers = BTeamSquadGenerator.EnsureManagedSquad(
                 progressionWorld, progressionClub, progressionWorld.Seed ^ 12345);
             Require(generatedBTeamPlayers == BTeamSquadGenerator.TargetSquadSize &&
@@ -1097,7 +1097,7 @@ namespace Tactiqon.Editor
                     progressionClub.Squads.GetPlayers(ClubTeamType.BTeam)
                     .All(player => player.Age >= 17 && player.Age <= 23),
                 "Generated reserve players must be registered in the world and have the intended development age.");
-            Require(progressionClub.Finances.PlayerWages > payrollBeforeBTeam,
+            Require(progressionClub.Finances.WeeklyPlayerWages > payrollBeforeBTeam,
                 "B-team player wages must be included in the club payroll.");
             Require(BTeamSquadGenerator.EnsureManagedSquad(
                     progressionWorld, progressionClub, progressionWorld.Seed ^ 12345) == 0,
