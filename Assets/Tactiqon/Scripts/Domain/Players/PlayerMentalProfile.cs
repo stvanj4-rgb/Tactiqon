@@ -155,6 +155,11 @@ namespace Tactiqon.Domain.Players
             Adaptability = Improve(Adaptability, trainingQuality >= 110 ? 1 : 0);
         }
 
+        public PlayerMentalAttributes Clone() => Restore(Decisions, Anticipation,
+            Composure, Concentration, Vision, Teamwork, WorkRate, Leadership,
+            Determination, Discipline, Professionalism, Ambition, Loyalty,
+            Temperament, Adaptability);
+
         public string PersonalityLabel
         {
             get
