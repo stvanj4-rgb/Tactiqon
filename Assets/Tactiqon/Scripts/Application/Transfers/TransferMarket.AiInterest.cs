@@ -69,7 +69,7 @@ namespace Tactiqon.Application.Transfers
                 // Unhappy, underused players are more realistic targets, while ability
                 // and positional need remain the main drivers of recruitment decisions.
                 double releaseApprovalBonus = HasApprovedTransferRequest(player.Id, date) ? 12.0 : 0.0;
-                double score = recruitmentFit + desire.InterestScore * 0.12 + releaseApprovalBonus;
+                // A proactive representative can increase a player's visibility to recruiters.\n                PlayerAgentProfile agent = PlayerAgentProfile.CreateFor(player);\n                double agentExposure = (agent.PlayerAdvocacy - 50) * 0.08;\n                double score = recruitmentFit + desire.InterestScore * 0.12 +\n                    releaseApprovalBonus + agentExposure;
                 if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
 
