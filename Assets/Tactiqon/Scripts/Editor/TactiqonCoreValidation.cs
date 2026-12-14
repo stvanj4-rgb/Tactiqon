@@ -3157,6 +3157,10 @@ namespace Tactiqon.Editor
 
             LoanAgreement loan = market.ArrangeLoan("validation_loan_01", player.Id,
                 borrower.Id, start, end, 5000, ClubTeamType.FirstTeam);
+            DateTime extendedEnd = end.AddDays(10);
+            market.ExtendLoan(loan.Id, start.AddDays(5), extendedEnd);
+            Require(loan.EndDate == extendedEnd.Date,
+                "A loan may be extended before its current end date, but never beyond the parent contract or 365-day limit.");
             Require(loan.Status == LoanAgreementStatus.Active &&
                     borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
                     !parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
@@ -3186,7 +3190,13 @@ namespace Tactiqon.Editor
                     restoredMarket.Loans.Single().PlayerId == player.Id,
                 "Active loan agreements must survive transfer-market save/load.");
 
-            new WorldDailyProcessor().ProcessDay(world, end, 50, 50, parent.Id);
+            TransferMarketSaveSnapshot extendedSnapshot = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(restoredMarket).ToJson());
+            restoredMarket = extendedSnapshot.Restore(world);
+            Require(restoredMarket.Loans.Single().EndDate == extendedEnd.Date,
+                "An agreed loan extension must survive transfer-market save/load.");
+
+            new WorldDailyProcessor().ProcessDay(world, extendedEnd, 50, 50, parent.Id);
             Require(restoredMarket.Loans.Single().Status == LoanAgreementStatus.Returned &&
                     parent.Squads.GetAllPlayers().Any(item => item.Id == player.Id) &&
                     !borrower.Squads.GetAllPlayers().Any(item => item.Id == player.Id),
