@@ -2166,6 +2166,13 @@ namespace Tactiqon.Editor
                     uncertainValueRange.Maximum - uncertainValueRange.Minimum >
                     preciseValueRange.Maximum - preciseValueRange.Minimum,
                 "Better scouts and analysts must narrow the estimated transfer-value range.");
+            DateTime staleValuationDate = transferDate.AddDays(180);
+            ScoutedMarketValueRange staleValueRange =
+                TransferMarket.EstimateScoutedMarketValueRange(target, analystReviewedReport, staleValuationDate);
+            Require(analystReviewedReport.GetAgeUncertainty(staleValuationDate) == 6 &&
+                    staleValueRange.Maximum - staleValueRange.Minimum >
+                    preciseValueRange.Maximum - preciseValueRange.Minimum,
+                "Older scouting reports must widen valuation uncertainty until the player is reassessed.");
 
             long baselineAskingPrice = TransferMarket.EstimateMinimumAcceptedFee(target, seller, buyer, transferDate);
             var buyerDirector = new ClubStaffMember("validation_buyer_director", "Buyer Director",
