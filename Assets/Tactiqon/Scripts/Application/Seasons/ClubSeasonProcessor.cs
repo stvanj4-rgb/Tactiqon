@@ -131,8 +131,8 @@ namespace Tactiqon.Application.Seasons
             {
                 case ClubTeamType.FirstTeam: return RecordedUsage(player, seasonNumber, 1800, 68);
                 case ClubTeamType.BTeam: return RecordedUsage(player, seasonNumber, 1350, 70);
-                case ClubTeamType.U19: return RecordedUsage(player, seasonNumber, 900, 74);
-                case ClubTeamType.U15: return RecordedUsage(player, seasonNumber, 600, 72);
+                case ClubTeamType.U19: return RecordedUsage(player, seasonNumber, 0, 74);
+                case ClubTeamType.U15: return RecordedUsage(player, seasonNumber, 0, 72);
                 default: return new PlayerSeasonUsage(600, 72);
             }
         }
@@ -140,8 +140,9 @@ namespace Tactiqon.Application.Seasons
         private static PlayerSeasonUsage RecordedUsage(Player player, int seasonNumber,
             int fallbackMinutes, int trainingQuality)
         {
-            // Real competition exposure takes precedence over the AI baseline. This makes
-            // development respond to actual selection, rotation and injury absence.
+            // Real competition exposure takes precedence over the AI baseline. Youth players
+            // without a recorded appearance receive zero match exposure rather than
+            // fabricated minutes; development still benefits from their training quality.
             if (player.CareerHistory.TryGetSeason(seasonNumber, out PlayerSeasonStatistics statistics) &&
                 statistics.MatchesPlayed > 0)
                 return new PlayerSeasonUsage(statistics.MinutesPlayed, trainingQuality);
