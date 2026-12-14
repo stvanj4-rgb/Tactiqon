@@ -2120,7 +2120,7 @@ namespace Tactiqon.Editor
                 "Match attendance must respect stadium capacity.");
             long expectedSponsorBonus = home.Commercial.Sponsors.Sum(item => item.MatchBonus(
                 new DateTime(2026, 8, 15), 2, 0));
-            long expectedMonthlySponsorIncome = home.Commercial.Sponsors.Sum(item => item.AnnualValue / 12);
+            long expectedMonthlySponsorIncome = home.Commercial.Sponsors.Sum(item => item.GetScheduledMonthlyPayment(new DateTime(2026, 8, 15)));
             Require(report.TicketRevenue > 0 && report.SponsorBonus == expectedSponsorBonus &&
                     report.MonthlySponsorIncome == expectedMonthlySponsorIncome && report.TotalIncome > 0,
                 "Matchday ticket sales and all active sponsor contracts must produce the expected income.");
