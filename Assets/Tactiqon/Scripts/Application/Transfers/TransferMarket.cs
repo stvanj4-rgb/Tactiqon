@@ -274,6 +274,20 @@ namespace Tactiqon.Application.Transfers
             player.RecordTransfer(new PlayerTransferRecord(date, null, clubId, 0, weeklyWage));
             RecalculateWages(club);
         }
+        /// <summary>Returns active contracted players whose contracts expire within the requested number of days.</summary>
+        public IReadOnlyList<Player> GetPlayersWithExpiringContracts(DateTime date, int withinDays = 180)
+        {
+            if (withinDays < 0) throw new ArgumentOutOfRangeException(nameof(withinDays));
+            DateTime deadline = date.Date.AddDays(withinDays);
+            return _world.Clubs.Values
+                .SelectMany(club => club.Squads.GetAllPlayers())
+                .Where(player => player.IsActive && !player.Contract.IsExpired(date) &&
+                    player.Contract.EndDate.Date <= deadline)
+                .OrderBy(player => player.Contract.RemainingDays(date))
+                .ThenBy(player => player.FullName, StringComparer.Ordinal)
+                .ToList().AsReadOnly();
+        }
+
         public IReadOnlyList<Player> GetContractedPlayersAvailable(DateTime date)
         {
             return _world.Players.Values.Where(player => player.IsActive &&
