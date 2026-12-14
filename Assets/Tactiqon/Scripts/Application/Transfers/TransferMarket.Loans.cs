@@ -81,6 +81,36 @@ namespace Tactiqon.Application.Transfers
             return agreement;
         }
 
+        /// <summary>Extends an active loan by mutual agreement, without changing permanent ownership or wages.</summary>
+        public void ExtendLoan(string loanId, DateTime agreementDate, DateTime newEndDate)
+        {
+            if (!_loans.TryGetValue(loanId, out LoanAgreement loan))
+                throw new KeyNotFoundException("Loan agreement not found.");
+            if (loan.Status != LoanAgreementStatus.Active)
+                throw new InvalidOperationException("Only an active loan can be extended.");
+            if (agreementDate.Date >= loan.EndDate.Date)
+                throw new InvalidOperationException("A loan extension must be agreed before the current end date.");
+            Player player = GetPlayer(loan.PlayerId);
+            loan.ExtendEndDate(newEndDate, player.Contract.EndDate);
+        }
+
+        /// <summary>Returns a loanee before the agreed date when the parent club needs the player back.</summary>
+        public void RecallLoan(string loanId, DateTime recallDate)
+        {
+            if (!_loans.TryGetValue(loanId, out LoanAgreement loan))
+                throw new KeyNotFoundException("Loan agreement not found.");
+            if (loan.Status != LoanAgreementStatus.Active)
+                throw new InvalidOperationException("Only an active loan can be recalled.");
+            if (recallDate.Date <= loan.StartDate.Date || recallDate.Date >= loan.EndDate.Date)
+                throw new InvalidOperationException("A recall must happen after the loan starts and before its agreed end date.");
+            Club parent = GetClub(loan.ParentClubId);
+            Player player = GetPlayer(loan.PlayerId);
+            ClubTeamType returnTeam = ResolveReturnTeam(parent, (ClubTeamType)loan.ParentSquadType, player);
+            ValidateDestinationSquad(parent, returnTeam, player);
+            loan.BringForwardEndDate(recallDate);
+            ReturnLoan(loanId, recallDate);
+        }
+
         public void ReturnLoan(string loanId, DateTime returnDate)
         {
             if (!_loans.TryGetValue(loanId, out LoanAgreement loan))
