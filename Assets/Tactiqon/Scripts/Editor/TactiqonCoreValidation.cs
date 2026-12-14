@@ -1591,6 +1591,18 @@ namespace Tactiqon.Editor
             try { MatchDaySimulator.GetTeamMoralePerformanceMultiplier(101); }
             catch (ArgumentOutOfRangeException) { invalidMoraleRejected = true; }
             Require(invalidMoraleRejected, "Match morale modifiers must reject values outside the 0-100 range.");
+            double lowPlayerMorale = MatchDaySimulator.GetPlayerMoralePerformanceMultiplier(0);
+            double averagePlayerMorale = MatchDaySimulator.GetPlayerMoralePerformanceMultiplier(50);
+            double highPlayerMorale = MatchDaySimulator.GetPlayerMoralePerformanceMultiplier(100);
+            Require(lowPlayerMorale < averagePlayerMorale && averagePlayerMorale == 1.0 &&
+                    highPlayerMorale > averagePlayerMorale &&
+                    highPlayerMorale - lowPlayerMorale <= 0.061,
+                "Individual player morale must have a small, bounded influence on match execution.");
+            bool invalidPlayerMoraleRejected = false;
+            try { MatchDaySimulator.GetPlayerMoralePerformanceMultiplier(-1); }
+            catch (ArgumentOutOfRangeException) { invalidPlayerMoraleRejected = true; }
+            Require(invalidPlayerMoraleRejected,
+                "Individual player morale modifiers must reject values outside the 0-100 range.");
 
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261213);
             Club home = world.Clubs["valtorra_t1_c01"];
