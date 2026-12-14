@@ -139,7 +139,7 @@ namespace Tactiqon.Application.Transfers
             return generated.AsReadOnly();
         }
 
-        private static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
+        internal static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
         {
             IReadOnlyList<Player> squad = buyer.Squads.GetPlayers(ClubTeamType.FirstTeam);
             string position = player.PrimaryPosition ?? string.Empty;
@@ -151,8 +151,14 @@ namespace Tactiqon.Application.Transfers
                 string.Equals(position, "Striker", StringComparison.OrdinalIgnoreCase) ? 4 :
                 string.Equals(position, "Winger", StringComparison.OrdinalIgnoreCase) ? 4 : 5;
             double squadNeed = Math.Max(0.0, positionalLimit - samePosition) / positionalLimit;
-            double qualityFit = squad.Select(GetOverall).DefaultIfEmpty(playerOverall)
-                .Average(ability => Math.Max(-15, Math.Min(15, playerOverall - ability)));
+            // Recruitment quality is position-specific: compare a target with existing options
+            // in that role, not with unrelated defenders or forwards. A vacant position
+            // is treated as a clear quality opportunity.
+            List<Player> positionalPlayers = squad.Where(item =>
+                string.Equals(item.PrimaryPosition, position, StringComparison.OrdinalIgnoreCase)).ToList();
+            double qualityFit = positionalPlayers.Count == 0 ? 15.0 :
+                positionalPlayers.Select(GetOverall)
+                    .Average(ability => Math.Max(-15, Math.Min(15, playerOverall - ability)));
             double ageFit = player.Age <= 23 ? 1.0 : player.Age <= 27 ? 0.75 :
                 player.Age <= 31 ? 0.45 : 0.2;
             double depthFit = squad.Count < 20 ? 1.0 : squad.Count < 25 ? 0.7 : 0.3;
