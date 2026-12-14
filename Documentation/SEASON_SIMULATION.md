@@ -9,8 +9,10 @@
 Each active player has an individual development profile. Seasonal development uses:
 - age and individual peak age;
 - development rate and decline resistance;
-- training quality;
+- base training quality and the additive quality of the club's coaching staff;
 - playing minutes.
+
+The normal training-quality input remains 1–100. Coaching bonuses are added afterwards and may raise effective quality to 150, so experienced specialist staff are not silently clipped when the player's base training quality is already high.
 
 Estimated potential influences development speed but is not a hard attribute ceiling. Players can exceed an estimate or fail to reach it. Attributes remain within 1–100.
 
