@@ -123,7 +123,7 @@ namespace Tactiqon.Application.Career
         public sealed class PlayerRequestData
         {
             public string Id, PlayerId, ClubId, RequestedOn, PromiseDeadline;
-            public int Type, Status, RequestedRole, BaselineMinutes, TargetMinutes, PromisedRole;
+            public int Type, Status, RequestedRole, BaselineMinutes, TargetMinutes, PromisedRole, PromiseSeasonNumber;
 
             public static PlayerRequestData Capture(PlayerClubRequest request) => new PlayerRequestData
             {
@@ -138,7 +138,8 @@ namespace Tactiqon.Application.Career
                     ? request.PromiseDeadline.Value.ToString("O", CultureInfo.InvariantCulture) : string.Empty,
                 BaselineMinutes = request.BaselineMinutes,
                 TargetMinutes = request.TargetMinutes,
-                PromisedRole = request.PromisedRole.HasValue ? (int)request.PromisedRole.Value : -1
+                PromisedRole = request.PromisedRole.HasValue ? (int)request.PromisedRole.Value : -1,
+                PromiseSeasonNumber = request.PromiseSeasonNumber
             };
 
             public void Validate()
@@ -155,17 +156,17 @@ namespace Tactiqon.Application.Career
                         DateTimeStyles.RoundtripKind, out requestedOn) ||
                     (hasDeadline && (!DateTime.TryParse(PromiseDeadline, CultureInfo.InvariantCulture,
                         DateTimeStyles.RoundtripKind, out deadline) || deadline.Date <= requestedOn.Date)) ||
-                    PromisedRole < -1 ||
+                    PromisedRole < -1 || PromiseSeasonNumber < 0 ||
                     (PromisedRole >= 0 && !Enum.IsDefined(typeof(PlayerSquadRole), PromisedRole)) ||
                     ((PlayerClubRequestStatus)Status == PlayerClubRequestStatus.PromiseActive &&
-                        (!hasDeadline ||
+                        (!hasDeadline || PromiseSeasonNumber < 1 ||
                          ((PlayerClubRequestType)Type == PlayerClubRequestType.MorePlayingTime &&
                             (PromisedRole >= 0 || TargetMinutes <= BaselineMinutes)) ||
                          ((PlayerClubRequestType)Type == PlayerClubRequestType.HigherSquadRole &&
                             (PromisedRole < 0 || PromisedRole >= RequestedRole)) ||
                          (PlayerClubRequestType)Type == PlayerClubRequestType.Transfer)) ||
                     ((PlayerClubRequestStatus)Status != PlayerClubRequestStatus.PromiseActive &&
-                        PromisedRole >= 0))
+                        (PromisedRole >= 0 || PromiseSeasonNumber != 0)))
                     throw new FormatException("Saved player request is invalid.");
             }
 
@@ -179,7 +180,8 @@ namespace Tactiqon.Application.Career
                 return new PlayerClubRequest(Id, PlayerId, ClubId,
                     (PlayerClubRequestType)Type, requestedOn, (PlayerSquadRole)RequestedRole,
                     (PlayerClubRequestStatus)Status, deadline, BaselineMinutes, TargetMinutes,
-                    PromisedRole >= 0 ? (PlayerSquadRole?)PromisedRole : null);
+                    PromisedRole >= 0 ? (PlayerSquadRole?)PromisedRole : null,
+                    PromiseSeasonNumber);
             }
         }
 
