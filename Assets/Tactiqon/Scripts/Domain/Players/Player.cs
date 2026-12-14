@@ -24,6 +24,7 @@ namespace Tactiqon.Domain.Players
         public long TotalTransferFees => _transferHistory.Sum(item => item.Fee);
         public PlayerCareerStatus CareerStatus { get; private set; }
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
+        public int OverallRating => PlayerRatingCalculator.GetOverall(this);
 
         public Player(string id, string fullName, int age, string primaryPosition, PlayerAttributes attributes)
         {
