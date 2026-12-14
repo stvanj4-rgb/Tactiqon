@@ -311,13 +311,16 @@ namespace Tactiqon.Application.Transfers
             if (report.ReportDate > valuationDate.Date)
                 throw new ArgumentException("A future scouting report cannot be used for a valuation.", nameof(report));
 
-            int abilityMin = report.EstimatedAbilityMin;
-            int abilityMax = report.EstimatedAbilityMax;
+            int ageUncertainty = report.GetAgeUncertainty(valuationDate);
+            int abilityMin = Math.Max(1, report.EstimatedAbilityMin - ageUncertainty);
+            int abilityMax = Math.Min(100, report.EstimatedAbilityMax + ageUncertainty);
+            int developmentMin = Math.Max(1, report.EstimatedDevelopmentMin - ageUncertainty);
+            int developmentMax = Math.Min(100, report.EstimatedDevelopmentMax + ageUncertainty);
             int abilityEstimate = (abilityMin + abilityMax) / 2;
-            int potentialMin = Math.Min(100, abilityMin + report.EstimatedDevelopmentMin);
-            int potentialMax = Math.Min(100, abilityMax + report.EstimatedDevelopmentMax);
+            int potentialMin = Math.Min(100, abilityMin + developmentMin);
+            int potentialMax = Math.Min(100, abilityMax + developmentMax);
             int potentialEstimate = Math.Min(100,
-                abilityEstimate + (report.EstimatedDevelopmentMin + report.EstimatedDevelopmentMax) / 2);
+                abilityEstimate + (developmentMin + developmentMax) / 2);
 
             long minimum = CalculateMarketValue(player, valuationDate, abilityMin, potentialMin);
             long estimated = CalculateMarketValue(player, valuationDate, abilityEstimate, potentialEstimate);
