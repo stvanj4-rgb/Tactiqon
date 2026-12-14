@@ -18,19 +18,24 @@ namespace Tactiqon.Simulation.Players
             int age = player.Age;
             int exposure = Math.Min(100, minutesPlayed / 18);
             int growthFactor = profile.DevelopmentRate * (35 + trainingQuality / 2 + exposure / 2) / 100;
+            // Players mature at different rates: the late-teen years are the strongest
+            // development window, while players approaching their peak progress more slowly.
+            if (age < 21) growthFactor += 12;
+            else if (age < 25) growthFactor += 6;
+            else if (age >= profile.PeakAge - 2) growthFactor = Math.Max(1, growthFactor - 10);
             bool declining = age > profile.PeakAge;
             int declineFactor = declining
                 ? Math.Max(1, (age - profile.PeakAge) * (140 - profile.DeclineResistance) / 14)
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
-                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining),
-                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining),
-                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining),
-                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining),
-                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining),
-                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining),
-                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining));
+                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining, age, "Pace"),
+                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining, age, "Shooting"),
+                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining, age, "Passing"),
+                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining, age, "Technique"),
+                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining, age, "Defending"),
+                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical"),
+                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina"));
 
             player.ApplySeasonDevelopment(after);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after, declining);
@@ -69,22 +74,33 @@ namespace Tactiqon.Simulation.Players
             return 0;
         }
 
-        private static int Change(int current, int estimatedPotential, int growthFactor, int declineFactor, bool declining)
+        private static int Change(int current, int estimatedPotential, int growthFactor,
+            int declineFactor, bool declining, int age, string attribute)
         {
             if (declining)
             {
-                // Attribute decline should be gradual: even a low-resistance veteran must not lose
-                // double-digit points in every attribute in a single season.
+                // Physical qualities are more exposed to ageing than technical and mental
+                // qualities. Individual resistance still controls the overall decline rate.
                 int annualLoss = Math.Min(2, declineFactor / 40);
+                if ((attribute == "Pace" || attribute == "Physical") && declineFactor >= 55)
+                    annualLoss = Math.Min(2, annualLoss + 1);
+                else if (attribute == "Shooting" || attribute == "Passing" ||
+                    attribute == "Technique" || attribute == "Defending")
+                    annualLoss /= 2;
                 return Math.Max(1, current - annualLoss);
             }
 
-            // Potential affects the pace of growth, but is deliberately not a hard ceiling.
+            // Potential influences growth without acting as a hard cap. High-quality
+            // coaching can still unlock late development beyond the initial estimate.
             int distance = estimatedPotential - current;
-            // Stronger coaching and meaningful match exposure create more growth opportunities.
             int increase = growthFactor >= 75 ? 1 : 0;
             if (distance > 12 && growthFactor >= 45) increase++;
             else if (distance <= 0 && growthFactor < 120) increase = 0;
+
+            // Late-peak players retain a chance to improve, but it takes more sustained
+            // training and match exposure than it does for a younger prospect.
+            if (age >= 25 && age < 30 && growthFactor < 90)
+                increase = Math.Max(0, increase - 1);
             return Math.Min(100, current + increase);
         }
     }
