@@ -299,7 +299,7 @@ namespace Tactiqon.Application.Competitions
             bool championsLeagueRound = IsChampionsLeagueScheduledRound(round);
             if (fixturesProcessed == 0 && _deferredManagedRound == null && !championsLeagueRound)
                 throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
-            if (!deferManagedMatch)
+            if (_deferredManagedRound == null)
             {
                 if (_academyCompetitions.Leagues.Values.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == round)))
