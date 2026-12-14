@@ -933,6 +933,10 @@ namespace Tactiqon.Editor
         private static void ValidatePlayerDevelopment()
         {
             Player player = CreateValidationPlayer("development_test", 19);
+            int initialDecisions = player.MentalAttributes.Decisions;
+            int initialProfessionalism = player.MentalAttributes.Professionalism;
+            int initialRiskTaking = player.Behavior.RiskTaking;
+            int initialOffBallMovement = player.Behavior.OffBallMovement;
             PlayerDevelopmentReport report = PlayerDevelopmentEngine.AdvanceSeason(player, 2400, 90);
             Require(report.PreviousAge == 19 && report.NewAge == 20, "A player must age by one year after seasonal development.");
             Require(player.Attributes != null && player.DevelopmentProfile != null,
@@ -957,10 +961,10 @@ namespace Tactiqon.Editor
                     mentalGrowth.MentalAttributes.Professionalism == professionalismBefore,
                 "Football intelligence must develop through sustained training and match experience while core personality remains stable.");
             Player sameIdentity = CreateValidationPlayer("development_test", 19);
-            Require(player.MentalAttributes.Decisions == sameIdentity.MentalAttributes.Decisions &&
-                    player.MentalAttributes.Professionalism == sameIdentity.MentalAttributes.Professionalism &&
-                    player.Behavior.RiskTaking == sameIdentity.Behavior.RiskTaking &&
-                    player.Behavior.OffBallMovement == sameIdentity.Behavior.OffBallMovement,
+            Require(initialDecisions == sameIdentity.MentalAttributes.Decisions &&
+                    initialProfessionalism == sameIdentity.MentalAttributes.Professionalism &&
+                    initialRiskTaking == sameIdentity.Behavior.RiskTaking &&
+                    initialOffBallMovement == sameIdentity.Behavior.OffBallMovement,
                 "A player's mental and behaviour profiles must remain stable when reconstructed from a save.");
 
             Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
