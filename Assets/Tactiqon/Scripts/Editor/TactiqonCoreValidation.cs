@@ -434,6 +434,15 @@ namespace Tactiqon.Editor
             Require(competitions.ChampionsLeague.IsComplete &&
                     !string.IsNullOrWhiteSpace(competitions.ChampionsLeague.WinnerClubId),
                 "The Champions League must complete its round of 16, quarter-finals, semi-finals and final.");
+            string championsWinner = competitions.ChampionsLeague.WinnerClubId;
+            WorldCompetitionManager restoredChampionsSeason =
+                WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
+            Require(restoredChampionsSeason.ChampionsLeague.IsComplete &&
+                    restoredChampionsSeason.ChampionsLeague.WinnerClubId == championsWinner &&
+                    restoredChampionsSeason.ChampionsLeague.PlayoffQualifiers.Count == 12 &&
+                    restoredChampionsSeason.DomesticCups.IsComplete &&
+                    restoredChampionsSeason.BTeamCompetitions.IsComplete,
+                "Champions League, domestic cups and reserve competition state must survive a complete world competition save/load.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
