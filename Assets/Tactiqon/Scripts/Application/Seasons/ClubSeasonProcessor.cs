@@ -94,6 +94,8 @@ namespace Tactiqon.Application.Seasons
                 added.Add(youth);
             }
 
+            club.Staff.AdvanceSeason();
+
             return new ClubSeasonReport(club.Id, developed, promoted, released, retired, releasedPlayers, added);
         }
 
