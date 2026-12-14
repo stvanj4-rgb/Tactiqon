@@ -11,7 +11,7 @@ namespace Tactiqon.Simulation.Players
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (!player.IsActive) throw new InvalidOperationException("A retired player cannot be developed.");
             if (minutesPlayed < 0) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
-            if (trainingQuality < 1 || trainingQuality > 100) throw new ArgumentOutOfRangeException(nameof(trainingQuality));
+            if (trainingQuality < 1 || trainingQuality > 150) throw new ArgumentOutOfRangeException(nameof(trainingQuality));
 
             PlayerAttributes before = player.Attributes;
             PlayerDevelopmentProfile profile = player.DevelopmentProfile;
