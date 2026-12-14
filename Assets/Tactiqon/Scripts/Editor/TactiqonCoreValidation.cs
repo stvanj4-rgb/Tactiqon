@@ -1987,7 +1987,7 @@ namespace Tactiqon.Editor
                 new PlayerAttributes(65, 65, 65, 65, 65, 65, 65));
             DateTime contractOfferDate = new DateTime(2026, 8, 14);
             PlayerContractOfferAssessment wageDemand = TransferMarket.AssessPlayerContractOffer(
-                contractCandidate, contractCandidate.Contract.WeeklyWage,
+                contractCandidate, 0,
                 contractOfferDate, contractOfferDate.AddYears(2), false);
             PlayerContractOfferAssessment acceptableOffer = TransferMarket.AssessPlayerContractOffer(
                 contractCandidate, wageDemand.RequiredWeeklyWage,
