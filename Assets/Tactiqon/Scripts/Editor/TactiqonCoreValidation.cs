@@ -982,6 +982,11 @@ namespace Tactiqon.Editor
                 "Experienced Goalkeeping Coach", StaffRole.GoalkeepingCoach, 50, 20, 0),
                 coachingClub.Finances);
             int goalkeeperCoachingBonus = ClubSeasonProcessor.CalculateTrainingBonus(coachingClub, coachingGoalkeeper);
+            int effectiveGoalkeeperTraining = ClubSeasonProcessor.CalculateEffectiveTrainingQuality(
+                100, coachingClub, coachingGoalkeeper);
+            Require(effectiveGoalkeeperTraining == 100 + goalkeeperCoachingBonus &&
+                    effectiveGoalkeeperTraining > 100 && effectiveGoalkeeperTraining <= 150,
+                "Coaching bonuses must stack on top of full base training quality instead of being clipped at 100.");
             Require(noCoachBonus == 0 && experiencedCoachBonus > noCoachBonus &&
                     goalkeeperCoachingBonus > experiencedCoachBonus,
                 "Coaching experience must improve seasonal development, with specialist goalkeeper coaching adding a position-specific benefit.");
