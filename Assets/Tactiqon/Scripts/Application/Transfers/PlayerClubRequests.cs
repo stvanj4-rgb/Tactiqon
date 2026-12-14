@@ -149,15 +149,15 @@ namespace Tactiqon.Application.Transfers
                 PlayerClubRequestType? type = null;
                 if (desire.IsLikelyToRequestTransfer)
                     type = PlayerClubRequestType.Transfer;
+                else if (desire.SquadRole == PlayerSquadRole.Backup &&
+                    player.MentalAttributes.Ambition >= 65 &&
+                    player.Condition.Morale < 55 && desire.InterestScore >= 45)
+                    type = PlayerClubRequestType.HigherSquadRole;
                 else if (desire.SquadRole != PlayerSquadRole.Prospect &&
                     desire.ExpectedSeasonMinutes > 0 &&
                     desire.ActualSeasonMinutes * 100 / desire.ExpectedSeasonMinutes < 50 &&
                     desire.InterestScore >= 40)
                     type = PlayerClubRequestType.MorePlayingTime;
-                else if (desire.SquadRole == PlayerSquadRole.Backup &&
-                    player.MentalAttributes.Ambition >= 65 &&
-                    player.Condition.Morale < 55 && desire.InterestScore >= 45)
-                    type = PlayerClubRequestType.HigherSquadRole;
 
                 if (!type.HasValue) continue;
                 string id = "player_request_" + player.Id + "_" + date.ToString("yyyyMMdd");
