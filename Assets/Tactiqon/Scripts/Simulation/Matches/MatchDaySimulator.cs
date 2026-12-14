@@ -296,6 +296,8 @@ namespace Tactiqon.Simulation.Matches
                 (defending.AveragePressingIntensity - 50) * 0.00035 +
                 (defending.AverageAnticipation - 50) * 0.00020 +
                 (attacking.AverageHoldUpPlay - 50) * -0.00025 +
+                (attacking.AverageRiskTaking - 50) * 0.00018 +
+                (defending.AverageTeamwork - 50) * -0.00012 +
                 (50 - attacking.AveragePassing) * 0.0012 -
                 midfieldEdge, 0.06, 0.30);
             bool possessionLost = random.NextDouble() < turnoverChance;
@@ -328,6 +330,7 @@ namespace Tactiqon.Simulation.Matches
                     midfieldEdge * 0.65 + lineExposure + widePressure - wideCoverage + counterAttackBonus +
                     (attacking.AverageDribbling - 50) * 0.00030 +
                     (attacking.AverageLeadership - 50) * 0.00012 +
+                    (attacking.AverageTeamwork - 50) * 0.00010 +
                     (attacking.Goals < defending.Goals
                         ? (attacking.AverageDetermination - 50) * 0.00035 : 0);
                 double moraleFactor = GetTeamMoralePerformanceMultiplier(
@@ -365,7 +368,8 @@ namespace Tactiqon.Simulation.Matches
                             goalkeeper.Attributes.Stamina * 0.15 +
                             (goalkeeper.MentalAttributes.Anticipation - 50) * 0.04 +
                             (goalkeeper.MentalAttributes.Concentration - 50) * 0.035 +
-                            (goalkeeper.MentalAttributes.Composure - 50) * 0.025;
+                            (goalkeeper.MentalAttributes.Composure - 50) * 0.025 +
+                            (goalkeeper.MentalAttributes.Decisions - 50) * 0.02;
                         double shooterQuality = shooter == null ? attacking.AverageAttack :
                             shooter.Attributes.Shooting * 0.58 + shooter.Attributes.Technique * 0.27 +
                             shooter.MentalAttributes.Composure * 0.10 +
@@ -635,6 +639,8 @@ namespace Tactiqon.Simulation.Matches
                     + (player.MentalAttributes.Composure - 50) * 0.025
                     + (player.Behavior.OffBallMovement - 50) * 0.035
                     + (player.Behavior.RunsInBehind - 50) * 0.02
+                    + (player.Behavior.Flair - 50) * 0.018
+                    + (player.Behavior.RiskTaking - 50) * 0.012
                     + RoleAttackBonus(player) + FocusAttackBonus(player))
                     * (1.0 - FatiguePenalty(player) / 100.0))
                     * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012);
@@ -687,6 +693,10 @@ namespace Tactiqon.Simulation.Matches
                 Active.Average(player => player.MentalAttributes.Leadership);
             public double AverageDetermination => Active.Count == 0 ? 50 :
                 Active.Average(player => player.MentalAttributes.Determination);
+            public double AverageRiskTaking => Active.Count == 0 ? 50 :
+                Active.Average(player => player.Behavior.RiskTaking);
+            public double AverageTeamwork => Active.Count == 0 ? 50 :
+                Active.Average(player => player.MentalAttributes.Teamwork);
             public double DefensiveWidthCoverage
             {
                 get
@@ -713,8 +723,10 @@ namespace Tactiqon.Simulation.Matches
                         RoleFor(player) == MatchPlayerRole.AttackingMidfielder).ToList();
                     if (midfielders.Count == 0) return AveragePassing;
                     return midfielders.Average(player =>
-                        (player.Attributes.Passing * 0.65 +
-                         player.Attributes.Technique * 0.35) *
+                        (player.Attributes.Passing * 0.60 +
+                         player.Attributes.Technique * 0.30 +
+                         player.MentalAttributes.Vision * 0.05 +
+                         player.MentalAttributes.Decisions * 0.05) *
                         (1.0 - FatiguePenalty(player) / 100.0)) +
                         (Lineup.Formation.Midfielders - 3) * 1.5;
                 }
@@ -853,7 +865,10 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAssister(Player shooter, Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Passing * 0.65 + player.Attributes.Technique * 0.35 +
+                    (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25 +
+                    player.MentalAttributes.Vision * 0.10 +
+                    player.MentalAttributes.Teamwork * 0.06 +
+                    player.MentalAttributes.Decisions * 0.04 +
                     (RoleFor(player) == MatchPlayerRole.CentralMidfielder ||
                      RoleFor(player) == MatchPlayerRole.AttackingMidfielder ? 7 : 0) +
                     (FocusFor(player) == MatchPlayerFocus.Roam ? 4 : 0)) *
