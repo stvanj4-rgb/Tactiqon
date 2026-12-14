@@ -2110,8 +2110,9 @@ namespace Tactiqon.Editor
             IReadOnlyList<Player> expiringPlayers =
                 market.GetPlayersWithExpiringContracts(expiryReviewDate, 30);
             Require(expiringPlayers.Any(player => player.Id == expiringTarget.Id) &&
-                    expiringPlayers.SequenceEqual(expiringPlayers.OrderBy(
-                        player => player.Contract.RemainingDays(expiryReviewDate))),
+                    expiringPlayers.Select(player => player.Contract.RemainingDays(expiryReviewDate))
+                        .SequenceEqual(expiringPlayers.Select(player =>
+                            player.Contract.RemainingDays(expiryReviewDate)).OrderBy(days => days)),
                 "The contract dashboard must include players expiring within the selected horizon, ordered by urgency.");
             Require(!market.GetPlayersWithExpiringContracts(
                     expiringTarget.Contract.EndDate.AddDays(1), 180)
