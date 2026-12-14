@@ -921,6 +921,46 @@ namespace Tactiqon.Editor
             Require(report.NewAttributes.Pace >= 1 && report.NewAttributes.Pace <= 100,
                 "Development must preserve valid attribute ranges.");
 
+            string formSensitiveId = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                string candidateId = "development_form_" + i;
+                Player candidate = CreateValidationPlayer(candidateId, 19);
+                int baseline = candidate.DevelopmentProfile.DevelopmentRate * 85 / 100 + 12;
+                if (baseline < 75 && baseline + 5 >= 75 &&
+                    candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
+                {
+                    formSensitiveId = candidateId;
+                    break;
+                }
+            }
+            Require(formSensitiveId != null,
+                "Development validation must find a player whose growth responds to sustained match form.");
+            Player highForm = CreateValidationPlayer(formSensitiveId, 19);
+            Player lowForm = CreateValidationPlayer(formSensitiveId, 19);
+            Player shortForm = CreateValidationPlayer(formSensitiveId, 19);
+            PlayerMatchContribution strongContribution = new PlayerMatchContribution(
+                90, 0, 0, 0, 0, false, 8.0m);
+            PlayerMatchContribution poorContribution = new PlayerMatchContribution(
+                90, 0, 0, 0, 0, false, 5.0m);
+            for (int match = 0; match < 6; match++)
+            {
+                highForm.CareerHistory.RecordMatch(1, strongContribution);
+                lowForm.CareerHistory.RecordMatch(1, poorContribution);
+            }
+            for (int match = 0; match < 4; match++)
+                shortForm.CareerHistory.RecordMatch(1, strongContribution);
+            PlayerDevelopmentEngine.AdvanceSeason(highForm, 0, 100,
+                highForm.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics highStats) ? highStats.AverageRating : 0m,
+                highStats.MatchesPlayed);
+            PlayerDevelopmentEngine.AdvanceSeason(lowForm, 0, 100,
+                lowForm.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics lowStats) ? lowStats.AverageRating : 0m,
+                lowStats.MatchesPlayed);
+            PlayerDevelopmentEngine.AdvanceSeason(shortForm, 0, 100, 8.0m, 4);
+            Require(highForm.Attributes.Pace > lowForm.Attributes.Pace &&
+                    highForm.Attributes.Pace == shortForm.Attributes.Pace,
+                "Sustained high form must improve development, poor form must slow it, and fewer than five appearances must not over-weight a small sample.");
+
             Player lowExposure = CreateValidationPlayer("development_exposure_comparison", 19);
             Player highExposure = CreateValidationPlayer("development_exposure_comparison", 19);
             PlayerDevelopmentEngine.AdvanceSeason(lowExposure, 0, 20);
