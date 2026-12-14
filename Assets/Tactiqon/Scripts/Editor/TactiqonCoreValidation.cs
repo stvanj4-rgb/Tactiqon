@@ -3102,7 +3102,7 @@ namespace Tactiqon.Editor
             Require(bond.SharedAppearances == 2 && bond.Affinity >= affinityBefore,
                 "Repeated shared appearances must gradually strengthen teammate relationships.");
             string json = FootballWorldSaveSnapshot.Capture(world).ToJson();
-            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).Restore();
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).RestoreWorld();
             PlayerRelationship restoredBond = restored.Clubs[club.Id].Dynamics.GetRelationship(
                 participants[0].Id, participants[1].Id);
             Require(restoredBond != null && restoredBond.Affinity == bond.Affinity &&
