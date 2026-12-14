@@ -61,7 +61,7 @@ namespace Tactiqon.Application.Seasons
             if (!managedClub.Squads.IsBTeamUnlocked)
                 managedClub.Squads.CreateBTeam();
             BTeamSquadGenerator.EnsureManagedSquad(world, managedClub,
-                world.Seed ^ StableHash(managedClub.Id));
+                world.Seed ^ StableHash(managedClub.Id), career.CurrentDate);
 
             var reports = new List<WorldDailyReport>();
             int daysToAdvance = world.IsDayProcessed(career.CurrentDate) ? 7 : 0;
