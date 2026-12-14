@@ -16,7 +16,8 @@ namespace Tactiqon.Application.Transfers
         /// the selling club. Repeated processing on the same date is idempotent.
         /// </summary>
         public IReadOnlyList<TransferOffer> GenerateAiInterestOffers(
-            string playerId, string managedClubId, DateTime date, int seed, int maximumOffers = 3)
+            string playerId, string managedClubId, DateTime date, int seed, int maximumOffers = 3,
+            string offerIdPrefix = "ai_interest_")
         {
             if (string.IsNullOrWhiteSpace(playerId))
                 throw new ArgumentException("Player id is required.", nameof(playerId));
@@ -24,6 +25,8 @@ namespace Tactiqon.Application.Transfers
                 throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
             if (maximumOffers < 1 || maximumOffers > 5)
                 throw new ArgumentOutOfRangeException(nameof(maximumOffers));
+            if (string.IsNullOrWhiteSpace(offerIdPrefix) || offerIdPrefix.Contains(" ") || offerIdPrefix.Contains("/"))
+                throw new ArgumentException("A simple offer ID prefix is required.", nameof(offerIdPrefix));
 
             Club managedClub = GetClub(managedClubId);
             Player player = GetPlayer(playerId);
@@ -37,9 +40,8 @@ namespace Tactiqon.Application.Transfers
             // Treat a player's AI-interest run as a once-per-calendar-day operation.
             // Include rejected/cancelled offers: retrying the same date must not reopen
             // the same market decision or generate replacement bids after a response.
-            const string dailyOfferPrefix = "ai_interest_";
             if (_offers.Values.Any(offer => offer.PlayerId == player.Id &&
-                offer.OfferDate == date.Date && offer.Id.StartsWith(dailyOfferPrefix, StringComparison.Ordinal)))
+                offer.OfferDate == date.Date && offer.Id.StartsWith(offerIdPrefix, StringComparison.Ordinal)))
                 return Array.Empty<TransferOffer>();
 
             long marketValue = EstimateMarketValue(player, date);
@@ -90,7 +92,7 @@ namespace Tactiqon.Application.Transfers
                 long fee = Math.Max(1000, (long)(marketValue * bidFactor));
                 if (!buyer.Finances.CanAffordTransfer(fee)) continue;
 
-                string offerId = "ai_interest_" + StableHash(player.Id + "|" + buyer.Id + "|" +
+                string offerId = offerIdPrefix + StableHash(player.Id + "|" + buyer.Id + "|" +
                     date.ToString("yyyyMMdd")).ToString("X8");
                 if (_offers.ContainsKey(offerId)) continue;
 
