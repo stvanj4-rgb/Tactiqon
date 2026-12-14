@@ -74,7 +74,7 @@ namespace Tactiqon.Domain.Players
         }
 
         private static IReadOnlyList<PlayerCareerRankingEntry> Rank(
-            IEnumerable<Player> players, Func<Player, int> metric, int limit,
+            IEnumerable<Player> players, Func<Player, decimal> metric, int limit,
             Func<Player, bool> filter = null)
         {
             ValidateLimit(limit);
@@ -130,10 +130,10 @@ namespace Tactiqon.Domain.Players
         public Player Player { get; }
         public string PlayerId => Player.Id;
         public string PlayerName => Player.FullName;
-        public long Value { get; }
+        public decimal Value { get; }
         public decimal AverageRating { get; }
 
-        internal PlayerCareerRankingEntry(Player player, long value, decimal averageRating)
+        internal PlayerCareerRankingEntry(Player player, decimal value, decimal averageRating)
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
             if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
