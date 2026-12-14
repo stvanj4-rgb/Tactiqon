@@ -162,8 +162,13 @@ namespace Tactiqon.Application.Transfers
             double ageFit = player.Age <= 23 ? 1.0 : player.Age <= 27 ? 0.75 :
                 player.Age <= 31 ? 0.45 : 0.2;
             double depthFit = squad.Count < 20 ? 1.0 : squad.Count < 25 ? 0.7 : 0.3;
+            double ambitionFit = (player.MentalAttributes.Ambition - 50) * 0.06;
+            double loyaltyPenalty = (player.MentalAttributes.Loyalty - 50) * 0.04;
+            double professionalismFit = (player.MentalAttributes.Professionalism - 50) * 0.025;
+            double adaptabilityFit = (player.MentalAttributes.Adaptability - 50) * 0.02;
             return squadNeed * 55.0 + (qualityFit + 15.0) / 30.0 * 25.0 +
-                ageFit * 12.0 + depthFit * 8.0;
+                ageFit * 12.0 + depthFit * 8.0 + ambitionFit - loyaltyPenalty +
+                professionalismFit + adaptabilityFit;
         }
 
         private static int StableHash(string value)
