@@ -118,6 +118,8 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.U19Ids, active),
                     ResolvePlayers(clubData.U15Ids, active),
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
+                if (!string.IsNullOrWhiteSpace(clubData.BTeamLeagueId))
+                    club.AssignBTeamLeague(clubData.BTeamLeagueId);
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
                     clubData.CaptainPlayerId, club.Squads.GetAllPlayers(), clubData.ManagementTrust,
                     clubData.ViceCaptainPlayerId, clubData.LeadershipGroupPlayerIds);
@@ -284,7 +286,7 @@ namespace Tactiqon.Application.Career
         [Serializable]
         public sealed class ClubData
         {
-            public string Id, Name, CountryId;
+            public string Id, Name, CountryId, BTeamLeagueId;
             public bool BTeamUnlocked;
             public int TeamMorale, Chemistry, ManagementTrust = 50;
             public string CaptainPlayerId, ViceCaptainPlayerId;
@@ -300,6 +302,7 @@ namespace Tactiqon.Application.Career
             public static ClubData Capture(Club club) => new ClubData
             {
                 Id = club.Id, Name = club.Name, CountryId = club.CountryId,
+                BTeamLeagueId = club.BTeamLeagueId,
                 BTeamUnlocked = club.Squads.IsBTeamUnlocked,
                 TeamMorale = club.Dynamics.TeamMorale,
                 Chemistry = club.Dynamics.Chemistry,
@@ -327,6 +330,11 @@ namespace Tactiqon.Application.Career
             {
                 if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
                     throw new FormatException("Club snapshot is missing squad collections.");
+                if (!string.IsNullOrWhiteSpace(BTeamLeagueId) &&
+                    (!BTeamUnlocked || string.IsNullOrWhiteSpace(CountryId) ||
+                     !BTeamLeagueId.StartsWith(CountryId + "_b", StringComparison.Ordinal) ||
+                     !(BTeamLeagueId == CountryId + "_b1" || BTeamLeagueId == CountryId + "_b2")))
+                    throw new FormatException("Saved B-team league affiliation is invalid.");
                 if (ManagementTrust < 0 || ManagementTrust > 100)
                     throw new FormatException("Club management trust must be between 0 and 100.");
                 if (PlayerRelationships != null)
