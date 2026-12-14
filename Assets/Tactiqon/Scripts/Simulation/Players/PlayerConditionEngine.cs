@@ -13,6 +13,8 @@ namespace Tactiqon.Simulation.Players
             if (!player.IsActive) throw new InvalidOperationException("A retired player cannot play.");
             if (minutesPlayed < 0 || minutesPlayed > 130) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
             if (matchIntensity < 1 || matchIntensity > 100) throw new ArgumentOutOfRangeException(nameof(matchIntensity));
+            if (matchDate.Date <= player.Condition.LastMatchDate)
+                throw new InvalidOperationException("A player's match condition cannot be applied twice or out of chronological order.");
             if (minutesPlayed > 0 && player.Condition.IsInjured)
                 throw new InvalidOperationException("An injured player cannot be assigned match minutes.");
 
