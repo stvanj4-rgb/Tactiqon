@@ -2322,6 +2322,15 @@ namespace Tactiqon.Editor
                 "Staff development must cap quality at 100 while continuing to track experience.");
             Require(club.Staff.WeeklyWages == 2000,
                 "Seasonal staff development must preserve contracted weekly wages.");
+
+            GeneratedFootballWorld seasonWorld = FootballWorldGenerator.Generate(20261221);
+            Club seasonClub = seasonWorld.Clubs["valtorra_t1_c01"];
+            var seasonCoach = new ClubStaffMember("season_processor_coach_validation",
+                "Season Processor Coach", StaffRole.HeadCoach, 70, 0, 1000);
+            seasonClub.Staff.Hire(seasonCoach, seasonClub.Finances);
+            ClubSeasonProcessor.Process(seasonClub, 1, 20261221);
+            Require(seasonClub.Staff.Members.Single(item => item.Id == seasonCoach.Id).ExperienceYears == 1,
+                "Completing a club season must automatically advance the employed staff careers.");
         }
 
         private static void ValidateClubCommercialOperations()
