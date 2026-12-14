@@ -119,7 +119,7 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.U15Ids, active),
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
-                    clubData.CaptainPlayerId, club.Squads.GetAllPlayers());
+                    clubData.CaptainPlayerId, club.Squads.GetAllPlayers(), clubData.ManagementTrust);
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
@@ -280,7 +280,7 @@ namespace Tactiqon.Application.Career
         {
             public string Id, Name, CountryId;
             public bool BTeamUnlocked;
-            public int TeamMorale, Chemistry;
+            public int TeamMorale, Chemistry, ManagementTrust = 50;
             public string CaptainPlayerId;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
             public FinanceData Finances;
@@ -295,6 +295,7 @@ namespace Tactiqon.Application.Career
                 BTeamUnlocked = club.Squads.IsBTeamUnlocked,
                 TeamMorale = club.Dynamics.TeamMorale,
                 Chemistry = club.Dynamics.Chemistry,
+                ManagementTrust = club.Dynamics.ManagementTrust,
                 CaptainPlayerId = club.Dynamics.CaptainPlayerId,
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
