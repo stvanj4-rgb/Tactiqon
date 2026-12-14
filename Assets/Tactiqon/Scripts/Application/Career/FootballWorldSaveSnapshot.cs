@@ -316,6 +316,8 @@ namespace Tactiqon.Application.Career
             {
                 if (FirstTeamIds == null || BTeamIds == null || U19Ids == null || U15Ids == null)
                     throw new FormatException("Club snapshot is missing squad collections.");
+                if (ManagementTrust < 0 || ManagementTrust > 100)
+                    throw new FormatException("Club management trust must be between 0 and 100.");
                 if (Finances == null) throw new FormatException("Club snapshot is missing financial data.");
                 Finances.Validate();
                 if (Staff == null || ScoutingReports == null || Commercial == null)
