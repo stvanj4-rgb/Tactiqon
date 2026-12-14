@@ -1676,16 +1676,36 @@ namespace Tactiqon.Editor
             int transactionCount = club.Finances.Transactions.Count;
             DateTime activeDate = new DateTime(2026, 8, 15);
             ClubFinancialForecast forecast = ClubFinancialForecast.Calculate(club, activeDate);
+            var annualValueSponsor = new SponsorshipAgreement("validation_annual_value",
+                "Annual Value Test", new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), 1001);
+            long paidAnnualValue = 0;
+            for (int month = 1; month <= 12; month++)
+            {
+                DateTime paymentDate = new DateTime(2026, month, 15);
+                long instalment = annualValueSponsor.MonthlyPayment(paymentDate);
+                paidAnnualValue = checked(paidAnnualValue + instalment);
+                Require(annualValueSponsor.MonthlyPayment(paymentDate.AddDays(1)) == 0,
+                    "A sponsorship instalment must not be paid twice in one calendar month.");
+            }
+            Require(paidAnnualValue == 1001,
+                "Twelve monthly sponsorship instalments must preserve the exact annual contract value.");
+
+            // Force the stadium into the preventive-maintenance band so the forecast
+            // can be checked against the same maintenance threshold used by operations.
+            for (int wear = 0; wear < 5; wear++)
+                club.Commercial.Stadium.RecordMatchdayWear(club.Commercial.Stadium.Capacity);
+            forecast = ClubFinancialForecast.Calculate(club, activeDate);
             long expectedSponsorIncome = club.Commercial.Sponsors
-                .Where(sponsor => sponsor.IsActive(activeDate))
-                .Sum(sponsor => sponsor.AnnualValue / 12);
+                .Sum(sponsor => sponsor.GetScheduledMonthlyPayment(activeDate));
             long expectedMonthlyPayroll = (long)Math.Ceiling(
                 club.Finances.WeeklyWageTotal * 52m / 12m);
+            long expectedMaintenance = club.Commercial.Stadium.MaintenanceCost;
 
             Require(forecast.MonthlySponsorIncome == expectedSponsorIncome &&
                     forecast.MonthlyPayroll == expectedMonthlyPayroll &&
-                    forecast.MonthlyStadiumCosts == club.Commercial.Stadium.MonthlyOperatingCost,
-                "The financial forecast must include active sponsor income, annualized weekly payroll and stadium costs.");
+                    forecast.MonthlyStadiumCosts == club.Commercial.Stadium.MonthlyOperatingCost + expectedMaintenance &&
+                    forecast.MonthlyStadiumMaintenanceCosts == expectedMaintenance,
+                "The financial forecast must include exact sponsor instalments, annualized payroll, stadium operations and due preventive maintenance.");
             Require(forecast.ProjectedMonthlyNet ==
                     forecast.MonthlySponsorIncome - forecast.MonthlyPayroll - forecast.MonthlyStadiumCosts,
                 "The projected monthly result must reconcile to its fixed income and expenses.");
