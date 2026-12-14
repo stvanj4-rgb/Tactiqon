@@ -334,6 +334,18 @@ namespace Tactiqon.Application.Competitions
                 seed ^ StableHash("champions_knockout") ^ worldRound);
         }
 
+        public int GetNextWorldRound()
+        {
+            return _playedWorldRounds.Count == 0 ? 1 : _playedWorldRounds.Max() + 1;
+        }
+
+        public bool HasScheduledRound(int round)
+        {
+            return round >= 1 && (_leagues.Values.Any(league =>
+                league.Fixtures.Any(fixture => fixture.Round == round)) ||
+                IsChampionsLeagueScheduledRound(round));
+        }
+
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
 
         public MatchDaySettings GetDeferredManagedMatchSettings()
