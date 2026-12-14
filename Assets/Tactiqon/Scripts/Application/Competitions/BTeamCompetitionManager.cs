@@ -45,19 +45,38 @@ namespace Tactiqon.Application.Competitions
                         club.Squads.GetPlayers(ClubTeamType.BTeam).Count >= 11)
                     .OrderBy(club => club.Id, StringComparer.Ordinal).ToList();
 
-                // Two independent divisions need at least two clubs each. No club is
-                // invented or duplicated to fill a division with too few participants.
-                if (participants.Count < 4) continue;
-                int usableParticipantCount = participants.Count - participants.Count % 2;
-                int firstDivisionCount = usableParticipantCount / 2;
-                if (firstDivisionCount % 2 != 0) firstDivisionCount--;
-                int secondDivisionCount = usableParticipantCount - firstDivisionCount;
-                if (firstDivisionCount < 2 || secondDivisionCount < 2 ||
-                    firstDivisionCount % 2 != 0 || secondDivisionCount % 2 != 0)
-                    continue;
+                // Existing league assignments survive season changes and save/load.
+                string firstId = country.Id + "_b1";
+                string secondId = country.Id + "_b2";
+                List<Club> first = participants.Where(club => club.BTeamLeagueId == firstId).ToList();
+                List<Club> second = participants.Where(club => club.BTeamLeagueId == secondId).ToList();
+                List<Club> unassigned = participants.Where(club =>
+                    club.BTeamLeagueId != firstId && club.BTeamLeagueId != secondId).ToList();
 
-                AddDivision(country.Id + "_b1", participants.Take(firstDivisionCount));
-                AddDivision(country.Id + "_b2", participants.Skip(firstDivisionCount));
+                if (first.Count == 0 && second.Count == 0)
+                {
+                    if (participants.Count < 4) continue;
+                    int usableCount = participants.Count - participants.Count % 2;
+                    int firstCount = usableCount / 2;
+                    if (firstCount % 2 != 0) firstCount--;
+                    first = participants.Take(firstCount).ToList();
+                    second = participants.Skip(firstCount).Take(usableCount - firstCount).ToList();
+                }
+                else
+                {
+                    foreach (Club club in unassigned)
+                    {
+                        if (first.Count <= second.Count) first.Add(club);
+                        else second.Add(club);
+                    }
+                    // A valid double round-robin requires an even number of participants.
+                    if (first.Count % 2 != 0) first.RemoveAt(first.Count - 1);
+                    if (second.Count % 2 != 0) second.RemoveAt(second.Count - 1);
+                }
+
+                if (first.Count < 2 || second.Count < 2) continue;
+                AddDivision(firstId, first);
+                AddDivision(secondId, second);
             }
         }
 
@@ -66,6 +85,7 @@ namespace Tactiqon.Application.Competitions
             List<string> ids = clubs.Select(club => club.Id).ToList();
             _leagues.Add(leagueId, new LeagueSeason(leagueId, ids));
             _divisionMembership.Add(leagueId, ids);
+            foreach (string clubId in ids) _world.Clubs[clubId].AssignBTeamLeague(leagueId);
         }
 
         public LeagueSeason GetLeague(string leagueId)
@@ -127,6 +147,7 @@ namespace Tactiqon.Application.Competitions
                 throw new FormatException("A club cannot belong to both B-team divisions.");
             _divisionMembership[league.LeagueId].Clear();
             _divisionMembership[league.LeagueId].AddRange(members);
+            foreach (string clubId in members) _world.Clubs[clubId].AssignBTeamLeague(league.LeagueId);
             _leagues[league.LeagueId] = league;
         }
 
@@ -171,6 +192,8 @@ namespace Tactiqon.Application.Competitions
                 secondMembers.Remove(promoted);
                 firstMembers.Add(promoted);
                 secondMembers.Add(relegated);
+                _world.Clubs[promoted].AssignBTeamLeague(firstId);
+                _world.Clubs[relegated].AssignBTeamLeague(secondId);
                 movements.Add(new ClubLeagueMovement(promoted, country.Id, secondId, firstId,
                     2, 1, LeagueMovementDirection.Promoted));
                 movements.Add(new ClubLeagueMovement(relegated, country.Id, firstId, secondId,
