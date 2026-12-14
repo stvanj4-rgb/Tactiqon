@@ -15,7 +15,12 @@ namespace Tactiqon.Application.Transfers
         private static readonly ConditionalWeakTable<GeneratedFootballWorld, TransferMarket> SharedMarkets = new ConditionalWeakTable<GeneratedFootballWorld, TransferMarket>();
         private readonly GeneratedFootballWorld _world;
         private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
-        private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);\n        private readonly Dictionary<string, ClubTransferRelationship> _clubRelationships =\n            new Dictionary<string, ClubTransferRelationship>(StringComparer.Ordinal);\n        public IReadOnlyCollection<ClubTransferRelationship> ClubRelationships =>\n            _clubRelationships.Values.OrderBy(item => item.FirstClubId, StringComparer.Ordinal)\n                .ThenBy(item => item.SecondClubId, StringComparer.Ordinal).ToList().AsReadOnly();
+        private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ClubTransferRelationship> _clubRelationships =
+            new Dictionary<string, ClubTransferRelationship>(StringComparer.Ordinal);
+        public IReadOnlyCollection<ClubTransferRelationship> ClubRelationships =>
+            _clubRelationships.Values.OrderBy(item => item.FirstClubId, StringComparer.Ordinal)
+                .ThenBy(item => item.SecondClubId, StringComparer.Ordinal).ToList().AsReadOnly();
         public IReadOnlyCollection<TransferOffer> Offers => _offers.Values.ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _world.FreeAgents.Values.OrderBy(player => player.FullName).ToList().AsReadOnly();
         public TransferMarket(GeneratedFootballWorld world) { _world = world ?? throw new ArgumentNullException(nameof(world)); }
