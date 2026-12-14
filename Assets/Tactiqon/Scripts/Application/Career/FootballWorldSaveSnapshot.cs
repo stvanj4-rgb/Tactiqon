@@ -119,7 +119,8 @@ namespace Tactiqon.Application.Career
                     ResolvePlayers(clubData.U15Ids, active),
                     clubData.BTeamUnlocked, clubData.Finances.Restore());
                 club.Dynamics.RestoreState(clubData.TeamMorale, clubData.Chemistry,
-                    clubData.CaptainPlayerId, club.Squads.GetAllPlayers(), clubData.ManagementTrust);
+                    clubData.CaptainPlayerId, club.Squads.GetAllPlayers(), clubData.ManagementTrust,
+                    clubData.ViceCaptainPlayerId, clubData.LeadershipGroupPlayerIds);
                 club.Dynamics.RestoreRelationships(
                     clubData.PlayerRelationships == null
                         ? Enumerable.Empty<PlayerRelationship>()
@@ -286,7 +287,8 @@ namespace Tactiqon.Application.Career
             public string Id, Name, CountryId;
             public bool BTeamUnlocked;
             public int TeamMorale, Chemistry, ManagementTrust = 50;
-            public string CaptainPlayerId;
+            public string CaptainPlayerId, ViceCaptainPlayerId;
+            public string[] LeadershipGroupPlayerIds;
             public string[] FirstTeamIds, BTeamIds, U19Ids, U15Ids;
             public PlayerRelationshipData[] PlayerRelationships;
             public FinanceData Finances;
@@ -303,6 +305,8 @@ namespace Tactiqon.Application.Career
                 Chemistry = club.Dynamics.Chemistry,
                 ManagementTrust = club.Dynamics.ManagementTrust,
                 CaptainPlayerId = club.Dynamics.CaptainPlayerId,
+                ViceCaptainPlayerId = club.Dynamics.ViceCaptainPlayerId,
+                LeadershipGroupPlayerIds = club.Dynamics.LeadershipGroupPlayerIds.ToArray(),
                 PlayerRelationships = club.Dynamics.PlayerRelationships.Select(PlayerRelationshipData.Capture).ToArray(),
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
@@ -388,6 +392,29 @@ namespace Tactiqon.Application.Career
                     !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
                         .Contains(CaptainPlayerId, StringComparer.Ordinal))
                     throw new FormatException("Saved captain is not registered at this club.");
+                if (LeadershipGroupPlayerIds != null)
+                {
+                    var leadershipIds = new HashSet<string>(StringComparer.Ordinal);
+                    string[] squadIds = FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids).ToArray();
+                    if (LeadershipGroupPlayerIds.Length > 5)
+                        throw new FormatException("Saved leadership group exceeds five players.");
+                    foreach (string leaderId in LeadershipGroupPlayerIds)
+                        if (string.IsNullOrWhiteSpace(leaderId) ||
+                            !squadIds.Contains(leaderId, StringComparer.Ordinal) ||
+                            !leadershipIds.Add(leaderId))
+                            throw new FormatException("Saved leadership group contains an invalid or duplicate player.");
+                }
+                if (!string.IsNullOrWhiteSpace(ViceCaptainPlayerId) &&
+                    (ViceCaptainPlayerId == CaptainPlayerId ||
+                     !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
+                        .Contains(ViceCaptainPlayerId, StringComparer.Ordinal)))
+                    throw new FormatException("Saved vice-captain is invalid or not registered at this club.");
+                if (LeadershipGroupPlayerIds != null &&
+                    ((!string.IsNullOrWhiteSpace(CaptainPlayerId) &&
+                        !LeadershipGroupPlayerIds.Contains(CaptainPlayerId, StringComparer.Ordinal)) ||
+                     (!string.IsNullOrWhiteSpace(ViceCaptainPlayerId) &&
+                        !LeadershipGroupPlayerIds.Contains(ViceCaptainPlayerId, StringComparer.Ordinal))))
+                    throw new FormatException("Saved captain and vice-captain must belong to the leadership group.");
                 ValidateTeam(FirstTeamIds, activeIds, allRosterIds, 28);
                 ValidateTeam(BTeamIds, activeIds, allRosterIds, 25);
                 ValidateTeam(U19Ids, activeIds, allRosterIds, 25);
