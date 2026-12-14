@@ -39,12 +39,14 @@ namespace Tactiqon.Domain.Players
         /// Updates morale from a player's matchday experience: involvement, performance
         /// and the team result. Unused substitutes can become frustrated by limited minutes.
         /// </summary>
-        internal void ApplyMatchdayMorale(int minutesPlayed, decimal rating, bool teamWon)
+        internal void ApplyMatchdayMorale(int minutesPlayed, decimal rating, bool teamWon, bool teamDrew)
         {
             if (minutesPlayed < 0 || minutesPlayed > 130)
                 throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
             if (rating < 0m || rating > 10m)
                 throw new ArgumentOutOfRangeException(nameof(rating));
+            if (teamWon && teamDrew)
+                throw new ArgumentException("A team cannot win and draw the same match.");
 
             int change;
             if (minutesPlayed == 0)
@@ -57,7 +59,7 @@ namespace Tactiqon.Domain.Players
                 if (rating >= 7.5m) change++;
                 else if (rating < 5.5m) change--;
                 if (teamWon) change++;
-                else if (rating > 0m) change--;
+                else if (!teamDrew && rating > 0m) change--;
             }
 
             Morale = Clamp(Morale + change, 0, 100);
