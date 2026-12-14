@@ -18,7 +18,9 @@ namespace Tactiqon.Application.Career
         public int SeasonNumber;
         public LeagueData[] Leagues;
         public LeagueData[] AcademyLeagues;
+        public LeagueData[] BTeamLeagues;
         public int[] PlayedWorldRounds;
+        public int[] PlayedBTeamRounds;
         public bool HasDeferredRound;
         public DeferredRoundData DeferredRound;
         public LiveMatchControllerSaveSnapshot LiveMatch;
@@ -38,7 +40,11 @@ namespace Tactiqon.Application.Career
                 AcademyLeagues = manager.AcademyCompetitions.Leagues.Values
                     .OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
+                BTeamLeagues = manager.BTeamCompetitions.Leagues.Values
+                    .OrderBy(item => item.LeagueId, StringComparer.Ordinal)
+                    .Select(LeagueData.Capture).ToArray(),
                 PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
+                PlayedBTeamRounds = manager.BTeamCompetitions.PlayedRounds.OrderBy(value => value).ToArray(),
                 HasDeferredRound = manager.HasDeferredManagedRound,
                 DeferredRound = manager.HasDeferredManagedRound ? new DeferredRoundData
                 {
@@ -90,6 +96,15 @@ namespace Tactiqon.Application.Career
                 foreach (LeagueData data in AcademyLeagues)
                     manager.RestoreAcademyLeague(data.RestoreAcademy(world));
             }
+            if (BTeamLeagues != null)
+            {
+                if (BTeamLeagues.Length != manager.BTeamCompetitions.LeagueCount)
+                    throw new FormatException("Saved B-team league count does not match the generated world.");
+                foreach (LeagueData data in BTeamLeagues)
+                    manager.RestoreBTeamLeague(data.RestoreBTeam(world, manager.BTeamCompetitions));
+            }
+            if (PlayedBTeamRounds != null)
+                manager.RestorePlayedBTeamRounds(PlayedBTeamRounds);
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
@@ -115,6 +130,24 @@ namespace Tactiqon.Application.Career
                 league.Validate();
                 if (!leagueIds.Add(league.LeagueId))
                     throw new FormatException("Competition snapshot contains duplicate league IDs.");
+            }
+            if (BTeamLeagues != null)
+            {
+                var bTeamIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (LeagueData league in BTeamLeagues)
+                {
+                    if (league == null) throw new FormatException("B-team snapshot contains an empty division.");
+                    league.Validate();
+                    if (!bTeamIds.Add(league.LeagueId))
+                        throw new FormatException("B-team snapshot contains duplicate division IDs.");
+                }
+            }
+            if (PlayedBTeamRounds != null)
+            {
+                var bTeamRounds = new HashSet<int>();
+                foreach (int round in PlayedBTeamRounds)
+                    if (round < 1 || !bTeamRounds.Add(round))
+                        throw new FormatException("Played B-team rounds contain invalid or duplicate values.");
             }
             if (AcademyLeagues != null)
             {
@@ -227,6 +260,24 @@ namespace Tactiqon.Application.Career
                 DetailedResults = season.DetailedResults.OrderBy(pair => pair.Key)
                     .Select(pair => MatchDayResultData.Capture(pair.Key, pair.Value)).ToArray()
             };
+
+            public LeagueSeason RestoreBTeam(GeneratedFootballWorld world,
+                BTeamCompetitionManager manager)
+            {
+                Validate();
+                if (manager == null) throw new ArgumentNullException(nameof(manager));
+                HashSet<string> expected = new HashSet<string>(manager.GetDivisionClubIds(LeagueId), StringComparer.Ordinal);
+                if (!expected.SetEquals(Standings.Select(item => item.ClubId)))
+                    throw new FormatException("Saved B-team division does not match current B-team membership.");
+                var fixtures = Fixtures.Select(item => item.Restore()).ToList();
+                var table = Standings.Select(item => item.Restore()).ToList();
+                var season = new LeagueSeason(LeagueId, fixtures, table);
+                foreach (MatchResultData result in Results)
+                    season.RestorePlayedFixture(result.FixtureIndex, result.Restore(), null);
+                foreach (MatchDayResultData result in DetailedResults)
+                    season.RestorePlayedFixture(result.FixtureIndex, null, result.Restore(world));
+                return season;
+            }
 
             public LeagueSeason RestoreAcademy(GeneratedFootballWorld world)
             {
