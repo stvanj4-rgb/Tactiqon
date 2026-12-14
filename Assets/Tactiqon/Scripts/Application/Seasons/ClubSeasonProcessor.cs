@@ -94,9 +94,13 @@ namespace Tactiqon.Application.Seasons
                 added.Add(youth);
             }
 
+            IReadOnlyList<PlayerSeasonSatisfactionResult> satisfaction =
+                PlayerSeasonSatisfactionEngine.Evaluate(club.Squads, seasonNumber);
+
             club.Staff.AdvanceSeason();
 
-            return new ClubSeasonReport(club.Id, developed, promoted, released, retired, releasedPlayers, added);
+            return new ClubSeasonReport(club.Id, developed, promoted, released, retired,
+                releasedPlayers, added, satisfaction);
         }
 
         /// <summary>Returns the seasonal training bonus supplied by the club's coaching staff.</summary>
