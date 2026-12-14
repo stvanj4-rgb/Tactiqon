@@ -292,8 +292,13 @@ namespace Tactiqon.Application.Career
             {
                 Validate(SeasonNumber);
                 if (world == null) throw new ArgumentNullException(nameof(world));
-                if (Participants.Any(id => !world.Clubs.ContainsKey(id)))
-                    throw new FormatException("Saved domestic cup references an unknown club.");
+                if (Participants.Any(id => !world.Clubs.ContainsKey(id) ||
+                    world.Clubs[id].CountryId != CountryId))
+                    throw new FormatException("Saved domestic cup references an unknown or foreign club.");
+                FootballCountry country = world.World.Countries.SingleOrDefault(item => item.Id == CountryId);
+                if (country == null || !new HashSet<string>(country.Leagues.SelectMany(item => item.ClubIds),
+                    StringComparer.Ordinal).SetEquals(Participants))
+                    throw new FormatException("Saved domestic cup participants do not match the country's current senior clubs.");
                 var cup = new KnockoutCompetitionSeason(CompetitionId, world, SeasonNumber, Participants, 0);
                 cup.RestoreState(CurrentRound, IsComplete, WinnerClubId, Byes,
                     CurrentFixtures.Select(item => item.Restore(world)),
