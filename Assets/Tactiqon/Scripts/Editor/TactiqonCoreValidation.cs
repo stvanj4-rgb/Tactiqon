@@ -61,6 +61,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerRelationships();
                 ValidateClubLeadershipHierarchy();
                 ValidatePlayerAgentNegotiations();
+                ValidateAgentNegotiationPackages();
                 ValidateClubTransferRelationships();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
@@ -3135,6 +3136,36 @@ namespace Tactiqon.Editor
                     assessment.AgentWageDemandPressure == first.WageDemandPressure &&
                     assessment.RequiredWeeklyWage >= 0,
                 "A player's agent must participate in contract assessment and expose their negotiation influence.");
+        }
+
+        private static void ValidateAgentNegotiationPackages()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261235);
+            Club currentClub = world.Clubs["valtorra_t1_c01"];
+            Player player = currentClub.Squad[0];
+            TransferMarket market = TransferMarket.ForWorld(world);
+
+            PlayerAgentNegotiationAssessment assessment = market.AssessPlayerAgentNegotiation(
+                player.Id, Math.Max(1, player.Contract.WeeklyWage * 2), 5,
+                10000000, 1000000, AgentPreferredSquadRole.KeyPlayer);
+            Require(assessment.Agent != null && assessment.Agent.PlayerId == player.Id &&
+                    assessment.RequiredContractYears >= 1 && assessment.RequiredContractYears <= 4 &&
+                    assessment.RequiredSigningBonus > 0 && assessment.RequiredAgentFee >= 0 &&
+                    assessment.OfferScore >= 0 && assessment.OfferScore <= 100 &&
+                    assessment.IsAcceptable,
+                "A strong complete contract package must satisfy the representative's wage, term, bonus, commission and role demands.");
+
+            IReadOnlyList<PlayerAgentClubRecommendation> recommendations =
+                market.RecommendAlternativeClubs(player.Id, currentClub.Id, 5);
+            Require(recommendations.All(item => item.Club.Id != currentClub.Id &&
+                    item.SuitabilityScore >= 0 && item.SuitabilityScore <= 100) &&
+                    recommendations.Select(item => item.Club.Id).Distinct(StringComparer.Ordinal).Count() ==
+                    recommendations.Count,
+                "Agent club recommendations must be unique alternatives with valid suitability scores.");
+
+            Require(world.Clubs[currentClub.Id].Squad.Any(item => item.Id == player.Id) &&
+                    player.TransferHistory.Count == 0,
+                "Agent assessments and recommendations must never move a player or alter transfer history.");
         }
 
         private static void ValidateClubTransferRelationships()
