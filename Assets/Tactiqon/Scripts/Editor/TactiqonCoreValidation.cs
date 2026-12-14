@@ -59,7 +59,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerLoans();
                 ValidatePlayerClubRequests();
                 ValidatePlayerRelationships();
-                ValidateClubLeadershipHierarchy();
+                ValidateClubLeadershipHierarchy();\n                ValidatePlayerAgentNegotiations();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
@@ -3109,6 +3109,30 @@ namespace Tactiqon.Editor
             Require(restoredBond != null && restoredBond.Affinity == bond.Affinity &&
                     restoredBond.SharedAppearances == bond.SharedAppearances,
                 "Player relationships must survive full career save/load.");
+        }
+
+        private static void ValidatePlayerAgentNegotiations()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261232);
+            Player player = world.Clubs["valtorra_t1_c01"].Squad[0];
+            PlayerAgentProfile first = PlayerAgentProfile.CreateFor(player);
+            PlayerAgentProfile second = PlayerAgentProfile.CreateFor(player);
+            Require(first.PlayerId == player.Id &&
+                    first.NegotiationSkill >= 35 && first.NegotiationSkill <= 90 &&
+                    first.PlayerAdvocacy >= 35 && first.PlayerAdvocacy <= 90 &&
+                    first.Loyalty >= 25 && first.Loyalty <= 90 &&
+                    first.NegotiationSkill == second.NegotiationSkill &&
+                    first.PlayerAdvocacy == second.PlayerAdvocacy &&
+                    first.Loyalty == second.Loyalty,
+                "A player's representative profile must be valid and deterministic across save/load boundaries.");
+            PlayerContractOfferAssessment assessment = PlayerContractOfferAssessment.Evaluate(
+                player, player.Contract.WeeklyWage, new DateTime(2026, 8, 1),
+                new DateTime(2029, 8, 1), false);
+            Require(assessment.AgentProfile != null &&
+                    assessment.AgentProfile.PlayerId == player.Id &&
+                    assessment.AgentWageDemandPressure == first.WageDemandPressure &&
+                    assessment.RequiredWeeklyWage >= 0,
+                "A player's agent must participate in contract assessment and expose their negotiation influence.");
         }
 
         private static void ValidateClubLeadershipHierarchy()
