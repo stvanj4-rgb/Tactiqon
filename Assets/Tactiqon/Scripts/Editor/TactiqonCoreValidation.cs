@@ -1982,6 +1982,35 @@ namespace Tactiqon.Editor
                     TransferMarket.CalculateAiRecruitmentFit(strongRoleClub, recruitmentTarget, 70),
                 "AI recruitment must compare a target with players in the same position, not unrelated squad roles.");
 
+            Player contractCandidate = new Player("contract_offer_candidate",
+                "Contract Offer Candidate", 24, "Central Midfielder",
+                new PlayerAttributes(65, 65, 65, 65, 65, 65, 65));
+            DateTime contractOfferDate = new DateTime(2026, 8, 14);
+            PlayerContractOfferAssessment wageDemand = TransferMarket.AssessPlayerContractOffer(
+                contractCandidate, contractCandidate.Contract.WeeklyWage,
+                contractOfferDate, contractOfferDate.AddYears(2), false);
+            PlayerContractOfferAssessment acceptableOffer = TransferMarket.AssessPlayerContractOffer(
+                contractCandidate, wageDemand.RequiredWeeklyWage,
+                contractOfferDate, contractOfferDate.AddYears(wageDemand.MinimumContractYears), false);
+            Require(!wageDemand.IsAcceptable && acceptableOffer.IsAcceptable &&
+                    acceptableOffer.InterestScore >= 80,
+                "Player contract assessments must distinguish an insufficient offer from one meeting wage and term expectations.");
+            PlayerContractOfferAssessment loyalOffer = TransferMarket.AssessPlayerContractOffer(
+                contractCandidate, wageDemand.RequiredWeeklyWage,
+                contractOfferDate, contractOfferDate.AddYears(wageDemand.MinimumContractYears), true);
+            Require(loyalOffer.RequiredWeeklyWage <= wageDemand.RequiredWeeklyWage &&
+                    loyalOffer.InterestScore >= acceptableOffer.InterestScore,
+                "A player's loyalty must make a renewal offer from their current club more attractive.");
+            bool invalidContractTermRejected = false;
+            try
+            {
+                TransferMarket.AssessPlayerContractOffer(contractCandidate, 1000,
+                    contractOfferDate, contractOfferDate, false);
+            }
+            catch (ArgumentException) { invalidContractTermRejected = true; }
+            Require(invalidContractTermRejected,
+                "Player contract assessment must reject a contract that ends on or before its offer date.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261221);
             Club managedClub = world.Clubs["valtorra_t1_c01"];
             Club seller = world.Clubs["valtorra_t5_c01"];
