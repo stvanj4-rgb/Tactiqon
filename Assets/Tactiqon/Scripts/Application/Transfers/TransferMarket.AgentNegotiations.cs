@@ -22,6 +22,21 @@ namespace Tactiqon.Application.Transfers
         }
     }
 
+    public sealed class PlayerAgentNegotiationResult
+    {
+        public PlayerAgentNegotiationAssessment Assessment { get; }
+        public bool WasCompleted { get; }
+        public string Reason { get; }
+
+        internal PlayerAgentNegotiationResult(PlayerAgentNegotiationAssessment assessment,
+            bool wasCompleted, string reason)
+        {
+            Assessment = assessment ?? throw new ArgumentNullException(nameof(assessment));
+            WasCompleted = wasCompleted;
+            Reason = reason ?? string.Empty;
+        }
+    }
+
     public sealed partial class TransferMarket
     {
         /// <summary>
@@ -44,7 +59,7 @@ namespace Tactiqon.Application.Transfers
         /// assessment and the representative's complete package assessment pass.
         /// Signing bonus and agent commission are recorded as one-off club expenses.
         /// </summary>
-        public PlayerAgentNegotiationAssessment NegotiateFreeAgentPackage(
+        public PlayerAgentNegotiationResult NegotiateFreeAgentPackage(
             string playerId, string clubId, ClubTeamType team, DateTime date,
             int offeredContractYears, long offeredWeeklyWage,
             long offeredSigningBonus, long offeredAgentFee,
@@ -65,7 +80,12 @@ namespace Tactiqon.Application.Transfers
             if (!contractAssessment.IsAcceptable || !package.IsAcceptable ||
                 !club.Finances.CanAffordWeeklyWage(offeredWeeklyWage) ||
                 oneOffCost > club.Finances.Balance)
-                return package;
+                return new PlayerAgentNegotiationResult(package, false,
+                    !contractAssessment.IsAcceptable ? contractAssessment.Reason :
+                    !package.IsAcceptable ? package.Reason :
+                    !club.Finances.CanAffordWeeklyWage(offeredWeeklyWage)
+                        ? "The club cannot afford the proposed weekly wage."
+                        : "The club cannot afford the signing bonus and agent commission.");
 
             SignFreeAgent(playerId, clubId, team, date, endDate, offeredWeeklyWage);
             if (oneOffCost > 0)
@@ -73,14 +93,15 @@ namespace Tactiqon.Application.Transfers
                     "agent_package_" + playerId + "_" + date.ToString("yyyyMMdd"),
                     date, FinancialTransactionType.OtherExpense, oneOffCost,
                     "Player signing bonus and representative commission: " + player.FullName));
-            return package;
+            return new PlayerAgentNegotiationResult(package, true,
+                "The player signed and the one-off bonus and agent commission were recorded.");
         }
 
         /// <summary>
         /// Renews an existing contract when the complete agent package is accepted.
         /// The one-off bonus and commission are recorded separately from weekly wages.
         /// </summary>
-        public PlayerAgentNegotiationAssessment NegotiateRenewalPackage(
+        public PlayerAgentNegotiationResult NegotiateRenewalPackage(
             string clubId, string playerId, DateTime date, DateTime newEndDate,
             long offeredWeeklyWage, long offeredSigningBonus, long offeredAgentFee,
             AgentPreferredSquadRole offeredRole)
@@ -103,7 +124,12 @@ namespace Tactiqon.Application.Transfers
             if (!contractAssessment.IsAcceptable || !package.IsAcceptable ||
                 !club.Finances.CanAffordWeeklyWage(wageIncrease) ||
                 oneOffCost > club.Finances.Balance)
-                return package;
+                return new PlayerAgentNegotiationResult(package, false,
+                    !contractAssessment.IsAcceptable ? contractAssessment.Reason :
+                    !package.IsAcceptable ? package.Reason :
+                    !club.Finances.CanAffordWeeklyWage(wageIncrease)
+                        ? "The club cannot afford the proposed wage increase."
+                        : "The club cannot afford the signing bonus and agent commission.");
 
             RenewContract(clubId, playerId, date, newEndDate, offeredWeeklyWage);
             if (oneOffCost > 0)
@@ -112,7 +138,8 @@ namespace Tactiqon.Application.Transfers
                     "_" + newEndDate.ToString("yyyyMMdd"),
                     date, FinancialTransactionType.OtherExpense, oneOffCost,
                     "Contract renewal bonus and representative commission: " + player.FullName));
-            return package;
+            return new PlayerAgentNegotiationResult(package, true,
+                "The contract was renewed and the one-off bonus and agent commission were recorded.");
         }
 
         /// <summary>
