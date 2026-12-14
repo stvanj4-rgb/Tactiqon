@@ -51,7 +51,7 @@ namespace Tactiqon.Domain.Clubs
         /// This guarantees that twelve consecutive active monthly instalments add
         /// up to the exact annual contract value.
         /// </summary>
-        internal long GetScheduledMonthlyPayment(DateTime date)
+        public long GetScheduledMonthlyPayment(DateTime date)
         {
             if (!IsActive(date)) return 0;
             int monthsSinceStart = (date.Year - StartDate.Year) * 12 + date.Month - StartDate.Month;
