@@ -234,7 +234,8 @@ namespace Tactiqon.Domain
     {
         public const int TargetSquadSize = 18;
 
-        public static int EnsureManagedSquad(GeneratedFootballWorld world, Club club, int seed)
+        public static int EnsureManagedSquad(GeneratedFootballWorld world, Club club, int seed,
+            DateTime? contractStartDate = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (club == null) throw new ArgumentNullException(nameof(club));
@@ -252,6 +253,8 @@ namespace Tactiqon.Domain
                 throw new InvalidOperationException("At least eleven first-team players are required to generate a reserve squad.");
 
             var random = new Random(seed);
+            DateTime contractStart = (contractStartDate ?? new DateTime(2026, 7, 1)).Date;
+            DateTime contractEnd = contractStart.AddYears(3).AddDays(-1);
             List<Player> sourcePlayers = firstTeam.OrderBy(player => random.Next())
                 .Take(TargetSquadSize - existing.Count).ToList();
             var generated = new List<Player>(TargetSquadSize - existing.Count);
@@ -283,8 +286,8 @@ namespace Tactiqon.Domain
                     fullName = source.FullName + " II " + nameSuffix++;
                 var player = new Player(id, fullName, age,
                     source.PrimaryPosition, attributes);
-                player.TransferContract(new DateTime(2026, 7, 1),
-                    new DateTime(2029, 6, 30), Math.Max(50, 50 + player.OverallRating * 2L));
+                player.TransferContract(contractStart, contractEnd,
+                    Math.Max(50, 50 + player.OverallRating * 2L));
                 generated.Add(player);
             }
 
