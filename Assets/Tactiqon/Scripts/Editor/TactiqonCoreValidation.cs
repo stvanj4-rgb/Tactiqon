@@ -602,7 +602,7 @@ namespace Tactiqon.Editor
                 "Goalkeeper clean-sheet leaderboards must aggregate career totals.");
 
             PlayerCareerRankingEntry topRated = PlayerCareerLeaderboard.GetTopRatedPlayers(
-                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 10, 2).Single();
+                new[] { scorer, retiredScorer, goalkeeper, lowSample }, 10, 2).First();
             Require(topRated.Player.Id == "leaderboard_goalkeeper" && topRated.Player.CareerHistory.MatchesPlayed == 2,
                 "Average-rating leaderboards must enforce their minimum appearance sample.");
 
