@@ -220,6 +220,207 @@ namespace Tactiqon.Application.Career
         }
 
         [Serializable]
+        public sealed class KnockoutData
+        {
+            public string CompetitionId, WinnerClubId;
+            public int SeasonNumber, CurrentRound;
+            public bool IsComplete;
+            public string[] Participants, Byes;
+            public KnockoutFixtureData[] CurrentFixtures, CompletedFixtures;
+
+            public static KnockoutData Capture(KnockoutCompetitionSeason competition) =>
+                new KnockoutData
+                {
+                    CompetitionId = competition.CompetitionId, SeasonNumber = competition.SeasonNumber,
+                    CurrentRound = competition.CurrentRound, IsComplete = competition.IsComplete,
+                    WinnerClubId = competition.WinnerClubId,
+                    Participants = competition.InitialParticipants.ToArray(),
+                    Byes = competition.SavedByes.ToArray(),
+                    CurrentFixtures = competition.CurrentFixtures.Select(KnockoutFixtureData.Capture).ToArray(),
+                    CompletedFixtures = competition.CompletedFixtures.Select(KnockoutFixtureData.Capture).ToArray()
+                };
+
+            public void Validate(int expectedSeason, string expectedCompetitionId, int expectedParticipants)
+            {
+                if (string.IsNullOrWhiteSpace(CompetitionId) || CompetitionId != expectedCompetitionId ||
+                    SeasonNumber != expectedSeason || CurrentRound < 1 || CurrentRound > 7 ||
+                    Participants == null || Participants.Length != expectedParticipants ||
+                    Participants.Distinct(StringComparer.Ordinal).Count() != Participants.Length ||
+                    Participants.Any(string.IsNullOrWhiteSpace) || Byes == null ||
+                    CurrentFixtures == null || CompletedFixtures == null ||
+                    CompletedFixtures.Length > Participants.Length - 1 ||
+                    CurrentFixtures.Length > Participants.Length / 2)
+                    throw new FormatException("Saved knockout competition metadata is invalid.");
+                var participantSet = new HashSet<string>(Participants, StringComparer.Ordinal);
+                if (Byes.Any(id => !participantSet.Contains(id)) ||
+                    Byes.Distinct(StringComparer.Ordinal).Count() != Byes.Length)
+                    throw new FormatException("Saved knockout byes contain invalid or duplicate clubs.");
+                foreach (KnockoutFixtureData fixture in CurrentFixtures)
+                {
+                    if (fixture == null) throw new FormatException("Saved knockout contains an empty current fixture.");
+                    fixture.Validate(participantSet, false);
+                    if (fixture.Round != CurrentRound)
+                        throw new FormatException("Saved knockout current fixture belongs to another round.");
+                }
+                foreach (KnockoutFixtureData fixture in CompletedFixtures)
+                {
+                    if (fixture == null) throw new FormatException("Saved knockout contains an empty completed fixture.");
+                    fixture.Validate(participantSet, true);
+                    if (fixture.Round >= CurrentRound && !IsComplete)
+                        throw new FormatException("Saved knockout result is ahead of the current round.");
+                }
+                var currentTeams = new HashSet<string>(StringComparer.Ordinal);
+                foreach (KnockoutFixtureData fixture in CurrentFixtures)
+                    if (!currentTeams.Add(fixture.HomeClubId) || !currentTeams.Add(fixture.AwayClubId))
+                        throw new FormatException("Saved knockout round contains duplicate teams.");
+                if (Byes.Any(id => currentTeams.Contains(id)))
+                    throw new FormatException("A club cannot have both a knockout fixture and a bye.");
+                if (IsComplete)
+                {
+                    if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
+                        CompletedFixtures.Length != Participants.Length - 1 ||
+                        CurrentFixtures.Length != 0 || Byes.Length != 0 ||
+                        CompletedFixtures.Last().WinnerClubId != WinnerClubId)
+                        throw new FormatException("Completed knockout competition is missing its winner or final.");
+                }
+                else if (!string.IsNullOrWhiteSpace(WinnerClubId))
+                    throw new FormatException("An unfinished knockout competition cannot have a winner.");
+            }
+
+            public KnockoutCompetitionSeason Restore(GeneratedFootballWorld world)
+            {
+                if (world == null) throw new ArgumentNullException(nameof(world));
+                if (Participants.Any(id => !world.Clubs.ContainsKey(id)))
+                    throw new FormatException("Saved knockout competition references an unknown club.");
+                var competition = new KnockoutCompetitionSeason(CompetitionId, world,
+                    SeasonNumber, Participants, 0);
+                competition.RestoreState(CurrentRound, IsComplete, WinnerClubId, Byes,
+                    CurrentFixtures.Select(item => item.Restore(world)),
+                    CompletedFixtures.Select(item => item.Restore(world)));
+                return competition;
+            }
+        }
+
+        [Serializable]
+        public sealed class ChampionsLeagueData
+        {
+            public int SeasonNumber;
+            public string[] Participants, PlayoffQualifiers;
+            public int[] PlayedLeagueRounds;
+            public ChampionsLeagueMatchData[] LeagueResults;
+            public KnockoutData Playoff, Knockout;
+
+            public static ChampionsLeagueData Capture(ChampionsLeagueSeason season) =>
+                new ChampionsLeagueData
+                {
+                    SeasonNumber = season.SeasonNumber,
+                    Participants = season.Participants.ToArray(),
+                    PlayoffQualifiers = season.PlayoffQualifiers.ToArray(),
+                    PlayedLeagueRounds = season.PlayedLeagueRounds.OrderBy(value => value).ToArray(),
+                    LeagueResults = season.LeagueResults.OrderBy(pair => pair.Key)
+                        .Select(pair => ChampionsLeagueMatchData.Capture(pair.Key, pair.Value)).ToArray(),
+                    Playoff = season.Playoff == null ? null : KnockoutData.Capture(season.Playoff),
+                    Knockout = season.Knockout == null ? null : KnockoutData.Capture(season.Knockout)
+                };
+
+            public void Validate(int expectedSeason)
+            {
+                if (SeasonNumber != expectedSeason || Participants == null || Participants.Length != 24 ||
+                    Participants.Distinct(StringComparer.Ordinal).Count() != 24 ||
+                    Participants.Any(string.IsNullOrWhiteSpace) || PlayoffQualifiers == null ||
+                    PlayedLeagueRounds == null || LeagueResults == null)
+                    throw new FormatException("Saved Champions League metadata is invalid.");
+                var participantSet = new HashSet<string>(Participants, StringComparer.Ordinal);
+                var schedule = LeagueScheduleGenerator.CreateDoubleRoundRobin(Participants)
+                    .Where(item => item.Round <= ChampionsLeagueSeason.LeaguePhaseRounds).ToList();
+                var resultIndexes = new HashSet<int>();
+                var resultsByRound = new Dictionary<int, int>();
+                var table = new LeagueTable();
+                foreach (string id in Participants) table.AddClub(id);
+                foreach (ChampionsLeagueMatchData item in LeagueResults)
+                {
+                    if (item == null || item.FixtureIndex < 0 || item.FixtureIndex >= schedule.Count ||
+                        !resultIndexes.Add(item.FixtureIndex))
+                        throw new FormatException("Saved Champions League result index is invalid or duplicated.");
+                    LeagueFixture fixture = schedule[item.FixtureIndex];
+                    item.Result.Validate(fixture.HomeClubId, fixture.AwayClubId);
+                    if (!participantSet.Contains(item.Result.HomeClubId) ||
+                        !participantSet.Contains(item.Result.AwayClubId))
+                        throw new FormatException("Saved Champions League result references a foreign club.");
+                    if (!PlayedLeagueRounds.Contains(fixture.Round))
+                        throw new FormatException("Saved Champions League result belongs to an unplayed round.");
+                    resultsByRound[fixture.Round] = resultsByRound.TryGetValue(fixture.Round, out int count) ? count + 1 : 1;
+                    table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId,
+                        item.Result.HomeGoals, item.Result.AwayGoals);
+                }
+                var played = new HashSet<int>();
+                foreach (int round in PlayedLeagueRounds)
+                    if (round < 1 || round > ChampionsLeagueSeason.LeaguePhaseRounds || !played.Add(round) ||
+                        !resultsByRound.TryGetValue(round, out int count) || count != 12)
+                        throw new FormatException("Saved Champions League league round is invalid or incomplete.");
+                if (LeagueResults.Length != played.Count * 12)
+                    throw new FormatException("Saved Champions League result count does not match completed rounds.");
+
+                if (Playoff == null)
+                {
+                    if (Knockout != null || PlayoffQualifiers.Length != 0)
+                        throw new FormatException("Champions League knockout stages exist before the playoff.");
+                }
+                else
+                {
+                    if (played.Count != ChampionsLeagueSeason.LeaguePhaseRounds)
+                        throw new FormatException("Champions League playoff cannot begin before the league phase ends.");
+                    Playoff.Validate(expectedSeason, "champions_league_playoff", 16);
+                    if (Playoff.CompletedFixtures.Length != 8 || Knockout == null ||
+                        PlayoffQualifiers.Length != 12 ||
+                        PlayoffQualifiers.Distinct(StringComparer.Ordinal).Count() != 12)
+                        throw new FormatException("Champions League playoff output is invalid.");
+                    List<string> expectedPlayoffTeams = table.Standings.Skip(8).Take(16).Select(item => item.ClubId).ToList();
+                    if (!new HashSet<string>(Playoff.Participants, StringComparer.Ordinal).SetEquals(expectedPlayoffTeams))
+                        throw new FormatException("Champions League playoff entrants do not match the league table.");
+                    List<string> expectedQualifiers = table.Standings.Skip(4).Take(4).Select(item => item.ClubId)
+                        .Concat(Playoff.CompletedFixtures.Select(item => item.WinnerClubId)).ToList();
+                    if (!new HashSet<string>(PlayoffQualifiers, StringComparer.Ordinal).SetEquals(expectedQualifiers))
+                        throw new FormatException("Champions League playoff qualifiers do not match the results.");
+                    Knockout.Validate(expectedSeason, "champions_league_knockout", 16);
+                    List<string> expectedRoundOf16 = table.Standings.Take(4).Select(item => item.ClubId)
+                        .Concat(PlayoffQualifiers).ToList();
+                    if (!new HashSet<string>(Knockout.Participants, StringComparer.Ordinal).SetEquals(expectedRoundOf16))
+                        throw new FormatException("Champions League round-of-16 entrants are invalid.");
+                }
+            }
+
+            public ChampionsLeagueSeason Restore(GeneratedFootballWorld world)
+            {
+                Validate(SeasonNumber);
+                var season = new ChampionsLeagueSeason(world, SeasonNumber, 0);
+                if (!new HashSet<string>(season.Participants, StringComparer.Ordinal)
+                    .SetEquals(Participants))
+                    throw new FormatException("Saved Champions League qualifiers do not match the restored world.");
+                var results = LeagueResults.Select(item =>
+                    new KeyValuePair<int, MatchDayResult>(item.FixtureIndex, item.Result.Restore(world))).ToList();
+                season.RestoreState(PlayedLeagueRounds, results,
+                    Playoff == null ? null : Playoff.Restore(world),
+                    Knockout == null ? null : Knockout.Restore(world), PlayoffQualifiers);
+                return season;
+            }
+        }
+
+        [Serializable]
+        public sealed class ChampionsLeagueMatchData
+        {
+            public int FixtureIndex;
+            public MatchDayResultData Result;
+
+            public static ChampionsLeagueMatchData Capture(int index, MatchDayResult result) =>
+                new ChampionsLeagueMatchData
+                {
+                    FixtureIndex = index,
+                    Result = MatchDayResultData.Capture(index, result)
+                };
+        }
+
+        [Serializable]
         public sealed class DomesticCupData
         {
             public string CountryId, CompetitionId, WinnerClubId;
