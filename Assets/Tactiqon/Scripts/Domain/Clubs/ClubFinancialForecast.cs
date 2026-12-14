@@ -4,7 +4,7 @@ namespace Tactiqon.Domain.Clubs
 {
     /// <summary>
     /// Conservative monthly cash-flow estimate based on recurring sponsor instalments,
-    /// current player and staff wages, and fixed stadium operating costs.
+    /// current player and staff wages, stadium operations, and preventive maintenance when due.
     /// Variable matchday, transfer and prize income is intentionally excluded.
     /// </summary>
     public sealed class ClubFinancialForecast
