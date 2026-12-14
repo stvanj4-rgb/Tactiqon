@@ -198,8 +198,8 @@ namespace Tactiqon.Simulation.Matches
                 MatchTeamStatistics awayStats = _away.CreateStatistics(100 - homePossession);
                 _home.Club.Dynamics.RecordSharedMatch(_home.AllMatchPlayers);
                 _away.Club.Dynamics.RecordSharedMatch(_away.AllMatchPlayers);
-                _home.Club.Dynamics.RecordMatchResult(_home.Goals, _away.Goals);
-                _away.Club.Dynamics.RecordMatchResult(_away.Goals, _home.Goals);
+                _home.Club.Dynamics.RecordMatchResult(_home.Goals, _away.Goals, _home.AllMatchPlayers);
+                _away.Club.Dynamics.RecordMatchResult(_away.Goals, _home.Goals, _away.AllMatchPlayers);
                 _home.Club.Dynamics.RecalculateChemistry(_home.Club.Squads.GetAllPlayers());
                 _away.Club.Dynamics.RecalculateChemistry(_away.Club.Squads.GetAllPlayers());
                 Result = new MatchDayResult(_home.Club.Id, _away.Club.Id, _home.Goals, _away.Goals,
