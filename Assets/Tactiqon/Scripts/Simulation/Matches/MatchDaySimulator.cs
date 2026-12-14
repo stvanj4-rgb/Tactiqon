@@ -609,7 +609,8 @@ namespace Tactiqon.Simulation.Matches
                     PlayerConditionEngine.ApplyMatch(player, settings.MatchDate, minutes,
                         effectiveIntensity, settings.Seed ^ StableHash(player.Id));
                 }
-                player.Condition.ApplyMatchdayMorale(minutes, rating, team.Goals > opponent.Goals);
+                player.Condition.ApplyMatchdayMorale(minutes, rating,
+                    team.Goals > opponent.Goals, team.Goals == opponent.Goals);
                 output.Add(new MatchPlayerPerformance(player, minutes, stats.Goals, stats.Assists,
                     stats.YellowCards, stats.RedCards, stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves, rating));
             }
