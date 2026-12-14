@@ -2127,6 +2127,41 @@ namespace Tactiqon.Editor
             Require(invalidContractTermRejected,
                 "Player contract assessment must reject a contract that ends on or before its offer date.");
 
+            var desireKey = new Player("desire_key", "Desire Key", 26,
+                "Central Midfielder", new PlayerAttributes(92, 92, 92, 92, 92, 92, 92));
+            var desireBackup = new Player("desire_backup", "Desire Backup", 25,
+                "Central Midfielder", new PlayerAttributes(55, 55, 55, 55, 55, 55, 55));
+            var desireClub = new Club("desire_club", "Desire FC", "valtorra",
+                new[] { desireKey, desireBackup });
+            DateTime desireDate = new DateTime(2026, 8, 14);
+            PlayerTransferDesireAssessment underusedDesire =
+                PlayerTransferDesireAssessment.Evaluate(desireClub, desireKey, desireDate);
+            Require(underusedDesire.SquadRole == PlayerSquadRole.KeyPlayer &&
+                underusedDesire.ActualSeasonMinutes == 0 &&
+                underusedDesire.InterestScore > 0,
+                "A key player with no recorded minutes must receive a transfer-desire assessment reflecting underuse.");
+
+            for (int appearance = 0; appearance < 14; appearance++)
+                desireKey.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            PlayerTransferDesireAssessment involvedDesire =
+                PlayerTransferDesireAssessment.Evaluate(desireClub, desireKey, desireDate);
+            Require(involvedDesire.ActualSeasonMinutes == 1260 &&
+                involvedDesire.InterestScore < underusedDesire.InterestScore,
+                "Improved playing-time satisfaction must reduce transfer desire.");
+
+            int neutralMorale = desireKey.Condition.Morale;
+            desireKey.Condition.AdjustMorale(-neutralMorale);
+            PlayerTransferDesireAssessment unhappyDesire =
+                PlayerTransferDesireAssessment.Evaluate(desireClub, desireKey, desireDate);
+            desireKey.Condition.AdjustMorale(100);
+            PlayerTransferDesireAssessment happyDesire =
+                PlayerTransferDesireAssessment.Evaluate(desireClub, desireKey, desireDate);
+            Require(unhappyDesire.InterestScore > happyDesire.InterestScore &&
+                unhappyDesire.IsOpenToMove,
+                "Low morale must increase transfer openness without automatically moving the player.");
+            desireKey.Condition.AdjustMorale(neutralMorale - 100);
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261221);
             Club managedClub = world.Clubs["valtorra_t1_c01"];
             Club seller = world.Clubs["valtorra_t5_c01"];
