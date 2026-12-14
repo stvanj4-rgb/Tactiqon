@@ -2228,6 +2228,12 @@ namespace Tactiqon.Editor
             Require(outreachMarket.GenerateAgentMarketOutreach(
                     outreachManagedClubId, outreachDate, 20261236, 2, 2).Count == 0,
                 "Agent outreach must respect the same-day cooldown and never duplicate its approaches.");
+            TransferMarketSaveSnapshot outreachSnapshot = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(outreachMarket).ToJson());
+            TransferMarket restoredOutreachMarket = outreachSnapshot.Restore(agentOutreachWorld);
+            Require(restoredOutreachMarket.GenerateAgentMarketOutreach(
+                    outreachManagedClubId, outreachDate, 20261236, 2, 2).Count == 0,
+                "The agent outreach cooldown must survive transfer-market save/load.");
 
             GeneratedFootballWorld transferWorld = FootballWorldGenerator.Generate(20261223);
             Club aiSeller = transferWorld.Clubs["valtorra_t5_c01"];
