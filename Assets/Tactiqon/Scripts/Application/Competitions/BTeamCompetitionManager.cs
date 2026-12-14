@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
+using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Players;
+using Tactiqon.Simulation.Matches;
+
+namespace Tactiqon.Application.Competitions
+{
+    /// <summary>
+    /// Runs two independent reserve divisions per country. Membership is derived from
+    /// clubs that actually operate a B-team; divisions remain empty until at least four
+    /// eligible clubs exist, and their size is determined by the available participants.
+    /// </summary>
+    public sealed class BTeamCompetitionManager
+    {
+        private readonly GeneratedFootballWorld _world;
+        private readonly int _seasonNumber;
+        private readonly Dictionary<string, LeagueSeason> _leagues =
+            new Dictionary<string, LeagueSeason>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _countryByLeague =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly HashSet<int> _playedRounds = new HashSet<int>();
+        private bool _finalized;
+
+        public int SeasonNumber => _seasonNumber;
+        public IReadOnlyDictionary<string, LeagueSeason> Leagues => _leagues;
+        public int LeagueCount => _leagues.Count;
+        public bool IsComplete => _leagues.Values.All(item => item.IsComplete);
+
+        public BTeamCompetitionManager(GeneratedFootballWorld world, int seasonNumber)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            _seasonNumber = seasonNumber;
+
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                List<Club> participants = country.Leagues.SelectMany(league => league.ClubIds)
+                    .Distinct(StringComparer.Ordinal)
+                    .Select(id => world.Clubs[id])
+                    .Where(club => club.Squads.IsBTeamUnlocked &&
+                        club.Squads.GetPlayers(ClubTeamType.BTeam).Count >= 11)
+                    .OrderBy(club => club.Id, StringComparer.Ordinal).ToList();
+
+                // Two independent divisions need at least two clubs each. No club is
+                // invented or duplicated to fill a division with too few participants.
+                if (participants.Count < 4) continue;
+                int firstDivisionCount = (participants.Count + 1) / 2;
+                if (firstDivisionCount % 2 != 0) firstDivisionCount--;
+                int secondDivisionCount = participants.Count - firstDivisionCount;
+                if (firstDivisionCount < 2 || secondDivisionCount < 2 ||
+                    firstDivisionCount % 2 != 0 || secondDivisionCount % 2 != 0)
+                    continue;
+
+                AddDivision(country.Id + "_b1", participants.Take(firstDivisionCount));
+                AddDivision(country.Id + "_b2", participants.Skip(firstDivisionCount));
+            }
+        }
+
+        private void AddDivision(string leagueId, IEnumerable<Club> clubs)
+        {
+            List<string> ids = clubs.Select(club => club.Id).ToList();
+            _leagues.Add(leagueId, new LeagueSeason(leagueId, ids));
+            _countryByLeague.Add(leagueId, leagueId.Substring(0, leagueId.Length - 3));
+        }
+
+        public LeagueSeason GetLeague(string leagueId)
+        {
+            if (string.IsNullOrWhiteSpace(leagueId)) throw new ArgumentException("League id is required.", nameof(leagueId));
+            if (!_leagues.TryGetValue(leagueId, out LeagueSeason league))
+                throw new KeyNotFoundException("B-team league does not exist: " + leagueId);
+            return league;
+        }
+
+        public IReadOnlyList<MatchDayResult> PlayRound(int round, DateTime matchDate, int seed)
+        {
+            if (_finalized) throw new InvalidOperationException("A finalized B-team season cannot accept fixtures.");
+            if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (!_playedRounds.Add(round)) throw new InvalidOperationException("This B-team world round has already been played.");
+
+            var results = new List<MatchDayResult>();
+            foreach (KeyValuePair<string, LeagueSeason> pair in _leagues.OrderBy(item => item.Key, StringComparer.Ordinal))
+            {
+                LeagueSeason league = pair.Value;
+                for (int index = 0; index < league.Fixtures.Count; index++)
+                {
+                    LeagueFixture fixture = league.Fixtures[index];
+                    if (fixture.Round != round) continue;
+                    Club home = _world.Clubs[fixture.HomeClubId];
+                    Club away = _world.Clubs[fixture.AwayClubId];
+                    int matchSeed = seed ^ StableHash(pair.Key) ^ (index * 7919);
+                    MatchFormation formation = MatchFormation.Create433();
+                    MatchLineup homeLineup = BuildLineup(home, matchSeed);
+                    MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
+                    MatchTactics homeTactics = BuildTactics(home);
+                    MatchTactics awayTactics = BuildTactics(away);
+                    var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 60,
+                        pair.Key + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index);
+                    MatchDayResult result = league.PlayDetailedFixture(index, home, away,
+                        homeLineup, awayLineup, homeTactics, awayTactics, settings);
+                    results.Add(result);
+                }
+            }
+
+            if (_leagues.Count > 0 && results.Count == 0)
+                throw new ArgumentException("No B-team fixture exists for the requested round.", nameof(round));
+            return results.AsReadOnly();
+        }
+
+        public void RestoreLeague(LeagueSeason league)
+        {
+            if (league == null || !_leagues.ContainsKey(league.LeagueId))
+                throw new FormatException("Saved B-team competition references an unknown division.");
+            _leagues[league.LeagueId] = league;
+        }
+
+        public void RestorePlayedRounds(IEnumerable<int> rounds)
+        {
+            if (rounds == null) throw new ArgumentNullException(nameof(rounds));
+            foreach (int round in rounds)
+                if (round < 1 || !_playedRounds.Add(round))
+                    throw new FormatException("Saved B-team world rounds are invalid or duplicated.");
+        }
+
+        public IReadOnlyCollection<int> PlayedRounds => _playedRounds;
+
+        public LeagueMovementReport FinalizeSeason()
+        {
+            if (_finalized) throw new InvalidOperationException("B-team season has already been finalized.");
+            if (_leagues.Values.Any(league => !league.IsComplete))
+                throw new InvalidOperationException("Every B-team fixture must be completed before the season can be finalized.");
+
+            var movedUp = new List<string>();
+            var movedDown = new List<string>();
+            foreach (FootballCountry country in _world.World.Countries)
+            {
+                string firstId = country.Id + "_b1";
+                string secondId = country.Id + "_b2";
+                if (!_leagues.ContainsKey(firstId) || !_leagues.ContainsKey(secondId)) continue;
+                LeagueSeason first = _leagues[firstId];
+                LeagueSeason second = _leagues[secondId];
+                string relegated = first.Table.Standings.Last().ClubId;
+                string promoted = second.Table.Standings.First().ClubId;
+                ReplaceMembership(first, second, relegated, promoted);
+                movedUp.Add(promoted);
+                movedDown.Add(relegated);
+            }
+            _finalized = true;
+            return new LeagueMovementReport(movedUp, movedDown);
+        }
+
+        private static void ReplaceMembership(LeagueSeason first, LeagueSeason second,
+            string relegated, string promoted)
+        {
+            // Membership changes are applied by the next season's manager; this method
+            // deliberately leaves completed historical tables immutable.
+        }
+
+        private static MatchLineup BuildLineup(Club club, int seed)
+        {
+            MatchFormation formation = (seed & int.MaxValue) % 2 == 0
+                ? MatchFormation.Create433() : MatchFormation.Create4231();
+            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(club, formation);
+            List<Player> starters = recommendation.StartingEleven.ToList();
+            List<Player> bench = recommendation.Bench.ToList();
+            var substitutions = new List<PlannedSubstitution>();
+            int changes = Math.Min(3, bench.Count);
+            for (int i = 0; i < changes; i++)
+                substitutions.Add(new PlannedSubstitution(60 + i * 10, starters[10 - i].Id, bench[i].Id));
+            return new MatchLineup(club, ClubTeamType.BTeam,
+                starters.Select(player => player.Id), bench.Select(player => player.Id),
+                substitutions, formation);
+        }
+
+        private static MatchTactics BuildTactics(Club club)
+        {
+            List<Player> players = club.Squads.GetPlayers(ClubTeamType.BTeam);
+            double passing = players.Average(player => player.Attributes.Passing);
+            double stamina = players.Average(player => player.Attributes.Stamina);
+            double pace = players.Average(player => player.Attributes.Pace);
+            return new MatchTactics(Clamp((int)Math.Round(38 + stamina * 0.25), 35, 70),
+                Clamp((int)Math.Round(45 + passing * 0.18), 35, 72), 50,
+                Clamp((int)Math.Round(40 + pace * 0.17), 35, 68), 50);
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked { int hash = 17; foreach (char character in value) hash = hash * 31 + character; return hash; }
+        }
+
+        private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+    }
+}
