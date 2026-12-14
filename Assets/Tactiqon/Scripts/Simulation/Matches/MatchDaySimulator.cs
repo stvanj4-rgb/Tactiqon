@@ -362,9 +362,14 @@ namespace Tactiqon.Simulation.Matches
                             goalkeeper.Attributes.Physical * 0.20 +
                             goalkeeper.Attributes.Technique * 0.20 +
                             goalkeeper.Attributes.Pace * 0.10 +
-                            goalkeeper.Attributes.Stamina * 0.15;
+                            goalkeeper.Attributes.Stamina * 0.15 +
+                            (goalkeeper.MentalAttributes.Anticipation - 50) * 0.04 +
+                            (goalkeeper.MentalAttributes.Concentration - 50) * 0.035 +
+                            (goalkeeper.MentalAttributes.Composure - 50) * 0.025;
                         double shooterQuality = shooter == null ? attacking.AverageAttack :
-                            shooter.Attributes.Shooting * 0.65 + shooter.Attributes.Technique * 0.35;
+                            shooter.Attributes.Shooting * 0.58 + shooter.Attributes.Technique * 0.27 +
+                            shooter.MentalAttributes.Composure * 0.10 +
+                            shooter.MentalAttributes.Decisions * 0.05;
                         double scoringChance = Clamp(0.24 +
                             (shooterQuality - keeperQuality) * 0.003 +
                             (attacking.AverageAttack - defending.AverageDefence) * 0.0012,
