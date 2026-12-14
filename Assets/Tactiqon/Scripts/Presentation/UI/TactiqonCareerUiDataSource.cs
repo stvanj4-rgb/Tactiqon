@@ -396,6 +396,11 @@ namespace Tactiqon.Presentation.UI
         {
             if (_liveMatch != null && !_liveMatch.IsComplete)
                 throw new InvalidOperationException("Finish the current live match before starting another matchday.");
+            if (_liveMatch != null)
+            {
+                _liveMatch = null;
+                _liveMatchSettings = null;
+            }
 
             int fixtureIndex = FindNextFixtureIndex();
             // The active club may finish its domestic league before the continental
