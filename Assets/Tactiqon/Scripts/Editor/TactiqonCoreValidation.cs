@@ -1122,12 +1122,15 @@ namespace Tactiqon.Editor
             var worldCompetitions = new WorldCompetitionManager(progressionWorld, 1);
             Require(worldCompetitions.BTeamCompetitions.LeagueCount == 2,
                 "Four eligible clubs in a country must create two separate B-team divisions.");
+            int seniorClubMatchesBeforeReserveSeason = progressionClub.CompetitionHistory.MatchesPlayed;
             worldCompetitions.BTeamCompetitions.PlayRound(1, new DateTime(2026, 8, 14), 771);
             worldCompetitions.BTeamCompetitions.PlayRound(2, new DateTime(2026, 8, 21), 772);
             Require(worldCompetitions.BTeamCompetitions.Leagues.Values.All(league => league.IsComplete) &&
                     worldCompetitions.BTeamCompetitions.Leagues.Values.All(league =>
                         league.Table.Standings.All(entry => entry.Played == 2)),
                 "B-team divisions must play independent detailed fixtures and maintain their own standings.");
+            Require(progressionClub.CompetitionHistory.MatchesPlayed == seniorClubMatchesBeforeReserveSeason,
+                "B-team results must not inflate the senior club's first-team competition history.");
             WorldCompetitionSaveSnapshot reserveSnapshot =
                 WorldCompetitionSaveSnapshot.Capture(worldCompetitions);
             WorldCompetitionManager restoredCompetitions = reserveSnapshot.Restore(progressionWorld);
