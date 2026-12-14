@@ -19,8 +19,10 @@ namespace Tactiqon.Application.Career
         public LeagueData[] Leagues;
         public LeagueData[] AcademyLeagues;
         public LeagueData[] BTeamLeagues;
+        public DomesticCupData[] DomesticCups;
         public int[] PlayedWorldRounds;
         public int[] PlayedBTeamRounds;
+        public int[] PlayedDomesticCupRounds;
         public bool HasDeferredRound;
         public DeferredRoundData DeferredRound;
         public LiveMatchControllerSaveSnapshot LiveMatch;
@@ -43,8 +45,11 @@ namespace Tactiqon.Application.Career
                 BTeamLeagues = manager.BTeamCompetitions.Leagues.Values
                     .OrderBy(item => item.LeagueId, StringComparer.Ordinal)
                     .Select(LeagueData.Capture).ToArray(),
+                DomesticCups = manager.DomesticCups.Cups.OrderBy(item => item.Key, StringComparer.Ordinal)
+                    .Select(item => DomesticCupData.Capture(item.Key, item.Value)).ToArray(),
                 PlayedWorldRounds = manager.PlayedWorldRounds.OrderBy(value => value).ToArray(),
                 PlayedBTeamRounds = manager.BTeamCompetitions.PlayedRounds.OrderBy(value => value).ToArray(),
+                PlayedDomesticCupRounds = manager.DomesticCups.PlayedRounds.OrderBy(value => value).ToArray(),
                 HasDeferredRound = manager.HasDeferredManagedRound,
                 DeferredRound = manager.HasDeferredManagedRound ? new DeferredRoundData
                 {
@@ -105,6 +110,15 @@ namespace Tactiqon.Application.Career
             }
             if (PlayedBTeamRounds != null)
                 manager.RestorePlayedBTeamRounds(PlayedBTeamRounds);
+            if (DomesticCups != null)
+            {
+                if (DomesticCups.Length != manager.DomesticCups.CupCount)
+                    throw new FormatException("Saved domestic cup count does not match the football world.");
+                foreach (DomesticCupData data in DomesticCups)
+                    manager.RestoreDomesticCup(data.Restore(world));
+            }
+            if (PlayedDomesticCupRounds != null)
+                manager.RestorePlayedDomesticCupRounds(PlayedDomesticCupRounds);
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
@@ -149,6 +163,26 @@ namespace Tactiqon.Application.Career
                     if (round < 1 || !bTeamRounds.Add(round))
                         throw new FormatException("Played B-team rounds contain invalid or duplicate values.");
             }
+            if (DomesticCups != null)
+            {
+                if (DomesticCups.Length != 5)
+                    throw new FormatException("Domestic cup snapshot must contain exactly five national cups.");
+                var cupIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (DomesticCupData cup in DomesticCups)
+                {
+                    if (cup == null) throw new FormatException("Domestic cup snapshot contains an empty cup.");
+                    cup.Validate(SeasonNumber);
+                    if (!cupIds.Add(cup.CountryId))
+                        throw new FormatException("Domestic cup snapshot contains duplicate countries.");
+                }
+            }
+            if (PlayedDomesticCupRounds != null)
+            {
+                var cupRounds = new HashSet<int>();
+                foreach (int round in PlayedDomesticCupRounds)
+                    if (round < 1 || round > 7 || !cupRounds.Add(round))
+                        throw new FormatException("Played domestic cup rounds are invalid or duplicated.");
+            }
             if (AcademyLeagues != null)
             {
                 if (AcademyLeagues.Length != 50)
@@ -182,6 +216,125 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Played world round list contains an invalid or duplicate round.");
                 if (Leagues.Any(league => !league.IsRoundFullyPlayed(round)))
                     throw new FormatException("A completed world round contains an unplayed league fixture.");
+            }
+        }
+
+        [Serializable]
+        public sealed class DomesticCupData
+        {
+            public string CountryId, CompetitionId, WinnerClubId;
+            public int SeasonNumber, CurrentRound;
+            public bool IsComplete;
+            public string[] Participants, Byes;
+            public KnockoutFixtureData[] CurrentFixtures, CompletedFixtures;
+
+            public static DomesticCupData Capture(string countryId, KnockoutCompetitionSeason cup) =>
+                new DomesticCupData
+                {
+                    CountryId = countryId, CompetitionId = cup.CompetitionId,
+                    SeasonNumber = cup.SeasonNumber, CurrentRound = cup.CurrentRound,
+                    IsComplete = cup.IsComplete, WinnerClubId = cup.WinnerClubId,
+                    Participants = cup.InitialParticipants.ToArray(), Byes = cup.SavedByes.ToArray(),
+                    CurrentFixtures = cup.CurrentFixtures.Select(KnockoutFixtureData.Capture).ToArray(),
+                    CompletedFixtures = cup.CompletedFixtures.Select(KnockoutFixtureData.Capture).ToArray()
+                };
+
+            public void Validate(int expectedSeason)
+            {
+                if (string.IsNullOrWhiteSpace(CountryId) ||
+                    CompetitionId != CountryId + "_domestic_cup" ||
+                    SeasonNumber != expectedSeason || CurrentRound < 1 || CurrentRound > 7 ||
+                    Participants == null || Participants.Length != 68 ||
+                    Participants.Any(string.IsNullOrWhiteSpace) ||
+                    Participants.Distinct(StringComparer.Ordinal).Count() != Participants.Length ||
+                    Byes == null || CurrentFixtures == null || CompletedFixtures == null)
+                    throw new FormatException("Saved domestic cup metadata is invalid.");
+                var participantSet = new HashSet<string>(Participants, StringComparer.Ordinal);
+                if (Byes.Any(id => !participantSet.Contains(id)) ||
+                    Byes.Distinct(StringComparer.Ordinal).Count() != Byes.Length ||
+                    CompletedFixtures.Length > 67 || CurrentFixtures.Length > 34)
+                    throw new FormatException("Saved domestic cup bracket contains invalid participants or fixture counts.");
+                foreach (KnockoutFixtureData fixture in CurrentFixtures.Concat(CompletedFixtures))
+                {
+                    if (fixture == null) throw new FormatException("Saved domestic cup contains an empty fixture.");
+                    fixture.Validate(participantSet, expectedSeason, IsComplete);
+                }
+                if (IsComplete)
+                {
+                    if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
+                        CompletedFixtures.Length != 67 || CurrentFixtures.Length != 0 || Byes.Length != 0)
+                        throw new FormatException("Completed domestic cup is missing its winner or final bracket.");
+                }
+                else if (!string.IsNullOrWhiteSpace(WinnerClubId))
+                    throw new FormatException("An unfinished domestic cup cannot have a winner.");
+            }
+
+            public KnockoutCompetitionSeason Restore(GeneratedFootballWorld world)
+            {
+                Validate(SeasonNumber);
+                if (world == null) throw new ArgumentNullException(nameof(world));
+                if (Participants.Any(id => !world.Clubs.ContainsKey(id)))
+                    throw new FormatException("Saved domestic cup references an unknown club.");
+                var cup = new KnockoutCompetitionSeason(CompetitionId, world, SeasonNumber, Participants, 0);
+                cup.RestoreState(CurrentRound, IsComplete, WinnerClubId, Byes,
+                    CurrentFixtures.Select(item => item.Restore(world)),
+                    CompletedFixtures.Select(item => item.Restore(world)));
+                return cup;
+            }
+        }
+
+        [Serializable]
+        public sealed class KnockoutFixtureData
+        {
+            public int Round, Index;
+            public string HomeClubId, AwayClubId, WinnerClubId;
+            public bool DecidedByPenalties;
+            public MatchDayResultData Result;
+
+            public static KnockoutFixtureData Capture(KnockoutFixture fixture) => new KnockoutFixtureData
+            {
+                Round = fixture.Round, Index = fixture.Index,
+                HomeClubId = fixture.HomeClubId, AwayClubId = fixture.AwayClubId,
+                WinnerClubId = fixture.WinnerClubId, DecidedByPenalties = fixture.DecidedByPenalties,
+                Result = fixture.Result == null ? null : MatchDayResultData.Capture(fixture.Index, fixture.Result)
+            };
+
+            public void Validate(HashSet<string> participants, int season, bool cupComplete)
+            {
+                if (Round < 1 || Round > 7 || Index < 0 ||
+                    string.IsNullOrWhiteSpace(HomeClubId) || string.IsNullOrWhiteSpace(AwayClubId) ||
+                    HomeClubId == AwayClubId || !participants.Contains(HomeClubId) ||
+                    !participants.Contains(AwayClubId))
+                    throw new FormatException("Saved knockout fixture identity is invalid.");
+                if (Result == null)
+                {
+                    if (!string.IsNullOrWhiteSpace(WinnerClubId) || DecidedByPenalties || cupComplete)
+                        throw new FormatException("An unplayed knockout fixture contains a result.");
+                }
+                else
+                {
+                    Result.Validate(new[] { new FixtureData
+                    {
+                        Round = Round, Matchday = Round, HomeClubId = HomeClubId,
+                        AwayClubId = AwayClubId
+                    }});
+                    if (Result.FixtureIndex != Index ||
+                        (WinnerClubId != HomeClubId && WinnerClubId != AwayClubId) ||
+                        (DecidedByPenalties && Result.HomeGoals != Result.AwayGoals) ||
+                        (!DecidedByPenalties && Result.HomeGoals == Result.AwayGoals))
+                        throw new FormatException("Saved knockout result or winner is inconsistent.");
+                }
+            }
+
+            public KnockoutFixture Restore(GeneratedFootballWorld world)
+            {
+                var fixture = new KnockoutFixture(Round, Index, HomeClubId, AwayClubId)
+                {
+                    WinnerClubId = WinnerClubId,
+                    DecidedByPenalties = DecidedByPenalties,
+                    Result = Result == null ? null : Result.Restore(world)
+                };
+                return fixture;
             }
         }
 
