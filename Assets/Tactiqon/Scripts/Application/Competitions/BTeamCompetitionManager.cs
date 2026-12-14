@@ -105,8 +105,6 @@ namespace Tactiqon.Application.Competitions
                 }
             }
 
-            if (_leagues.Count > 0 && results.Count == 0)
-                throw new ArgumentException("No B-team fixture exists for the requested round.", nameof(round));
             return results.AsReadOnly();
         }
 
