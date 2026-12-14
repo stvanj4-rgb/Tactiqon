@@ -1775,6 +1775,32 @@ namespace Tactiqon.Editor
 
         private static void ValidateAiTransferInterest()
         {
+            Player recruitmentTarget = new Player("recruitment_target", "Recruitment Target", 24,
+                "Central Midfielder", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            var weakRolePlayers = new[]
+            {
+                new Player("weak_mid_1", "Weak Midfielder One", 25, "Central Midfielder",
+                    new PlayerAttributes(40, 40, 40, 40, 40, 40, 40)),
+                new Player("weak_mid_2", "Weak Midfielder Two", 25, "Central Midfielder",
+                    new PlayerAttributes(45, 45, 45, 45, 45, 45, 45)),
+                new Player("strong_def_1", "Strong Defender One", 25, "Centre Back",
+                    new PlayerAttributes(95, 95, 95, 95, 95, 95, 95))
+            };
+            var strongRolePlayers = new[]
+            {
+                new Player("strong_mid_1", "Strong Midfielder One", 25, "Central Midfielder",
+                    new PlayerAttributes(90, 90, 90, 90, 90, 90, 90)),
+                new Player("strong_mid_2", "Strong Midfielder Two", 25, "Central Midfielder",
+                    new PlayerAttributes(90, 90, 90, 90, 90, 90, 90)),
+                new Player("weak_def_1", "Weak Defender One", 25, "Centre Back",
+                    new PlayerAttributes(40, 40, 40, 40, 40, 40, 40))
+            };
+            var weakRoleClub = new Club("weak_role_recruitment", "Weak Role FC", "valtorra", weakRolePlayers);
+            var strongRoleClub = new Club("strong_role_recruitment", "Strong Role FC", "valtorra", strongRolePlayers);
+            Require(TransferMarket.CalculateAiRecruitmentFit(weakRoleClub, recruitmentTarget, 70) >
+                    TransferMarket.CalculateAiRecruitmentFit(strongRoleClub, recruitmentTarget, 70),
+                "AI recruitment must compare a target with players in the same position, not unrelated squad roles.");
+
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261221);
             Club managedClub = world.Clubs["valtorra_t1_c01"];
             Club seller = world.Clubs["valtorra_t5_c01"];
