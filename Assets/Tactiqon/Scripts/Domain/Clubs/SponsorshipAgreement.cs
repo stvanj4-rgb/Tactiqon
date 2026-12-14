@@ -45,10 +45,26 @@ namespace Tactiqon.Domain.Clubs
 
         public bool IsActive(DateTime date) => date.Date >= StartDate && date.Date <= EndDate;
 
+        /// <summary>
+        /// Returns the scheduled instalment for a calendar month, distributing any
+        /// annual-value remainder across the first months of each contract year.
+        /// This guarantees that twelve consecutive active monthly instalments add
+        /// up to the exact annual contract value.
+        /// </summary>
+        internal long GetScheduledMonthlyPayment(DateTime date)
+        {
+            if (!IsActive(date)) return 0;
+            int monthsSinceStart = (date.Year - StartDate.Year) * 12 + date.Month - StartDate.Month;
+            int monthInContractYear = monthsSinceStart % 12;
+            long instalment = AnnualValue / 12;
+            if (monthInContractYear < AnnualValue % 12) instalment++;
+            return instalment;
+        }
+
         public long GetMonthlyPayment(DateTime date)
         {
-            if (!IsActive(date) || (_lastPaidYear == date.Year && _lastPaidMonth == date.Month)) return 0;
-            return AnnualValue / 12;
+            if (_lastPaidYear == date.Year && _lastPaidMonth == date.Month) return 0;
+            return GetScheduledMonthlyPayment(date);
         }
 
         internal void MarkMonthlyPayment(DateTime date)
