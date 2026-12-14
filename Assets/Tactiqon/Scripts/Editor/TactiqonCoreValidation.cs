@@ -59,6 +59,7 @@ namespace Tactiqon.Editor
                 ValidatePlayerLoans();
                 ValidatePlayerClubRequests();
                 ValidatePlayerRelationships();
+                ValidateClubLeadershipHierarchy();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
                 ValidateStaffSeasonalDevelopment();
@@ -3108,6 +3109,36 @@ namespace Tactiqon.Editor
             Require(restoredBond != null && restoredBond.Affinity == bond.Affinity &&
                     restoredBond.SharedAppearances == bond.SharedAppearances,
                 "Player relationships must survive full career save/load.");
+        }
+
+        private static void ValidateClubLeadershipHierarchy()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261231);
+            Club club = world.Clubs["valtorra_t1_c01"];
+            List<Player> squad = club.Squads.GetAllPlayers().Where(player => player.IsActive).ToList();
+            List<Player> leaders = squad.OrderByDescending(player => player.MentalAttributes.Leadership)
+                .ThenBy(player => player.Id, StringComparer.Ordinal).Take(5).ToList();
+            Require(leaders.Count == 5, "A full senior leadership group requires five available players.");
+            club.Dynamics.SetCaptain(leaders[0].Id, squad);
+            club.Dynamics.SetViceCaptain(leaders[1].Id, squad);
+            club.Dynamics.SetLeadershipGroup(leaders.Select(player => player.Id), squad);
+            Require(club.Dynamics.CaptainPlayerId == leaders[0].Id &&
+                    club.Dynamics.ViceCaptainPlayerId == leaders[1].Id &&
+                    club.Dynamics.LeadershipGroupPlayerIds.Count == 5 &&
+                    club.Dynamics.LeadershipStrength >= 1,
+                "Captain, vice-captain and the five-player leadership group must be assigned consistently.");
+            int moraleBefore = club.Dynamics.TeamMorale;
+            club.Dynamics.RecordMatchResult(0, 1, squad);
+            int expectedChange = club.Dynamics.LeadershipStrength >= 75 ? -2 : -3;
+            Require(club.Dynamics.TeamMorale == Math.Max(0, moraleBefore + expectedChange),
+                "A strong leadership group must help the squad respond to a defeat.");
+            string json = FootballWorldSaveSnapshot.Capture(world).ToJson();
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(json).RestoreWorld();
+            Club restoredClub = restored.Clubs[club.Id];
+            Require(restoredClub.Dynamics.CaptainPlayerId == leaders[0].Id &&
+                    restoredClub.Dynamics.ViceCaptainPlayerId == leaders[1].Id &&
+                    restoredClub.Dynamics.LeadershipGroupPlayerIds.Count == 5,
+                "The full club leadership hierarchy must survive career save/load.");
         }
 
         private static Player CreateValidationPlayer(string id, int age)
