@@ -14,14 +14,34 @@ namespace Tactiqon.Domain.Players
         public static int GetPositionRating(Player player, string position)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
+            return GetPositionRating(player.Attributes, player.MentalAttributes, position);
+        }
+
+        /// <summary>
+        /// Estimates a player's positional rating if their current technical attributes
+        /// reach their individually generated development estimates. This is not a guaranteed cap.
+        /// </summary>
+        public static int GetEstimatedPotential(Player player)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            PlayerDevelopmentProfile potential = player.DevelopmentProfile;
+            var attributes = new PlayerAttributes(
+                potential.PacePotential, potential.ShootingPotential, potential.PassingPotential,
+                potential.TechniquePotential, potential.DefendingPotential,
+                potential.PhysicalPotential, potential.StaminaPotential);
+            return GetPositionRating(attributes, player.MentalAttributes, player.PrimaryPosition);
+        }
+
+        private static int GetPositionRating(PlayerAttributes a, PlayerMentalAttributes m, string position)
+        {
+            if (a == null) throw new ArgumentNullException(nameof(a));
+            if (m == null) throw new ArgumentNullException(nameof(m));
             if (string.IsNullOrWhiteSpace(position)) throw new ArgumentException("Position is required.", nameof(position));
-            PlayerAttributes a = player.Attributes;
             double pace = a.Pace, shooting = a.Shooting, passing = a.Passing;
             double technique = a.Technique, defending = a.Defending, physical = a.Physical, stamina = a.Stamina;
             string role = position.Trim().ToLowerInvariant();
             double core;
             double mental;
-            PlayerMentalAttributes m = player.MentalAttributes;
 
             if (role.Contains("goalkeeper"))
             {
