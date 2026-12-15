@@ -3422,6 +3422,35 @@ namespace Tactiqon.Editor
                     !calendarUi.HasLiveMatch &&
                     calendarUi.LastMatchdayMatchCount == expectedRestWeekMatches,
                 "A scheduled rest week must advance the world calendar without inventing a managed fixture or blocking later rounds.");
+
+            GeneratedFootballWorld gapWorld = FootballWorldGenerator.Generate(20270230);
+            string gapClubId = gapWorld.World.Countries.First().Leagues.First().ClubIds.First();
+            var gapCompetitions = new WorldCompetitionManager(gapWorld, 1);
+            LeagueDefinition gapDefinition = gapWorld.World.Countries.SelectMany(country => country.Leagues)
+                .Single(item => item.ClubIds.Contains(gapClubId));
+            LeagueSeason gapLeague = gapCompetitions.GetLeague(gapDefinition.Id);
+            int playedEarlierFixtureIndex = gapLeague.Fixtures
+                .Select((fixture, index) => new { fixture, index })
+                .Where(item => item.fixture.Round == 1 &&
+                    (item.fixture.HomeClubId == gapClubId || item.fixture.AwayClubId == gapClubId))
+                .Select(item => item.index).Single();
+            gapLeague.PlayFixture(playedEarlierFixtureIndex,
+                new MatchSimulationSettings(20270230 ^ playedEarlierFixtureIndex, 1.0, 1.0));
+            var gapCareer = new CareerState("career_rest_week_gap_validation",
+                gapClubId, new DateTime(2026, 8, 15));
+            var gapUi = new TactiqonCareerUiDataSource(gapWorld, gapClubId,
+                gapCompetitions, gapCareer);
+            Require(gapUi.NextMatchdayLabel.Contains("Volný týden"),
+                "A future managed fixture must not be pulled forward into an earlier scheduled rest week.");
+            int expectedGapWeekMatches = gapCompetitions.Leagues.Values.Sum(league =>
+                league.Fixtures.Count((fixture, index) =>
+                    fixture.Round == 1 && !league.IsFixturePlayed(index)));
+            gapUi.PlayNextMatchday();
+            Require(gapCompetitions.IsRoundPlayed(1) &&
+                    gapCompetitions.GetNextWorldRound() == 2 &&
+                    !gapUi.HasLiveMatch &&
+                    gapUi.LastMatchdayMatchCount == expectedGapWeekMatches,
+                "The career calendar must finish a rest week before opening the managed club's later fixture.");
         }
 
         private static void ValidateDeferredLiveWorldRound()
