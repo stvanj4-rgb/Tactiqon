@@ -68,7 +68,7 @@ namespace Tactiqon.Simulation.Players
                     IndividualTrainingBonus(profile.TrainingFocus, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier));
 
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating,
-                profile.TrainingFocus);
+                profile.TrainingFocus, minutesPlayed);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
                 mentalBefore, player.MentalAttributes.Clone(), declining);
         }
