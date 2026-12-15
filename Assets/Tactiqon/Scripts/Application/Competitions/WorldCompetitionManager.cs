@@ -367,7 +367,9 @@ namespace Tactiqon.Application.Competitions
 
         public int GetNextWorldRound()
         {
-            return _playedWorldRounds.Count == 0 ? 1 : _playedWorldRounds.Max() + 1;
+            for (int round = 1; round <= 35; round++)
+                if (!_playedWorldRounds.Contains(round)) return round;
+            return 36;
         }
 
         public bool HasScheduledRound(int round)
