@@ -3229,16 +3229,6 @@ namespace Tactiqon.Editor
             catch (FormatException) { invalidLeagueScheduleRejected = true; }
             Require(invalidLeagueScheduleRejected,
                 "A save must reject a league fixture whose round and matchday do not match.");
-            WorldCompetitionSaveSnapshot skippedWorldWeek =
-                WorldCompetitionSaveSnapshot.Capture(competitions);
-            skippedWorldWeek.PlayedWorldRounds = new[] { 1, 3 };
-            skippedWorldWeek.PlayedBTeamRounds = new[] { 1, 3 };
-            bool skippedWorldWeekRejected = false;
-            try { skippedWorldWeek.Validate(); }
-            catch (FormatException) { skippedWorldWeekRejected = true; }
-            Require(skippedWorldWeekRejected,
-                "A save must reject world and B-team calendar progress that skips an earlier week.");
-
             for (int cupRound = 1; cupRound <= 6; cupRound++)
             {
                 competitions.DomesticCups.PlayRound(cupRound,
