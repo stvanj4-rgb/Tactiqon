@@ -481,6 +481,20 @@ namespace Tactiqon.Editor
                     restoredChampionsSeason.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
                 "Champions League, domestic cups, reserve and academy competition state must survive a complete world competition save/load.");
 
+            FootballCountry seniorTestCountry = world.World.Countries[0];
+            LeagueDefinition seniorTestLeague = seniorTestCountry.Leagues[0];
+            string originalSeniorClubId = seniorTestLeague.ClubIds[0];
+            string foreignSeniorClubId = world.Clubs.Values
+                .First(club => club.CountryId != seniorTestCountry.Id).Id;
+            seniorTestLeague.ClubIds[0] = foreignSeniorClubId;
+            bool inconsistentSeniorFinalizeRejected = false;
+            try { competitions.ValidateCanFinalizeSeason(); }
+            catch (InvalidOperationException) { inconsistentSeniorFinalizeRejected = true; }
+            seniorTestLeague.ClubIds[0] = originalSeniorClubId;
+            Require(inconsistentSeniorFinalizeRejected && !world.IsSeasonProcessed(1) &&
+                    seniorTestLeague.ClubIds[0] == originalSeniorClubId,
+                "Invalid senior league membership must be rejected before any player development or league transition mutates the world.");
+
             FootballCountry reserveTestCountry = world.World.Countries[0];
             string reserveFirstId = reserveTestCountry.Id + "_b1";
             string reserveSecondId = reserveTestCountry.Id + "_b2";
