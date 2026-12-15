@@ -1,7 +1,7 @@
 using System;
 namespace Tactiqon.Domain.Clubs
 {
-    public enum StaffRole { HeadCoach, AssistantCoach, GoalkeepingCoach, FitnessCoach, Physio, Scout, DirectorOfFootball, Analyst }
+    public enum StaffRole { HeadCoach, AssistantCoach, GoalkeepingCoach, FitnessCoach, Physio, Scout, DirectorOfFootball, Analyst, YouthCoach }
     public sealed class ClubStaffMember
     {
         public string Id { get; }
