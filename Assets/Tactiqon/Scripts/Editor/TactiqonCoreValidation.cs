@@ -990,8 +990,13 @@ namespace Tactiqon.Editor
             restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
             Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Passing,
                 "Player snapshots must preserve the selected individual training focus.");
+            player.DevelopmentProfile.SetTrainingFocus(PlayerTrainingFocus.Adaptability);
+            captured = PlayerSaveSnapshot.Capture(player);
+            restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
+            Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Adaptability,
+                "Player snapshots must preserve mental training-focus enum values.");
             string legacyFocusJson = captured.ToJson();
-            const string focusJsonToken = ",\"TrainingFocus\":3";
+            const string focusJsonToken = ",\"TrainingFocus\":18";
             Require(legacyFocusJson.Contains(focusJsonToken),
                 "Player save JSON must include the selected training focus.");
             legacyFocusJson = legacyFocusJson.Replace(focusJsonToken, string.Empty);
@@ -1552,18 +1557,32 @@ namespace Tactiqon.Editor
                     paceFocus.Attributes.Stamina >= balancedFocus.Attributes.Stamina,
                 "An individual focus must accelerate its selected attribute without suppressing the others.");
 
+            Player balancedMentalFocus = CreateValidationPlayer("mental_focus_growth", 19);
+            Player focusedMental = CreateValidationPlayer("mental_focus_growth", 19);
+            focusedMental.DevelopmentProfile.SetTrainingFocus(PlayerTrainingFocus.Decisions);
+            PlayerDevelopmentEngine.AdvanceSeason(balancedMentalFocus, 0, 100, 7.2m, 25);
+            PlayerDevelopmentEngine.AdvanceSeason(focusedMental, 0, 100, 7.2m, 25);
+            Require(focusedMental.MentalAttributes.Decisions > balancedMentalFocus.MentalAttributes.Decisions &&
+                    focusedMental.MentalAttributes.Professionalism == balancedMentalFocus.MentalAttributes.Professionalism &&
+                    focusedMental.MentalAttributes.Ambition == balancedMentalFocus.MentalAttributes.Ambition &&
+                    focusedMental.MentalAttributes.Loyalty == balancedMentalFocus.MentalAttributes.Loyalty &&
+                    focusedMental.MentalAttributes.Temperament == balancedMentalFocus.MentalAttributes.Temperament,
+                "Mental training focus must accelerate a trainable football skill without altering stable personality traits.");
+
             Player trackedPlayer = CreateValidationPlayer("development_history_validation", 19);
             var trackedClub = new Club("development_history_club", "Development History FC",
                 "valtorra", new[] { trackedPlayer });
             int trackedOvrBefore = trackedPlayer.OverallRating;
             PlayerAttributes trackedAttributesBefore = trackedPlayer.Attributes;
+            PlayerMentalAttributes trackedMentalBefore = trackedPlayer.MentalAttributes.Clone();
             ClubSeasonProcessor.Process(trackedClub, 1, 20261242);
             Require(trackedPlayer.DevelopmentHistory.Count == 1 &&
                     trackedPlayer.DevelopmentHistory[0].SeasonNumber == 1 &&
                     trackedPlayer.DevelopmentHistory[0].PreviousAge == 19 &&
                     trackedPlayer.DevelopmentHistory[0].NewAge == 20 &&
                     trackedPlayer.DevelopmentHistory[0].PreviousOverallRating == trackedOvrBefore &&
-                    trackedPlayer.DevelopmentHistory[0].PreviousAttributes.Pace == trackedAttributesBefore.Pace,
+                    trackedPlayer.DevelopmentHistory[0].PreviousAttributes.Pace == trackedAttributesBefore.Pace &&
+                    trackedPlayer.DevelopmentHistory[0].PreviousMentalAttributes.Decisions == trackedMentalBefore.Decisions,
                 "A completed club season must create an accurate immutable player development-history entry.");
             Player trackedRestored = PlayerSaveSnapshot.FromJson(
                 PlayerSaveSnapshot.Capture(trackedPlayer).ToJson()).RestorePlayer();
@@ -1576,7 +1595,9 @@ namespace Tactiqon.Editor
                     trackedRestored.DevelopmentHistory[0].TrainingFocus ==
                         trackedPlayer.DevelopmentHistory[0].TrainingFocus &&
                     trackedRestored.DevelopmentHistory[0].NewAttributes.Pace ==
-                        trackedPlayer.DevelopmentHistory[0].NewAttributes.Pace,
+                        trackedPlayer.DevelopmentHistory[0].NewAttributes.Pace &&
+                    trackedRestored.DevelopmentHistory[0].NewMentalAttributes.Decisions ==
+                        trackedPlayer.DevelopmentHistory[0].NewMentalAttributes.Decisions,
                 "Player development history must preserve seasonal attribute and OVR changes through save/load.");
 
             GeneratedFootballWorld focusWorld = FootballWorldGenerator.Generate(20261241);
