@@ -1412,6 +1412,56 @@ namespace Tactiqon.Editor
                     fullSeniorClub.Squads.GetPlayers(ClubTeamType.U19).Count == 24 &&
                     fullSeniorClub.Squads.GetPlayers(ClubTeamType.FirstTeam).Count == 28,
                 "An over-age U19 player must be released when both B-team and A-team destinations are unavailable.");
+
+            // Career UI promotion must use the same squad rules and prefer the B-team
+            // as a development bridge when it is available.
+            Club academyBridgeClub = progressionWorld.Clubs["castelia_t1_c01"];
+            academyBridgeClub.Squads.CreateBTeam();
+            Player bridgeYouth = CreateValidationPlayer("academy_bridge_youth", 17);
+            academyBridgeClub.Squads.AddPlayer(ClubTeamType.U19, bridgeYouth);
+            var academyCareer = new CareerState("academy_bridge_ui_validation",
+                academyBridgeClub.Id, new DateTime(2026, 8, 1));
+            var academyCompetitions = new WorldCompetitionManager(progressionWorld, 1);
+            var academyUi = new TactiqonCareerUiDataSource(progressionWorld,
+                academyBridgeClub.Id, academyCompetitions, academyCareer);
+            Require(academyUi.HasBTeam && academyUi.BTeamPlayers.Count == 0 &&
+                    academyUi.CanPromoteAcademyPlayer(bridgeYouth.Id) &&
+                    academyUi.GetAcademyPromotionLabel(bridgeYouth.Id) == "Povýšit do B-týmu" &&
+                    academyUi.PromoteAcademyPlayer(bridgeYouth.Id) &&
+                    academyBridgeClub.Squads.GetPlayers(ClubTeamType.BTeam)
+                        .Any(player => player.Id == bridgeYouth.Id),
+                "A U19 prospect must be promoted into an available B-team before the first team.");
+
+            Club directPromotionClub = progressionWorld.Clubs["germinie_t1_c01"];
+            Player directYouth = CreateValidationPlayer("academy_direct_youth", 17);
+            directPromotionClub.Squads.AddPlayer(ClubTeamType.U19, directYouth);
+            var directCareer = new CareerState("academy_direct_ui_validation",
+                directPromotionClub.Id, new DateTime(2026, 8, 1));
+            var directUi = new TactiqonCareerUiDataSource(progressionWorld,
+                directPromotionClub.Id, academyCompetitions, directCareer);
+            Require(!directUi.HasBTeam &&
+                    directUi.GetAcademyPromotionLabel(directYouth.Id) == "Povýšit do A-týmu" &&
+                    directUi.PromoteAcademyPlayer(directYouth.Id) &&
+                    directPromotionClub.Squads.GetPlayers(ClubTeamType.FirstTeam)
+                        .Any(player => player.Id == directYouth.Id),
+                "A club without a B-team must retain a direct U19-to-first-team promotion route.");
+
+            Club fallbackPromotionClub = progressionWorld.Clubs["marevia_t1_c01"];
+            fallbackPromotionClub.Squads.CreateBTeam();
+            for (int index = 0; index < 25; index++)
+                fallbackPromotionClub.Squads.AddPlayer(ClubTeamType.BTeam,
+                    CreateValidationPlayer("academy_full_b_" + index, 18));
+            Player fallbackYouth = CreateValidationPlayer("academy_fallback_youth", 17);
+            fallbackPromotionClub.Squads.AddPlayer(ClubTeamType.U19, fallbackYouth);
+            var fallbackCareer = new CareerState("academy_fallback_ui_validation",
+                fallbackPromotionClub.Id, new DateTime(2026, 8, 1));
+            var fallbackUi = new TactiqonCareerUiDataSource(progressionWorld,
+                fallbackPromotionClub.Id, academyCompetitions, fallbackCareer);
+            Require(fallbackUi.GetAcademyPromotionLabel(fallbackYouth.Id) == "Povýšit do A-týmu" &&
+                    fallbackUi.PromoteAcademyPlayer(fallbackYouth.Id) &&
+                    fallbackPromotionClub.Squads.GetPlayers(ClubTeamType.FirstTeam)
+                        .Any(player => player.Id == fallbackYouth.Id),
+                "A full B-team must fall back to the first team when that squad has capacity.");
         }
 
         private static void ValidatePlayerDevelopment()
