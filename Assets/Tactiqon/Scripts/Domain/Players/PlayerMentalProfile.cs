@@ -131,7 +131,7 @@ namespace Tactiqon.Domain.Players
         /// (professionalism, ambition, loyalty and temperament) remains stable.
         /// </summary>
         public void Develop(int trainingQuality, int appearances, decimal averageRating,
-            PlayerTrainingFocus focus = PlayerTrainingFocus.Balanced)
+            PlayerTrainingFocus focus = PlayerTrainingFocus.Balanced, int minutesPlayed = -1)
         {
             if (trainingQuality < 1 || trainingQuality > 150)
                 throw new ArgumentOutOfRangeException(nameof(trainingQuality));
@@ -140,7 +140,11 @@ namespace Tactiqon.Domain.Players
                 throw new ArgumentOutOfRangeException(nameof(averageRating));
             if (!Enum.IsDefined(typeof(PlayerTrainingFocus), focus))
                 throw new ArgumentOutOfRangeException(nameof(focus));
-            int exposure = Math.Min(100, appearances * 5);
+            if (minutesPlayed < -1) throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
+            // Older callers that do not provide minutes retain the previous appearance-based
+            // estimate. The season engine supplies actual minutes for accurate exposure.
+            int effectiveMinutes = minutesPlayed < 0 ? appearances * 90 : minutesPlayed;
+            int exposure = Math.Min(100, effectiveMinutes / 22);
             int learning = trainingQuality >= 90 ? 1 : 0;
             if (trainingQuality >= 120 && Adaptability >= 60) learning++;
             if (appearances >= 20 && averageRating >= 7.0m) learning++;
