@@ -16,7 +16,7 @@ namespace Tactiqon.Application.Competitions
     public sealed class ChampionsLeagueSeason
     {
         public const int LeaguePhaseRounds = 8;
-        private readonly Dictionary<string, int> _countryQuotas =
+        private static readonly Dictionary<string, int> CountryQuotas =
             new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
@@ -70,7 +70,7 @@ namespace Tactiqon.Application.Competitions
             var selected = new List<string>();
             foreach (FootballCountry country in world.World.Countries)
             {
-                if (!_countryQuotas.TryGetValue(country.Id, out int quota))
+                if (!CountryQuotas.TryGetValue(country.Id, out int quota))
                     throw new InvalidOperationException("Champions League country quota is missing: " + country.Id);
                 LeagueDefinition topTier = country.Leagues.Single(item => item.Tier == 1);
                 List<string> ranked = country.LastSeasonTopClubIds != null &&
