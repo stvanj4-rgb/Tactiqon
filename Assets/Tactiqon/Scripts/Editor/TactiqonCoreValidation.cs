@@ -1139,8 +1139,11 @@ namespace Tactiqon.Editor
                 StaffRole.Scout, 85, 10, 3000);
             var validationAnalyst = new ClubStaffMember("snapshot_analyst", "Validation Analyst",
                 StaffRole.Analyst, 78, 8, 2500);
+            var validationYouthCoach = new ClubStaffMember("snapshot_youth_coach",
+                "Validation Youth Coach", StaffRole.YouthCoach, 82, 6, 4200);
             financeTestClub.Staff.Hire(validationScout, financeTestClub.Finances);
             financeTestClub.Staff.Hire(validationAnalyst, financeTestClub.Finances);
+            financeTestClub.Staff.Hire(validationYouthCoach, financeTestClub.Finances);
             financeTestClub.Scouting.Scout(captain, validationScout, new DateTime(2026, 12, 12));
             financeTestClub.Commercial.Stadium.SetTicketPrices(28, 54, 16);
             financeTestClub.Commercial.Supporters.SetSupporterBase(24500);
@@ -1205,10 +1208,13 @@ namespace Tactiqon.Editor
                 "World snapshot must preserve permanent club season records and duplicate-match protection.");
             Require(restoredFinanceClub.Staff.Members.Count == financeTestClub.Staff.Members.Count &&
                 restoredFinanceClub.Staff.WeeklyWages == financeTestClub.Staff.WeeklyWages &&
+                restoredFinanceClub.Staff.Members.Any(member =>
+                    member.Id == validationYouthCoach.Id && member.Role == StaffRole.YouthCoach &&
+                    member.Quality == validationYouthCoach.Quality) &&
                 restoredFinanceClub.Scouting.TryGetReport(captain.Id, out ScoutingReport restoredReport) &&
                 restoredReport.ScoutId == validationScout.Id &&
                 restoredReport.AnalystQuality == validationAnalyst.Quality,
-                "World snapshot must preserve staff contracts and scouting report detail.");
+                "World snapshot must preserve youth-coach contracts, staff payroll and scouting report detail.");
             Require(restoredFinanceClub.Commercial.Stadium.Name == financeTestClub.Commercial.Stadium.Name &&
                 restoredFinanceClub.Commercial.Stadium.Capacity == financeTestClub.Commercial.Stadium.Capacity &&
                 restoredFinanceClub.Commercial.Stadium.Condition == financeTestClub.Commercial.Stadium.Condition &&
