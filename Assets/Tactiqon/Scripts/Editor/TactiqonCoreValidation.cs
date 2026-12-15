@@ -1823,8 +1823,8 @@ namespace Tactiqon.Editor
             Require(world.PlayerCount == 12581 && world.RetiredPlayerCount == report.PlayersRetired &&
                     world.ActivePlayerCount == 12581 - report.PlayersRetired,
                 "Active, retired and newly generated players must all remain accounted for in the world.");
-            Require(world.FreeAgents.Count == report.PlayersReleased,
-                "Released players must remain available in the world free-agent registry.");
+            Require(world.FreeAgents.Count == report.PlayersReleased + 1,
+                "Released players and the pre-existing free agent must remain available in the world free-agent registry.");
             Require(world.Players.Values.Concat(world.RetiredPlayers.Values)
                     .Select(player => player.FullName).Distinct(StringComparer.Ordinal).Count() == world.PlayerCount,
                 "Player names must remain unique across active and retired players after each world season.");
