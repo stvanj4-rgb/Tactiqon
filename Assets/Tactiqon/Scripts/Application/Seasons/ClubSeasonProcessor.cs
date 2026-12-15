@@ -59,6 +59,7 @@ namespace Tactiqon.Application.Seasons
                 int previousAge = player.Age;
                 int previousOverallRating = player.OverallRating;
                 PlayerAttributes previousAttributes = player.Attributes;
+                PlayerMentalAttributes previousMentalAttributes = player.MentalAttributes.Clone();
                 PlayerTrainingFocus trainingFocus = player.DevelopmentProfile.TrainingFocus;
                 int effectiveTrainingQuality = CalculateEffectiveTrainingQuality(
                     usage.TrainingQuality, club, player);
@@ -72,7 +73,7 @@ namespace Tactiqon.Application.Seasons
                 PlayerDevelopmentEngine.AdvanceSeason(player, usage.MinutesPlayed,
                     effectiveTrainingQuality, averageRating, appearances);
                 player.RecordSeasonDevelopment(seasonNumber, previousAge, previousOverallRating,
-                    trainingFocus, previousAttributes);
+                    trainingFocus, previousAttributes, previousMentalAttributes);
                 developed++;
 
                 if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
