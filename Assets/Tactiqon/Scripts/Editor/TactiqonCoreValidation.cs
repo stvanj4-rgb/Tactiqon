@@ -2269,6 +2269,26 @@ namespace Tactiqon.Editor
             ClubDailyProcessor.ProcessDay(clubWithStaff, new DateTime(2026, 8, 16), 45, 80);
             Require(restedWithStaff.Condition.Fitness > restedWithoutStaff.Condition.Fitness,
                 "Fitness coaches must improve daily player fitness recovery.");
+
+            Player depletedPlayer = CreateValidationPlayer("individual_load_depleted", 24);
+            Player fitPlayer = CreateValidationPlayer("individual_load_fit", 24);
+            Player highStaminaPlayer = new Player("individual_load_stamina", "High Stamina Player", 24,
+                "Central Midfielder", new PlayerAttributes(50, 50, 50, 50, 50, 50, 90));
+            PlayerConditionEngine.ApplyMatch(depletedPlayer,
+                new DateTime(2026, 8, 15), 90, 100, 99117);
+            Require(depletedPlayer.Condition.Fitness < fitPlayer.Condition.Fitness &&
+                    ClubDailyProcessor.CalculateIndividualTrainingLoad(depletedPlayer, 70) <
+                    ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 70),
+                "A player depleted by a demanding match must receive a lighter individual training load than a fully fit teammate.");
+            Require(ClubDailyProcessor.CalculateIndividualTrainingLoad(highStaminaPlayer, 70) >
+                    ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 70),
+                "A player with exceptional stamina must be able to tolerate a slightly higher daily training load.");
+            bool invalidDailyLoadRejected = false;
+            try { ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 101); }
+            catch (ArgumentOutOfRangeException) { invalidDailyLoadRejected = true; }
+            Require(invalidDailyLoadRejected,
+                "Individual daily training load must reject values outside the supported 0-100 range.");
+
             IReadOnlyList<Player> selected = ClubDailyProcessor.SelectBestAvailable(club,
                 ClubTeamType.FirstTeam, 2);
             Require(selected.Count <= 2 && selected.All(item => item.Condition.IsMatchFit),
