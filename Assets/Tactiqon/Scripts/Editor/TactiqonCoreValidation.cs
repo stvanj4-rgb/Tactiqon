@@ -982,11 +982,14 @@ namespace Tactiqon.Editor
             restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
             Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Passing,
                 "Player snapshots must preserve the selected individual training focus.");
-            PlayerSaveSnapshot legacyFocusSnapshot = PlayerSaveSnapshot.Capture(player);
-            legacyFocusSnapshot.Development.TrainingFocus = (int)PlayerTrainingFocus.Balanced;
-            Player legacyFocusRestored = PlayerSaveSnapshot.FromJson(legacyFocusSnapshot.ToJson()).RestorePlayer();
+            string legacyFocusJson = captured.ToJson();
+            const string focusJsonToken = ",\"TrainingFocus\":2";
+            Require(legacyFocusJson.Contains(focusJsonToken),
+                "Player save JSON must include the selected training focus.");
+            legacyFocusJson = legacyFocusJson.Replace(focusJsonToken, string.Empty);
+            Player legacyFocusRestored = PlayerSaveSnapshot.FromJson(legacyFocusJson).RestorePlayer();
             Require(legacyFocusRestored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Balanced,
-                "Player snapshots without a selected focus must default to balanced development.");
+                "Legacy player snapshots with no training-focus field must default to balanced development.");
             Require(restored.DevelopmentProfile.PacePotential == player.DevelopmentProfile.PacePotential &&
                 restored.DevelopmentProfile.DevelopmentRate == player.DevelopmentProfile.DevelopmentRate &&
                 restored.DevelopmentProfile.PeakAge == player.DevelopmentProfile.PeakAge,
@@ -1540,6 +1543,24 @@ namespace Tactiqon.Editor
                     paceFocus.Attributes.Physical >= balancedFocus.Attributes.Physical &&
                     paceFocus.Attributes.Stamina >= balancedFocus.Attributes.Stamina,
                 "An individual focus must accelerate its selected attribute without suppressing the others.");
+
+            GeneratedFootballWorld focusWorld = FootballWorldGenerator.Generate(20261241);
+            Club managedFocusClub = focusWorld.Clubs["valtorra_t1_c01"];
+            Player managedFocusPlayer = managedFocusClub.Squad[0];
+            Player otherClubPlayer = focusWorld.Clubs["castelia_t1_c01"].Squad[0];
+            var focusCareer = new CareerState("training_focus_ui_validation", managedFocusClub.Id,
+                1, new DateTime(2026, 8, 1));
+            var focusDataSource = new TactiqonCareerUiDataSource(focusWorld, managedFocusClub.Id,
+                new WorldCompetitionManager(focusWorld, 1), focusCareer);
+            int focusAutosaveSignals = 0;
+            focusDataSource.CareerAdvanced += () => focusAutosaveSignals++;
+            Require(focusDataSource.CanManagePlayerDevelopment(managedFocusPlayer.Id) &&
+                    !focusDataSource.CanManagePlayerDevelopment(otherClubPlayer.Id) &&
+                    focusDataSource.SetPlayerTrainingFocus(managedFocusPlayer.Id, PlayerTrainingFocus.Stamina) &&
+                    managedFocusPlayer.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Stamina &&
+                    focusAutosaveSignals == 1 &&
+                    !focusDataSource.SetPlayerTrainingFocus(otherClubPlayer.Id, PlayerTrainingFocus.Pace),
+                "Career UI must allow focus changes only for the managed club's active squad and signal autosave exactly once.");
             Require(player.MentalAttributes != null && player.Behavior != null &&
                     player.MentalAttributes.Decisions >= 1 && player.MentalAttributes.Decisions <= 100 &&
                     player.Behavior.RiskTaking >= 1 && player.Behavior.RiskTaking <= 100,
