@@ -429,9 +429,12 @@ namespace Tactiqon.Application.Career
             public ChampionsLeagueSeason Restore(GeneratedFootballWorld world)
             {
                 Validate(SeasonNumber);
-                var season = new ChampionsLeagueSeason(world, SeasonNumber, 0);
-                if (!season.Participants.SequenceEqual(Participants, StringComparer.Ordinal))
-                    throw new FormatException("Saved Champions League qualifier order does not match the restored world.");
+                ChampionsLeagueSeason season;
+                try { season = new ChampionsLeagueSeason(world, SeasonNumber, Participants); }
+                catch (InvalidOperationException exception)
+                {
+                    throw new FormatException("Saved Champions League participants do not match the restored world.", exception);
+                }
                 var results = LeagueResults.Select(item =>
                     new KeyValuePair<int, MatchDayResult>(item.FixtureIndex, item.Result.Restore(world))).ToList();
                 season.RestoreState(PlayedLeagueRounds, results,
