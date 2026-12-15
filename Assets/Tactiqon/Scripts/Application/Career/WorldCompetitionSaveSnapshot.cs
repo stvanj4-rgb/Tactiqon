@@ -238,9 +238,6 @@ namespace Tactiqon.Application.Career
                 // continuous while domestic cups and continental stages use their own
                 // schedule, and some weeks are intentionally left free for recovery.
             }
-            if (rounds.Count > 0 &&
-                Enumerable.Range(1, rounds.Max()).Any(round => !rounds.Contains(round)))
-                throw new FormatException("Played world calendar rounds must form a continuous sequence starting at week one.");
         }
 
         private static void ValidateKnockoutRoundProgression(int currentRound, bool isComplete,
