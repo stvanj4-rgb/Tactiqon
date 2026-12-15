@@ -238,6 +238,12 @@ namespace Tactiqon.Application.Career
                 // continuous while domestic cups and continental stages use their own
                 // schedule, and some weeks are intentionally left free for recovery.
             }
+            int completedWorldWeeks = rounds.Count;
+            for (int round = 1; round <= completedWorldWeeks; round++)
+                if (!rounds.Contains(round))
+                    throw new FormatException("Saved world calendar progress contains a gap; weeks must be completed in order.");
+            if (hasDeferredRound && DeferredRound.Round != completedWorldWeeks + 1)
+                throw new FormatException("A deferred managed fixture must belong to the next uncompleted world calendar week.");
         }
 
         private static void ValidateKnockoutRoundProgression(int currentRound, bool isComplete,
