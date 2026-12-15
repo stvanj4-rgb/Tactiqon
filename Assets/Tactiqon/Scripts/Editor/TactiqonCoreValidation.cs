@@ -3190,7 +3190,7 @@ namespace Tactiqon.Editor
                     !competitions.HasScheduledRound(36),
                 "The world calendar must remain advanceable through rest weeks and the final continental round.");
             WorldCompetitionReport restWeek = competitions.PlayRound(27,
-                new DateTime(2027, 2, 20), 20270220);
+                new DateTime(2027, 2, 13), 20270213);
             Require(restWeek.MatchesPlayed == 0 && competitions.IsRoundPlayed(27),
                 "A scheduled rest week must advance without inventing fixtures or blocking the career calendar.");
             WorldCompetitionManager restoredRestWeek =
