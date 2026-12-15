@@ -2270,6 +2270,31 @@ namespace Tactiqon.Editor
             Require(restedWithStaff.Condition.Fitness > restedWithoutStaff.Condition.Fitness,
                 "Fitness coaches must improve daily player fitness recovery.");
 
+            Player rehabPlayer = CreateValidationPlayer("return_to_play_validation", 24);
+            rehabPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 15), 0, 50, 0, true, 1);
+            PlayerConditionEngine.RecoverDay(rehabPlayer, 10, 75);
+            Require(!rehabPlayer.Condition.IsInjured && rehabPlayer.Condition.IsInRehabilitation &&
+                    rehabPlayer.Condition.ReturnToPlayDaysRemaining == 4 && !rehabPlayer.Condition.IsMatchFit,
+                "Completing the injury timer must begin a separate four-day rehabilitation phase.");
+            bool rehabMatchBlocked = false;
+            try { PlayerConditionEngine.ApplyMatch(rehabPlayer, new DateTime(2026, 8, 16), 20, 50, 7789); }
+            catch (InvalidOperationException) { rehabMatchBlocked = true; }
+            Require(rehabMatchBlocked,
+                "A player must not receive match minutes before completing return-to-play rehabilitation.");
+            PlayerSaveSnapshot rehabSnapshot = PlayerSaveSnapshot.Capture(rehabPlayer);
+            Player restoredRehabPlayer = rehabSnapshot.RestorePlayer();
+            Require(restoredRehabPlayer.Condition.IsInRehabilitation &&
+                    restoredRehabPlayer.Condition.ReturnToPlayDaysRemaining == 4,
+                "Return-to-play rehabilitation progress must survive player save/load.");
+            for (int day = 0; day < 4; day++)
+                PlayerConditionEngine.RecoverDay(rehabPlayer, 10, 75);
+            Require(!rehabPlayer.Condition.IsInRehabilitation && rehabPlayer.Condition.IsMatchFit,
+                "A fully recovered player must become match-fit after the return-to-play phase.");
+            PlayerMatchLoadReport rehabReturn = PlayerConditionEngine.ApplyMatch(rehabPlayer,
+                new DateTime(2026, 8, 17), 30, 55, 7790);
+            Require(rehabReturn.PlayerId == rehabPlayer.Id && rehabPlayer.Condition.MinutesPlayed == 30,
+                "A player must be eligible for match minutes once rehabilitation is complete.");
+
             Player depletedPlayer = CreateValidationPlayer("individual_load_depleted", 24);
             Player fitPlayer = CreateValidationPlayer("individual_load_fit", 24);
             Player highStaminaPlayer = new Player("individual_load_stamina", "High Stamina Player", 24,
