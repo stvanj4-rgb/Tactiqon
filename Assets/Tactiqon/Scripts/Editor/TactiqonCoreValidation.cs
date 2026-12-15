@@ -843,6 +843,24 @@ namespace Tactiqon.Editor
             Require(history.YellowCards == 1 && history.CleanSheets == 1 && history.Seasons.Count == 2,
                 "Career cards, clean sheets or season history were not preserved.");
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
+
+            Player profilePlayer = CreateValidationPlayer("profile_traits_validation", 22);
+            Require(profilePlayer.MentalAttributes.Decisions >= 1 &&
+                    profilePlayer.MentalAttributes.Decisions <= 100 &&
+                    profilePlayer.MentalAttributes.Professionalism >= 1 &&
+                    profilePlayer.MentalAttributes.Professionalism <= 100 &&
+                    profilePlayer.Behavior.RiskTaking >= 1 &&
+                    profilePlayer.Behavior.RiskTaking <= 100 &&
+                    profilePlayer.Behavior.HoldsUpPlay >= 1 &&
+                    profilePlayer.Behavior.HoldsUpPlay <= 100 &&
+                    !string.IsNullOrWhiteSpace(profilePlayer.PersonalityLabel) &&
+                    !string.IsNullOrWhiteSpace(profilePlayer.PlayingStyle),
+                "Every player profile must expose valid mental attributes, football behaviour, personality and a generated playing style.");
+            Player repeatedProfilePlayer = CreateValidationPlayer("profile_traits_validation", 22);
+            Require(profilePlayer.MentalAttributes.Decisions == repeatedProfilePlayer.MentalAttributes.Decisions &&
+                    profilePlayer.Behavior.RiskTaking == repeatedProfilePlayer.Behavior.RiskTaking &&
+                    profilePlayer.PlayingStyle == repeatedProfilePlayer.PlayingStyle,
+                "Player mental and behavioural identity must remain deterministic for stable saves and world generation.");
         }
 
         private static void ValidatePlayerCareerLeaderboards()
