@@ -956,6 +956,10 @@ namespace Tactiqon.Editor
             Player legacyRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
             PlayerMentalAttributes legacyMental = PlayerMentalAttributes.CreateFor(player.Id, player.PrimaryPosition);
             PlayerBehaviorProfile legacyBehaviour = PlayerBehaviorProfile.CreateFor(player.Id, player.PrimaryPosition);
+            legacySnapshot.DevelopmentHistory = null;
+            Player legacyHistoryRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
+            Require(legacyHistoryRestored.DevelopmentHistory.Count == 0,
+                "Legacy player saves without development-history data must remain loadable with an empty timeline.");
             Require(legacyRestored.MentalAttributes.Decisions == legacyMental.Decisions &&
                     legacyRestored.MentalAttributes.Professionalism == legacyMental.Professionalism &&
                     legacyRestored.Behavior.RiskTaking == legacyBehaviour.RiskTaking &&
@@ -1543,6 +1547,33 @@ namespace Tactiqon.Editor
                     paceFocus.Attributes.Physical >= balancedFocus.Attributes.Physical &&
                     paceFocus.Attributes.Stamina >= balancedFocus.Attributes.Stamina,
                 "An individual focus must accelerate its selected attribute without suppressing the others.");
+
+            Player trackedPlayer = CreateValidationPlayer("development_history_validation", 19);
+            var trackedClub = new Club("development_history_club", "Development History FC",
+                "valtorra", new[] { trackedPlayer });
+            int trackedOvrBefore = trackedPlayer.OverallRating;
+            PlayerAttributes trackedAttributesBefore = trackedPlayer.Attributes;
+            ClubSeasonProcessor.Process(trackedClub, 1, 20261242);
+            Require(trackedPlayer.DevelopmentHistory.Count == 1 &&
+                    trackedPlayer.DevelopmentHistory[0].SeasonNumber == 1 &&
+                    trackedPlayer.DevelopmentHistory[0].PreviousAge == 19 &&
+                    trackedPlayer.DevelopmentHistory[0].NewAge == 20 &&
+                    trackedPlayer.DevelopmentHistory[0].PreviousOverallRating == trackedOvrBefore &&
+                    trackedPlayer.DevelopmentHistory[0].PreviousAttributes.Pace == trackedAttributesBefore.Pace,
+                "A completed club season must create an accurate immutable player development-history entry.");
+            Player trackedRestored = PlayerSaveSnapshot.FromJson(
+                PlayerSaveSnapshot.Capture(trackedPlayer).ToJson()).RestorePlayer();
+            Require(trackedRestored.DevelopmentHistory.Count == 1 &&
+                    trackedRestored.DevelopmentHistory[0].SeasonNumber == 1 &&
+                    trackedRestored.DevelopmentHistory[0].PreviousOverallRating ==
+                        trackedPlayer.DevelopmentHistory[0].PreviousOverallRating &&
+                    trackedRestored.DevelopmentHistory[0].NewOverallRating ==
+                        trackedPlayer.DevelopmentHistory[0].NewOverallRating &&
+                    trackedRestored.DevelopmentHistory[0].TrainingFocus ==
+                        trackedPlayer.DevelopmentHistory[0].TrainingFocus &&
+                    trackedRestored.DevelopmentHistory[0].NewAttributes.Pace ==
+                        trackedPlayer.DevelopmentHistory[0].NewAttributes.Pace,
+                "Player development history must preserve seasonal attribute and OVR changes through save/load.");
 
             GeneratedFootballWorld focusWorld = FootballWorldGenerator.Generate(20261241);
             Club managedFocusClub = focusWorld.Clubs["valtorra_t1_c01"];
