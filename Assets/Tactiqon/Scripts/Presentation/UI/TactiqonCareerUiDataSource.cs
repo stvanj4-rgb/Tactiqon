@@ -156,6 +156,7 @@ namespace Tactiqon.Presentation.UI
             var member = new ClubStaffMember(id, StaffRoleName(role) + " " + (currentCount + 1),
                 role, quality, 2 + currentCount, wage);
             _club.Staff.Hire(member, _club.Finances);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -164,6 +165,7 @@ namespace Tactiqon.Presentation.UI
             ClubStaffMember member = _club.Staff.Members.FirstOrDefault(item => item.Id == staffId);
             if (member == null) return false;
             _club.Staff.Fire(staffId, _club.Finances);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -222,6 +224,7 @@ namespace Tactiqon.Presentation.UI
             var scout = new ClubStaffMember(id, "Nový skaut " + (_club.Staff.Count(StaffRole.Scout) + 1),
                 StaffRole.Scout, quality, 2, 3500 + ((quality - 50) * 100));
             _club.Staff.Hire(scout, _club.Finances);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -238,6 +241,7 @@ namespace Tactiqon.Presentation.UI
             if (!_world.Players.TryGetValue(playerId, out Player player) ||
                 _club.Squads.GetAllPlayers().Any(owned => owned.Id == playerId)) return false;
             _club.Scouting.Scout(player, _club.Staff.Best(StaffRole.Scout), _career.CurrentDate);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -425,6 +429,7 @@ namespace Tactiqon.Presentation.UI
             long fee = TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
             string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -439,6 +444,7 @@ namespace Tactiqon.Presentation.UI
             ClubTeamType destination = player.Age <= 15 ? ClubTeamType.U15 :
                 player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
             _transferMarket.CompleteTransfer(offerId, destination, _career.CurrentDate);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -450,6 +456,7 @@ namespace Tactiqon.Presentation.UI
                 player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
             long wage = Math.Max(1, player.Contract.WeeklyWage);
             _transferMarket.SignFreeAgent(playerId, _club.Id, team, _career.CurrentDate, wage);
+            CareerAdvanced?.Invoke();
             return true;
         }
 
@@ -601,6 +608,7 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to manage.");
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
             RefreshMatchPitchPresentation();
+            CareerAdvanced?.Invoke();
         }
 
         public void QueueMatchSubstitution(string playerOffId, string playerOnId)
@@ -611,6 +619,7 @@ namespace Tactiqon.Presentation.UI
             RefreshMatchPitchPresentation();
             _queuedSubstitutionOff.Add(playerOffId);
             _queuedSubstitutionOn.Add(playerOnId);
+            CareerAdvanced?.Invoke();
         }
 
         public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus)
@@ -622,6 +631,7 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.ChangePlayerInstruction(_managedIsHome,
                 new MatchPlayerInstruction(playerId, role, focus));
             RefreshMatchPitchPresentation();
+            CareerAdvanced?.Invoke();
         }
 
         private int FindNextFixtureIndex()
@@ -668,6 +678,7 @@ namespace Tactiqon.Presentation.UI
                 if (player.Age < 14 || _club.Squads.GetPlayers(ClubTeamType.U19).Count >= 25)
                     return false;
                 _club.Squads.MovePlayer(playerId, ClubTeamType.U19);
+                CareerAdvanced?.Invoke();
                 return true;
             }
 
@@ -678,6 +689,7 @@ namespace Tactiqon.Presentation.UI
                 _club.Squads.MovePlayer(playerId, ClubTeamType.FirstTeam);
                 _club.Finances.SetPlayerWages(_club.Squads.GetAllPlayers()
                     .Sum(item => item.Contract.WeeklyWage));
+                CareerAdvanced?.Invoke();
                 return true;
             }
 
