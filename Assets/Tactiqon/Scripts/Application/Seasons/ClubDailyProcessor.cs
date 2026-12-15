@@ -27,7 +27,8 @@ namespace Tactiqon.Application.Seasons
             {
                 bool wasInjured = player.Condition.IsInjured;
                 int individualLoad = CalculateIndividualTrainingLoad(player, trainingLoad);
-                if (wasInjured) individualLoad = Math.Min(individualLoad, 20);
+                if (wasInjured || player.Condition.IsInRehabilitation)
+                    individualLoad = Math.Min(individualLoad, 20);
                 PlayerConditionEngine.RecoverDay(player, individualLoad,
                     medicalQuality, fitnessRecoveryBonus, injuryRecoveryBonus);
                 processed++;
