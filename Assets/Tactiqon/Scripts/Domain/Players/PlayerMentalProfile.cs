@@ -144,7 +144,7 @@ namespace Tactiqon.Domain.Players
             // Older callers that do not provide minutes retain the previous appearance-based
             // estimate. The season engine supplies actual minutes for accurate exposure.
             int effectiveMinutes = minutesPlayed < 0 ? appearances * 90 : minutesPlayed;
-            int exposure = Math.Min(100, effectiveMinutes / 22);
+            int exposure = Math.Min(100, effectiveMinutes / 18);
             int learning = trainingQuality >= 90 ? 1 : 0;
             if (trainingQuality >= 120 && Adaptability >= 60) learning++;
             if (appearances >= 20 && averageRating >= 7.0m) learning++;
