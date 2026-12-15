@@ -3217,6 +3217,14 @@ namespace Tactiqon.Editor
             catch (FormatException) { invalidCupProgressRejected = true; }
             Require(invalidCupProgressRejected,
                 "A save must reject a domestic cup whose current round skips unfinished bracket fixtures.");
+            WorldCompetitionSaveSnapshot invalidLeagueSchedule =
+                WorldCompetitionSaveSnapshot.Capture(competitions);
+            invalidLeagueSchedule.Leagues[0].Fixtures[0].Round = 2;
+            bool invalidLeagueScheduleRejected = false;
+            try { invalidLeagueSchedule.Validate(); }
+            catch (FormatException) { invalidLeagueScheduleRejected = true; }
+            Require(invalidLeagueScheduleRejected,
+                "A save must reject a league fixture whose round and matchday do not match.");
 
             for (int cupRound = 1; cupRound <= 6; cupRound++)
                 competitions.DomesticCups.PlayRound(cupRound,
