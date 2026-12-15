@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Tactiqon.Application.Seasons;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Transfers;
@@ -30,6 +31,7 @@ namespace Tactiqon.Presentation.UI
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
+        ClubSeasonReport LastClubSeasonReport { get; }
         IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers { get; }
         IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists { get; }
         IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances { get; }
@@ -130,6 +132,7 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
+        public ClubSeasonReport LastClubSeasonReport => null;
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers => new List<PlayerCareerRankingEntry>();
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists => new List<PlayerCareerRankingEntry>();
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances => new List<PlayerCareerRankingEntry>();
