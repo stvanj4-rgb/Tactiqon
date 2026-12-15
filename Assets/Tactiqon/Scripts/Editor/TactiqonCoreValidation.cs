@@ -3335,6 +3335,13 @@ namespace Tactiqon.Editor
                     competitions.HasScheduledRound(35) &&
                     !competitions.HasScheduledRound(36),
                 "All 35 world calendar weeks must remain advanceable through the final continental round.");
+            for (int cupRound = 1; cupRound <= 6; cupRound++)
+            {
+                competitions.DomesticCups.PlayRound(cupRound,
+                    new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
+                    20270220 ^ (cupRound * 7919));
+                WorldCompetitionSaveSnapshot.Capture(competitions).Validate();
+            }
             int expectedLateSeasonFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 27));
             WorldCompetitionReport lateSeasonWeek = competitions.PlayRound(27,
@@ -3374,13 +3381,6 @@ namespace Tactiqon.Editor
             catch (FormatException) { invalidLeagueScheduleRejected = true; }
             Require(invalidLeagueScheduleRejected,
                 "A save must reject a league fixture whose round and matchday do not match.");
-            for (int cupRound = 1; cupRound <= 6; cupRound++)
-            {
-                competitions.DomesticCups.PlayRound(cupRound,
-                    new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
-                    20270220 ^ (cupRound * 7919));
-                WorldCompetitionSaveSnapshot.Capture(competitions).Validate();
-            }
             int expectedCupWeekFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 28));
             WorldCompetitionReport finalCupWeek = competitions.PlayRound(28,
