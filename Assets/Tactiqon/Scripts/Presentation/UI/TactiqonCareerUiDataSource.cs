@@ -593,6 +593,7 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to continue.");
             _liveMatch.ContinueAfterHalfTime();
             RefreshMatchPitchPresentation();
+            CareerAdvanced?.Invoke();
         }
 
         public void SetMatchPlaybackSpeed(int multiplier)
