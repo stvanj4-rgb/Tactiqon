@@ -250,7 +250,6 @@ namespace Tactiqon.Application.Competitions
 
             var results = new List<MatchDayResult>();
             var seniorLeagueResults = new List<MatchDayResult>();
-            int fixturesProcessed = 0;
             foreach (FootballCountry country in _world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
             {
@@ -302,7 +301,6 @@ namespace Tactiqon.Application.Competitions
                     home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
                         away.Commercial.Reputation.Value, matchImportance, weatherFactor,
                         result.HomeGoals, result.AwayGoals);
-                    fixturesProcessed++;
                 }
             }
 
