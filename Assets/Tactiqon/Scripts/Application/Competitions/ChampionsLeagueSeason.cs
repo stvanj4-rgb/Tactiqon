@@ -16,7 +16,7 @@ namespace Tactiqon.Application.Competitions
     public sealed class ChampionsLeagueSeason
     {
         public const int LeaguePhaseRounds = 8;
-        private static readonly Dictionary<string, int> CountryQuotas =
+        private readonly Dictionary<string, int> _countryQuotas =
             new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
@@ -65,12 +65,12 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("The Champions League league phase must schedule 96 fixtures.");
         }
 
-        private static List<string> SelectParticipants(GeneratedFootballWorld world)
+        private List<string> SelectParticipants(GeneratedFootballWorld world)
         {
             var selected = new List<string>();
             foreach (FootballCountry country in world.World.Countries)
             {
-                if (!CountryQuotas.TryGetValue(country.Id, out int quota))
+                if (!_countryQuotas.TryGetValue(country.Id, out int quota))
                     throw new InvalidOperationException("Champions League country quota is missing: " + country.Id);
                 LeagueDefinition topTier = country.Leagues.Single(item => item.Tier == 1);
                 List<string> ranked = country.LastSeasonTopClubIds != null &&
