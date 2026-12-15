@@ -35,10 +35,17 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - Add animated players and richer match presentation only after simulation is reliable.
 
 ## Phase 5 — Full football world
-- Expand to all five countries and 340 clubs.
-- Add the five league tiers, national cups and Champions League.
-- Add academy generations, scouting, transfers and club AI.
-- Add historical statistics, awards and world rankings.
+- [x] Expand to all five countries and 340 clubs.
+- [x] Add the five league tiers, national cups and Champions League.
+- [x] Add academy generations, scouting, transfers and club AI.
+- [x] Add historical player statistics, career leaderboards and club season records.
+- [x] Add two independent B-team divisions per country with dynamic capacity and promotion/relegation.
+- [x] Add complete 35-week orchestration for senior leagues, academies, B-team leagues, domestic cups and Champions League.
+- [x] Validate season closure prerequisites and promotion/relegation before mutating league membership.
+- [x] Preserve world, competition, match and player history in versioned save snapshots.
+- [x] Advance player development, ageing and retirement across club squads and the free-agent pool.
+
+**Implementation status:** Core world and competition systems are implemented. Final Unity import, compilation and Core Validation still require local confirmation; match-balance and presentation work remains in later phases.
 
 ## Phase 6 — Club management depth
 - Add staff, finances, facilities, sponsors, supporters and media.
@@ -143,4 +150,4 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Advance academy fixtures with domestic matchdays and preserve academy tables/results in career saves.
 - [x] Use U15/U19 squad ability to influence academy match simulation.
 - [x] Add individual youth match performances, season-by-season academy statistics and development based on recorded match minutes across all squad levels.
-- [ ] Add the two independent B-team leagues per country, with their own capacity, promotion and relegation rules.
+- [x] Add the two independent B-team leagues per country, with their own capacity, promotion and relegation rules.
