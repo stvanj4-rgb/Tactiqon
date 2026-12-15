@@ -3793,6 +3793,24 @@ namespace Tactiqon.Editor
             Require(restoredBond != null && restoredBond.Affinity == bond.Affinity &&
                     restoredBond.SharedAppearances == bond.SharedAppearances,
                 "Player relationships must survive full career save/load.");
+
+            Player departingPlayer = participants[2];
+            int relationshipsBeforeDeparture = club.Dynamics.PlayerRelationships.Count;
+            TransferMarket.ForWorld(world).ReleasePlayer(club.Id, departingPlayer.Id,
+                new DateTime(2026, 8, 14));
+            FootballWorldSaveSnapshot afterDeparture = FootballWorldSaveSnapshot.Capture(world);
+            FootballWorldSaveSnapshot.ClubData departedClubData =
+                afterDeparture.Clubs.Single(item => item.Id == club.Id);
+            Require(departedClubData.PlayerRelationships.All(item =>
+                    item.FirstPlayerId != departingPlayer.Id && item.SecondPlayerId != departingPlayer.Id) &&
+                    departedClubData.PlayerRelationships.Length < relationshipsBeforeDeparture,
+                "A released player's old teammate bonds must not remain in the former club's saved relationship graph.");
+            GeneratedFootballWorld departedRestored = FootballWorldSaveSnapshot.FromJson(
+                afterDeparture.ToJson()).RestoreWorld();
+            Require(departedRestored.FreeAgents.ContainsKey(departingPlayer.Id) &&
+                    departedRestored.Clubs[club.Id].Dynamics.PlayerRelationships.All(item =>
+                        item.FirstPlayerId != departingPlayer.Id && item.SecondPlayerId != departingPlayer.Id),
+                "A career save must retain a released player as a free agent while removing their former club relationships.");
         }
 
         private static void ValidatePlayerAgentNegotiations()
