@@ -532,7 +532,7 @@ namespace Tactiqon.Application.Career
         {
             public int Round, Index;
             public string HomeClubId, AwayClubId, WinnerClubId;
-            public bool DecidedByPenalties;
+            public bool DecidedByPenalties, HasResult;
             public MatchDayResultData Result;
 
             public static KnockoutFixtureData Capture(KnockoutFixture fixture) => new KnockoutFixtureData
@@ -540,6 +540,7 @@ namespace Tactiqon.Application.Career
                 Round = fixture.Round, Index = fixture.Index,
                 HomeClubId = fixture.HomeClubId, AwayClubId = fixture.AwayClubId,
                 WinnerClubId = fixture.WinnerClubId, DecidedByPenalties = fixture.DecidedByPenalties,
+                HasResult = fixture.Result != null,
                 Result = fixture.Result == null ? null : MatchDayResultData.Capture(fixture.Index, fixture.Result)
             };
 
@@ -550,14 +551,20 @@ namespace Tactiqon.Application.Career
                     HomeClubId == AwayClubId || !participants.Contains(HomeClubId) ||
                     !participants.Contains(AwayClubId))
                     throw new FormatException("Saved knockout fixture identity is invalid.");
+                // JsonUtility can materialize a null nested serializable object as an empty
+                // instance ({}). HasResult is authoritative for new snapshots; populated
+                // legacy result payloads remain readable through the club-id fallback.
+                bool hasResult = HasResult ||
+                    (Result != null && !string.IsNullOrWhiteSpace(Result.HomeClubId));
                 if (!shouldBePlayed)
                 {
-                    if (Result != null || !string.IsNullOrWhiteSpace(WinnerClubId) || DecidedByPenalties)
+                    if (hasResult || !string.IsNullOrWhiteSpace(WinnerClubId) || DecidedByPenalties)
                         throw new FormatException("An unplayed knockout fixture contains a result.");
                 }
                 else
                 {
-                    if (Result == null) throw new FormatException("A completed knockout fixture is missing its match result.");
+                    if (!hasResult || Result == null)
+                        throw new FormatException("A completed knockout fixture is missing its match result.");
                     Result.Validate(HomeClubId, AwayClubId);
                     if (Result.FixtureIndex != Index ||
                         (WinnerClubId != HomeClubId && WinnerClubId != AwayClubId) ||
@@ -573,7 +580,8 @@ namespace Tactiqon.Application.Career
                 {
                     WinnerClubId = WinnerClubId,
                     DecidedByPenalties = DecidedByPenalties,
-                    Result = Result == null ? null : Result.Restore(world)
+                    Result = HasResult || (Result != null && !string.IsNullOrWhiteSpace(Result.HomeClubId))
+                        ? Result.Restore(world) : null
                 };
                 return fixture;
             }
