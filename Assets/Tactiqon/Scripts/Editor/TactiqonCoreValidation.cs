@@ -3213,6 +3213,9 @@ namespace Tactiqon.Editor
             }
             Require(live.IsComplete && live.Result != null,
                 "The managed match must reach full-time through the live controller.");
+            Require(live.Result.PlayerPerformances.Any(item =>
+                    item.Player.Id == trackedHomePlayer.Id && item.MinutesPlayed > 0),
+                "The tracked first-team player must have a recorded appearance in the live match result.");
 
             WorldCompetitionReport completed = competitions.CompleteDeferredManagedMatch(live.Result);
             Require(completed.MatchesPlayed == 170 && competitions.IsRoundPlayed(1),
