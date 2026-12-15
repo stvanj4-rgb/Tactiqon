@@ -977,6 +977,16 @@ namespace Tactiqon.Editor
                 restored.Attributes.Physical == player.Attributes.Physical &&
                 restored.Attributes.Stamina == player.Attributes.Stamina,
                 "Player snapshot must preserve all current attributes.");
+            player.DevelopmentProfile.SetTrainingFocus(PlayerTrainingFocus.Passing);
+            captured = PlayerSaveSnapshot.Capture(player);
+            restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
+            Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Passing,
+                "Player snapshots must preserve the selected individual training focus.");
+            PlayerSaveSnapshot legacyFocusSnapshot = PlayerSaveSnapshot.Capture(player);
+            legacyFocusSnapshot.Development.TrainingFocus = (int)PlayerTrainingFocus.Balanced;
+            Player legacyFocusRestored = PlayerSaveSnapshot.FromJson(legacyFocusSnapshot.ToJson()).RestorePlayer();
+            Require(legacyFocusRestored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Balanced,
+                "Player snapshots without a selected focus must default to balanced development.");
             Require(restored.DevelopmentProfile.PacePotential == player.DevelopmentProfile.PacePotential &&
                 restored.DevelopmentProfile.DevelopmentRate == player.DevelopmentProfile.DevelopmentRate &&
                 restored.DevelopmentProfile.PeakAge == player.DevelopmentProfile.PeakAge,
@@ -1501,6 +1511,35 @@ namespace Tactiqon.Editor
                 "Seasonal development reports must expose football intelligence growth while preserving stable personality traits.");
             Require(player.Attributes != null && player.DevelopmentProfile != null,
                 "Every player must retain attributes and an individual development profile.");
+            Require(player.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Balanced,
+                "New players must begin with a balanced individual training focus.");
+            string focusSensitiveId = null;
+            for (int i = 0; i < 10000; i++)
+            {
+                Player candidate = CreateValidationPlayer("focus_growth_" + i, 19);
+                int personality = (candidate.MentalAttributes.Professionalism - 50) / 10 +
+                    (candidate.MentalAttributes.Determination - 50) / 20 +
+                    (candidate.MentalAttributes.Discipline - 50) / 25;
+                int baseGrowth = candidate.DevelopmentProfile.DevelopmentRate * 75 / 100 + 12 + personality;
+                if (baseGrowth >= 50 && baseGrowth < 75 &&
+                    candidate.DevelopmentProfile.PacePotential - candidate.Attributes.Pace > 12)
+                { focusSensitiveId = candidate.Id; break; }
+            }
+            Require(focusSensitiveId != null,
+                "Development validation must find a player whose pace growth responds to an individual focus.");
+            Player balancedFocus = CreateValidationPlayer(focusSensitiveId, 19);
+            Player paceFocus = CreateValidationPlayer(focusSensitiveId, 19);
+            paceFocus.DevelopmentProfile.SetTrainingFocus(PlayerTrainingFocus.Pace);
+            PlayerDevelopmentEngine.AdvanceSeason(balancedFocus, 0, 80);
+            PlayerDevelopmentEngine.AdvanceSeason(paceFocus, 0, 80);
+            Require(paceFocus.Attributes.Pace > balancedFocus.Attributes.Pace &&
+                    paceFocus.Attributes.Shooting >= balancedFocus.Attributes.Shooting &&
+                    paceFocus.Attributes.Passing >= balancedFocus.Attributes.Passing &&
+                    paceFocus.Attributes.Technique >= balancedFocus.Attributes.Technique &&
+                    paceFocus.Attributes.Defending >= balancedFocus.Attributes.Defending &&
+                    paceFocus.Attributes.Physical >= balancedFocus.Attributes.Physical &&
+                    paceFocus.Attributes.Stamina >= balancedFocus.Attributes.Stamina,
+                "An individual focus must accelerate its selected attribute without suppressing the others.");
             Require(player.MentalAttributes != null && player.Behavior != null &&
                     player.MentalAttributes.Decisions >= 1 && player.MentalAttributes.Decisions <= 100 &&
                     player.Behavior.RiskTaking >= 1 && player.Behavior.RiskTaking <= 100,
