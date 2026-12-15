@@ -499,6 +499,18 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
+        public bool RespondToTransferOffer(string offerId, bool accept)
+        {
+            TransferOffer offer = _transferMarket.Offers.FirstOrDefault(item =>
+                item.Id == offerId && item.SellingClubId == _club.Id &&
+                item.Status == TransferOfferStatus.Pending);
+            if (offer == null) return false;
+            if (accept) _transferMarket.AcceptOffer(offerId);
+            else _transferMarket.RejectOffer(offerId);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
         public bool SignFreeAgent(string playerId)
         {
             Player player = _transferMarket.FreeAgents.FirstOrDefault(item => item.Id == playerId);
