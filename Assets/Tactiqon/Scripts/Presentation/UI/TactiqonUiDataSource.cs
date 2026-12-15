@@ -55,6 +55,10 @@ namespace Tactiqon.Presentation.UI
         bool RespondToTransferOffer(string offerId, bool accept);
         IReadOnlyList<Player> U19Players { get; }
         IReadOnlyList<Player> U15Players { get; }
+        IReadOnlyList<Player> BTeamPlayers { get; }
+        bool HasBTeam { get; }
+        bool CanPromoteAcademyPlayer(string playerId);
+        string GetAcademyPromotionLabel(string playerId);
         IReadOnlyList<Player> ScoutingTargets { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers { get; }
@@ -151,6 +155,10 @@ namespace Tactiqon.Presentation.UI
         public bool RespondToTransferOffer(string offerId, bool accept) => false;
         public IReadOnlyList<Player> U19Players => new List<Player>();
         public IReadOnlyList<Player> U15Players => new List<Player>();
+        public IReadOnlyList<Player> BTeamPlayers => new List<Player>();
+        public bool HasBTeam => false;
+        public bool CanPromoteAcademyPlayer(string playerId) => false;
+        public string GetAcademyPromotionLabel(string playerId) => "Povýšit";
         public IReadOnlyList<Player> ScoutingTargets => new List<Player>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
