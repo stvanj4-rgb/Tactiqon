@@ -49,6 +49,14 @@ namespace Tactiqon.Application.Seasons
                     !ReferenceEquals(current, player) || !player.IsActive)
                     continue;
 
+                if (player.Age >= 45)
+                {
+                    player.Retire();
+                    world.ArchiveRetiredPlayer(player);
+                    freeAgentsRetired++;
+                    continue;
+                }
+
                 int previousAge = player.Age;
                 int previousOverallRating = player.OverallRating;
                 PlayerAttributes previousAttributes = player.Attributes;
