@@ -307,7 +307,24 @@ namespace Tactiqon.Application.Competitions
                 ? MatchFormation.Create433() : MatchFormation.Create4231();
             MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(club, formation);
             List<Player> starters = recommendation.StartingEleven.ToList();
-            List<Player> bench = recommendation.Bench.ToList();
+            // Enforce the competition registration limit at the final lineup boundary as
+            // well as in the squad recommender. A B-team may use no more than three
+            // first-team players across the entire match squad, including substitutes.
+            int firstTeamStarterCount = starters.Count(player =>
+                club.Squads.GetPlayers(ClubTeamType.FirstTeam).Any(first => first.Id == player.Id));
+            if (firstTeamStarterCount > 3)
+                throw new InvalidOperationException("B-team lineup recommendation exceeded the first-team player limit.");
+            int remainingFirstTeamSlots = 3 - firstTeamStarterCount;
+            List<Player> bench = new List<Player>();
+            foreach (Player player in recommendation.Bench)
+            {
+                bool isFirstTeamPlayer = club.Squads.GetPlayers(ClubTeamType.FirstTeam)
+                    .Any(first => first.Id == player.Id);
+                if (isFirstTeamPlayer && remainingFirstTeamSlots == 0) continue;
+                bench.Add(player);
+                if (isFirstTeamPlayer) remainingFirstTeamSlots--;
+                if (bench.Count == 9) break;
+            }
             var substitutions = new List<PlannedSubstitution>();
             int changes = Math.Min(3, bench.Count);
             for (int i = 0; i < changes; i++)
