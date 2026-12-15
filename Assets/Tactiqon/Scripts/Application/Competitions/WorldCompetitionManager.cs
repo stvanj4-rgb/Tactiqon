@@ -53,6 +53,7 @@ namespace Tactiqon.Application.Competitions
         public LeagueMovementReport LastBTeamMovementReport { get; private set; }
         public bool IsSeasonReadyToFinalize =>
             _leagues.Values.All(league => league.IsComplete) &&
+            _academyCompetitions.Leagues.Values.All(league => league.IsComplete) &&
             _bTeamCompetitions.IsComplete && _domesticCups.IsComplete && _championsLeague.IsComplete;
         internal bool HasDeferredManagedRound => _deferredManagedRound != null;
         public bool HasDeferredManagedMatch => _deferredManagedRound != null;
@@ -209,6 +210,8 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("A deferred managed match must be completed before the season can be finalized.");
             if (_leagues.Values.Any(league => !league.IsComplete))
                 throw new InvalidOperationException("Every senior league fixture must be completed before promotion and relegation.");
+            if (_academyCompetitions.Leagues.Values.Any(league => !league.IsComplete))
+                throw new InvalidOperationException("Every academy league fixture must be completed before the world season can close.");
             if (!_bTeamCompetitions.IsComplete)
                 throw new InvalidOperationException("Every B-team league fixture must be completed before reserve promotion and relegation.");
             if (!_domesticCups.IsComplete)
