@@ -334,8 +334,11 @@ namespace Tactiqon.Application.Career
             private bool ContainsKnockout => HasKnockout || HasKnockoutPayload(Knockout);
 
             private static bool HasKnockoutPayload(KnockoutData data) => data != null &&
-                (!string.IsNullOrWhiteSpace(data.CompetitionId) || data.Participants != null ||
-                 data.CurrentFixtures != null || data.CompletedFixtures != null || data.SeasonNumber > 0);
+                (!string.IsNullOrWhiteSpace(data.CompetitionId) ||
+                 (data.Participants != null && data.Participants.Length > 0) ||
+                 (data.CurrentFixtures != null && data.CurrentFixtures.Length > 0) ||
+                 (data.CompletedFixtures != null && data.CompletedFixtures.Length > 0) ||
+                 data.SeasonNumber > 0);
 
             public static ChampionsLeagueData Capture(ChampionsLeagueSeason season) =>
                 new ChampionsLeagueData
