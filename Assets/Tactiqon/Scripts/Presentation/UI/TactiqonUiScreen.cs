@@ -1144,9 +1144,8 @@ namespace Tactiqon.Presentation.UI
                 loanDetails.style.flexGrow = 1;
                 loanDetails.Add(TactiqonUiTheme.Heading(data.GetPlayerName(loan.PlayerId), 14));
                 loanDetails.Add(TactiqonUiTheme.MutedLabel(
-                    (loan.ParentClubId == loan.BorrowingClubId ? "Hostování" :
-                        "Klub: " + data.GetClubName(loan.ParentClubId) + " → " +
-                        data.GetClubName(loan.BorrowingClubId)) +
+                    "Klub: " + data.GetClubName(loan.ParentClubId) + " → " +
+                    data.GetClubName(loan.BorrowingClubId) +
                     " • do " + loan.EndDate.ToString("dd.MM.yyyy") +
                     " • " + (loan.Status == LoanAgreementStatus.Active ? "Aktivní" : "Vrácený")));
                 loanRow.Add(loanDetails);
