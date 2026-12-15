@@ -479,6 +479,15 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
+        public bool CanRecallPlayerLoan(string loanId)
+        {
+            LoanAgreement loan = _transferMarket.Loans.FirstOrDefault(item =>
+                item.Id == loanId && item.ParentClubId == _club.Id &&
+                item.Status == LoanAgreementStatus.Active);
+            return loan != null && _career.CurrentDate.Date > loan.StartDate.Date &&
+                _career.CurrentDate.Date < loan.EndDate.Date;
+        }
+
         public bool RecallPlayerLoan(string loanId)
         {
             LoanAgreement loan = _transferMarket.Loans.FirstOrDefault(item =>
