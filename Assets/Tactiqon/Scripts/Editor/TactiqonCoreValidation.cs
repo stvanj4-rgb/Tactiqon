@@ -3413,6 +3413,15 @@ namespace Tactiqon.Editor
             Require(calendarUi.HasNextMatchday &&
                     calendarUi.NextMatchdayLabel.Contains("Volný týden"),
                 "The match hub must allow calendar advancement when the managed club has finished its league before the world season ends.");
+            int expectedRestWeekMatches = calendarCompetitions.Leagues.Values.Sum(league =>
+                league.Fixtures.Count((fixture, index) =>
+                    fixture.Round == 1 && !league.IsFixturePlayed(index)));
+            calendarUi.PlayNextMatchday();
+            Require(calendarCompetitions.IsRoundPlayed(1) &&
+                    calendarCompetitions.GetNextWorldRound() == 2 &&
+                    !calendarUi.HasLiveMatch &&
+                    calendarUi.LastMatchdayMatchCount == expectedRestWeekMatches,
+                "A scheduled rest week must advance the world calendar without inventing a managed fixture or blocking later rounds.");
         }
 
         private static void ValidateDeferredLiveWorldRound()
