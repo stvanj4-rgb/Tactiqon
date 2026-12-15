@@ -2056,6 +2056,24 @@ namespace Tactiqon.Editor
             for (int day = 1; day <= 8; day++)
                 Require(world.IsDayProcessed(new DateTime(2026, 8, day)),
                     "Every calendar date between consecutive matchdays must be processed exactly once.");
+
+            var competitions = new WorldCompetitionManager(world, career.SeasonNumber);
+            CareerSaveEnvelope calendarSave = CareerSaveEnvelope.FromJson(
+                CareerSaveEnvelope.Capture(career, world, competitions,
+                    new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc)).ToJson());
+            GeneratedFootballWorld restoredWorld = calendarSave.RestoreWorld();
+            CareerState restoredCareer = calendarSave.RestoreCareerState();
+            calendarSave.RestoreTransferMarket(restoredWorld);
+            var restoredCalendar = new CareerCalendarProcessor();
+            IReadOnlyList<WorldDailyReport> resumedMatchday = restoredCalendar.PrepareNextMatchday(
+                restoredWorld, restoredCareer, 55, 80);
+            Require(resumedMatchday.Count == 7 &&
+                    restoredCareer.CurrentDate == new DateTime(2026, 8, 15) &&
+                    Enumerable.Range(9, 7).All(day =>
+                        restoredWorld.IsDayProcessed(new DateTime(2026, 8, day))) &&
+                    restoredWorld.Clubs[career.ActiveClubId].Finances.Transactions.Count(item =>
+                        item.Id == "payroll_world_" + career.ActiveClubId + "_20260815") == 1,
+                "Resuming a saved career calendar must continue with the next seven unprocessed days and settle payroll once.");
         }
 
         private static void ValidateUnpaidPayrollPersistence()
