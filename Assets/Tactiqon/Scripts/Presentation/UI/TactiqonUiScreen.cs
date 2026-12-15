@@ -184,6 +184,10 @@ namespace Tactiqon.Presentation.UI
             hero.Add(TactiqonUiTheme.Heading(player.FullName, 23));
             hero.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age +
                 " let • OVR " + overall + " • " + (player.IsActive ? "Aktivní kariéra" : "Ukončená kariéra")));
+            hero.Add(TactiqonUiTheme.MutedLabel("Herní styl: " + PlayingStyleName(player.PlayingStyle) +
+                " • Osobnost: " + PersonalityName(player.PersonalityLabel)));
+            hero.Add(TactiqonUiTheme.MutedLabel(
+                "OVR zohledňuje technické atributy i mentální schopnosti podle hráčovy pozice."));
             var metrics = TactiqonUiTheme.Row();
             metrics.Add(Metric(overall.ToString(), "Celkové hodnocení"));
             metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice"));
@@ -207,6 +211,43 @@ namespace Tactiqon.Presentation.UI
             AddAttributeBar(attributes, "Fyzická síla", player.Attributes.Physical);
             AddAttributeBar(attributes, "Výdrž", player.Attributes.Stamina);
             page.Add(attributes);
+
+            var mental = Card();
+            mental.Add(TactiqonUiTheme.Heading("Mentální schopnosti a charakter", 17));
+            mental.Add(TactiqonUiTheme.MutedLabel(
+                "Vlastnosti ovlivňující rozhodování, čtení hry, spolupráci a dlouhodobý přístup k fotbalu."));
+            AddAttributeBar(mental, "Rozhodování", player.MentalAttributes.Decisions);
+            AddAttributeBar(mental, "Předvídavost", player.MentalAttributes.Anticipation);
+            AddAttributeBar(mental, "Klid v zakončení a pod tlakem", player.MentalAttributes.Composure);
+            AddAttributeBar(mental, "Koncentrace", player.MentalAttributes.Concentration);
+            AddAttributeBar(mental, "Přehled", player.MentalAttributes.Vision);
+            AddAttributeBar(mental, "Týmová spolupráce", player.MentalAttributes.Teamwork);
+            AddAttributeBar(mental, "Pracovitost", player.MentalAttributes.WorkRate);
+            AddAttributeBar(mental, "Vůdcovství", player.MentalAttributes.Leadership);
+            AddAttributeBar(mental, "Odhodlání", player.MentalAttributes.Determination);
+            AddAttributeBar(mental, "Disciplína", player.MentalAttributes.Discipline);
+            AddAttributeBar(mental, "Profesionalita", player.MentalAttributes.Professionalism);
+            AddAttributeBar(mental, "Ambice", player.MentalAttributes.Ambition);
+            AddAttributeBar(mental, "Loajalita", player.MentalAttributes.Loyalty);
+            AddAttributeBar(mental, "Temperament", player.MentalAttributes.Temperament);
+            AddAttributeBar(mental, "Přizpůsobivost", player.MentalAttributes.Adaptability);
+            page.Add(mental);
+
+            var behavior = Card();
+            behavior.Add(TactiqonUiTheme.Heading("Herní návyky", 17));
+            behavior.Add(TactiqonUiTheme.MutedLabel(
+                "Přirozené tendence hráče na hřišti. Nejde o pokyny trenéra pro konkrétní zápas."));
+            AddAttributeBar(behavior, "Ochota riskovat", player.Behavior.RiskTaking);
+            AddAttributeBar(behavior, "Kreativita a flair", player.Behavior.Flair);
+            AddAttributeBar(behavior, "Pohyb bez míče", player.Behavior.OffBallMovement);
+            AddAttributeBar(behavior, "Poziční disciplína", player.Behavior.PositionalDiscipline);
+            AddAttributeBar(behavior, "Intenzita presinku", player.Behavior.PressingIntensity);
+            AddAttributeBar(behavior, "Defenzivní agresivita", player.Behavior.DefensiveAggression);
+            AddAttributeBar(behavior, "Ochota driblovat", player.Behavior.DribblingTendency);
+            AddAttributeBar(behavior, "Střelba z dálky", player.Behavior.LongShotTendency);
+            AddAttributeBar(behavior, "Náběhy za obranu", player.Behavior.RunsInBehind);
+            AddAttributeBar(behavior, "Podržení míče", player.Behavior.HoldsUpPlay);
+            page.Add(behavior);
 
             var development = Card();
             development.Add(TactiqonUiTheme.Heading("Potenciál a rozvoj", 17));
@@ -1719,6 +1760,50 @@ namespace Tactiqon.Presentation.UI
         private static int Overall(Player player)
         {
             return player.OverallRating;
+        }
+
+        private static string PersonalityName(string personality)
+        {
+            switch (personality)
+            {
+                case "Model professional": return "Příkladný profesionál";
+                case "Relentless competitor": return "Neúnavný bojovník";
+                case "Career-driven": return "Kariérně ambiciózní";
+                case "Loyal team player": return "Věrný týmový hráč";
+                case "Calm presence": return "Klidná osobnost";
+                case "Natural leader": return "Přirozený vůdce";
+                default: return "Vyrovnaná osobnost";
+            }
+        }
+
+        private static string PlayingStyleName(string style)
+        {
+            switch (style)
+            {
+                case "Sweeper keeper": return "Brankář s rolí libera";
+                case "Line goalkeeper": return "Čárový brankář";
+                case "Front-foot defender": return "Agresivní stoper";
+                case "Cover defender": return "Zajišťující stoper";
+                case "Attacking full-back": return "Ofenzivní krajní obránce";
+                case "Defensive full-back": return "Defenzivní krajní obránce";
+                case "Ball-winning midfielder": return "Bojovný záložník";
+                case "Holding midfielder": return "Defenzivní štít";
+                case "Box-to-box midfielder": return "Záložník box-to-box";
+                case "Progressive midfielder": return "Konstruktivní záložník";
+                case "Creative playmaker": return "Tvůrce hry";
+                case "Inverted winger": return "Invertované křídlo";
+                case "Direct winger": return "Průnikové křídlo";
+                case "Pressing forward": return "Presující útočník";
+                case "Target forward": return "Hrotový útočník";
+                case "Advanced runner": return "Náběhový útočník";
+                case "Long-shot forward": return "Střelec z dálky";
+                case "Creative dribbler": return "Kreativní driblér";
+                case "Ball winner": return "Ziskový hráč";
+                case "High-risk attacker": return "Rizikový útočník";
+                case "Positional specialist": return "Pozičně disciplinovaný hráč";
+                case "Link-up player": return "Kombinační hráč";
+                default: return "Vyvážený herní styl";
+            }
         }
 
         private static string PositionName(string position)
