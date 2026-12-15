@@ -122,6 +122,18 @@ namespace Tactiqon.Presentation.UI
             .ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
         public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers.ToList().AsReadOnly();
+        public IReadOnlyList<LoanAgreement> LoanAgreements => _transferMarket.Loans
+            .Where(loan => loan.ParentClubId == _club.Id || loan.BorrowingClubId == _club.Id)
+            .OrderByDescending(loan => loan.Status).ThenBy(loan => loan.EndDate)
+            .ToList().AsReadOnly();
+        public IReadOnlyList<Player> LoanCandidates => _club.Squads.GetAllPlayers()
+            .Where(player => _club.Squads.TryGetTeam(player.Id, out ClubTeamType team) &&
+                (team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam))
+            .OrderBy(player => player.FullName).ToList().AsReadOnly();
+        public IReadOnlyList<Club> LoanDestinations => _world.Clubs.Values
+            .Where(club => club.Id != _club.Id).OrderBy(club => club.Name).ToList().AsReadOnly();
+        public string GetPlayerName(string playerId) =>
+            _world.Players.TryGetValue(playerId, out Player player) ? player.FullName : playerId;
         public bool IsTransferWindowOpen => TransferWindow.Summer(_career.CurrentDate.Year).IsOpen(_career.CurrentDate) ||
             TransferWindow.Winter(_career.CurrentDate.Year).IsOpen(_career.CurrentDate);
         public string TransferWindowStatus => IsTransferWindowOpen
@@ -444,6 +456,34 @@ namespace Tactiqon.Presentation.UI
             ClubTeamType destination = player.Age <= 15 ? ClubTeamType.U15 :
                 player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
             _transferMarket.CompleteTransfer(offerId, destination, _career.CurrentDate);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
+        public bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee)
+        {
+            if (durationDays < 1 || durationDays > 365 || loanFee < 0)
+                throw new ArgumentOutOfRangeException(nameof(durationDays));
+            if (!_club.Squads.GetAllPlayers().Any(player => player.Id == playerId))
+                return false;
+            Club borrower = GetClub(borrowingClubId);
+            Player player = _world.Players[playerId];
+            ClubTeamType destinationTeam = player.Age >= 20
+                ? ClubTeamType.FirstTeam : ClubTeamType.U19;
+            string loanId = "loan_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
+            _transferMarket.ArrangeLoan(loanId, playerId, borrower.Id, _career.CurrentDate,
+                _career.CurrentDate.AddDays(durationDays), loanFee, destinationTeam);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
+        public bool RecallPlayerLoan(string loanId)
+        {
+            LoanAgreement loan = _transferMarket.Loans.FirstOrDefault(item =>
+                item.Id == loanId && item.ParentClubId == _club.Id &&
+                item.Status == LoanAgreementStatus.Active);
+            if (loan == null) return false;
+            _transferMarket.RecallLoan(loanId, _career.CurrentDate);
             CareerAdvanced?.Invoke();
             return true;
         }
