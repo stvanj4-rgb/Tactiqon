@@ -1150,8 +1150,7 @@ namespace Tactiqon.Presentation.UI
                     " • do " + loan.EndDate.ToString("dd.MM.yyyy") +
                     " • " + (loan.Status == LoanAgreementStatus.Active ? "Aktivní" : "Vrácený")));
                 loanRow.Add(loanDetails);
-                if (loan.Status == LoanAgreementStatus.Active &&
-                    data.GetClubName(loan.ParentClubId) == data.ClubName)
+                if (loan.Status == LoanAgreementStatus.Active && loan.ParentClubId == data.ClubId)
                 {
                     var recall = TactiqonUiTheme.ActionButton("Stáhnout z hostování", () =>
                     {
