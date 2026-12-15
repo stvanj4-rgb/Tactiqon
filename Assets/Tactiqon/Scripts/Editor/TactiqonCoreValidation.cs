@@ -991,7 +991,7 @@ namespace Tactiqon.Editor
             Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Passing,
                 "Player snapshots must preserve the selected individual training focus.");
             string legacyFocusJson = captured.ToJson();
-            const string focusJsonToken = ",\"TrainingFocus\":2";
+            const string focusJsonToken = ",\"TrainingFocus\":3";
             Require(legacyFocusJson.Contains(focusJsonToken),
                 "Player save JSON must include the selected training focus.");
             legacyFocusJson = legacyFocusJson.Replace(focusJsonToken, string.Empty);
