@@ -26,7 +26,7 @@ namespace Tactiqon.Simulation.Matches
             List<Player> eligible = club.Squads.GetPlayers(ClubTeamType.BTeam)
                 .Concat(club.Squads.GetPlayers(ClubTeamType.FirstTeam).Where(player =>
                     !earliestFirstTeamReturn.HasValue ||
-                    player.Condition.LastMatchDate.Date < earliestFirstTeamReturn.Value))
+                    player.Condition.LastMatchDate.Date <= earliestFirstTeamReturn.Value))
                 .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
             return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize, 3);
         }
