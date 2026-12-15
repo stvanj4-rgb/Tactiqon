@@ -295,7 +295,7 @@ namespace Tactiqon.Presentation.UI
             else
             {
                 foreach (PlayerDevelopmentRecord record in player.DevelopmentHistory
-                    .OrderByDescending(item => item.SeasonNumber).Take(12))
+                    .OrderByDescending(item => item.SeasonNumber))
                 {
                     developmentHistory.Add(TactiqonUiTheme.Heading(
                         "Sezona " + record.SeasonNumber + " • věk " + record.PreviousAge + " → " +
