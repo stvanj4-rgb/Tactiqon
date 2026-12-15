@@ -232,12 +232,6 @@ namespace Tactiqon.Application.Career
             }
         }
 
-        private static bool IsChampionsLeagueWorldRound(int round)
-        {
-            return (round >= 2 && round <= 30 && (round - 2) % 4 == 0) ||
-                (round >= 31 && round <= 35);
-        }
-
         [Serializable]
         public sealed class KnockoutData
         {
@@ -618,7 +612,7 @@ namespace Tactiqon.Application.Career
                 LiveMatchControllerSaveSnapshot liveMatch)
             {
                 DateTime date;
-                if (Round < 1 || FixtureIndex < 0 || string.IsNullOrWhiteSpace(LeagueId) ||
+                if (Round < 1 || Round > 35 || FixtureIndex < 0 || string.IsNullOrWhiteSpace(LeagueId) ||
                     !DateTime.TryParse(MatchDate, System.Globalization.CultureInfo.InvariantCulture,
                         System.Globalization.DateTimeStyles.RoundtripKind, out date) ||
                     double.IsNaN(WeatherFactor) || double.IsInfinity(WeatherFactor) || WeatherFactor <= 0 ||
