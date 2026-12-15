@@ -52,20 +52,27 @@ namespace Tactiqon.Simulation.Players
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
-                Change(before.Pace, profile.PacePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Pace"), declineFactor, declining, age, "Pace", formDevelopmentModifier),
-                Change(before.Shooting, profile.ShootingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining, age, "Shooting", formDevelopmentModifier),
-                Change(before.Passing, profile.PassingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Passing"), declineFactor, declining, age, "Passing", formDevelopmentModifier),
-                Change(before.Technique, profile.TechniquePotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Technique"), declineFactor, declining, age, "Technique", formDevelopmentModifier),
-                Change(before.Defending, profile.DefendingPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Defending"), declineFactor, declining, age, "Defending", formDevelopmentModifier),
-                Change(before.Physical, profile.PhysicalPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier),
-                Change(before.Stamina, profile.StaminaPotential, growthFactor + TrainingFocusBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier));
+                Change(before.Pace, profile.PacePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Pace") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Pace"), declineFactor, declining, age, "Pace", formDevelopmentModifier),
+                Change(before.Shooting, profile.ShootingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Shooting") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Shooting"), declineFactor, declining, age, "Shooting", formDevelopmentModifier),
+                Change(before.Passing, profile.PassingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Passing") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Passing"), declineFactor, declining, age, "Passing", formDevelopmentModifier),
+                Change(before.Technique, profile.TechniquePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Technique") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Technique"), declineFactor, declining, age, "Technique", formDevelopmentModifier),
+                Change(before.Defending, profile.DefendingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Defending") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Defending"), declineFactor, declining, age, "Defending", formDevelopmentModifier),
+                Change(before.Physical, profile.PhysicalPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Physical") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier),
+                Change(before.Stamina, profile.StaminaPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Stamina") +
+                    IndividualTrainingBonus(profile.TrainingFocus, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier));
 
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
                 mentalBefore, player.MentalAttributes.Clone(), declining);
         }
 
-        private static int TrainingFocusBonus(string position, string attribute)
+        private static int PositionalTrainingBonus(string position, string attribute)
         {
             // Positional coaching emphasis is deliberately modest: it creates a tendency,
             // not a hard restriction that prevents players improving outside their role.
@@ -96,6 +103,22 @@ namespace Tactiqon.Simulation.Players
                 return 12;
 
             return 0;
+        }
+
+        private static int IndividualTrainingBonus(PlayerTrainingFocus focus, string attribute)
+        {
+            // Focus creates a meaningful priority without blocking growth elsewhere.
+            switch (focus)
+            {
+                case PlayerTrainingFocus.Pace: return attribute == "Pace" ? 25 : 0;
+                case PlayerTrainingFocus.Shooting: return attribute == "Shooting" ? 25 : 0;
+                case PlayerTrainingFocus.Passing: return attribute == "Passing" ? 25 : 0;
+                case PlayerTrainingFocus.Technique: return attribute == "Technique" ? 25 : 0;
+                case PlayerTrainingFocus.Defending: return attribute == "Defending" ? 25 : 0;
+                case PlayerTrainingFocus.Physical: return attribute == "Physical" ? 25 : 0;
+                case PlayerTrainingFocus.Stamina: return attribute == "Stamina" ? 25 : 0;
+                default: return 0;
+            }
         }
 
         private static int Change(int current, int estimatedPotential, int growthFactor,
