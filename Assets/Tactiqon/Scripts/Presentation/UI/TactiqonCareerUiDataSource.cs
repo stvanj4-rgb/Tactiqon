@@ -356,6 +356,33 @@ namespace Tactiqon.Presentation.UI
                     }
                     return "Domácí pohár • volný los";
                 }
+                LeagueFixture continentalFixture = null;
+                if (round >= 2 && round <= 30 && (round - 2) % 4 == 0)
+                {
+                    int continentalRound = (round - 2) / 4 + 1;
+                    continentalFixture = _competitions.ChampionsLeague.LeagueFixtures
+                        .FirstOrDefault(item => item.Round == continentalRound &&
+                            (item.HomeClubId == _club.Id || item.AwayClubId == _club.Id));
+                }
+                else if (round == 31)
+                {
+                    KnockoutFixture playoffFixture = _competitions.ChampionsLeague.Playoff?.CurrentFixtures
+                        .FirstOrDefault(item => item.HomeClubId == _club.Id || item.AwayClubId == _club.Id);
+                    if (playoffFixture != null)
+                        return _world.Clubs[playoffFixture.HomeClubId == _club.Id
+                            ? playoffFixture.AwayClubId : playoffFixture.HomeClubId].Name;
+                }
+                else if (round >= 32 && round <= 35)
+                {
+                    KnockoutFixture knockoutFixture = _competitions.ChampionsLeague.Knockout?.CurrentFixtures
+                        .FirstOrDefault(item => item.HomeClubId == _club.Id || item.AwayClubId == _club.Id);
+                    if (knockoutFixture != null)
+                        return _world.Clubs[knockoutFixture.HomeClubId == _club.Id
+                            ? knockoutFixture.AwayClubId : knockoutFixture.HomeClubId].Name;
+                }
+                if (continentalFixture != null)
+                    return _world.Clubs[continentalFixture.HomeClubId == _club.Id
+                        ? continentalFixture.AwayClubId : continentalFixture.HomeClubId].Name;
                 return round >= 2 && round <= 35 &&
                     ((round <= 30 && (round - 2) % 4 == 0) || round >= 31)
                     ? "Liga mistrů • bez zápasu klubu" : "Volný týden";
