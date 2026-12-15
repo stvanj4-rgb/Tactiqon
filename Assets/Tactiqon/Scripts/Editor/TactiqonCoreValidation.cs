@@ -3209,6 +3209,14 @@ namespace Tactiqon.Editor
             catch (FormatException) { inconsistentBTeamProgressRejected = true; }
             Require(inconsistentBTeamProgressRejected,
                 "A save must reject B-team calendar progress that diverges from completed world weeks.");
+            WorldCompetitionSaveSnapshot invalidCupProgress =
+                WorldCompetitionSaveSnapshot.Capture(competitions);
+            invalidCupProgress.DomesticCups[0].CurrentRound = 2;
+            bool invalidCupProgressRejected = false;
+            try { invalidCupProgress.Validate(); }
+            catch (FormatException) { invalidCupProgressRejected = true; }
+            Require(invalidCupProgressRejected,
+                "A save must reject a domestic cup whose current round skips unfinished bracket fixtures.");
 
             for (int cupRound = 1; cupRound <= 6; cupRound++)
                 competitions.DomesticCups.PlayRound(cupRound,
