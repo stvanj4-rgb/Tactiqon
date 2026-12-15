@@ -1804,6 +1804,11 @@ namespace Tactiqon.Editor
         private static void ValidateWholeWorldSeason()
         {
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261211);
+            Player trackedPlayer = world.Clubs.Values.OrderBy(club => club.Id, StringComparer.Ordinal)
+                .SelectMany(club => club.Squads.GetAllPlayers())
+                .First(player => player.Age >= 20 && player.Age <= 30);
+            trackedPlayer.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 1, 1, 0, 0, false, 8.1m));
             var processor = new WorldSeasonProcessor();
             WorldSeasonReport report = processor.ProcessSeason(world, 1, 9001);
             Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
@@ -1832,6 +1837,18 @@ namespace Tactiqon.Editor
             try { processor.ProcessSeason(world, 1, 9001); }
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected, "A world season must not be processed twice.");
+
+            Require(trackedPlayer.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics firstSeason) &&
+                    firstSeason.MatchesPlayed == 1 && firstSeason.Goals == 1 &&
+                    firstSeason.Assists == 1 && firstSeason.AverageRating == 8.1m,
+                "The first season's player statistics must remain intact after seasonal development.");
+            int ageAfterFirstSeason = trackedPlayer.Age;
+            WorldSeasonReport secondSeason = processor.ProcessSeason(world, 2, 9002);
+            Require(secondSeason.ClubsProcessed == 340 && trackedPlayer.Age == ageAfterFirstSeason + 1 &&
+                    trackedPlayer.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics preservedSeason) &&
+                    preservedSeason.MatchesPlayed == 1 && preservedSeason.Goals == 1 &&
+                    preservedSeason.Assists == 1 && preservedSeason.AverageRating == 8.1m,
+                "Processing the next world season must age players once without overwriting prior-season statistics.");
         }
 
         private static void ValidateDailyPlayerAndClubSystems()
