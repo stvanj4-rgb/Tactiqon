@@ -32,7 +32,8 @@ namespace Tactiqon.Domain.Players
             if (intensity >= 80 && minutes >= 75) Morale = Clamp(Morale - 1, 0, 100);
         }
 
-        internal void RecoverDay(int recovery, int sharpnessLoss, int injuryRecovery, int trainingMorale)
+        internal void RecoverDay(int recovery, int sharpnessLoss, int injuryRecovery,
+            int returnToPlayRecovery, int trainingMorale)
         {
             Fitness = Clamp(Fitness + recovery, 0, 100);
             MatchSharpness = Clamp(MatchSharpness - sharpnessLoss, 0, 100);
@@ -46,7 +47,7 @@ namespace Tactiqon.Domain.Players
             else if (ReturnToPlayDaysRemaining > 0)
             {
                 ReturnToPlayDaysRemaining = Math.Max(0, ReturnToPlayDaysRemaining -
-                    Math.Min(2, Math.Max(1, injuryRecovery)));
+                    Math.Max(1, Math.Min(2, returnToPlayRecovery)));
             }
         }
 
