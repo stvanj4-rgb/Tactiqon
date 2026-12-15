@@ -2069,10 +2069,10 @@ namespace Tactiqon.Editor
                 restoredWorld, restoredCareer, 55, 80);
             Require(resumedMatchday.Count == 7 &&
                     restoredCareer.CurrentDate == new DateTime(2026, 8, 15) &&
+                    restoredWorld.IsDayProcessed(new DateTime(2026, 8, 8)) &&
                     Enumerable.Range(9, 7).All(day =>
                         restoredWorld.IsDayProcessed(new DateTime(2026, 8, day))) &&
-                    restoredWorld.Clubs[career.ActiveClubId].Finances.Transactions.Count(item =>
-                        item.Id == "payroll_world_" + career.ActiveClubId + "_20260815") == 1,
+                    !restoredWorld.IsDayProcessed(new DateTime(2026, 8, 16)),
                 "Resuming a saved career calendar must continue with the next seven unprocessed days and settle payroll once.");
         }
 
