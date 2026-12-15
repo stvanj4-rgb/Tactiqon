@@ -1830,6 +1830,11 @@ namespace Tactiqon.Editor
             Require(club.Squads.GetPlayers(ClubTeamType.U19).Any(player => player.Id == academyPlayer.Id),
                 "A player turning 16 must move from U15 to U19.");
             Require(report.PlayersPromoted >= 1, "The season report must count academy promotions.");
+            Require(report.NewAcademyPlayers.Count == 6 &&
+                    report.NewAcademyPlayers.All(player =>
+                        club.Squads.GetAllPlayers().Any(registered => registered.Id == player.Id) &&
+                        player.Age >= 12 && player.Age <= 18),
+                "The seasonal academy intake must register all six generated youth players in an eligible age group.");
             Require(report.PlayerExpectations.Count == report.PlayersDeveloped &&
                     report.PlayersSatisfiedWithPlayingTime + report.PlayersFrustratedWithPlayingTime <=
                     report.PlayerExpectations.Count,
