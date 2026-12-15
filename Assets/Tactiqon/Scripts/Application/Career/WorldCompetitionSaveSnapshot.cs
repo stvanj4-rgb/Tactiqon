@@ -218,17 +218,17 @@ namespace Tactiqon.Application.Career
             var rounds = new HashSet<int>();
             foreach (int round in PlayedWorldRounds)
             {
-                if (round < 1 || !rounds.Add(round))
-                    throw new FormatException("Played world round list contains an invalid or duplicate round.");
+                if (round < 1 || round > 35 || !rounds.Add(round))
+                    throw new FormatException("Played world round list contains an invalid or duplicate calendar week.");
                 bool hasSeniorFixtures = Leagues.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == round));
                 if (hasSeniorFixtures && Leagues.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == round) &&
                     !league.IsRoundFullyPlayed(round)))
                     throw new FormatException("A completed world round contains an unplayed league fixture.");
-                if (!hasSeniorFixtures && (ChampionsLeague == null ||
-                    !IsChampionsLeagueWorldRound(round)))
-                    throw new FormatException("A world round without senior fixtures must contain a scheduled continental stage.");
+                // A week without senior fixtures is valid: the career calendar remains
+                // continuous while domestic cups and continental stages use their own
+                // schedule, and some weeks are intentionally left free for recovery.
             }
         }
 
