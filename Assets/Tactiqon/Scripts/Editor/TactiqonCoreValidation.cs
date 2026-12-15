@@ -1860,6 +1860,18 @@ namespace Tactiqon.Editor
                     preservedSeason.MatchesPlayed == 1 && preservedSeason.Goals == 1 &&
                     preservedSeason.Assists == 1 && preservedSeason.AverageRating == 8.1m,
                 "Processing the next world season must age players once without overwriting prior-season statistics.");
+
+            GeneratedFootballWorld restoredWorld = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(world).ToJson()).RestoreWorld();
+            Require(restoredWorld.IsSeasonProcessed(1) && restoredWorld.IsSeasonProcessed(2) &&
+                    restoredWorld.FreeAgents.ContainsKey(freeAgent.Id) &&
+                    restoredWorld.RetiredPlayers.ContainsKey(retiringFreeAgent.Id),
+                "Processed season guards and active/retired free-agent records must survive full world save/load.");
+            bool restoredDuplicateSeasonRejected = false;
+            try { processor.ProcessSeason(restoredWorld, 2, 9002); }
+            catch (InvalidOperationException) { restoredDuplicateSeasonRejected = true; }
+            Require(restoredDuplicateSeasonRejected,
+                "A restored world must reject replaying a season that was already processed before saving.");
         }
 
         private static void ValidateDailyPlayerAndClubSystems()
