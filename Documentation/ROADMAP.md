@@ -166,3 +166,4 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Connect academy promotion actions to real squad capacity and route eligible U19 prospects through an available B-team before the first team, with direct promotion as a fallback.
 - [x] Surface the managed club's actual seasonal academy development, promotion, release and new-intake report after season rollover.
 - [x] Add dedicated youth-coach staffing, payroll and U15/U19-only seasonal training bonuses, with save-compatible staff role values.
+- [x] Add player-specific long-term training focus across all squad levels, apply it to real seasonal attribute growth and persist it in backward-compatible player saves.
