@@ -49,20 +49,89 @@ namespace Tactiqon.Application.Competitions
         public KnockoutCompetitionSeason Knockout => _knockout;
 
         public ChampionsLeagueSeason(GeneratedFootballWorld world, int seasonNumber, int seed)
+            : this(world, seasonNumber, SelectParticipantsForRestore(world), true)
+        {
+        }
+
+        internal ChampionsLeagueSeason(GeneratedFootballWorld world, int seasonNumber,
+            IEnumerable<string> savedParticipants)
+            : this(world, seasonNumber, savedParticipants, false)
+        {
+        }
+
+        private ChampionsLeagueSeason(GeneratedFootballWorld world, int seasonNumber,
+            IEnumerable<string> participants, bool validateCurrentQualificationOrder)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
+            if (participants == null) throw new ArgumentNullException(nameof(participants));
             SeasonNumber = seasonNumber;
-            _participants = SelectParticipants(world);
+            _participants = participants.ToList();
             if (_participants.Count != 24 ||
-                _participants.Distinct(StringComparer.Ordinal).Count() != 24)
-                throw new InvalidOperationException("Champions League must contain exactly 24 unique clubs.");
+                _participants.Distinct(StringComparer.Ordinal).Count() != 24 ||
+                _participants.Any(id => string.IsNullOrWhiteSpace(id) || !world.Clubs.ContainsKey(id)))
+                throw new InvalidOperationException("Champions League must contain exactly 24 unique known clubs.");
+            if (validateCurrentQualificationOrder)
+            {
+                List<string> current = SelectParticipants(world);
+                if (!_participants.SequenceEqual(current, StringComparer.Ordinal))
+                    throw new InvalidOperationException("Champions League qualifiers do not match the current world qualification order.");
+            }
+            else
+            {
+                ValidateSavedParticipantsBelongToQualifiedCountries(world, _participants);
+            }
 
             foreach (string clubId in _participants) _table.AddClub(clubId);
             _leagueFixtures = LeagueScheduleGenerator.CreateDoubleRoundRobin(_participants)
                 .Where(fixture => fixture.Round <= LeaguePhaseRounds).ToList();
             if (_leagueFixtures.Count != 96)
                 throw new InvalidOperationException("The Champions League league phase must schedule 96 fixtures.");
+        }
+
+        private static IEnumerable<string> SelectParticipantsForRestore(GeneratedFootballWorld world)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            var quotas = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
+                { "marevia", 4 }, { "lutavsko", 3 }
+            };
+            var selected = new List<string>();
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                if (!quotas.TryGetValue(country.Id, out int quota))
+                    throw new InvalidOperationException("Champions League country quota is missing: " + country.Id);
+                LeagueDefinition topTier = country.Leagues.Single(item => item.Tier == 1);
+                List<string> ranked = country.LastSeasonTopClubIds != null &&
+                    country.LastSeasonTopClubIds.Count >= quota
+                    ? country.LastSeasonTopClubIds.Take(quota).ToList()
+                    : topTier.ClubIds.OrderByDescending(id => world.Clubs[id].Commercial.Reputation.Value)
+                        .ThenByDescending(id => world.Clubs[id].Squad.Average(player => player.OverallRating))
+                        .ThenBy(id => id, StringComparer.Ordinal).Take(quota).ToList();
+                selected.AddRange(ranked);
+            }
+            return selected;
+        }
+
+        private static void ValidateSavedParticipantsBelongToQualifiedCountries(
+            GeneratedFootballWorld world, IReadOnlyList<string> participants)
+        {
+            var quotas = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
+                { "marevia", 4 }, { "lutavsko", 3 }
+            };
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                if (!quotas.TryGetValue(country.Id, out int quota))
+                    throw new FormatException("Champions League country quota is missing: " + country.Id);
+                HashSet<string> topTier = new HashSet<string>(
+                    country.Leagues.Single(item => item.Tier == 1).ClubIds, StringComparer.Ordinal);
+                int count = participants.Count(id => topTier.Contains(id));
+                if (count != quota)
+                    throw new FormatException("Saved Champions League participants do not match the country's qualification quota.");
+            }
         }
 
         private List<string> SelectParticipants(GeneratedFootballWorld world)
