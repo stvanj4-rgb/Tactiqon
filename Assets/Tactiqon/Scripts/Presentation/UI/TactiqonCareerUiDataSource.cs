@@ -212,6 +212,7 @@ namespace Tactiqon.Presentation.UI
                 case StaffRole.Scout: return 3;
                 case StaffRole.DirectorOfFootball: return 1;
                 case StaffRole.Analyst: return 2;
+                case StaffRole.YouthCoach: return 2;
                 default: return 0;
             }
         }
@@ -227,6 +228,7 @@ namespace Tactiqon.Presentation.UI
                 case StaffRole.Physio: return 5000;
                 case StaffRole.DirectorOfFootball: return 9000;
                 case StaffRole.Analyst: return 5000;
+                case StaffRole.YouthCoach: return 6500;
                 default: return 3500;
             }
         }
@@ -243,6 +245,7 @@ namespace Tactiqon.Presentation.UI
                 case StaffRole.Scout: return "Skaut";
                 case StaffRole.DirectorOfFootball: return "Sportovní ředitel";
                 case StaffRole.Analyst: return "Analytik";
+                case StaffRole.YouthCoach: return "Trenér mládeže";
                 default: return role.ToString();
             }
         }
