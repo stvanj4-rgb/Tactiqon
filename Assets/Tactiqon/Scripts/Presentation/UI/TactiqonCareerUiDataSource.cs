@@ -84,6 +84,7 @@ namespace Tactiqon.Presentation.UI
         public WorldCompetitionManager Competitions => _competitions;
 
         public string ClubName => _club.Name;
+        public string ClubId => _club.Id;
         public static string FormatSeasonLabel(DateTime date)
         {
             int seasonStartYear = date.Month >= 7 ? date.Year : date.Year - 1;
@@ -464,9 +465,10 @@ namespace Tactiqon.Presentation.UI
         {
             if (durationDays < 1 || durationDays > 365 || loanFee < 0)
                 throw new ArgumentOutOfRangeException(nameof(durationDays));
-            if (!_club.Squads.GetAllPlayers().Any(player => player.Id == playerId))
+            if (!LoanCandidates.Any(player => player.Id == playerId))
                 return false;
             Club borrower = GetClub(borrowingClubId);
+            if (borrower.Id == _club.Id) return false;
             Player player = _world.Players[playerId];
             ClubTeamType destinationTeam = player.Age >= 20
                 ? ClubTeamType.FirstTeam : ClubTeamType.U19;
