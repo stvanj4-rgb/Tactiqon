@@ -82,7 +82,7 @@ namespace Tactiqon.Application.Competitions
             LiveMatchControllerSaveSnapshot liveMatch)
         {
             if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
-                round < 1 || string.IsNullOrWhiteSpace(leagueId) ||
+                round < 1 || round > 35 || string.IsNullOrWhiteSpace(leagueId) ||
                 !_leagues.TryGetValue(leagueId, out LeagueSeason league) ||
                 fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count ||
                 double.IsNaN(weatherFactor) || double.IsInfinity(weatherFactor) || weatherFactor <= 0 ||
@@ -168,7 +168,7 @@ namespace Tactiqon.Application.Competitions
             if (rounds == null) throw new ArgumentNullException(nameof(rounds));
             foreach (int round in rounds)
             {
-                if (round < 1 || !_playedWorldRounds.Add(round))
+                if (round < 1 || round > 35 || !_playedWorldRounds.Add(round))
                     throw new FormatException("Saved world competition rounds are invalid or duplicated.");
             }
         }
