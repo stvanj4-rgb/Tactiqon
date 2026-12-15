@@ -199,7 +199,9 @@ namespace Tactiqon.Presentation.UI
                 " zápasů • " + player.Condition.MinutesPlayed + " minut"));
             hero.Add(TactiqonUiTheme.MutedLabel(player.Condition.IsInjured
                 ? "Zraněný • zbývá " + player.Condition.InjuryDaysRemaining + " dní"
-                : player.Condition.IsMatchFit ? "Připraven k zápasu" : "Není plně připraven"));
+                : player.Condition.IsInRehabilitation
+                    ? "Rehabilitace • postupný návrat: " + player.Condition.ReturnToPlayDaysRemaining + " dní"
+                    : player.Condition.IsMatchFit ? "Připraven k zápasu" : "Není plně připraven"));
             page.Add(hero);
 
             var attributes = Card();
