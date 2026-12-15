@@ -212,7 +212,8 @@ namespace Tactiqon.Presentation.UI
             _competitions = new WorldCompetitionManager(_world, 1);
             _career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
                 new DateTime(2026, 7, 1));
-            _dataSource = new TactiqonCareerUiDataSource(_world, activeClubId, _competitions, _career);
+            var careerDataSource = new TactiqonCareerUiDataSource(_world, activeClubId, _competitions, _career);
+            AttachCareerDataSource(careerDataSource);
             _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
             _navigation.style.display = DisplayStyle.Flex;
             _saveButton.style.display = DisplayStyle.Flex;
@@ -229,8 +230,9 @@ namespace Tactiqon.Presentation.UI
                 _career = envelope.RestoreCareerState();
                 _competitions = envelope.RestoreCompetitions(_world);
                 envelope.RestoreTransferMarket(_world);
-                _dataSource = new TactiqonCareerUiDataSource(
+                var careerDataSource = new TactiqonCareerUiDataSource(
                     _world, _career.ActiveClubId, _competitions, _career);
+                AttachCareerDataSource(careerDataSource);
                 _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
                 _navigation.style.display = DisplayStyle.Flex;
                 _saveButton.style.display = DisplayStyle.Flex;
@@ -241,6 +243,17 @@ namespace Tactiqon.Presentation.UI
                 Debug.LogError("[Tactiqon] Saved career could not be restored: " + exception);
                 ShowCareerSetup();
             }
+        }
+
+        private void AttachCareerDataSource(TactiqonCareerUiDataSource careerDataSource)
+        {
+            if (careerDataSource == null) throw new ArgumentNullException(nameof(careerDataSource));
+            careerDataSource.CareerAdvanced += () =>
+            {
+                _competitions = careerDataSource.Competitions;
+                SaveCurrentCareer();
+            };
+            _dataSource = careerDataSource;
         }
 
         private void SaveCurrentCareer()
