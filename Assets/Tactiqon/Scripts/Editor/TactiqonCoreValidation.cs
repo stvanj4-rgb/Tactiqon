@@ -500,7 +500,13 @@ namespace Tactiqon.Editor
                 "An invalid reserve assignment must reject season finalization before any senior or reserve membership is mutated.");
             world.Clubs[reserveTestClubId].AssignBTeamLeague(reserveFirstId);
 
-            LeagueMovementReport report = competitions.FinalizeSeason();
+            var transitionedCareer = new CareerState("season_transition_validation",
+                world.Clubs.Keys.OrderBy(id => id, StringComparer.Ordinal).First(), 1,
+                new DateTime(2027, 4, 2));
+            CareerSeasonTransitionResult transition =
+                new CareerSeasonTransitionProcessor().CompleteSeason(
+                    transitionedCareer, world, competitions, 73142 ^ 0x5A17);
+            LeagueMovementReport report = transition.SeniorMovement;
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
             catch (InvalidOperationException) { repeatedFinalizationRejected = true; }
@@ -547,19 +553,16 @@ namespace Tactiqon.Editor
             Require(finalizedSaveBlocked,
                 "A completed season must not be saved against post-movement league membership.");
 
-            WorldSeasonReport completedSeason = new WorldSeasonProcessor().ProcessSeason(world, 1, 73142 ^ 0x5A17);
-            Require(completedSeason.ClubsProcessed == 340 && world.IsSeasonProcessed(1),
-                "A completed career season must process player development and ageing for every club exactly once.");
-            var transitionedCareer = new CareerState("season_transition_validation",
-                world.Clubs.Keys.OrderBy(id => id, StringComparer.Ordinal).First(), 1,
-                new DateTime(2026, 7, 1));
-            transitionedCareer.BeginNextSeason(new DateTime(2027, 7, 1));
-            var nextSeason = new WorldCompetitionManager(world, transitionedCareer.SeasonNumber);
-            Require(transitionedCareer.SeasonNumber == 2 &&
-                    transitionedCareer.CurrentDate == new DateTime(2027, 7, 1) &&
-                    nextSeason.SeasonNumber == 2 && nextSeason.LeagueCount == 25 &&
+            Require(transition.CompletedSeasonNumber == 1 &&
+                    transition.PlayerProgression.ClubsProcessed == 340 &&
+                    transition.ReserveMovement.Movements.Count == 10 &&
+                    world.IsSeasonProcessed(1) && transitionedCareer.SeasonNumber == 2 &&
+                    transitionedCareer.CurrentDate == new DateTime(2027, 7, 1),
+                "The coordinated career transition must develop all clubs, move reserve teams and advance the career to the next season date exactly once.");
+            WorldCompetitionManager nextSeason = transition.NextCompetitions;
+            Require(nextSeason.SeasonNumber == 2 && nextSeason.LeagueCount == 25 &&
                     nextSeason.Leagues.Values.All(item => item.Table.Standings.All(entry => entry.Played == 0)),
-                "The next career season must advance its number and date, then build fresh league schedules and empty tables from the promoted and relegated membership.");
+                "The next career season must build fresh league schedules and empty tables from the promoted and relegated membership.");
 
             CareerSaveEnvelope rolloverSave = CareerSaveEnvelope.FromJson(
                 CareerSaveEnvelope.Capture(transitionedCareer, world, nextSeason,
