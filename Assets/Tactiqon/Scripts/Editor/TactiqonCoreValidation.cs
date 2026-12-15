@@ -453,6 +453,7 @@ namespace Tactiqon.Editor
 
             Require(competitions.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
                 "Every academy division must finish its season alongside the senior world calendar.");
+            competitions.RestorePlayedWorldRounds(Enumerable.Range(1, 35));
             Require(competitions.IsSeasonReadyToFinalize && competitions.IsReadyToFinalize,
                 "The world season may be finalized only after every competition family is complete and no live round is deferred.");
             Require(competitions.BTeamCompetitions.IsComplete,
