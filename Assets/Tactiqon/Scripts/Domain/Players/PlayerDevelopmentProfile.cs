@@ -2,6 +2,13 @@ using System;
 
 namespace Tactiqon.Domain.Players
 {
+    /// <summary>Long-term individual attribute emphasis used by the seasonal development engine.</summary>
+    public enum PlayerTrainingFocus
+    {
+        Balanced = 0, Pace = 1, Shooting = 2, Passing = 3,
+        Technique = 4, Defending = 5, Physical = 6, Stamina = 7
+    }
+
     /// <summary>Individual long-term development tendencies. Potential is an estimate, not a hard cap.</summary>
     public sealed class PlayerDevelopmentProfile
     {
@@ -16,20 +23,24 @@ namespace Tactiqon.Domain.Players
         public int PeakAge { get; }
         public int DeclineResistance { get; }
         public int RetirementResistance { get; }
+        public PlayerTrainingFocus TrainingFocus { get; private set; }
 
         private PlayerDevelopmentProfile(int pace, int shooting, int passing, int technique,
             int defending, int physical, int stamina, int developmentRate, int peakAge,
-            int declineResistance, int retirementResistance)
+            int declineResistance, int retirementResistance,
+            PlayerTrainingFocus trainingFocus = PlayerTrainingFocus.Balanced)
         {
             PacePotential = pace; ShootingPotential = shooting; PassingPotential = passing;
             TechniquePotential = technique; DefendingPotential = defending; PhysicalPotential = physical;
             StaminaPotential = stamina; DevelopmentRate = developmentRate; PeakAge = peakAge;
             DeclineResistance = declineResistance; RetirementResistance = retirementResistance;
+            TrainingFocus = trainingFocus;
         }
 
         internal static PlayerDevelopmentProfile Restore(int pace, int shooting, int passing,
             int technique, int defending, int physical, int stamina, int developmentRate,
-            int peakAge, int declineResistance, int retirementResistance)
+            int peakAge, int declineResistance, int retirementResistance,
+            PlayerTrainingFocus trainingFocus = PlayerTrainingFocus.Balanced)
         {
             int[] potentials = { pace, shooting, passing, technique, defending, physical, stamina };
             foreach (int value in potentials)
@@ -40,9 +51,18 @@ namespace Tactiqon.Domain.Players
                 retirementResistance < 1 || retirementResistance > 100)
                 throw new ArgumentOutOfRangeException(nameof(developmentRate));
 
+            if (!Enum.IsDefined(typeof(PlayerTrainingFocus), trainingFocus))
+                throw new ArgumentOutOfRangeException(nameof(trainingFocus));
             return new PlayerDevelopmentProfile(pace, shooting, passing, technique,
                 defending, physical, stamina, developmentRate, peakAge,
-                declineResistance, retirementResistance);
+                declineResistance, retirementResistance, trainingFocus);
+        }
+
+        public void SetTrainingFocus(PlayerTrainingFocus trainingFocus)
+        {
+            if (!Enum.IsDefined(typeof(PlayerTrainingFocus), trainingFocus))
+                throw new ArgumentOutOfRangeException(nameof(trainingFocus));
+            TrainingFocus = trainingFocus;
         }
 
         public static PlayerDevelopmentProfile CreateFor(string playerId, PlayerAttributes attributes)
