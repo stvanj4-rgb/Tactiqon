@@ -423,7 +423,7 @@ namespace Tactiqon.Editor
                 if (competitions.AcademyCompetitions.Leagues.Values.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == worldRound)))
                     competitions.AcademyCompetitions.PlayRound(worldRound,
-                        73142 ^ (worldRound * 23), career.SeasonNumber);
+                        73142 ^ (worldRound * 23), competitions.SeasonNumber);
 
                 if (worldRound % 4 == 0 && worldRound / 4 <= 7)
                 {
