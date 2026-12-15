@@ -25,6 +25,7 @@ namespace Tactiqon.Domain.Players
         public PlayerCareerStatus CareerStatus { get; private set; }
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
         public int OverallRating => PlayerRatingCalculator.GetOverall(this);
+        public int PotentialOverallRating => PlayerRatingCalculator.GetEstimatedPotential(this);
         public string PlayingStyle => Behavior.PlayingStyle(PrimaryPosition, Attributes);
         public string PersonalityLabel => MentalAttributes.PersonalityLabel;
 
