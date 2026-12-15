@@ -25,6 +25,7 @@ namespace Tactiqon.Presentation.UI
         private MatchPitchPresentationDriver _matchPitchDriver;
         private RenderTexture _matchPitchTexture;
         private Button _saveButton;
+        private Label _seasonLabel;
         private CareerState _career;
         private WorldCompetitionManager _competitions;
         private CareerSaveStore _saveStore;
@@ -160,10 +161,10 @@ namespace Tactiqon.Presentation.UI
             _saveButton.style.backgroundColor = TactiqonUiTheme.Orange;
             _saveButton.style.color = Color.white;
             header.Add(_saveButton);
-            var season = new Label("FOOTBALL MANAGER  •  26/27");
-            season.style.fontSize = 10;
-            season.style.color = TactiqonUiTheme.Muted;
-            header.Add(season);
+            _seasonLabel = new Label("Bez aktivní kariéry");
+            _seasonLabel.style.fontSize = 10;
+            _seasonLabel.style.color = TactiqonUiTheme.Muted;
+            header.Add(_seasonLabel);
             _root.Add(header);
 
             var pageScroll = new ScrollView(ScrollViewMode.Vertical);
@@ -307,6 +308,8 @@ namespace Tactiqon.Presentation.UI
         private void ShowScreen(TactiqonScreen screen)
         {
             _currentScreen = screen;
+            if (_seasonLabel != null)
+                _seasonLabel.text = _dataSource.SeasonLabel;
             _dataSource.SetMatchPitchPresentationVisible(screen == TactiqonScreen.Matches &&
                 _dataSource.HasMatchPlayback);
             if (_pageHost == null) return;
