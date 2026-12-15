@@ -41,8 +41,8 @@ namespace Tactiqon.Application.Career
 
                 try
                 {
+                    // Keep the previous valid save as the recovery copy until the next successful save.
                     File.Move(temporaryPath, path);
-                    if (File.Exists(backupPath)) File.Delete(backupPath);
                 }
                 catch
                 {
@@ -128,8 +128,8 @@ namespace Tactiqon.Application.Career
                 }
                 try
                 {
+                    // Keep the previous valid save as the recovery copy until the next successful save.
                     File.Move(temporaryPath, path);
-                    if (File.Exists(backupPath)) File.Delete(backupPath);
                 }
                 catch
                 {
