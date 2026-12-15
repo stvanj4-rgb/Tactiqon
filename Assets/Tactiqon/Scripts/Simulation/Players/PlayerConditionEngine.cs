@@ -17,6 +17,8 @@ namespace Tactiqon.Simulation.Players
                 throw new InvalidOperationException("A player's match condition cannot be applied twice or out of chronological order.");
             if (minutesPlayed > 0 && player.Condition.IsInjured)
                 throw new InvalidOperationException("An injured player cannot be assigned match minutes.");
+            if (minutesPlayed > 0 && player.Condition.IsInRehabilitation)
+                throw new InvalidOperationException("A player in rehabilitation cannot be assigned match minutes until return-to-play is complete.");
 
             int before = player.Condition.Fitness;
             int staminaProtection = player.Attributes.Stamina / 12;
