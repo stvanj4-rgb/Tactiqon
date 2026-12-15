@@ -108,8 +108,13 @@ namespace Tactiqon.Editor
                     new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc));
                 Require(store.ExistsFull("full_slot"),
                     "A full career save must be discoverable as a resumable save.");
-                store.Save(career, "full_slot",
+                career.AdvanceDay();
+                store.SaveFull(career, world, competitions, "full_slot",
                     new DateTime(2026, 12, 12, 12, 1, 0, DateTimeKind.Utc));
+                Require(File.Exists(Path.Combine(directory, "full_slot.json.bak")),
+                    "Every successful full career save after the first must retain the previous valid save as a recovery backup.");
+                store.Save(career, "full_slot",
+                    new DateTime(2026, 12, 12, 12, 2, 0, DateTimeKind.Utc));
                 Require(store.Load("full_slot").CareerId == career.CareerId &&
                     store.LoadFull("full_slot").Career.CareerId == career.CareerId,
                     "Metadata-only and full career saves must coexist without overwriting each other.");
@@ -145,8 +150,10 @@ namespace Tactiqon.Editor
                 File.Copy(slotPath, backupPath, true);
                 File.WriteAllText(slotPath, "{broken");
                 loaded = store.LoadFull("full_slot");
-                Require(loaded.Career.CareerId == career.CareerId && File.Exists(backupPath),
-                    "Full career save must recover from a corrupted primary file using its backup.");
+                Require(loaded.Career.CareerId == career.CareerId &&
+                    loaded.Career.CurrentDate == new DateTime(2026, 8, 14) &&
+                    File.Exists(backupPath) && File.Exists(slotPath),
+                    "Full career save must recover the previous valid career date from its retained backup and repair the primary file.");
             }
             finally
             {
