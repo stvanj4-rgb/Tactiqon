@@ -1672,7 +1672,9 @@ namespace Tactiqon.Editor
                 youthStaffClub, academyProspect);
             Require(seniorTrainingAfter == seniorTrainingBefore &&
                     academyTrainingAfter > academyTrainingBefore &&
-                    academyTrainingAfter - academyTrainingBefore == 12,
+                    academyTrainingAfter - academyTrainingBefore == 12 &&
+                    ClubSeasonProcessor.CalculateYouthCoachBonus(youthStaffClub, seniorProspect) == 0 &&
+                    ClubSeasonProcessor.CalculateYouthCoachBonus(youthStaffClub, academyProspect) == 12,
                 "Youth coaches must improve only registered U15/U19 training and must not affect senior players.");
 
             Player lowResistance = null;
