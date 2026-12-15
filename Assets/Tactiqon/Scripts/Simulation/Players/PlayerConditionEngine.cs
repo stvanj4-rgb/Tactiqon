@@ -63,7 +63,9 @@ namespace Tactiqon.Simulation.Players
             if (player.MentalAttributes.Discipline < 35 && trainingLoad >= 75)
                 moraleChange--;
             if (player.Condition.IsInjured) recovery = Math.Max(1, recovery / 2);
-            player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery, moraleChange);
+            int returnToPlayRecovery = injuryRecoveryBonus > 0 ? 2 : 1;
+            player.Condition.RecoverDay(recovery, sharpnessLoss, injuryRecovery,
+                returnToPlayRecovery, moraleChange);
         }
 
         private static int StableSeed(int seed, string playerId, DateTime date)
