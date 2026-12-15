@@ -150,7 +150,8 @@ namespace Tactiqon.Editor
                 File.WriteAllText(slotPath, "{broken");
                 loaded = store.LoadFull("full_slot");
                 Require(loaded.Career.CareerId == career.CareerId &&
-                    loaded.Career.CurrentDate == new DateTime(2026, 8, 14) &&
+                    DateTime.Parse(loaded.Career.CurrentDate, System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind) == new DateTime(2026, 8, 14) &&
                     File.Exists(backupPath) && File.Exists(slotPath),
                     "Full career save must recover the previous valid career date from its retained backup and repair the primary file.");
             }
@@ -3414,8 +3415,8 @@ namespace Tactiqon.Editor
                     calendarUi.NextMatchdayLabel.Contains("Volný týden"),
                 "The match hub must allow calendar advancement when the managed club has finished its league before the world season ends.");
             int expectedRestWeekMatches = calendarCompetitions.Leagues.Values.Sum(league =>
-                league.Fixtures.Count((fixture, index) =>
-                    fixture.Round == 1 && !league.IsFixturePlayed(index)));
+                league.Fixtures.Where((fixture, index) =>
+                    fixture.Round == 1 && !league.IsFixturePlayed(index)).Count());
             calendarUi.PlayNextMatchday();
             Require(calendarCompetitions.IsRoundPlayed(1) &&
                     calendarCompetitions.GetNextWorldRound() == 2 &&
@@ -3443,8 +3444,8 @@ namespace Tactiqon.Editor
             Require(gapUi.NextMatchdayLabel.Contains("Volný týden"),
                 "A future managed fixture must not be pulled forward into an earlier scheduled rest week.");
             int expectedGapWeekMatches = gapCompetitions.Leagues.Values.Sum(league =>
-                league.Fixtures.Count((fixture, index) =>
-                    fixture.Round == 1 && !league.IsFixturePlayed(index)));
+                league.Fixtures.Where((fixture, index) =>
+                    fixture.Round == 1 && !league.IsFixturePlayed(index)).Count());
             gapUi.PlayNextMatchday();
             Require(gapCompetitions.IsRoundPlayed(1) &&
                     gapCompetitions.GetNextWorldRound() == 2 &&
