@@ -233,14 +233,28 @@ namespace Tactiqon.Presentation.UI
 
         public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
-        public bool HasNextMatchday => FindNextFixture() != null;
+        public bool HasNextMatchday =>
+            _competitions.HasScheduledRound(_competitions.GetNextWorldRound());
         public string NextMatchdayLabel
         {
             get
             {
                 LeagueFixture fixture = FindNextFixture();
-                return fixture == null ? "Program ligy dokončen" :
-                    fixture.Round + ". kolo • " + (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
+                if (fixture != null)
+                    return fixture.Round + ". kolo • " +
+                        (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
+                int round = _competitions.GetNextWorldRound();
+                if (round > 35) return "Sezóna dokončena";
+                if (round % 4 == 0 && round / 4 <= 7)
+                    return "Domácí pohár • " + (round / 4) + ". kolo";
+                if (round >= 2 && round <= 30 && (round - 2) % 4 == 0)
+                    return "Liga mistrů • " + ((round - 2) / 4 + 1) + ". kolo";
+                if (round == 31) return "Liga mistrů • play-off";
+                if (round == 32) return "Liga mistrů • osmifinále";
+                if (round == 33) return "Liga mistrů • čtvrtfinále";
+                if (round == 34) return "Liga mistrů • semifinále";
+                if (round == 35) return "Liga mistrů • finále";
+                return "Volný týden • " + round + ". týden sezóny";
             }
         }
         public bool HasMatchPlayback => _liveMatch != null;
@@ -322,21 +336,33 @@ namespace Tactiqon.Presentation.UI
             get
             {
                 LeagueFixture fixture = FindNextFixture();
-                if (fixture == null) return "Program dokončen";
-                string opponentId = fixture.HomeClubId == _club.Id ? fixture.AwayClubId : fixture.HomeClubId;
-                return _world.TryGetClub(opponentId, out Club opponent) ? opponent.Name : "Neznámý soupeř";
+                if (fixture != null)
+                {
+                    string opponentId = fixture.HomeClubId == _club.Id ? fixture.AwayClubId : fixture.HomeClubId;
+                    return _world.TryGetClub(opponentId, out Club opponent) ? opponent.Name : "Neznámý soupeř";
+                }
+                int round = _competitions.GetNextWorldRound();
+                if (round > 35) return "Sezóna dokončena";
+                if (round % 4 == 0 && round / 4 <= 7)
+                {
+                    KnockoutFixture cupFixture = _competitions.DomesticCups.GetCup(_club.CountryId)
+                        .CurrentFixtures.FirstOrDefault(item =>
+                            item.HomeClubId == _club.Id || item.AwayClubId == _club.Id);
+                    if (cupFixture != null)
+                    {
+                        string opponentId = cupFixture.HomeClubId == _club.Id
+                            ? cupFixture.AwayClubId : cupFixture.HomeClubId;
+                        return _world.Clubs[opponentId].Name;
+                    }
+                    return "Domácí pohár • volný los";
+                }
+                return round >= 2 && round <= 35 &&
+                    ((round <= 30 && (round - 2) % 4 == 0) || round >= 31)
+                    ? "Liga mistrů • bez zápasu klubu" : "Volný týden";
             }
         }
 
-        public string NextMatchLabel
-        {
-            get
-            {
-                LeagueFixture fixture = FindNextFixture();
-                return fixture == null ? "Všechna utkání odehrána" :
-                    fixture.Round + ". kolo • " + (fixture.HomeClubId == _club.Id ? "DOMA" : "VENKU");
-            }
-        }
+        public string NextMatchLabel => NextMatchdayLabel;
 
         private LeagueFixture FindNextFixture()
         {
