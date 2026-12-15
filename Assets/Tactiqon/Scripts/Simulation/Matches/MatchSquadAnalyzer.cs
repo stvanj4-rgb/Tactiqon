@@ -88,10 +88,18 @@ namespace Tactiqon.Simulation.Matches
         private static void AddBest(List<Player> selected, List<Player> available, int count,
             Func<Player, bool> predicate, Func<Player, int> score, Func<Player, bool> canSelect)
         {
+            int added = 0;
+            // Re-evaluate eligibility after every selection. Filtering the whole
+            // candidate set up front is unsafe for rules whose allowance depends
+            // on the players already selected (such as the B-team first-team cap).
             foreach (Player player in available.Where(player =>
-                !selected.Contains(player) && predicate(player) && canSelect(player))
-                .OrderByDescending(score).Take(count))
+                !selected.Contains(player) && predicate(player)).OrderByDescending(score))
+            {
+                if (added >= count) break;
+                if (!canSelect(player)) continue;
                 selected.Add(player);
+                added++;
+            }
         }
 
         private static int OverallSuitability(Player p) =>
