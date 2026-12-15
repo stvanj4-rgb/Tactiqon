@@ -61,6 +61,7 @@ namespace Tactiqon.Presentation.UI
         bool HasBTeam { get; }
         bool CanPromoteAcademyPlayer(string playerId);
         string GetAcademyPromotionLabel(string playerId);
+        int GetYouthCoachBonus(string playerId);
         IReadOnlyList<Player> ScoutingTargets { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers { get; }
@@ -162,6 +163,7 @@ namespace Tactiqon.Presentation.UI
         public bool HasBTeam => false;
         public bool CanPromoteAcademyPlayer(string playerId) => false;
         public string GetAcademyPromotionLabel(string playerId) => "Povýšit";
+        public int GetYouthCoachBonus(string playerId) => 0;
         public IReadOnlyList<Player> ScoutingTargets => new List<Player>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> Scouts => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.ClubStaffMember> StaffMembers => new List<Tactiqon.Domain.Clubs.ClubStaffMember>();
