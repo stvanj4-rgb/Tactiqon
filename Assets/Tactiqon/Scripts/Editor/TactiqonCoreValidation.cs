@@ -380,7 +380,8 @@ namespace Tactiqon.Editor
             bool incompleteSeasonRejected = false;
             try { incompleteCompetitions.FinalizeSeason(); }
             catch (InvalidOperationException) { incompleteSeasonRejected = true; }
-            Require(incompleteSeasonRejected &&
+            Require(incompleteSeasonRejected && !incompleteCompetitions.IsSeasonReadyToFinalize &&
+                    !incompleteCompetitions.IsReadyToFinalize &&
                     incompleteWorld.World.Countries.All(country =>
                         country.Leagues.Sum(league => league.ClubIds.Count) == 68),
                 "Promotion and relegation must refuse to mutate a world while any senior league fixtures remain unplayed.");
@@ -440,8 +441,8 @@ namespace Tactiqon.Editor
 
             Require(competitions.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
                 "Every academy division must finish its season alongside the senior world calendar.");
-            Require(competitions.IsSeasonReadyToFinalize,
-                "The world season may be finalized only after every competition family is complete.");
+            Require(competitions.IsSeasonReadyToFinalize && competitions.IsReadyToFinalize,
+                "The world season may be finalized only after every competition family is complete and no live round is deferred.");
             Require(competitions.BTeamCompetitions.IsComplete,
                 "All reserve divisions must finish before the world season can close.");
             Require(competitions.DomesticCups.IsComplete &&
@@ -491,8 +492,9 @@ namespace Tactiqon.Editor
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
             catch (InvalidOperationException) { repeatedFinalizationRejected = true; }
-            Require(repeatedFinalizationRejected,
-                "A league season may apply promotion and relegation only once.");
+            Require(repeatedFinalizationRejected && !competitions.IsSeasonReadyToFinalize &&
+                    !competitions.IsReadyToFinalize,
+                "A finalized league season must no longer be advertised as ready for another transition.");
             Require(report.Movements.Count == 120,
                 "Four adjacent tier boundaries in each of five countries must exchange three clubs in both directions.");
             Require(competitions.LastBTeamMovementReport != null &&
