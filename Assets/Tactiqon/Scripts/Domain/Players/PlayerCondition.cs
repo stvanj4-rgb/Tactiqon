@@ -45,7 +45,8 @@ namespace Tactiqon.Domain.Players
             }
             else if (ReturnToPlayDaysRemaining > 0)
             {
-                ReturnToPlayDaysRemaining = Math.Max(0, ReturnToPlayDaysRemaining - Math.Max(1, injuryRecovery));
+                ReturnToPlayDaysRemaining = Math.Max(0, ReturnToPlayDaysRemaining -
+                    Math.Min(2, Math.Max(1, injuryRecovery)));
             }
         }
 
