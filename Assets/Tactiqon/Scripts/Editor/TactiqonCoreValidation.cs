@@ -464,6 +464,27 @@ namespace Tactiqon.Editor
                     restoredChampionsSeason.BTeamCompetitions.IsComplete &&
                     restoredChampionsSeason.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
                 "Champions League, domestic cups, reserve and academy competition state must survive a complete world competition save/load.");
+
+            FootballCountry reserveTestCountry = world.World.Countries[0];
+            string reserveFirstId = reserveTestCountry.Id + "_b1";
+            string reserveSecondId = reserveTestCountry.Id + "_b2";
+            string reserveTestClubId = competitions.BTeamCompetitions.GetDivisionClubIds(reserveFirstId)[0];
+            string[] seniorMembershipBeforeRejectedFinalize = reserveTestCountry.Leagues
+                .SelectMany(league => league.ClubIds).ToArray();
+            string[] firstReserveMembershipBeforeRejectedFinalize =
+                competitions.BTeamCompetitions.GetDivisionClubIds(reserveFirstId).ToArray();
+            world.Clubs[reserveTestClubId].AssignBTeamLeague(reserveSecondId);
+            bool inconsistentReserveFinalizeRejected = false;
+            try { competitions.FinalizeSeason(); }
+            catch (InvalidOperationException) { inconsistentReserveFinalizeRejected = true; }
+            Require(inconsistentReserveFinalizeRejected &&
+                    reserveTestCountry.Leagues.SelectMany(league => league.ClubIds)
+                        .SequenceEqual(seniorMembershipBeforeRejectedFinalize) &&
+                    competitions.BTeamCompetitions.GetDivisionClubIds(reserveFirstId)
+                        .SequenceEqual(firstReserveMembershipBeforeRejectedFinalize),
+                "An invalid reserve assignment must reject season finalization before any senior or reserve membership is mutated.");
+            world.Clubs[reserveTestClubId].AssignBTeamLeague(reserveFirstId);
+
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
