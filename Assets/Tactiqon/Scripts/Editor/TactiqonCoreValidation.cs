@@ -3227,9 +3227,12 @@ namespace Tactiqon.Editor
                 "A save must reject a league fixture whose round and matchday do not match.");
 
             for (int cupRound = 1; cupRound <= 6; cupRound++)
+            {
                 competitions.DomesticCups.PlayRound(cupRound,
                     new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
                     20270220 ^ (cupRound * 7919));
+                WorldCompetitionSaveSnapshot.Capture(competitions).Validate();
+            }
             int expectedCupWeekFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 28));
             WorldCompetitionReport finalCupWeek = competitions.PlayRound(28,
