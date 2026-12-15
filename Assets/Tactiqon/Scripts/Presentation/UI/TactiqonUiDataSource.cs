@@ -32,6 +32,12 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<Player> TransferTargets { get; }
         IReadOnlyList<Player> FreeAgents { get; }
         IReadOnlyList<TransferOffer> TransferOffers { get; }
+        IReadOnlyList<LoanAgreement> LoanAgreements { get; }
+        IReadOnlyList<Player> LoanCandidates { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.Club> LoanDestinations { get; }
+        string GetPlayerName(string playerId);
+        bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee);
+        bool RecallPlayerLoan(string loanId);
         bool IsTransferWindowOpen { get; }
         string TransferWindowStatus { get; }
         string GetPlayerClubName(string playerId);
@@ -113,6 +119,12 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> TransferTargets => new List<Player>();
         public IReadOnlyList<Player> FreeAgents => new List<Player>();
         public IReadOnlyList<TransferOffer> TransferOffers => new List<TransferOffer>();
+        public IReadOnlyList<LoanAgreement> LoanAgreements => new List<LoanAgreement>();
+        public IReadOnlyList<Player> LoanCandidates => new List<Player>();
+        public IReadOnlyList<Tactiqon.Domain.Clubs.Club> LoanDestinations => new List<Tactiqon.Domain.Clubs.Club>();
+        public string GetPlayerName(string playerId) => playerId;
+        public bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee) => false;
+        public bool RecallPlayerLoan(string loanId) => false;
         public bool IsTransferWindowOpen => false;
         public string TransferWindowStatus => "Kariéra zatím není načtena";
         public string GetPlayerClubName(string playerId) => string.Empty;
