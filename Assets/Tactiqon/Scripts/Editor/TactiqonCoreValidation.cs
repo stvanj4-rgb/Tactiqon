@@ -463,6 +463,21 @@ namespace Tactiqon.Editor
                 "A league season may apply promotion and relegation only once.");
             Require(report.Movements.Count == 120,
                 "Four adjacent tier boundaries in each of five countries must exchange three clubs in both directions.");
+            Require(competitions.LastBTeamMovementReport != null &&
+                    competitions.LastBTeamMovementReport.Movements.Count == 10,
+                "Each country must exchange one B-team between its two reserve divisions at season end.");
+            foreach (FootballCountry country in world.World.Countries)
+            {
+                string firstId = country.Id + "_b1";
+                string secondId = country.Id + "_b2";
+                IReadOnlyList<string> firstMembers = competitions.BTeamCompetitions.GetDivisionClubIds(firstId);
+                IReadOnlyList<string> secondMembers = competitions.BTeamCompetitions.GetDivisionClubIds(secondId);
+                Require(firstMembers.Count == 4 && secondMembers.Count == 4 &&
+                        !firstMembers.Intersect(secondMembers, StringComparer.Ordinal).Any() &&
+                        firstMembers.Concat(secondMembers).All(id =>
+                            world.Clubs[id].BTeamLeagueId == (firstMembers.Contains(id) ? firstId : secondId)),
+                    "B-team promotion and relegation must preserve four unique clubs in each national reserve division.");
+            }
 
             foreach (FootballCountry country in world.World.Countries)
             {
