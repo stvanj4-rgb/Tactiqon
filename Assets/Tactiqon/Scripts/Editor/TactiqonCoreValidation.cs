@@ -3217,6 +3217,23 @@ namespace Tactiqon.Editor
                     restoredCupWeek.DomesticCups.IsComplete &&
                     restoredCupWeek.DomesticCups.PlayedRounds.Contains(7),
                 "A domestic cup final played in a senior-league rest week must survive save/load.");
+
+            GeneratedFootballWorld calendarWorld = FootballWorldGenerator.Generate(20270229);
+            var calendarCompetitions = new WorldCompetitionManager(calendarWorld, 1);
+            string calendarClubId = calendarWorld.World.Countries.First().Leagues.First().ClubIds.First();
+            LeagueDefinition calendarLeagueDefinition = calendarWorld.World.Countries
+                .SelectMany(country => country.Leagues)
+                .Single(item => item.ClubIds.Contains(calendarClubId));
+            LeagueSeason completedClubLeague = calendarCompetitions.GetLeague(calendarLeagueDefinition.Id);
+            for (int index = 0; index < completedClubLeague.Fixtures.Count; index++)
+                completedClubLeague.PlayFixture(index, new MatchSimulationSettings(20270229 ^ index, 1.0, 1.0));
+            var calendarCareer = new CareerState("calendar_after_league_validation",
+                calendarClubId, new DateTime(2026, 8, 15));
+            var calendarUi = new TactiqonCareerUiDataSource(calendarWorld, calendarClubId,
+                calendarCompetitions, calendarCareer);
+            Require(calendarUi.HasNextMatchday &&
+                    calendarUi.NextMatchdayLabel.Contains("Volný týden"),
+                "The match hub must allow calendar advancement when the managed club has finished its league before the world season ends.");
         }
 
         private static void ValidateDeferredLiveWorldRound()
