@@ -380,6 +380,12 @@ namespace Tactiqon.Editor
                     TactiqonCareerUiDataSource.FormatSeasonLabel(new DateTime(2027, 7, 1)) == "Sezóna 2027/28",
                 "Career season labels must remain tied to the July-to-June football season across calendar-year boundaries.");
             Require(uiData.FirstTeamPlayers.Count == 25, "Career UI adapter must expose the active first-team squad.");
+            int careerSaveNotifications = 0;
+            uiData.CareerAdvanced += () => careerSaveNotifications++;
+            Require(uiData.HireStaff(Tactiqon.Domain.Clubs.StaffRole.Analyst) &&
+                    careerSaveNotifications == 1 &&
+                    uiData.StaffMembers.Any(member => member.Role == Tactiqon.Domain.Clubs.StaffRole.Analyst),
+                "Successful career management actions must notify the bootstrap so the changed career can be autosaved.");
             Require(uiData.LeagueStandings.Count == 16, "Career UI adapter must expose the active league table.");
             Require(!string.IsNullOrWhiteSpace(uiData.NextOpponent), "Career UI adapter must expose the next scheduled opponent.");
             Require(uiData.ClubBalance > 0 && uiData.TransferBudget > 0,
