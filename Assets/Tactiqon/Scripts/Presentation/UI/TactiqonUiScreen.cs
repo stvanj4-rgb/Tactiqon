@@ -1037,13 +1037,13 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            AddAcademyGroup(page, "U19", data.U19Players, ClubTeamType.U19, data, navigate);
-            AddAcademyGroup(page, "U15", data.U15Players, ClubTeamType.U15, data, navigate);
+            AddAcademyGroup(page, "U19", data.U19Players, data, navigate);
+            AddAcademyGroup(page, "U15", data.U15Players, data, navigate);
         }
 
         private static void AddAcademyGroup(VisualElement page, string title,
-            IReadOnlyList<Player> players, ClubTeamType sourceTeam,
-            ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
+            IReadOnlyList<Player> players, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
         {
             var card = Card();
             card.Add(TactiqonUiTheme.Heading(title + " • " + players.Count + " hráčů", 17));
