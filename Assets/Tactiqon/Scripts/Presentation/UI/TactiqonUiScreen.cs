@@ -1028,6 +1028,35 @@ namespace Tactiqon.Presentation.UI
                 : "Klub nemá aktivní B-tým. Hráči U19 mohou při splnění věkových a kapacitních podmínek přejít přímo do áčka."));
             page.Add(overview);
 
+            ClubSeasonReport lastSeason = data.LastClubSeasonReport;
+            if (lastSeason != null)
+            {
+                var review = Card(true);
+                review.Add(TactiqonUiTheme.Heading("Poslední sezonní zpráva akademie", 18));
+                var reviewMetrics = TactiqonUiTheme.Row();
+                reviewMetrics.Add(Metric(lastSeason.PlayersDeveloped.ToString(), "Rozvíjení hráči"));
+                reviewMetrics.Add(Metric(lastSeason.PlayersPromoted.ToString(), "Povýšení"));
+                reviewMetrics.Add(Metric(lastSeason.PlayersReleased.ToString(), "Uvolnění"));
+                reviewMetrics.Add(Metric(lastSeason.NewAcademyPlayers.Count.ToString(), "Noví hráči"));
+                review.Add(reviewMetrics);
+                review.Add(TactiqonUiTheme.MutedLabel(
+                    "Přehled skutečně provedeného rozvoje a pohybů v posledním uzavřeném ročníku."));
+
+                if (lastSeason.NewAcademyPlayers.Count > 0)
+                {
+                    review.Add(TactiqonUiTheme.Heading("Nově příchozí hráči", 15));
+                    foreach (Player newcomer in lastSeason.NewAcademyPlayers
+                        .OrderBy(player => player.Age).ThenBy(player => player.FullName, StringComparer.Ordinal))
+                    {
+                        review.Add(TactiqonUiTheme.MutedLabel(
+                            newcomer.FullName + " • " + newcomer.Age + " let • " +
+                            PositionName(newcomer.PrimaryPosition) + " • OVR " +
+                            Overall(newcomer) + " → " + newcomer.PotentialOverallRating));
+                    }
+                }
+                page.Add(review);
+            }
+
             if (total == 0)
             {
                 var empty = Card();
