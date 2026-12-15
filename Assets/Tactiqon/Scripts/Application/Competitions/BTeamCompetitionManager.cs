@@ -319,7 +319,7 @@ namespace Tactiqon.Application.Competitions
 
         private static MatchTactics BuildTactics(Club club)
         {
-            List<Player> players = club.Squads.GetPlayers(ClubTeamType.BTeam);
+            IReadOnlyList<Player> players = club.Squads.GetPlayers(ClubTeamType.BTeam);
             double passing = players.Average(player => player.Attributes.Passing);
             double stamina = players.Average(player => player.Attributes.Stamina);
             double pace = players.Average(player => player.Attributes.Pace);
