@@ -301,6 +301,8 @@ namespace Tactiqon.Application.Career
         {
             public int Pace, Shooting, Passing, Technique, Defending, Physical, Stamina;
             public int DevelopmentRate, PeakAge, DeclineResistance, RetirementResistance;
+            // Zero is Balanced, preserving compatibility with snapshots written before this field existed.
+            public int TrainingFocus;
             public static DevelopmentData Capture(PlayerDevelopmentProfile value) => new DevelopmentData
             {
                 Pace = value.PacePotential, Shooting = value.ShootingPotential,
@@ -308,14 +310,15 @@ namespace Tactiqon.Application.Career
                 Defending = value.DefendingPotential, Physical = value.PhysicalPotential,
                 Stamina = value.StaminaPotential, DevelopmentRate = value.DevelopmentRate,
                 PeakAge = value.PeakAge, DeclineResistance = value.DeclineResistance,
-                RetirementResistance = value.RetirementResistance
+                RetirementResistance = value.RetirementResistance,
+                TrainingFocus = (int)value.TrainingFocus
             };
             public PlayerDevelopmentProfile Restore()
             {
                 Validate();
                 return PlayerDevelopmentProfile.Restore(Pace, Shooting, Passing, Technique,
                     Defending, Physical, Stamina, DevelopmentRate, PeakAge,
-                    DeclineResistance, RetirementResistance);
+                    DeclineResistance, RetirementResistance, (PlayerTrainingFocus)TrainingFocus);
             }
             public void Validate() { RestoreValidationOnly(); }
             private void RestoreValidationOnly()
@@ -325,7 +328,7 @@ namespace Tactiqon.Application.Career
                     if (value < 1 || value > 100) throw new FormatException("Player potential is outside the valid range.");
                 if (DevelopmentRate < 1 || DevelopmentRate > 200 || PeakAge < 16 || PeakAge > 45 ||
                     DeclineResistance < 1 || DeclineResistance > 200 ||
-                    RetirementResistance < 1 || RetirementResistance > 100)
+                    RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 7)
                     throw new FormatException("Player development profile is invalid.");
             }
         }
