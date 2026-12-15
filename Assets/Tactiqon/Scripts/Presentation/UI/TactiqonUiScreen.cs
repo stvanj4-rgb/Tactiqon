@@ -251,7 +251,8 @@ namespace Tactiqon.Presentation.UI
 
             var development = Card();
             development.Add(TactiqonUiTheme.Heading("Potenciál a rozvoj", 17));
-            development.Add(TactiqonUiTheme.MutedLabel("Odhadovaný strop jednotlivých atributů; nejde o pevnou garanci."));
+            development.Add(TactiqonUiTheme.MutedLabel("Odhadovaný OVR při dosažení současných odhadů atributů: " +
+                player.PotentialOverallRating + " • nejde o pevnou garanci."));
             AddAttributeBar(development, "Potenciál rychlosti", player.DevelopmentProfile.PacePotential);
             AddAttributeBar(development, "Potenciál střelby", player.DevelopmentProfile.ShootingPotential);
             AddAttributeBar(development, "Potenciál přihrávek", player.DevelopmentProfile.PassingPotential);
@@ -1063,7 +1064,8 @@ namespace Tactiqon.Presentation.UI
                 details.Add(name);
                 details.Add(TactiqonUiTheme.MutedLabel(player.Age + " let • " +
                     PositionName(player.PrimaryPosition) + " • OVR " + Overall(player) +
-                    " • potenciál " + EstimatedPotential(player)));
+                    " → " + player.PotentialOverallRating + " potenciál OVR • " +
+                    "tempo rozvoje " + player.DevelopmentProfile.DevelopmentRate));
                 row.Add(details);
                 var actions = TactiqonUiTheme.Row();
                 var profileButton = TactiqonUiTheme.ActionButton("Profil", () =>
@@ -1087,14 +1089,6 @@ namespace Tactiqon.Presentation.UI
                 card.Add(row);
             }
             page.Add(card);
-        }
-
-        private static int EstimatedPotential(Player player)
-        {
-            var profile = player.DevelopmentProfile;
-            return (profile.PacePotential + profile.ShootingPotential + profile.PassingPotential +
-                profile.TechniquePotential + profile.DefendingPotential + profile.PhysicalPotential +
-                profile.StaminaPotential) / 7;
         }
 
         private static void BuildTransfers(VisualElement page, ITactiqonUiDataSource data,
