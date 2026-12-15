@@ -330,7 +330,7 @@ namespace Tactiqon.Application.Career
                 CaptainPlayerId = club.Dynamics.CaptainPlayerId,
                 ViceCaptainPlayerId = club.Dynamics.ViceCaptainPlayerId,
                 LeadershipGroupPlayerIds = club.Dynamics.LeadershipGroupPlayerIds.ToArray(),
-                PlayerRelationships = club.Dynamics.PlayerRelationships.Select(PlayerRelationshipData.Capture).ToArray(),
+                PlayerRelationships = CaptureCurrentPlayerRelationships(club),
                 FirstTeamIds = club.Squads.GetPlayers(ClubTeamType.FirstTeam).Select(player => player.Id).ToArray(),
                 BTeamIds = club.Squads.GetPlayers(ClubTeamType.BTeam).Select(player => player.Id).ToArray(),
                 U19Ids = club.Squads.GetPlayers(ClubTeamType.U19).Select(player => player.Id).ToArray(),
@@ -344,6 +344,18 @@ namespace Tactiqon.Application.Career
                 RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
                     .OrderBy(id => id, StringComparer.Ordinal).ToArray()
             };
+
+            private static PlayerRelationshipData[] CaptureCurrentPlayerRelationships(Club club)
+            {
+                // Relationships belong to the current squad, not to players who have since
+                // transferred, been released or otherwise left the club.
+                var rosterIds = new HashSet<string>(club.Squads.GetAllPlayers()
+                    .Select(player => player.Id), StringComparer.Ordinal);
+                return club.Dynamics.PlayerRelationships
+                    .Where(relationship => rosterIds.Contains(relationship.FirstPlayerId) &&
+                        rosterIds.Contains(relationship.SecondPlayerId))
+                    .Select(PlayerRelationshipData.Capture).ToArray();
+            }
 
             public void Validate(HashSet<string> activeIds, HashSet<string> allPlayerIds,
                 HashSet<string> allRosterIds)
