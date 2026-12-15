@@ -1162,6 +1162,7 @@ namespace Tactiqon.Presentation.UI
                             loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
                         }
                     });
+                    recall.SetEnabled(data.CanRecallPlayerLoan(loan.Id));
                     loanRow.Add(recall);
                 }
                 loansCard.Add(loanRow);
