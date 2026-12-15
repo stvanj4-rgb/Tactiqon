@@ -197,7 +197,6 @@ namespace Tactiqon.Application.Competitions
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (_playedRounds.Contains(round)) throw new InvalidOperationException("This B-team world round has already been played.");
             if (_playedRounds.Count == 0) RefreshUnstartedMembership(matchDate);
-            _playedRounds.Add(round);
 
             var results = new List<MatchDayResult>();
             foreach (KeyValuePair<string, LeagueSeason> pair in _leagues.OrderBy(item => item.Key, StringComparer.Ordinal))
@@ -224,6 +223,9 @@ namespace Tactiqon.Application.Competitions
                 }
             }
 
+            // Mark the world round only after every fixture has completed successfully.
+            // A lineup/simulation failure must not leave a falsely completed B-team round.
+            _playedRounds.Add(round);
             return results.AsReadOnly();
         }
 
