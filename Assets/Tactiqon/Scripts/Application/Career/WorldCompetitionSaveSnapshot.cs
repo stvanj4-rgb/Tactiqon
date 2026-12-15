@@ -166,9 +166,12 @@ namespace Tactiqon.Application.Career
                 foreach (int round in PlayedBTeamRounds)
                     if (round < 1 || round > 35 || !bTeamRounds.Add(round))
                         throw new FormatException("Played B-team rounds contain invalid or duplicate values.");
-                if (BTeamLeagues != null &&
-                    !bTeamRounds.SetEquals(PlayedWorldRounds))
-                    throw new FormatException("B-team calendar progress must match the completed world calendar weeks.");
+                // The B-team manager is also a supported standalone subsystem and may
+                // advance its own fixtures before the senior world calendar is advanced.
+                // The world orchestrator must never claim a completed week that the reserve
+                // calendar has not processed, but reserve-only progress is valid and must save.
+                if (BTeamLeagues != null && PlayedWorldRounds.Any(round => !bTeamRounds.Contains(round)))
+                    throw new FormatException("Completed world calendar weeks must also be completed in the B-team calendar.");
                 foreach (LeagueData league in BTeamLeagues ?? Array.Empty<LeagueData>())
                 foreach (int round in bTeamRounds)
                     if (league.Fixtures.Any(fixture => fixture.Round == round) &&
