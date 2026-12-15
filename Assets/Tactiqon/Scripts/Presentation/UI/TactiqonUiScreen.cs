@@ -263,6 +263,24 @@ namespace Tactiqon.Presentation.UI
             AddAttributeBar(development, "Potenciál výdrže", player.DevelopmentProfile.StaminaPotential);
             development.Add(TactiqonUiTheme.MutedLabel("Tempo rozvoje " + player.DevelopmentProfile.DevelopmentRate +
                 " / 135 • vrchol výkonnosti přibližně v " + player.DevelopmentProfile.PeakAge + " letech"));
+            if (data.CanManagePlayerDevelopment(player.Id))
+            {
+                development.Add(TactiqonUiTheme.Heading("Individuální tréninkové zaměření", 15));
+                development.Add(TactiqonUiTheme.MutedLabel(
+                    "Zvol dlouhodobou prioritu. Vybraný atribut získá vyšší sezonní tréninkový bonus, ostatní se dál rozvíjejí běžným tempem."));
+                string[] focusLabels = { "Vyvážený rozvoj", "Rychlost", "Střelba", "Přihrávky", "Technika", "Obrana", "Fyzická síla", "Výdrž" };
+                PlayerTrainingFocus[] focusValues = { PlayerTrainingFocus.Balanced, PlayerTrainingFocus.Pace,
+                    PlayerTrainingFocus.Shooting, PlayerTrainingFocus.Passing, PlayerTrainingFocus.Technique,
+                    PlayerTrainingFocus.Defending, PlayerTrainingFocus.Physical, PlayerTrainingFocus.Stamina };
+                int selectedFocus = Array.IndexOf(focusValues, player.DevelopmentProfile.TrainingFocus);
+                var focusField = new DropdownField("Zaměření", focusLabels.ToList(), Math.Max(0, selectedFocus));
+                focusField.RegisterValueChangedCallback(change =>
+                {
+                    int index = Array.IndexOf(focusLabels, change.newValue);
+                    if (index >= 0) data.SetPlayerTrainingFocus(player.Id, focusValues[index]);
+                });
+                development.Add(focusField);
+            }
             page.Add(development);
 
             var contract = Card();
