@@ -147,7 +147,6 @@ namespace Tactiqon.Editor
 
                 string slotPath = Path.Combine(directory, "full_slot.json");
                 string backupPath = slotPath + ".bak";
-                File.Copy(slotPath, backupPath, true);
                 File.WriteAllText(slotPath, "{broken");
                 loaded = store.LoadFull("full_slot");
                 Require(loaded.Career.CareerId == career.CareerId &&
