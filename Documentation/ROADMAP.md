@@ -21,10 +21,10 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Add a seeded, deterministic match-simulation prototype (early scaffold only).
 
 ## Phase 2 — First playable management slice
-- Create a small sample world before generating all 340 clubs.
-- Display a club dashboard and squad.
-- Support formation selection and a basic tactical setup.
-- Advance a calendar and process a small league schedule.
+- [x] Generate the complete five-country world (340 clubs) instead of a temporary sample world.
+- [x] Display the active career club dashboard and squad from career data.
+- [x] Connect tactical controls to the authoritative live match and its simulation.
+- [x] Advance the full world calendar and process domestic, academy, reserve and continental schedules.
 - [x] Start a career by selecting a club from the generated five-country world.
 - [x] Advance the complete 35-week world calendar across senior, academy, reserve and cup/continental competitions.
 - [x] Complete a coordinated season transition: player development, ageing, retirement, promotion/relegation, next-season schedules and career date.
@@ -55,7 +55,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Preserve world, competition, match and player history in versioned save snapshots.
 - [x] Advance player development, ageing and retirement across club squads and the free-agent pool.
 
-**Implementation status:** Core world and competition systems are implemented. Final Unity import, compilation and Core Validation still require local confirmation; match-balance and presentation work remains in later phases.
+**Implementation status:** Core world and competition systems are implemented and the user has confirmed that Unity Core Validation passes. Final Unity import/build and Android playtesting still require local confirmation; large-batch match-balance and final presentation work remain.
 
 ## Phase 6 — Club management depth
 - Add staff, finances, facilities, sponsors, supporters and media.
