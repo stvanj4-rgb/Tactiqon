@@ -13,10 +13,14 @@ namespace Tactiqon.Domain.Players
         public PlayerTrainingFocus TrainingFocus { get; }
         public PlayerAttributes PreviousAttributes { get; }
         public PlayerAttributes NewAttributes { get; }
+        public PlayerMentalAttributes PreviousMentalAttributes { get; }
+        public PlayerMentalAttributes NewMentalAttributes { get; }
 
         internal PlayerDevelopmentRecord(int seasonNumber, int previousAge, int newAge,
             int previousOverallRating, int newOverallRating, PlayerTrainingFocus trainingFocus,
-            PlayerAttributes previousAttributes, PlayerAttributes newAttributes)
+            PlayerAttributes previousAttributes, PlayerAttributes newAttributes,
+            PlayerMentalAttributes previousMentalAttributes = null,
+            PlayerMentalAttributes newMentalAttributes = null)
         {
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             if (previousAge < 12 || previousAge > 44 || newAge != previousAge + 1)
@@ -34,6 +38,8 @@ namespace Tactiqon.Domain.Players
             TrainingFocus = trainingFocus;
             PreviousAttributes = previousAttributes ?? throw new ArgumentNullException(nameof(previousAttributes));
             NewAttributes = newAttributes ?? throw new ArgumentNullException(nameof(newAttributes));
+            PreviousMentalAttributes = previousMentalAttributes?.Clone();
+            NewMentalAttributes = newMentalAttributes?.Clone();
         }
     }
 }
