@@ -351,7 +351,7 @@ namespace Tactiqon.Application.Career
                     if (value < 1 || value > 100) throw new FormatException("Player potential is outside the valid range.");
                 if (DevelopmentRate < 1 || DevelopmentRate > 200 || PeakAge < 16 || PeakAge > 45 ||
                     DeclineResistance < 1 || DeclineResistance > 200 ||
-                    RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 7)
+                    RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 18)
                     throw new FormatException("Player development profile is invalid.");
             }
         }
@@ -361,6 +361,7 @@ namespace Tactiqon.Application.Career
         {
             public int SeasonNumber, PreviousAge, NewAge, PreviousOverallRating, NewOverallRating, TrainingFocus;
             public AttributeData PreviousAttributes, NewAttributes;
+            public MentalData PreviousMentalAttributes, NewMentalAttributes;
 
             public static DevelopmentHistoryData Capture(PlayerDevelopmentRecord value) => new DevelopmentHistoryData
             {
@@ -371,7 +372,9 @@ namespace Tactiqon.Application.Career
                 NewOverallRating = value.NewOverallRating,
                 TrainingFocus = (int)value.TrainingFocus,
                 PreviousAttributes = AttributeData.Capture(value.PreviousAttributes),
-                NewAttributes = AttributeData.Capture(value.NewAttributes)
+                NewAttributes = AttributeData.Capture(value.NewAttributes),
+                PreviousMentalAttributes = value.PreviousMentalAttributes == null ? null : MentalData.Capture(value.PreviousMentalAttributes),
+                NewMentalAttributes = value.NewMentalAttributes == null ? null : MentalData.Capture(value.NewMentalAttributes)
             };
 
             public void Validate()
@@ -380,10 +383,13 @@ namespace Tactiqon.Application.Career
                     NewAge != PreviousAge + 1 || PreviousOverallRating < 1 ||
                     PreviousOverallRating > 100 || NewOverallRating < 1 ||
                     NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 7 ||
-                    PreviousAttributes == null || NewAttributes == null)
+                    PreviousAttributes == null || NewAttributes == null ||
+                    ((PreviousMentalAttributes == null) != (NewMentalAttributes == null)))
                     throw new FormatException("Player development history record is invalid.");
                 PreviousAttributes.Validate();
                 NewAttributes.Validate();
+                PreviousMentalAttributes?.Validate();
+                NewMentalAttributes?.Validate();
             }
 
             public PlayerDevelopmentRecord Restore()
@@ -391,7 +397,8 @@ namespace Tactiqon.Application.Career
                 Validate();
                 return new PlayerDevelopmentRecord(SeasonNumber, PreviousAge, NewAge,
                     PreviousOverallRating, NewOverallRating, (PlayerTrainingFocus)TrainingFocus,
-                    PreviousAttributes.Restore(), NewAttributes.Restore());
+                    PreviousAttributes.Restore(), NewAttributes.Restore(),
+                    PreviousMentalAttributes?.Restore(), NewMentalAttributes?.Restore());
             }
         }
 
