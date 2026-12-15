@@ -3335,17 +3335,21 @@ namespace Tactiqon.Editor
                     competitions.HasScheduledRound(35) &&
                     !competitions.HasScheduledRound(36),
                 "All 35 world calendar weeks must remain advanceable through the final continental round.");
+            DateTime lastCompetitionRecoveryDate = new DateTime(2026, 8, 15);
             for (int cupRound = 1; cupRound <= 6; cupRound++)
             {
-                competitions.DomesticCups.PlayRound(cupRound,
-                    new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
+                DateTime cupMatchDate = new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28);
+                RecoverWorldPlayersUntil(world, ref lastCompetitionRecoveryDate, cupMatchDate);
+                competitions.DomesticCups.PlayRound(cupRound, cupMatchDate,
                     20270220 ^ (cupRound * 7919));
                 WorldCompetitionSaveSnapshot.Capture(competitions).Validate();
             }
             int expectedLateSeasonFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 27));
+            DateTime lateSeasonDate = new DateTime(2027, 2, 13);
+            RecoverWorldPlayersUntil(world, ref lastCompetitionRecoveryDate, lateSeasonDate);
             WorldCompetitionReport lateSeasonWeek = competitions.PlayRound(27,
-                new DateTime(2027, 2, 13), 20270213);
+                lateSeasonDate, 20270213);
             Require(lateSeasonWeek.MatchesPlayed == expectedLateSeasonFixtures &&
                     competitions.IsRoundPlayed(27),
                 "A late-season world week must simulate exactly its scheduled senior fixtures and advance the career calendar.");
@@ -3383,8 +3387,10 @@ namespace Tactiqon.Editor
                 "A save must reject a league fixture whose round and matchday do not match.");
             int expectedCupWeekFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 28));
+            DateTime finalCupDate = new DateTime(2027, 2, 20);
+            RecoverWorldPlayersUntil(world, ref lastCompetitionRecoveryDate, finalCupDate);
             WorldCompetitionReport finalCupWeek = competitions.PlayRound(28,
-                new DateTime(2027, 2, 20), 20270228);
+                finalCupDate, 20270228);
             Require(finalCupWeek.MatchesPlayed == expectedCupWeekFixtures &&
                     competitions.IsRoundPlayed(28) &&
                     competitions.DomesticCups.IsComplete &&
