@@ -1021,7 +1021,11 @@ namespace Tactiqon.Presentation.UI
             var metrics = TactiqonUiTheme.Row();
             metrics.Add(Metric(data.U19Players.Count.ToString(), "Kategorie U19"));
             metrics.Add(Metric(data.U15Players.Count.ToString(), "Kategorie U15"));
+            metrics.Add(Metric(data.BTeamPlayers.Count.ToString(), "B-tým"));
             overview.Add(metrics);
+            overview.Add(TactiqonUiTheme.MutedLabel(data.HasBTeam
+                ? "B-tým slouží jako mezistupeň mezi akademií a áčkem. Při povýšení z U19 dostane přednost, pokud má volné místo."
+                : "Klub nemá aktivní B-tým. Hráči U19 mohou při splnění věkových a kapacitních podmínek přejít přímo do áčka."));
             page.Add(overview);
 
             if (total == 0)
@@ -1075,14 +1079,13 @@ namespace Tactiqon.Presentation.UI
                 });
                 actions.Add(profileButton);
 
-                bool canPromote = sourceTeam == ClubTeamType.U19
-                    ? player.Age >= 15 && data.FirstTeamPlayers.Count < 28
-                    : player.Age >= 14 && data.U19Players.Count < 25;
-                var promoteButton = TactiqonUiTheme.ActionButton("Povýšit", () =>
-                {
-                    if (data.PromoteAcademyPlayer(player.Id))
-                        navigate(TactiqonScreen.Academy);
-                });
+                bool canPromote = data.CanPromoteAcademyPlayer(player.Id);
+                var promoteButton = TactiqonUiTheme.ActionButton(
+                    data.GetAcademyPromotionLabel(player.Id), () =>
+                    {
+                        if (data.PromoteAcademyPlayer(player.Id))
+                            navigate(TactiqonScreen.Academy);
+                    });
                 promoteButton.SetEnabled(canPromote);
                 actions.Add(promoteButton);
                 row.Add(actions);
