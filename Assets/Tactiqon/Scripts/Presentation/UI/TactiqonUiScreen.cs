@@ -1078,6 +1078,98 @@ namespace Tactiqon.Presentation.UI
                 }
             page.Add(offersCard);
 
+            var loansCard = Card();
+            loansCard.Add(TactiqonUiTheme.Heading("Hostování", 18));
+            loansCard.Add(TactiqonUiTheme.MutedLabel(
+                "Pošli hráče na hostování do jiného klubu. Hostující klub přebírá jeho týdenní mzdu."));
+            if (data.LoanCandidates.Count == 0)
+            {
+                loansCard.Add(TactiqonUiTheme.MutedLabel(
+                    "Momentálně nemáš žádného hráče A-týmu nebo B-týmu vhodného k hostování."));
+            }
+            else if (data.LoanDestinations.Count == 0)
+            {
+                loansCard.Add(TactiqonUiTheme.MutedLabel("Není dostupný žádný jiný klub."));
+            }
+            else
+            {
+                var loanPlayerChoices = data.LoanCandidates
+                    .Select(player => player.FullName + " • " + player.Age + " let • OVR " + Overall(player))
+                    .ToList();
+                var loanClubChoices = data.LoanDestinations.Select(club => club.Name).ToList();
+                var loanPlayer = new DropdownField("Hráč", loanPlayerChoices, 0);
+                var loanClub = new DropdownField("Klub", loanClubChoices, 0);
+                var loanDuration = new DropdownField("Délka hostování",
+                    new System.Collections.Generic.List<string> { "90 dní", "180 dní", "365 dní" }, 1);
+                var loanFee = new IntegerField("Poplatek za hostování (€)") { value = 0 };
+                loansCard.Add(loanPlayer);
+                loansCard.Add(loanClub);
+                loansCard.Add(loanDuration);
+                loansCard.Add(loanFee);
+                var arrangeLoan = TactiqonUiTheme.ActionButton("Odeslat na hostování", () =>
+                {
+                    if (!data.IsTransferWindowOpen)
+                    {
+                        loansCard.Add(TactiqonUiTheme.MutedLabel(
+                            "Hostování lze sjednat pouze během přestupového okna."));
+                        return;
+                    }
+                    int playerIndex = Math.Max(0, loanPlayer.index);
+                    int clubIndex = Math.Max(0, loanClub.index);
+                    int[] durations = { 90, 180, 365 };
+                    try
+                    {
+                        if (data.ArrangePlayerLoan(data.LoanCandidates[playerIndex].Id,
+                            data.LoanDestinations[clubIndex].Id, durations[Math.Max(0,
+                                Math.Min(durations.Length - 1, loanDuration.index))], loanFee.value))
+                            navigate(TactiqonScreen.Transfers);
+                    }
+                    catch (InvalidOperationException exception)
+                    {
+                        loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                    }
+                    catch (ArgumentException exception)
+                    {
+                        loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                    }
+                }, true);
+                arrangeLoan.SetEnabled(data.IsTransferWindowOpen);
+                loansCard.Add(arrangeLoan);
+            }
+
+            foreach (LoanAgreement loan in data.LoanAgreements)
+            {
+                var loanRow = TactiqonUiTheme.Row();
+                var loanDetails = new VisualElement();
+                loanDetails.style.flexGrow = 1;
+                loanDetails.Add(TactiqonUiTheme.Heading(data.GetPlayerName(loan.PlayerId), 14));
+                loanDetails.Add(TactiqonUiTheme.MutedLabel(
+                    (loan.ParentClubId == loan.BorrowingClubId ? "Hostování" :
+                        "Klub: " + data.GetClubName(loan.ParentClubId) + " → " +
+                        data.GetClubName(loan.BorrowingClubId)) +
+                    " • do " + loan.EndDate.ToString("dd.MM.yyyy") +
+                    " • " + (loan.Status == LoanAgreementStatus.Active ? "Aktivní" : "Vrácený")));
+                loanRow.Add(loanDetails);
+                if (loan.Status == LoanAgreementStatus.Active &&
+                    data.GetClubName(loan.ParentClubId) == data.ClubName)
+                {
+                    var recall = TactiqonUiTheme.ActionButton("Stáhnout z hostování", () =>
+                    {
+                        try
+                        {
+                            if (data.RecallPlayerLoan(loan.Id)) navigate(TactiqonScreen.Transfers);
+                        }
+                        catch (InvalidOperationException exception)
+                        {
+                            loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        }
+                    });
+                    loanRow.Add(recall);
+                }
+                loansCard.Add(loanRow);
+            }
+            page.Add(loansCard);
+
             Action<string> render = query =>
             {
                 RenderTransferPlayerList(contractedResults, data.TransferTargets, query, data, false, navigate);
