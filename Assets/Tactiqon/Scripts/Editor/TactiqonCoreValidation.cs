@@ -3188,7 +3188,7 @@ namespace Tactiqon.Editor
                     competitions.HasScheduledRound(28) &&
                     competitions.HasScheduledRound(35) &&
                     !competitions.HasScheduledRound(36),
-                "The world calendar must remain advanceable through rest weeks and the final continental round.");
+                "All 35 world calendar weeks must remain advanceable through the final continental round.");
             int expectedLateSeasonFixtures = competitions.Leagues.Values.Sum(league =>
                 league.Fixtures.Count(fixture => fixture.Round == 27));
             WorldCompetitionReport lateSeasonWeek = competitions.PlayRound(27,
