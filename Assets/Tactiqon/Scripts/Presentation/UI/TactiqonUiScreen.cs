@@ -33,7 +33,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Staff: BuildStaff(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
-                case TactiqonScreen.Statistics: BuildStatistics(page, data); break;
+                case TactiqonScreen.Statistics: BuildStatistics(page, data, navigate); break;
                 case TactiqonScreen.Club: BuildClub(page, data); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
                 case TactiqonScreen.Departments: BuildDepartments(page, navigate); break;
@@ -179,10 +179,11 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            int overall = Overall(player);
+            int overall = player.OverallRating;
             var hero = Card(true);
             hero.Add(TactiqonUiTheme.Heading(player.FullName, 23));
-            hero.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
+            hero.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age +
+                " let • OVR " + overall + " • " + (player.IsActive ? "Aktivní kariéra" : "Ukončená kariéra")));
             var metrics = TactiqonUiTheme.Row();
             metrics.Add(Metric(overall.ToString(), "Celkové hodnocení"));
             metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice"));
@@ -236,8 +237,57 @@ namespace Tactiqon.Presentation.UI
                 " • Minuty " + player.CareerHistory.MinutesPlayed + " • Góly " + player.CareerHistory.Goals +
                 " • Asistence " + player.CareerHistory.Assists));
             history.Add(TactiqonUiTheme.MutedLabel("Průměrná známka " + player.CareerHistory.AverageRating.ToString("0.00") +
+                " • Žluté karty " + player.CareerHistory.YellowCards +
+                " • Červené karty " + player.CareerHistory.RedCards));
+            history.Add(TactiqonUiTheme.MutedLabel("Zákroky " + player.CareerHistory.Saves +
+                " • Čistá konta " + player.CareerHistory.CleanSheets +
                 " • Přestupy " + player.TransferCount));
             page.Add(history);
+
+            var seasons = Card();
+            seasons.Add(TactiqonUiTheme.Heading("Sezónní statistiky", 17));
+            if (player.CareerHistory.Seasons.Count == 0)
+            {
+                seasons.Add(TactiqonUiTheme.MutedLabel("Hráč zatím nemá zaznamenané soutěžní starty."));
+            }
+            else
+            {
+                foreach (PlayerSeasonStatistics season in player.CareerHistory.Seasons
+                    .OrderByDescending(item => item.SeasonNumber))
+                {
+                    seasons.Add(TactiqonUiTheme.Heading("Sezóna " + season.SeasonNumber, 14));
+                    seasons.Add(TactiqonUiTheme.MutedLabel(
+                        season.MatchesPlayed + " záp. • " + season.MinutesPlayed + " min. • " +
+                        season.Goals + " G • " + season.Assists + " A • známka " +
+                        season.AverageRating.ToString("0.00")));
+                    seasons.Add(TactiqonUiTheme.MutedLabel(
+                        "ŽK " + season.YellowCards + " • ČK " + season.RedCards +
+                        " • zákroky " + season.Saves + " • čistá konta " + season.CleanSheets));
+                }
+            }
+            page.Add(seasons);
+
+            var transfers = Card();
+            transfers.Add(TactiqonUiTheme.Heading("Historie přestupů", 17));
+            if (player.TransferHistory.Count == 0)
+            {
+                transfers.Add(TactiqonUiTheme.MutedLabel("V kariéře zatím není zaznamenán žádný trvalý přestup."));
+            }
+            else
+            {
+                foreach (PlayerTransferRecord transfer in player.TransferHistory.OrderByDescending(item => item.Date))
+                {
+                    string fromClub = string.IsNullOrWhiteSpace(transfer.FromClubId)
+                        ? "Bez předchozího klubu" : data.GetClubName(transfer.FromClubId);
+                    string toClub = string.IsNullOrWhiteSpace(transfer.ToClubId)
+                        ? "Bez nového klubu" : data.GetClubName(transfer.ToClubId);
+                    transfers.Add(TactiqonUiTheme.Heading(fromClub + " → " + toClub, 14));
+                    transfers.Add(TactiqonUiTheme.MutedLabel(transfer.Date.ToString("dd.MM.yyyy") +
+                        " • " + (transfer.Fee == 0 ? "Volný přestup" : transfer.Fee.ToString("N0") + " €") +
+                        " • mzda " + transfer.WeeklyWage.ToString("N0") + " € / týden"));
+                }
+            }
+            page.Add(transfers);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
         }
 
@@ -295,61 +345,69 @@ namespace Tactiqon.Presentation.UI
             page.Add(supporters);
         }
 
-        private static void BuildStatistics(VisualElement page, ITactiqonUiDataSource data)
+        private static void BuildStatistics(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Statistiky", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Výkony hráčů A-týmu v aktuální kariéře"));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Historické kariérní žebříčky napříč všemi kluby. Započítávají aktivní hráče, volné hráče i fotbalisty po konci kariéry."));
 
-            AddPlayerRanking(page, "Nejlepší střelci",
-                data.FirstTeamPlayers.Where(player => player.CareerHistory.Goals > 0)
-                    .OrderByDescending(player => player.CareerHistory.Goals)
-                    .ThenByDescending(player => player.CareerHistory.Assists),
-                player => player.CareerHistory.Goals + " G  •  " + player.CareerHistory.Assists + " A");
+            AddCareerPlayerRanking(page, "Nejlepší střelci", data.CareerTopScorers,
+                entry => entry.Value.ToString("0") + " G  •  " +
+                    entry.Player.CareerHistory.Assists + " A", data, navigate);
+            AddCareerPlayerRanking(page, "Nejlepší nahrávači", data.CareerTopAssists,
+                entry => entry.Value.ToString("0") + " A  •  " +
+                    entry.Player.CareerHistory.Goals + " G", data, navigate);
+            AddCareerPlayerRanking(page, "Nejvíce odehraných zápasů", data.CareerTopAppearances,
+                entry => entry.Value.ToString("0") + " záp.  •  " +
+                    entry.Player.CareerHistory.MinutesPlayed + " min.", data, navigate);
+            AddCareerPlayerRanking(page, "Brankáři • zákroky", data.CareerTopGoalkeeperSaves,
+                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
+            AddCareerPlayerRanking(page, "Brankáři • čistá konta", data.CareerTopCleanSheets,
+                entry => entry.Value.ToString("0") + " čistých kont", data, navigate);
+            AddCareerPlayerRanking(page, "Nejlepší průměrné hodnocení", data.CareerTopRatedPlayers,
+                entry => entry.AverageRating.ToString("0.00") + " • " +
+                    entry.Player.CareerHistory.MatchesPlayed + " záp.", data, navigate);
 
-            AddPlayerRanking(page, "Nejlepší nahrávači",
-                data.FirstTeamPlayers.Where(player => player.CareerHistory.Assists > 0)
-                    .OrderByDescending(player => player.CareerHistory.Assists)
-                    .ThenByDescending(player => player.CareerHistory.Goals),
-                player => player.CareerHistory.Assists + " A  •  " + player.CareerHistory.Goals + " G");
-
-            AddPlayerRanking(page, "Nejlépe hodnocení hráči",
-                data.FirstTeamPlayers.Where(player => player.CareerHistory.MatchesPlayed > 0)
-                    .OrderByDescending(player => player.CareerHistory.AverageRating)
-                    .ThenByDescending(player => player.CareerHistory.MatchesPlayed),
-                player => player.CareerHistory.AverageRating.ToString("0.00") + " • " +
-                    player.CareerHistory.MatchesPlayed + " záp.");
-
-            AddPlayerRanking(page, "Brankářské statistiky",
-                data.FirstTeamPlayers.Where(player => player.PrimaryPosition == "Goalkeeper" &&
-                    (player.CareerHistory.CleanSheets > 0 || player.CareerHistory.Saves > 0))
-                    .OrderByDescending(player => player.CareerHistory.CleanSheets)
-                    .ThenByDescending(player => player.CareerHistory.Saves),
-                player => player.CareerHistory.CleanSheets + " čistých kont • " +
-                    player.CareerHistory.Saves + " zákroků");
-
-            page.Add(TactiqonUiTheme.MutedLabel("Žebříčky se plní podle skutečně zaznamenaných výkonů. Hráči bez odehraného zápasu se do hodnocení průměrné známky nezařazují."));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Průměrné hodnocení se zobrazuje až po minimálně deseti odehraných zápasech. Otevři hráče v žebříčku pro detail jeho celé kariéry."));
         }
 
-        private static void AddPlayerRanking(VisualElement parent, string title,
-            IEnumerable<Player> players, Func<Player, string> valueText)
+        private static void AddCareerPlayerRanking(VisualElement parent, string title,
+            IReadOnlyList<PlayerCareerRankingEntry> rankings, Func<PlayerCareerRankingEntry, string> valueText,
+            ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             var card = Card();
             card.Add(TactiqonUiTheme.Heading(title, 17));
-            List<Player> leaders = players.Take(10).ToList();
-            if (leaders.Count == 0)
+            if (rankings.Count == 0)
             {
                 card.Add(TactiqonUiTheme.MutedLabel("Zatím nejsou k dispozici žádné záznamy."));
             }
             else
             {
                 int rank = 1;
-                foreach (Player player in leaders)
+                foreach (PlayerCareerRankingEntry entry in rankings)
                 {
-                    var row = TactiqonUiTheme.Row();
+                    Player player = entry.Player;
+                    var row = new Button(() =>
+                    {
+                        data.SelectPlayer(player.Id);
+                        navigate(TactiqonScreen.PlayerDetail);
+                    });
+                    row.style.flexDirection = FlexDirection.Row;
+                    row.style.alignItems = Align.Center;
+                    row.style.justifyContent = Justify.SpaceBetween;
+                    row.style.backgroundColor = TactiqonUiTheme.Surface;
+                    row.style.borderBottomWidth = 1;
+                    row.style.borderBottomColor = TactiqonUiTheme.Border;
+                    row.style.paddingLeft = 4;
+                    row.style.paddingRight = 4;
+                    row.style.paddingTop = 8;
+                    row.style.paddingBottom = 8;
                     var name = new Label(rank + ".  " + player.FullName);
                     name.style.flexGrow = 1;
                     name.style.color = TactiqonUiTheme.Text;
-                    var value = new Label(valueText(player));
+                    var value = new Label(valueText(entry));
                     value.style.color = TactiqonUiTheme.Orange;
                     row.Add(name);
                     row.Add(value);
@@ -1660,9 +1718,7 @@ namespace Tactiqon.Presentation.UI
 
         private static int Overall(Player player)
         {
-            return (player.Attributes.Pace + player.Attributes.Shooting + player.Attributes.Passing +
-                player.Attributes.Technique + player.Attributes.Defending + player.Attributes.Physical +
-                player.Attributes.Stamina) / 7;
+            return player.OverallRating;
         }
 
         private static string PositionName(string position)
