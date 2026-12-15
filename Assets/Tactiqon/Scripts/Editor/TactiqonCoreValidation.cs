@@ -432,6 +432,10 @@ namespace Tactiqon.Editor
                 }
             }
 
+            Require(competitions.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
+                "Every academy division must finish its season alongside the senior world calendar.");
+            Require(competitions.IsSeasonReadyToFinalize,
+                "The world season may be finalized only after every competition family is complete.");
             Require(competitions.BTeamCompetitions.IsComplete,
                 "All reserve divisions must finish before the world season can close.");
             Require(competitions.DomesticCups.IsComplete &&
