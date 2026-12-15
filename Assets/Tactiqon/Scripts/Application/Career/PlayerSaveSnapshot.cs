@@ -405,12 +405,13 @@ namespace Tactiqon.Application.Career
         [Serializable]
         public sealed class ConditionData
         {
-            public int Fitness, Morale, MatchSharpness, InjuryDaysRemaining, MatchesPlayed, MinutesPlayed;
+            public int Fitness, Morale, MatchSharpness, InjuryDaysRemaining, ReturnToPlayDaysRemaining, MatchesPlayed, MinutesPlayed;
             public string LastMatchDate;
             public static ConditionData Capture(PlayerCondition value) => new ConditionData
             {
                 Fitness = value.Fitness, Morale = value.Morale,
                 MatchSharpness = value.MatchSharpness, InjuryDaysRemaining = value.InjuryDaysRemaining,
+                ReturnToPlayDaysRemaining = value.ReturnToPlayDaysRemaining,
                 MatchesPlayed = value.MatchesPlayed, MinutesPlayed = value.MinutesPlayed,
                 LastMatchDate = value.LastMatchDate.ToString("O", CultureInfo.InvariantCulture)
             };
@@ -419,13 +420,15 @@ namespace Tactiqon.Application.Career
                 Validate();
                 DateTime date = DateTime.Parse(LastMatchDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
                 return PlayerCondition.Restore(Fitness, Morale, MatchSharpness,
-                    InjuryDaysRemaining, MatchesPlayed, MinutesPlayed, date);
+                    InjuryDaysRemaining, MatchesPlayed, MinutesPlayed, date,
+                    ReturnToPlayDaysRemaining);
             }
             public void Validate()
             {
                 if (Fitness < 0 || Fitness > 100 || Morale < 0 || Morale > 100 ||
                     MatchSharpness < 0 || MatchSharpness > 100 || InjuryDaysRemaining < 0 ||
-                    MatchesPlayed < 0 || MinutesPlayed < 0)
+                    ReturnToPlayDaysRemaining < 0 || ReturnToPlayDaysRemaining > 4 ||
+                    (InjuryDaysRemaining > 0 && ReturnToPlayDaysRemaining > 0) || MatchesPlayed < 0 || MinutesPlayed < 0)
                     throw new FormatException("Player condition values are invalid.");
                 DateTime parsed;
                 if (!DateTime.TryParse(LastMatchDate, CultureInfo.InvariantCulture,
