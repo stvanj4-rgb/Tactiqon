@@ -19,7 +19,9 @@ namespace Tactiqon.Domain.Players
         public PlayerBehaviorProfile Behavior { get; private set; }
         public PlayerContract Contract { get; private set; }
         private readonly List<PlayerTransferRecord> _transferHistory = new List<PlayerTransferRecord>();
+        private readonly List<PlayerDevelopmentRecord> _developmentHistory = new List<PlayerDevelopmentRecord>();
         public IReadOnlyList<PlayerTransferRecord> TransferHistory => _transferHistory.AsReadOnly();
+        public IReadOnlyList<PlayerDevelopmentRecord> DevelopmentHistory => _developmentHistory.AsReadOnly();
         public int TransferCount => _transferHistory.Count;
         public long TotalTransferFees => _transferHistory.Sum(item => item.Fee);
         public PlayerCareerStatus CareerStatus { get; private set; }
@@ -100,6 +102,26 @@ namespace Tactiqon.Domain.Players
         public void TransferContract(DateTime date, DateTime endDate, long weeklyWage)
         {
             Contract.Transfer(date, endDate, weeklyWage);
+        }
+
+        internal void RecordSeasonDevelopment(int seasonNumber, int previousAge,
+            int previousOverallRating, PlayerTrainingFocus trainingFocus,
+            PlayerAttributes previousAttributes)
+        {
+            if (_developmentHistory.Any(item => item.SeasonNumber == seasonNumber))
+                throw new InvalidOperationException("Player development has already been recorded for this season.");
+            _developmentHistory.Add(new PlayerDevelopmentRecord(seasonNumber, previousAge, Age,
+                previousOverallRating, OverallRating, trainingFocus, previousAttributes, Attributes));
+        }
+
+        internal void RestoreDevelopmentRecord(PlayerDevelopmentRecord record)
+        {
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            if (_developmentHistory.Any(item => item.SeasonNumber == record.SeasonNumber))
+                throw new FormatException("Player development history contains a duplicate season.");
+            if (_developmentHistory.Count > 0 && record.SeasonNumber <= _developmentHistory[_developmentHistory.Count - 1].SeasonNumber)
+                throw new FormatException("Player development history is not in chronological order.");
+            _developmentHistory.Add(record);
         }
 
         public void RecordTransfer(PlayerTransferRecord record)
