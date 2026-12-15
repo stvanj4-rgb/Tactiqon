@@ -398,8 +398,11 @@ namespace Tactiqon.Editor
                 "Successful career management actions must notify the bootstrap so the changed career can be autosaved.");
             Require(uiData.HireStaff(Tactiqon.Domain.Clubs.StaffRole.YouthCoach) &&
                     careerSaveNotifications == 2 &&
-                    uiData.StaffMembers.Any(member => member.Role == Tactiqon.Domain.Clubs.StaffRole.YouthCoach),
-                "The career UI must allow hiring a youth coach and autosave the new academy staff member.");
+                    uiData.StaffMembers.Any(member => member.Role == Tactiqon.Domain.Clubs.StaffRole.YouthCoach) &&
+                    uiData.U19Players.Count > 0 &&
+                    uiData.GetYouthCoachBonus(uiData.U19Players[0].Id) > 0 &&
+                    uiData.GetYouthCoachBonus(uiData.FirstTeamPlayers[0].Id) == 0,
+                "The career UI must hire and autosave a youth coach, expose its bonus for academy players and keep senior players unaffected.");
             Require(uiData.LeagueStandings.Count == 16, "Career UI adapter must expose the active league table.");
             Require(!string.IsNullOrWhiteSpace(uiData.NextOpponent), "Career UI adapter must expose the next scheduled opponent.");
             Require(uiData.ClubBalance > 0 && uiData.TransferBudget > 0,
