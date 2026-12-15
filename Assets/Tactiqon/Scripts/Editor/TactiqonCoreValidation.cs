@@ -3401,8 +3401,9 @@ namespace Tactiqon.Editor
             WorldCompetitionReport partial = competitions.PlayRound(1,
                 new DateTime(2026, 8, 15), 20261215, home.Id, homeLineup, tactics,
                 deferManagedMatch: true);
-            Require(partial.MatchesPlayed == 169 && !competitions.IsRoundPlayed(1),
-                "A deferred live fixture must leave exactly one match uncommitted in the world round.");
+            Require(partial.MatchesPlayed == 169 && !competitions.IsRoundPlayed(1) &&
+                    !competitions.IsReadyToFinalize && !competitions.IsSeasonReadyToFinalize,
+                "A deferred live fixture must leave exactly one match uncommitted and prevent season finalization.");
             Require(!league.IsFixturePlayed(fixtureIndex),
                 "The managed fixture must not enter the league table before live full-time.");
 
