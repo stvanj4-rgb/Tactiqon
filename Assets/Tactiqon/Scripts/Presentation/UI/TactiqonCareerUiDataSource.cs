@@ -84,8 +84,15 @@ namespace Tactiqon.Presentation.UI
         public WorldCompetitionManager Competitions => _competitions;
 
         public string ClubName => _club.Name;
+        public static string FormatSeasonLabel(DateTime date)
+        {
+            int seasonStartYear = date.Month >= 7 ? date.Year : date.Year - 1;
+            return "Sezóna " + seasonStartYear + "/" +
+                (seasonStartYear + 1).ToString().Substring(2);
+        }
+
         public string CompetitionName => _leagueDefinition.Name;
-        public string SeasonLabel => "Sezóna " + _career.CurrentDate.Year + "/" + (_career.CurrentDate.Year + 1).ToString().Substring(2);
+        public string SeasonLabel => FormatSeasonLabel(_career.CurrentDate);
         public long ClubBalance => _club.Finances.Balance;
         public long TransferBudget => _club.Finances.TransferBudget;
         public long WeeklyWageBudget => _club.Finances.WeeklyWageBudget;
