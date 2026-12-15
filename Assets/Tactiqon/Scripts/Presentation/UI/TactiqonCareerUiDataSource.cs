@@ -80,6 +80,9 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        public event Action CareerAdvanced;
+        public WorldCompetitionManager Competitions => _competitions;
+
         public string ClubName => _club.Name;
         public string CompetitionName => _leagueDefinition.Name;
         public string SeasonLabel => "Sezóna " + _career.CurrentDate.Year + "/" + (_career.CurrentDate.Year + 1).ToString().Substring(2);
@@ -463,6 +466,7 @@ namespace Tactiqon.Presentation.UI
             if (nextWorldRound > 35)
             {
                 CompleteCareerSeason();
+                CareerAdvanced?.Invoke();
                 return;
             }
 
@@ -479,6 +483,7 @@ namespace Tactiqon.Presentation.UI
                     _career.SeasonNumber * 104729);
                 _lastMatchdayReport = _competitions.PlayRound(nextWorldRound,
                     _career.CurrentDate, automatedSeed);
+                CareerAdvanced?.Invoke();
                 return;
             }
 
@@ -517,6 +522,7 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.Start();
             _competitions.RegisterDeferredLiveController(_liveMatch);
             if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
+            CareerAdvanced?.Invoke();
         }
 
         private void CompleteCareerSeason()
@@ -567,7 +573,10 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.AdvanceFrame(realSeconds);
             RefreshMatchPitchPresentation();
             if (_liveMatch.IsComplete && _competitions.HasDeferredManagedMatch)
+            {
                 _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(_liveMatch.Result);
+                CareerAdvanced?.Invoke();
+            }
         }
 
         public void ContinueAfterHalfTime()
