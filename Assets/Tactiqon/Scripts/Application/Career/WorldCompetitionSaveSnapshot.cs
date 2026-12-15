@@ -399,10 +399,12 @@ namespace Tactiqon.Application.Career
                 }
                 else
                 {
+                    if (Playoff == null || !hasKnockout || Knockout == null)
+                        throw new FormatException("Saved Champions League knockout stage data is incomplete.");
                     if (played.Count != ChampionsLeagueSeason.LeaguePhaseRounds)
                         throw new FormatException("Champions League playoff cannot begin before the league phase ends.");
                     Playoff.Validate(expectedSeason, "champions_league_playoff", 16);
-                    if (Playoff.CompletedFixtures.Length != 8 || !hasKnockout ||
+                    if (Playoff.CompletedFixtures.Length != 8 ||
                         PlayoffQualifiers.Length != 12 ||
                         PlayoffQualifiers.Distinct(StringComparer.Ordinal).Count() != 12)
                         throw new FormatException("Champions League playoff output is invalid.");
