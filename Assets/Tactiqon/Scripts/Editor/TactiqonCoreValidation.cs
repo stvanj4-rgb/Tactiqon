@@ -1576,6 +1576,14 @@ namespace Tactiqon.Editor
                     focusedMental.MentalAttributes.Temperament == balancedMentalFocus.MentalAttributes.Temperament,
                 "Mental training focus must accelerate a trainable football skill without altering stable personality traits.");
 
+            Player lowMinutesMental = CreateValidationPlayer("minutes_sensitive_mental_growth", 19);
+            Player highMinutesMental = CreateValidationPlayer("minutes_sensitive_mental_growth", 19);
+            PlayerDevelopmentEngine.AdvanceSeason(lowMinutesMental, 300, 90, 0m, 0);
+            PlayerDevelopmentEngine.AdvanceSeason(highMinutesMental, 2200, 90, 0m, 0);
+            Require(highMinutesMental.MentalAttributes.Decisions > lowMinutesMental.MentalAttributes.Decisions &&
+                    highMinutesMental.MentalAttributes.Vision > lowMinutesMental.MentalAttributes.Vision,
+                "Mental development must reward actual match exposure: substantial playing minutes must improve learning beyond a low-minute season with the same appearances.");
+
             Player trackedPlayer = CreateValidationPlayer("development_history_validation", 19);
             var trackedClub = new Club("development_history_club", "Development History FC",
                 "valtorra", new[] { trackedPlayer });
