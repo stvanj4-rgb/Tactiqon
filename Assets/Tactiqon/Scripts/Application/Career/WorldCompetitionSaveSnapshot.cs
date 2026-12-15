@@ -240,6 +240,58 @@ namespace Tactiqon.Application.Career
             }
         }
 
+        private static void ValidateKnockoutRoundProgression(int currentRound, bool isComplete,
+            int[] expectedFixturesPerRound, KnockoutFixtureData[] currentFixtures,
+            KnockoutFixtureData[] completedFixtures)
+        {
+            if (expectedFixturesPerRound == null || currentFixtures == null || completedFixtures == null ||
+                currentRound < 1 || currentRound > expectedFixturesPerRound.Length)
+                throw new FormatException("Saved knockout round progression metadata is invalid.");
+
+            int expectedCurrentFixtures = isComplete ? 0 : expectedFixturesPerRound[currentRound - 1];
+            if (currentFixtures.Length != expectedCurrentFixtures)
+                throw new FormatException("Saved knockout current round has an invalid number of fixtures.");
+
+            var completedByRound = new Dictionary<int, HashSet<int>>();
+            foreach (KnockoutFixtureData fixture in completedFixtures)
+            {
+                if (fixture.Round < 1 || fixture.Round > expectedFixturesPerRound.Length)
+                    throw new FormatException("Saved knockout contains a fixture outside its bracket.");
+                if (!completedByRound.TryGetValue(fixture.Round, out HashSet<int> indexes))
+                {
+                    indexes = new HashSet<int>();
+                    completedByRound.Add(fixture.Round, indexes);
+                }
+                if (!indexes.Add(fixture.Index))
+                    throw new FormatException("Saved knockout contains a duplicate fixture index.");
+            }
+
+            int expectedCompleted = 0;
+            for (int round = 1; round <= expectedFixturesPerRound.Length; round++)
+            {
+                bool shouldBeComplete = round < currentRound || (isComplete && round == currentRound);
+                int expected = shouldBeComplete ? expectedFixturesPerRound[round - 1] : 0;
+                int actual = completedByRound.TryGetValue(round, out HashSet<int> indexes) ? indexes.Count : 0;
+                if (actual != expected)
+                    throw new FormatException("Saved knockout completed rounds do not match the bracket progression.");
+                if (shouldBeComplete)
+                {
+                    for (int index = 0; index < expected; index++)
+                        if (!indexes.Contains(index))
+                            throw new FormatException("Saved knockout round is missing a fixture index.");
+                }
+                expectedCompleted += expected;
+            }
+
+            if (completedFixtures.Length != expectedCompleted)
+                throw new FormatException("Saved knockout completed fixture total does not match its round progression.");
+            var currentIndexes = new HashSet<int>();
+            foreach (KnockoutFixtureData fixture in currentFixtures)
+                if (fixture.Index < 0 || fixture.Index >= expectedCurrentFixtures ||
+                    !currentIndexes.Add(fixture.Index))
+                    throw new FormatException("Saved knockout current round contains an invalid fixture index.");
+        }
+
         [Serializable]
         public sealed class KnockoutData
         {
@@ -296,6 +348,12 @@ namespace Tactiqon.Application.Career
                         throw new FormatException("Saved knockout round contains duplicate teams.");
                 if (Byes.Any(id => currentTeams.Contains(id)))
                     throw new FormatException("A club cannot have both a knockout fixture and a bye.");
+                if (expectedParticipants != 16)
+                    throw new FormatException("This knockout format requires exactly sixteen participants.");
+                ValidateKnockoutRoundProgression(CurrentRound, IsComplete,
+                    new[] { 8, 4, 2, 1 }, CurrentFixtures, CompletedFixtures);
+                if (Byes.Length != 0)
+                    throw new FormatException("A sixteen-team knockout bracket cannot contain byes.");
                 if (IsComplete)
                 {
                     if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
@@ -519,6 +577,11 @@ namespace Tactiqon.Application.Career
                 }
                 if (Byes.Any(id => roundTeams.Contains(id)))
                     throw new FormatException("A club cannot have both a fixture and a bye in the same cup round.");
+                ValidateKnockoutRoundProgression(CurrentRound, IsComplete,
+                    new[] { 4, 32, 16, 8, 4, 2, 1 }, CurrentFixtures, CompletedFixtures);
+                int expectedByes = CurrentRound == 1 && !IsComplete ? 60 : 0;
+                if (Byes.Length != expectedByes)
+                    throw new FormatException("Saved domestic cup has an invalid number of byes for its current round.");
                 if (IsComplete)
                 {
                     if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
