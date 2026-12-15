@@ -122,7 +122,9 @@ namespace Tactiqon.Presentation.UI
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
             .ToList().AsReadOnly();
         public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
-        public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers.ToList().AsReadOnly();
+        public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers
+            .Where(offer => offer.BuyingClubId == _club.Id || offer.SellingClubId == _club.Id)
+            .OrderByDescending(offer => offer.OfferDate).ToList().AsReadOnly();
         public IReadOnlyList<LoanAgreement> LoanAgreements => _transferMarket.Loans
             .Where(loan => loan.ParentClubId == _club.Id || loan.BorrowingClubId == _club.Id)
             .OrderByDescending(loan => loan.Status).ThenBy(loan => loan.EndDate)
