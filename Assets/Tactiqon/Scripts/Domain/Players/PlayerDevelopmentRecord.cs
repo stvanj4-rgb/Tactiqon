@@ -2,7 +2,7 @@ using System;
 
 namespace Tactiqon.Domain.Players
 {
-    /// <summary>Immutable record of one player's attribute and OVR change during a completed season.</summary>
+    /// <summary>Immutable record of one player's technical, mental and OVR changes during a completed season.</summary>
     public sealed class PlayerDevelopmentRecord
     {
         public int SeasonNumber { get; }
