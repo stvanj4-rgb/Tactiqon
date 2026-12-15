@@ -465,8 +465,10 @@ namespace Tactiqon.Presentation.UI
 
         public bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee)
         {
-            if (durationDays < 1 || durationDays > 365 || loanFee < 0)
+            if (durationDays < 1 || durationDays > 365)
                 throw new ArgumentOutOfRangeException(nameof(durationDays));
+            if (loanFee < 0)
+                throw new ArgumentOutOfRangeException(nameof(loanFee));
             if (!LoanCandidates.Any(player => player.Id == playerId))
                 return false;
             Club borrower = GetClub(borrowingClubId);
