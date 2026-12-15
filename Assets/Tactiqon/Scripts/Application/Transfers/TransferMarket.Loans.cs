@@ -24,6 +24,7 @@ namespace Tactiqon.Application.Transfers
         public LoanAgreement ArrangeLoan(string loanId, string playerId, string borrowingClubId,
             DateTime startDate, DateTime endDate, long loanFee, ClubTeamType borrowingTeam)
         {
+            if (loanFee < 0) throw new ArgumentOutOfRangeException(nameof(loanFee));
             EnsureWindow(startDate);
             if (string.IsNullOrWhiteSpace(loanId)) throw new ArgumentException("Loan id is required.", nameof(loanId));
             if (_loans.ContainsKey(loanId)) throw new InvalidOperationException("Loan id already exists.");
@@ -57,27 +58,44 @@ namespace Tactiqon.Application.Transfers
             ClubTeamType parentTeam;
             if (!parent.Squads.TryGetTeam(playerId, out parentTeam))
                 throw new InvalidOperationException("Player is no longer registered with the parent club.");
+
             string transactionId = "loan_" + loanId;
-            borrower.Finances.Record(new FinancialTransaction(transactionId + "_out", startDate,
-                FinancialTransactionType.TransferExpense, loanFee, "Loan fee: " + player.FullName));
-            parent.Finances.Record(new FinancialTransaction(transactionId + "_in", startDate,
-                FinancialTransactionType.TransferIncome, loanFee, "Loan fee: " + player.FullName));
+            string outgoingTransactionId = transactionId + "_out";
+            string incomingTransactionId = transactionId + "_in";
+            if (borrower.Finances.Transactions.Any(item => item.Id == outgoingTransactionId) ||
+                parent.Finances.Transactions.Any(item => item.Id == incomingTransactionId))
+                throw new InvalidOperationException("A loan financial transaction with this ID already exists.");
+            if (loanFee > long.MaxValue - parent.Finances.Balance ||
+                loanFee > long.MaxValue - parent.Finances.TransferBudget)
+                throw new InvalidOperationException("The parent club cannot safely record the loan income.");
 
             var agreement = new LoanAgreement(loanId, playerId, parent.Id, borrower.Id,
                 (int)parentTeam, startDate, endDate, loanFee);
             parent.Squads.RemovePlayer(playerId);
+            bool registeredWithBorrower = false;
             try
             {
                 borrower.Squads.AddPlayer(borrowingTeam, player);
+                registeredWithBorrower = true;
                 _loans.Add(loanId, agreement);
+
+                // All failure-prone financial conditions and transaction IDs were checked
+                // before changing either club. The records now commit as one validated deal.
+                borrower.Finances.Record(new FinancialTransaction(outgoingTransactionId, startDate,
+                    FinancialTransactionType.TransferExpense, loanFee, "Loan fee: " + player.FullName));
+                parent.Finances.Record(new FinancialTransaction(incomingTransactionId, startDate,
+                    FinancialTransactionType.TransferIncome, loanFee, "Loan fee: " + player.FullName));
+                RecalculateWages(parent);
+                RecalculateWages(borrower);
             }
             catch
             {
+                _loans.Remove(loanId);
+                if (registeredWithBorrower)
+                    borrower.Squads.RemovePlayer(playerId);
                 parent.Squads.AddPlayer(parentTeam, player);
                 throw;
             }
-            RecalculateWages(parent);
-            RecalculateWages(borrower);
             return agreement;
         }
 
