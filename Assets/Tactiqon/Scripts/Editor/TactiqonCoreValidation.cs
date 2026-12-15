@@ -160,7 +160,7 @@ namespace Tactiqon.Editor
             var original = new CareerState("save_validation", "valtorra_t1_c01",
                 new DateTime(2026, 8, 14));
             original.AdvanceDay();
-            original.BeginNextSeason();
+            original.BeginNextSeason(new DateTime(2027, 7, 1));
             original.SetActiveClub("castelia_t1_c01");
 
             CareerSaveMetadata captured = CareerSaveMetadata.Capture(original,
@@ -172,6 +172,8 @@ namespace Tactiqon.Editor
             Require(restored.ActiveClubId == original.ActiveClubId, "Career save metadata must preserve the active club.");
             Require(restored.SeasonNumber == original.SeasonNumber, "Career save metadata must preserve the season number.");
             Require(restored.CurrentDate == original.CurrentDate, "Career save metadata must preserve the current date.");
+            Require(restored.CurrentDate == new DateTime(2027, 7, 1),
+                "Beginning a new career season must reset the career date to the supplied season start.");
 
             bool rejectedVersion = false;
             try
