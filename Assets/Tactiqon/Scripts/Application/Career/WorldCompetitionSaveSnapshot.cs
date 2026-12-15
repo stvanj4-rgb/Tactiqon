@@ -164,8 +164,16 @@ namespace Tactiqon.Application.Career
             {
                 var bTeamRounds = new HashSet<int>();
                 foreach (int round in PlayedBTeamRounds)
-                    if (round < 1 || !bTeamRounds.Add(round))
+                    if (round < 1 || round > 35 || !bTeamRounds.Add(round))
                         throw new FormatException("Played B-team rounds contain invalid or duplicate values.");
+                if (BTeamLeagues != null &&
+                    !bTeamRounds.SetEquals(PlayedWorldRounds))
+                    throw new FormatException("B-team calendar progress must match the completed world calendar weeks.");
+                foreach (LeagueData league in BTeamLeagues ?? Array.Empty<LeagueData>())
+                foreach (int round in bTeamRounds)
+                    if (league.Fixtures.Any(fixture => fixture.Round == round) &&
+                        !league.IsRoundFullyPlayed(round))
+                        throw new FormatException("A completed B-team calendar week contains an unplayed reserve fixture.");
             }
             if (DomesticCups != null)
             {
