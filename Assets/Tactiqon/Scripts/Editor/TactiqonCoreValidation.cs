@@ -396,6 +396,10 @@ namespace Tactiqon.Editor
                     careerSaveNotifications == 1 &&
                     uiData.StaffMembers.Any(member => member.Role == Tactiqon.Domain.Clubs.StaffRole.Analyst),
                 "Successful career management actions must notify the bootstrap so the changed career can be autosaved.");
+            Require(uiData.HireStaff(Tactiqon.Domain.Clubs.StaffRole.YouthCoach) &&
+                    careerSaveNotifications == 2 &&
+                    uiData.StaffMembers.Any(member => member.Role == Tactiqon.Domain.Clubs.StaffRole.YouthCoach),
+                "The career UI must allow hiring a youth coach and autosave the new academy staff member.");
             Require(uiData.LeagueStandings.Count == 16, "Career UI adapter must expose the active league table.");
             Require(!string.IsNullOrWhiteSpace(uiData.NextOpponent), "Career UI adapter must expose the next scheduled opponent.");
             Require(uiData.ClubBalance > 0 && uiData.TransferBudget > 0,
@@ -1644,6 +1648,26 @@ namespace Tactiqon.Editor
             Require(noCoachBonus == 0 && experiencedCoachBonus > noCoachBonus &&
                     goalkeeperCoachingBonus > experiencedCoachBonus,
                 "Coaching experience must improve seasonal development, with specialist goalkeeper coaching adding a position-specific benefit.");
+
+            Player seniorProspect = CreateValidationPlayer("youth_coach_senior", 19);
+            Player academyProspect = CreateValidationPlayer("youth_coach_academy", 17);
+            var youthStaffClub = new Club("youth_coach_validation", "Youth Coach Validation",
+                "valtorra", new[] { seniorProspect });
+            youthStaffClub.Squads.AddPlayer(ClubTeamType.U19, academyProspect);
+            int seniorTrainingBefore = ClubSeasonProcessor.CalculateTrainingBonus(
+                youthStaffClub, seniorProspect);
+            int academyTrainingBefore = ClubSeasonProcessor.CalculateTrainingBonus(
+                youthStaffClub, academyProspect);
+            youthStaffClub.Staff.Hire(new ClubStaffMember("academy_specialist_validation",
+                "Academy Specialist", StaffRole.YouthCoach, 90, 12, 0), youthStaffClub.Finances);
+            int seniorTrainingAfter = ClubSeasonProcessor.CalculateTrainingBonus(
+                youthStaffClub, seniorProspect);
+            int academyTrainingAfter = ClubSeasonProcessor.CalculateTrainingBonus(
+                youthStaffClub, academyProspect);
+            Require(seniorTrainingAfter == seniorTrainingBefore &&
+                    academyTrainingAfter > academyTrainingBefore &&
+                    academyTrainingAfter - academyTrainingBefore == 18,
+                "Youth coaches must improve only registered U15/U19 training and must not affect senior players.");
 
             Player lowResistance = null;
             Player highResistance = null;
