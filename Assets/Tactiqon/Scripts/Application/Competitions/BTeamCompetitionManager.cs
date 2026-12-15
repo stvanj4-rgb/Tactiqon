@@ -211,8 +211,8 @@ namespace Tactiqon.Application.Competitions
                     Club away = _world.Clubs[fixture.AwayClubId];
                     int matchSeed = seed ^ StableHash(pair.Key) ^ (index * 7919);
                     MatchFormation formation = MatchFormation.Create433();
-                    MatchLineup homeLineup = BuildLineup(home, matchSeed);
-                    MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
+                    MatchLineup homeLineup = BuildLineup(home, matchSeed, matchDate);
+                    MatchLineup awayLineup = BuildLineup(away, ~matchSeed, matchDate);
                     MatchTactics homeTactics = BuildTactics(home);
                     MatchTactics awayTactics = BuildTactics(away);
                     var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 60,
@@ -301,11 +301,12 @@ namespace Tactiqon.Application.Competitions
             return new LeagueMovementReport(movements);
         }
 
-        private static MatchLineup BuildLineup(Club club, int seed)
+        private static MatchLineup BuildLineup(Club club, int seed, DateTime matchDate)
         {
             MatchFormation formation = (seed & int.MaxValue) % 2 == 0
                 ? MatchFormation.Create433() : MatchFormation.Create4231();
-            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(club, formation);
+            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(club, formation,
+                matchDate: matchDate);
             List<Player> starters = recommendation.StartingEleven.ToList();
             // Enforce the competition registration limit at the final lineup boundary as
             // well as in the squad recommender. A B-team may use no more than three
