@@ -530,18 +530,12 @@ namespace Tactiqon.Presentation.UI
             if (!_competitions.IsReadyToFinalize)
                 throw new InvalidOperationException("The season cannot close until every competition has completed.");
 
-            // Validate every competition transition before changing player ages, squads or league membership.
-            _competitions.ValidateCanFinalizeSeason();
             int completedSeason = _career.SeasonNumber;
             int seasonSeed = unchecked(_world.Seed ^ (completedSeason * 104729) ^ 0x5A17);
-            new WorldSeasonProcessor().ProcessSeason(_world, completedSeason, seasonSeed);
-            _competitions.FinalizeSeason();
-
-            int nextSeasonStartYear = _career.CurrentDate.Month >= 7
-                ? _career.CurrentDate.Year + 1
-                : _career.CurrentDate.Year;
-            _career.BeginNextSeason(new DateTime(nextSeasonStartYear, 7, 1));
-            _competitions = new WorldCompetitionManager(_world, _career.SeasonNumber);
+            CareerSeasonTransitionResult transition =
+                new CareerSeasonTransitionProcessor().CompleteSeason(
+                    _career, _world, _competitions, seasonSeed);
+            _competitions = transition.NextCompetitions;
 
             _leagueDefinition = _world.World.Countries
                 .SelectMany(country => country.Leagues)
