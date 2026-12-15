@@ -218,6 +218,9 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Every domestic cup must be completed before the world season can close.");
             if (!_championsLeague.IsComplete)
                 throw new InvalidOperationException("The Champions League final must be completed before the world season can close.");
+            // Preflight reserve movement before the senior processor mutates any league
+            // membership, so a malformed B-team division cannot leave a half-closed world.
+            _bTeamCompetitions.ValidateCanFinalizeSeason();
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
             LastBTeamMovementReport = _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
