@@ -619,10 +619,17 @@ namespace Tactiqon.Presentation.UI
 
         private int FindNextFixtureIndex()
         {
+            // The managed club may have a scheduled rest week while the next
+            // league fixture is in a later world-calendar round. Never jump ahead
+            // to that future fixture: the current round must be advanced first.
+            int nextWorldRound = _competitions.GetNextWorldRound();
+            if (nextWorldRound < 1 || nextWorldRound > 35) return -1;
+
             for (int i = 0; i < _leagueSeason.Fixtures.Count; i++)
             {
                 LeagueFixture fixture = _leagueSeason.Fixtures[i];
-                if (!_leagueSeason.IsFixturePlayed(i) &&
+                if (fixture.Round == nextWorldRound &&
+                    !_leagueSeason.IsFixturePlayed(i) &&
                     (fixture.HomeClubId == _club.Id || fixture.AwayClubId == _club.Id))
                     return i;
             }
