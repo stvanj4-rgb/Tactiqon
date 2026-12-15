@@ -162,6 +162,11 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
         public IReadOnlyList<Player> BTeamPlayers => _club.Squads.GetPlayers(ClubTeamType.BTeam);
         public bool HasBTeam => _club.Squads.IsBTeamUnlocked;
+        public int GetYouthCoachBonus(string playerId)
+        {
+            Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
+            return player == null ? 0 : ClubSeasonProcessor.CalculateYouthCoachBonus(_club, player);
+        }
         public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
             .OrderBy(player => player.FullName)
