@@ -1546,7 +1546,7 @@ namespace Tactiqon.Presentation.UI
             var roles = new[]
             {
                 StaffRole.HeadCoach, StaffRole.AssistantCoach, StaffRole.GoalkeepingCoach,
-                StaffRole.FitnessCoach, StaffRole.Physio, StaffRole.Scout,
+                StaffRole.FitnessCoach, StaffRole.YouthCoach, StaffRole.Physio, StaffRole.Scout,
                 StaffRole.DirectorOfFootball, StaffRole.Analyst
             };
             foreach (StaffRole role in roles)
@@ -1614,6 +1614,8 @@ namespace Tactiqon.Presentation.UI
                     return "Zvyšuje sezonní rozvoj hráčů na pozici brankáře.";
                 case StaffRole.FitnessCoach:
                     return "Podporuje sezonní rozvoj a každodenní obnovu kondice.";
+                case StaffRole.YouthCoach:
+                    return "Zvyšuje sezonní tréninkovou kvalitu hráčů U15 a U19. Jeho vliv se nekombinuje se seniorskými hráči.";
                 case StaffRole.Physio:
                     return "Urychluje zotavení hráčů ze zranění.";
                 case StaffRole.Scout:
@@ -1635,6 +1637,7 @@ namespace Tactiqon.Presentation.UI
                 case StaffRole.AssistantCoach: return 2;
                 case StaffRole.GoalkeepingCoach: return 1;
                 case StaffRole.FitnessCoach: return 1;
+                case StaffRole.YouthCoach: return 2;
                 case StaffRole.Physio: return 2;
                 case StaffRole.Scout: return 3;
                 case StaffRole.DirectorOfFootball: return 1;
@@ -1651,6 +1654,7 @@ namespace Tactiqon.Presentation.UI
                 case StaffRole.AssistantCoach: return "Asistenti trenéra";
                 case StaffRole.GoalkeepingCoach: return "Trenér brankářů";
                 case StaffRole.FitnessCoach: return "Kondiční trenér";
+                case StaffRole.YouthCoach: return "Trenéři mládeže";
                 case StaffRole.Physio: return "Fyzioterapeuti";
                 case StaffRole.Scout: return "Skauti";
                 case StaffRole.DirectorOfFootball: return "Sportovní ředitel";
