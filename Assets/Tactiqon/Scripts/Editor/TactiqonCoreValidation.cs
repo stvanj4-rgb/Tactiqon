@@ -3184,6 +3184,20 @@ namespace Tactiqon.Editor
             catch (InvalidOperationException) { duplicateRejected = true; }
             Require(duplicateRejected && competitions.IsRoundPlayed(1),
                 "A world competition round must not be processed twice.");
+            Require(competitions.HasScheduledRound(27) &&
+                    competitions.HasScheduledRound(28) &&
+                    competitions.HasScheduledRound(35) &&
+                    !competitions.HasScheduledRound(36),
+                "The world calendar must remain advanceable through rest weeks and the final continental round.");
+            WorldCompetitionReport restWeek = competitions.PlayRound(27,
+                new DateTime(2027, 2, 20), 20270220);
+            Require(restWeek.MatchesPlayed == 0 && competitions.IsRoundPlayed(27),
+                "A scheduled rest week must advance without inventing fixtures or blocking the career calendar.");
+            WorldCompetitionManager restoredRestWeek =
+                WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
+            Require(restoredRestWeek.IsRoundPlayed(27) &&
+                    restoredRestWeek.BTeamCompetitions.PlayedRounds.Contains(27),
+                "A completed rest week must survive world competition save/load.");
         }
 
         private static void ValidateDeferredLiveWorldRound()
