@@ -33,7 +33,16 @@ namespace Tactiqon.Application.Career
 
         public void BeginNextSeason()
         {
+            BeginNextSeason(CurrentDate);
+        }
+
+        public void BeginNextSeason(DateTime seasonStartDate)
+        {
+            if (seasonStartDate.Date < CurrentDate.Date)
+                throw new ArgumentOutOfRangeException(nameof(seasonStartDate),
+                    "A new season cannot begin before the current career date.");
             SeasonNumber++;
+            CurrentDate = seasonStartDate.Date;
         }
 
         public void SetActiveClub(string clubId)
