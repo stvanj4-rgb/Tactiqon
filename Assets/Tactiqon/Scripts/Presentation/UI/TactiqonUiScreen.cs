@@ -268,10 +268,8 @@ namespace Tactiqon.Presentation.UI
                 development.Add(TactiqonUiTheme.Heading("Individuální tréninkové zaměření", 15));
                 development.Add(TactiqonUiTheme.MutedLabel(
                     "Zvol dlouhodobou prioritu. Vybraný atribut získá vyšší sezonní tréninkový bonus, ostatní se dál rozvíjejí běžným tempem. Změna se projeví při nejbližším uzavření sezony."));
-                string[] focusLabels = { "Vyvážený rozvoj", "Rychlost", "Střelba", "Přihrávky", "Technika", "Obrana", "Fyzická síla", "Výdrž" };
-                PlayerTrainingFocus[] focusValues = { PlayerTrainingFocus.Balanced, PlayerTrainingFocus.Pace,
-                    PlayerTrainingFocus.Shooting, PlayerTrainingFocus.Passing, PlayerTrainingFocus.Technique,
-                    PlayerTrainingFocus.Defending, PlayerTrainingFocus.Physical, PlayerTrainingFocus.Stamina };
+                PlayerTrainingFocus[] focusValues = (PlayerTrainingFocus[])Enum.GetValues(typeof(PlayerTrainingFocus));
+                string[] focusLabels = focusValues.Select(TrainingFocusName).ToArray();
                 int selectedFocus = Array.IndexOf(focusValues, player.DevelopmentProfile.TrainingFocus);
                 var focusField = new DropdownField("Zaměření", focusLabels.ToList(), Math.Max(0, selectedFocus));
                 focusField.RegisterValueChangedCallback(change =>
@@ -303,7 +301,7 @@ namespace Tactiqon.Presentation.UI
                         record.NewOverallRating, 14));
                     developmentHistory.Add(TactiqonUiTheme.MutedLabel(
                         "Zaměření: " + TrainingFocusName(record.TrainingFocus) + " • " +
-                        DevelopmentAttributeChanges(record)));
+                        DevelopmentAttributeChanges(record) + DevelopmentMentalChanges(record)));
                 }
             }
             page.Add(developmentHistory);
@@ -388,6 +386,17 @@ namespace Tactiqon.Presentation.UI
                 case PlayerTrainingFocus.Defending: return "Obrana";
                 case PlayerTrainingFocus.Physical: return "Fyzická síla";
                 case PlayerTrainingFocus.Stamina: return "Výdrž";
+                case PlayerTrainingFocus.Decisions: return "Rozhodování";
+                case PlayerTrainingFocus.Anticipation: return "Předvídavost";
+                case PlayerTrainingFocus.Composure: return "Klid v zakončení a pod tlakem";
+                case PlayerTrainingFocus.Concentration: return "Koncentrace";
+                case PlayerTrainingFocus.Vision: return "Přehled ve hře";
+                case PlayerTrainingFocus.Teamwork: return "Týmová spolupráce";
+                case PlayerTrainingFocus.WorkRate: return "Pracovitost";
+                case PlayerTrainingFocus.Leadership: return "Vůdcovství";
+                case PlayerTrainingFocus.Determination: return "Odhodlání";
+                case PlayerTrainingFocus.Discipline: return "Disciplína";
+                case PlayerTrainingFocus.Adaptability: return "Adaptabilita";
                 default: return "Vyvážený rozvoj";
             }
         }
@@ -403,6 +412,25 @@ namespace Tactiqon.Presentation.UI
             AddDevelopmentChange(changes, "Síla", record.PreviousAttributes.Physical, record.NewAttributes.Physical);
             AddDevelopmentChange(changes, "Výdrž", record.PreviousAttributes.Stamina, record.NewAttributes.Stamina);
             return changes.Count == 0 ? "Atributy beze změny" : string.Join(" • ", changes);
+        }
+
+        private static string DevelopmentMentalChanges(PlayerDevelopmentRecord record)
+        {
+            if (record.PreviousMentalAttributes == null || record.NewMentalAttributes == null)
+                return string.Empty;
+            var changes = new List<string>();
+            AddDevelopmentChange(changes, "Rozhodování", record.PreviousMentalAttributes.Decisions, record.NewMentalAttributes.Decisions);
+            AddDevelopmentChange(changes, "Předvídavost", record.PreviousMentalAttributes.Anticipation, record.NewMentalAttributes.Anticipation);
+            AddDevelopmentChange(changes, "Klid", record.PreviousMentalAttributes.Composure, record.NewMentalAttributes.Composure);
+            AddDevelopmentChange(changes, "Koncentrace", record.PreviousMentalAttributes.Concentration, record.NewMentalAttributes.Concentration);
+            AddDevelopmentChange(changes, "Přehled", record.PreviousMentalAttributes.Vision, record.NewMentalAttributes.Vision);
+            AddDevelopmentChange(changes, "Týmovost", record.PreviousMentalAttributes.Teamwork, record.NewMentalAttributes.Teamwork);
+            AddDevelopmentChange(changes, "Pracovitost", record.PreviousMentalAttributes.WorkRate, record.NewMentalAttributes.WorkRate);
+            AddDevelopmentChange(changes, "Vůdcovství", record.PreviousMentalAttributes.Leadership, record.NewMentalAttributes.Leadership);
+            AddDevelopmentChange(changes, "Odhodlání", record.PreviousMentalAttributes.Determination, record.NewMentalAttributes.Determination);
+            AddDevelopmentChange(changes, "Disciplína", record.PreviousMentalAttributes.Discipline, record.NewMentalAttributes.Discipline);
+            AddDevelopmentChange(changes, "Adaptabilita", record.PreviousMentalAttributes.Adaptability, record.NewMentalAttributes.Adaptability);
+            return changes.Count == 0 ? string.Empty : " • Mentální: " + string.Join(", ", changes);
         }
 
         private static void AddDevelopmentChange(List<string> changes, string label, int before, int after)
