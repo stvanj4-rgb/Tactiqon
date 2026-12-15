@@ -25,7 +25,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Home: BuildHome(page, data, navigate); break;
                 case TactiqonScreen.Squad: BuildSquad(page, data, navigate); break;
                 case TactiqonScreen.PlayerDetail: BuildPlayerDetail(page, data, navigate); break;
-                case TactiqonScreen.Tactics: BuildTactics(page, navigate); break;
+                case TactiqonScreen.Tactics: BuildTactics(page, data, navigate); break;
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, data, navigate); break;
                 case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
@@ -406,24 +406,51 @@ namespace Tactiqon.Presentation.UI
             page.Add(TactiqonUiTheme.MutedLabel("Tabulka se bude měnit po odehrání jednotlivých kol."));
         }
 
-        private static void BuildTactics(VisualElement page, Action<TactiqonScreen> navigate)
+        private static void BuildTactics(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Taktika", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Rozestavení a týmové pokyny"));
-            var pitch = Card(true);
-            pitch.Add(TactiqonUiTheme.Heading("4 – 3 – 3", 22));
-            pitch.Add(TactiqonUiTheme.MutedLabel("Náhled rozestavení • 11 hráčů"));
-            pitch.Add(TactiqonUiTheme.Heading("●       ●       ●", 22));
-            pitch.Add(TactiqonUiTheme.Heading("   ●      ●      ●", 22));
-            pitch.Add(TactiqonUiTheme.Heading("●    ●        ●    ●", 22));
-            pitch.Add(TactiqonUiTheme.Heading("             ◉", 22));
-            page.Add(pitch);
-            var controls = Card();
-            controls.Add(TactiqonUiTheme.Heading("Týmové pokyny", 17));
-            controls.Add(TactiqonUiTheme.MutedLabel("Presink: vysoký  •  Tempo: vyvážené"));
-            controls.Add(TactiqonUiTheme.MutedLabel("Šířka: standardní  •  Obranná linie: střední"));
-            page.Add(controls);
-            page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad)));
+            page.Add(TactiqonUiTheme.MutedLabel("Týmové pokyny pro právě probíhající utkání"));
+
+            if (!data.HasMatchPlayback || data.MatchPlaybackIsComplete)
+            {
+                var unavailable = Card(true);
+                unavailable.Add(TactiqonUiTheme.Heading("Taktické řízení během zápasu", 18));
+                unavailable.Add(TactiqonUiTheme.MutedLabel(
+                    "Taktické presety můžeš měnit v průběhu živého utkání. Změna se okamžitě projeví v simulaci."));
+                unavailable.Add(TactiqonUiTheme.ActionButton(
+                    "Otevřít zápasový hub", () => navigate(TactiqonScreen.Matches), true));
+                page.Add(unavailable);
+                return;
+            }
+
+            var status = Card(true);
+            status.Add(TactiqonUiTheme.Heading(
+                data.MatchHomeName + " " + data.MatchHomeGoals + " : " +
+                data.MatchAwayGoals + " " + data.MatchAwayName, 18));
+            status.Add(TactiqonUiTheme.MutedLabel(
+                "Živý zápas • " + data.MatchPlaybackMinute + ". minuta"));
+            status.Add(TactiqonUiTheme.MutedLabel(
+                "Vyber taktický preset. Pokyny se použijí okamžitě a ovlivní další minuty simulace."));
+            page.Add(status);
+
+            var presets = Card();
+            presets.Add(TactiqonUiTheme.Heading("Taktické presety", 18));
+            presets.Add(TactiqonUiTheme.ActionButton("Vyvážená hra",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.Balanced())));
+            presets.Add(TactiqonUiTheme.ActionButton("Vysoký presink",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.HighPress())));
+            presets.Add(TactiqonUiTheme.ActionButton("Držení míče",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.Possession())));
+            presets.Add(TactiqonUiTheme.ActionButton("Rychlé protiútoky",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.CounterAttack())));
+            presets.Add(TactiqonUiTheme.ActionButton("Defenzivní blok",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.Defensive())));
+            presets.Add(TactiqonUiTheme.ActionButton("Všechno do útoku",
+                () => data.ApplyMatchTactics(MatchTacticsPresets.AllOutAttack())));
+            page.Add(presets);
+            page.Add(TactiqonUiTheme.ActionButton(
+                "Zpět do živého zápasu", () => navigate(TactiqonScreen.Matches), true));
         }
 
         private static void BuildMatches(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
