@@ -34,6 +34,7 @@ namespace Tactiqon.Application.Competitions
             public int Round;
             public DateTime MatchDate;
             public List<MatchDayResult> Results;
+            public List<MatchDayResult> LeagueResults;
             public LeagueSeason League;
             public int FixtureIndex;
             public Club Home;
@@ -111,6 +112,7 @@ namespace Tactiqon.Application.Competitions
             _deferredManagedRound = new DeferredManagedRound
             {
                 Round = round, MatchDate = matchDate.Date, Results = results,
+                LeagueResults = new List<MatchDayResult>(results),
                 League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
                 Settings = settings, WeatherFactor = weatherFactor, MatchImportance = matchImportance
             };
@@ -245,6 +247,7 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("A managed club requires a valid club id, lineup and tactics.");
 
             var results = new List<MatchDayResult>();
+            var seniorLeagueResults = new List<MatchDayResult>();
             int fixturesProcessed = 0;
             foreach (FootballCountry country in _world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
@@ -268,7 +271,7 @@ namespace Tactiqon.Application.Competitions
                         _deferredManagedRound = new DeferredManagedRound
                         {
                             Round = round, MatchDate = matchDate.Date, Results = results,
-                            League = league, FixtureIndex = index, Home = home, Away = away,
+                            LeagueResults = seniorLeagueResults, League = league, FixtureIndex = index, Home = home, Away = away,
                             Settings = settings,
                             WeatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0,
                             MatchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0
@@ -290,6 +293,7 @@ namespace Tactiqon.Application.Competitions
                         fixture.HomeClubId == managedClubId ? null : BuildAiTacticalChanges(homeTactics),
                         fixture.AwayClubId == managedClubId ? null : BuildAiTacticalChanges(awayTactics));
                     results.Add(result);
+                    seniorLeagueResults.Add(result);
                     string matchId = definition.Id + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index;
                     double weatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0;
                     double matchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0;
@@ -316,7 +320,7 @@ namespace Tactiqon.Application.Competitions
                     results.AddRange(PlayChampionsLeagueRound(round, matchDate.AddDays(4), seed));
                 _playedWorldRounds.Add(round);
             }
-            return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, results);
+            return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, seniorLeagueResults);
         }
 
         private static bool IsChampionsLeagueScheduledRound(int round)
@@ -384,6 +388,7 @@ namespace Tactiqon.Application.Competitions
                 pending.MatchImportance, pending.WeatherFactor,
                 committed.HomeGoals, committed.AwayGoals);
             pending.Results.Add(committed);
+            pending.LeagueResults.Add(committed);
             if (_academyCompetitions.Leagues.Values.Any(league =>
                 league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
                 _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
@@ -396,7 +401,7 @@ namespace Tactiqon.Application.Competitions
                 pending.Results.AddRange(PlayChampionsLeagueRound(pending.Round, pending.MatchDate.AddDays(4),
                     pending.Settings.Seed ^ StableHash("champions_league")));
             _playedWorldRounds.Add(pending.Round);
-            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.Results);
+            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.LeagueResults);
             _deferredManagedRound = null;
             _deferredLiveController = null;
             return report;
