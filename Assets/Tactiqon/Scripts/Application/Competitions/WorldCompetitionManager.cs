@@ -176,6 +176,15 @@ namespace Tactiqon.Application.Competitions
         public int LeagueCount => _leagues.Count;
         public IReadOnlyDictionary<string, LeagueSeason> Leagues => _leagues;
 
+        public bool IsReadyToFinalize =>
+            !_seasonFinalized &&
+            _deferredManagedRound == null &&
+            _leagues.Values.All(league => league.IsComplete) &&
+            _academyCompetitions.Leagues.Values.All(league => league.IsComplete) &&
+            _bTeamCompetitions.IsComplete &&
+            _domesticCups.IsComplete &&
+            _championsLeague.IsComplete;
+
         public WorldCompetitionManager(GeneratedFootballWorld world, int seasonNumber)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -202,7 +211,7 @@ namespace Tactiqon.Application.Competitions
         /// and relegation places between each adjacent senior tier. Create the next
         /// WorldCompetitionManager only after this transition has completed.
         /// </summary>
-        public LeagueMovementReport FinalizeSeason()
+        public void ValidateCanFinalizeSeason()
         {
             if (_seasonFinalized)
                 throw new InvalidOperationException("This competition season has already been finalized.");
@@ -218,9 +227,14 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Every domestic cup must be completed before the world season can close.");
             if (!_championsLeague.IsComplete)
                 throw new InvalidOperationException("The Champions League final must be completed before the world season can close.");
+            _bTeamCompetitions.ValidateCanFinalizeSeason();
+        }
+
+        public LeagueMovementReport FinalizeSeason()
+        {
+            ValidateCanFinalizeSeason();
             // Preflight reserve movement before the senior processor mutates any league
             // membership, so a malformed B-team division cannot leave a half-closed world.
-            _bTeamCompetitions.ValidateCanFinalizeSeason();
             LeagueMovementReport report = LeagueMovementProcessor.Apply(_world, _leagues);
             LastBTeamMovementReport = _bTeamCompetitions.FinalizeSeason();
             _seasonFinalized = true;
