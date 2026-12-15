@@ -130,13 +130,16 @@ namespace Tactiqon.Domain.Players
         /// Gradual growth of football intelligence and leadership. Core personality
         /// (professionalism, ambition, loyalty and temperament) remains stable.
         /// </summary>
-        public void Develop(int trainingQuality, int appearances, decimal averageRating)
+        public void Develop(int trainingQuality, int appearances, decimal averageRating,
+            PlayerTrainingFocus focus = PlayerTrainingFocus.Balanced)
         {
             if (trainingQuality < 1 || trainingQuality > 150)
                 throw new ArgumentOutOfRangeException(nameof(trainingQuality));
             if (appearances < 0) throw new ArgumentOutOfRangeException(nameof(appearances));
             if (averageRating < 0m || averageRating > 10m)
                 throw new ArgumentOutOfRangeException(nameof(averageRating));
+            if (!Enum.IsDefined(typeof(PlayerTrainingFocus), focus))
+                throw new ArgumentOutOfRangeException(nameof(focus));
             int exposure = Math.Min(100, appearances * 5);
             int learning = trainingQuality >= 90 ? 1 : 0;
             if (trainingQuality >= 120 && Adaptability >= 60) learning++;
@@ -158,6 +161,26 @@ namespace Tactiqon.Domain.Players
             Determination = Improve(Determination, appearances >= 20 && averageRating >= 7.0m ? 1 : 0);
             Discipline = Improve(Discipline, trainingQuality >= 100 ? 1 : 0);
             Adaptability = Improve(Adaptability, trainingQuality >= 110 ? 1 : 0);
+            // Mental training targets football intelligence and leadership, not fixed
+            // personality traits such as professionalism, ambition, loyalty or temperament.
+            if (trainingQuality >= 80)
+            {
+                int focusedGain = trainingQuality >= 125 && appearances >= 15 ? 2 : 1;
+                switch (focus)
+                {
+                    case PlayerTrainingFocus.Decisions: Decisions = Improve(Decisions, focusedGain); break;
+                    case PlayerTrainingFocus.Anticipation: Anticipation = Improve(Anticipation, focusedGain); break;
+                    case PlayerTrainingFocus.Composure: Composure = Improve(Composure, focusedGain); break;
+                    case PlayerTrainingFocus.Concentration: Concentration = Improve(Concentration, focusedGain); break;
+                    case PlayerTrainingFocus.Vision: Vision = Improve(Vision, focusedGain); break;
+                    case PlayerTrainingFocus.Teamwork: Teamwork = Improve(Teamwork, focusedGain); break;
+                    case PlayerTrainingFocus.WorkRate: WorkRate = Improve(WorkRate, focusedGain); break;
+                    case PlayerTrainingFocus.Leadership: Leadership = Improve(Leadership, focusedGain); break;
+                    case PlayerTrainingFocus.Determination: Determination = Improve(Determination, focusedGain); break;
+                    case PlayerTrainingFocus.Discipline: Discipline = Improve(Discipline, focusedGain); break;
+                    case PlayerTrainingFocus.Adaptability: Adaptability = Improve(Adaptability, focusedGain); break;
+                }
+            }
         }
 
         public PlayerMentalAttributes Clone() => Restore(Decisions, Anticipation,
