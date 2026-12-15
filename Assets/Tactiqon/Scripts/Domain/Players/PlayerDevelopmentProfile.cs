@@ -6,7 +6,10 @@ namespace Tactiqon.Domain.Players
     public enum PlayerTrainingFocus
     {
         Balanced = 0, Pace = 1, Shooting = 2, Passing = 3,
-        Technique = 4, Defending = 5, Physical = 6, Stamina = 7
+        Technique = 4, Defending = 5, Physical = 6, Stamina = 7,
+        Decisions = 8, Anticipation = 9, Composure = 10, Concentration = 11,
+        Vision = 12, Teamwork = 13, WorkRate = 14, Leadership = 15,
+        Determination = 16, Discipline = 17, Adaptability = 18
     }
 
     /// <summary>Individual long-term development tendencies. Potential is an estimate, not a hard cap.</summary>
