@@ -3796,6 +3796,50 @@ namespace Tactiqon.Editor
                     borrower.Finances.WeeklyPlayerWages == borrowerWagesBefore &&
                     player.TransferHistory.Count == permanentHistoryBefore,
                 "Returning a loan must restore wage totals without creating a permanent transfer.");
+
+            GeneratedFootballWorld atomicWorld = FootballWorldGenerator.Generate(20261236);
+            Club atomicParent = atomicWorld.Clubs["valtorra_t1_c01"];
+            Club atomicBorrower = atomicWorld.Clubs["castelia_t1_c01"];
+            Player atomicPlayer = atomicParent.Squad[0];
+            var atomicMarket = TransferMarket.ForWorld(atomicWorld);
+            DateTime atomicStart = new DateTime(2026, 7, 15);
+            atomicParent.Finances.Record(new FinancialTransaction(
+                "loan_validation_atomic_in", atomicStart,
+                FinancialTransactionType.OtherIncome, 0, "Reserved duplicate transaction ID"));
+            long borrowerBalanceBeforeFailure = atomicBorrower.Finances.Balance;
+            long borrowerBudgetBeforeFailure = atomicBorrower.Finances.TransferBudget;
+            int borrowerTransactionsBeforeFailure = atomicBorrower.Finances.Transactions.Count;
+            int parentPlayersBeforeFailure = atomicParent.Squads.GetAllPlayers().Count;
+            bool duplicateTransactionRejected = false;
+            try
+            {
+                atomicMarket.ArrangeLoan("validation_atomic", atomicPlayer.Id,
+                    atomicBorrower.Id, atomicStart, atomicStart.AddDays(30), 5000,
+                    ClubTeamType.FirstTeam);
+            }
+            catch (InvalidOperationException) { duplicateTransactionRejected = true; }
+            Require(duplicateTransactionRejected &&
+                    atomicParent.Squads.GetAllPlayers().Any(item => item.Id == atomicPlayer.Id) &&
+                    atomicParent.Squads.GetAllPlayers().Count == parentPlayersBeforeFailure &&
+                    !atomicBorrower.Squads.GetAllPlayers().Any(item => item.Id == atomicPlayer.Id) &&
+                    atomicBorrower.Finances.Balance == borrowerBalanceBeforeFailure &&
+                    atomicBorrower.Finances.TransferBudget == borrowerBudgetBeforeFailure &&
+                    atomicBorrower.Finances.Transactions.Count == borrowerTransactionsBeforeFailure &&
+                    atomicMarket.Loans.Count == 0,
+                "A loan must reject duplicate financial transaction IDs before changing squads or charging the borrowing club.");
+
+            bool negativeLoanFeeRejected = false;
+            try
+            {
+                atomicMarket.ArrangeLoan("validation_negative_fee", atomicPlayer.Id,
+                    atomicBorrower.Id, atomicStart, atomicStart.AddDays(30), -1,
+                    ClubTeamType.FirstTeam);
+            }
+            catch (ArgumentOutOfRangeException) { negativeLoanFeeRejected = true; }
+            Require(negativeLoanFeeRejected &&
+                    atomicParent.Squads.GetAllPlayers().Any(item => item.Id == atomicPlayer.Id) &&
+                    atomicBorrower.Finances.Balance == borrowerBalanceBeforeFailure,
+                "Loan agreements must reject negative fees before any financial or squad mutation.");
         }
 
         private static void ValidatePlayerRelationships()
