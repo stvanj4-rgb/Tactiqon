@@ -956,8 +956,12 @@ namespace Tactiqon.Editor
             Player legacyRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
             PlayerMentalAttributes legacyMental = PlayerMentalAttributes.CreateFor(player.Id, player.PrimaryPosition);
             PlayerBehaviorProfile legacyBehaviour = PlayerBehaviorProfile.CreateFor(player.Id, player.PrimaryPosition);
-            legacySnapshot.DevelopmentHistory = null;
-            Player legacyHistoryRestored = PlayerSaveSnapshot.FromJson(legacySnapshot.ToJson()).RestorePlayer();
+            string legacyHistoryJson = legacySnapshot.ToJson();
+            const string historyJsonToken = ",\"DevelopmentHistory\":[]";
+            Require(legacyHistoryJson.Contains(historyJsonToken),
+                "Player save JSON must include the development-history collection.");
+            legacyHistoryJson = legacyHistoryJson.Replace(historyJsonToken, string.Empty);
+            Player legacyHistoryRestored = PlayerSaveSnapshot.FromJson(legacyHistoryJson).RestorePlayer();
             Require(legacyHistoryRestored.DevelopmentHistory.Count == 0,
                 "Legacy player saves without development-history data must remain loadable with an empty timeline.");
             Require(legacyRestored.MentalAttributes.Decisions == legacyMental.Decisions &&
