@@ -252,6 +252,8 @@ namespace Tactiqon.Presentation.UI
             careerDataSource.CareerAdvanced += () =>
             {
                 _competitions = careerDataSource.Competitions;
+                if (_seasonLabel != null)
+                    _seasonLabel.text = careerDataSource.SeasonLabel;
                 SaveCurrentCareer();
             };
             _dataSource = careerDataSource;
