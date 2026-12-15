@@ -13,8 +13,10 @@ namespace Tactiqon.Domain.Players
         public PlayerTrainingFocus TrainingFocus { get; }
         public PlayerAttributes PreviousAttributes { get; }
         public PlayerAttributes NewAttributes { get; }
-        public PlayerMentalAttributes PreviousMentalAttributes { get; }
-        public PlayerMentalAttributes NewMentalAttributes { get; }
+        private readonly PlayerMentalAttributes _previousMentalAttributes;
+        private readonly PlayerMentalAttributes _newMentalAttributes;
+        public PlayerMentalAttributes PreviousMentalAttributes => _previousMentalAttributes?.Clone();
+        public PlayerMentalAttributes NewMentalAttributes => _newMentalAttributes?.Clone();
 
         internal PlayerDevelopmentRecord(int seasonNumber, int previousAge, int newAge,
             int previousOverallRating, int newOverallRating, PlayerTrainingFocus trainingFocus,
@@ -38,8 +40,10 @@ namespace Tactiqon.Domain.Players
             TrainingFocus = trainingFocus;
             PreviousAttributes = previousAttributes ?? throw new ArgumentNullException(nameof(previousAttributes));
             NewAttributes = newAttributes ?? throw new ArgumentNullException(nameof(newAttributes));
-            PreviousMentalAttributes = previousMentalAttributes?.Clone();
-            NewMentalAttributes = newMentalAttributes?.Clone();
+            if ((previousMentalAttributes == null) != (newMentalAttributes == null))
+                throw new ArgumentException("Both mental attribute snapshots must be present or absent together.");
+            _previousMentalAttributes = previousMentalAttributes?.Clone();
+            _newMentalAttributes = newMentalAttributes?.Clone();
         }
     }
 }
