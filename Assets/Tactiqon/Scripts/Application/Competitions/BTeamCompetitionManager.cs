@@ -268,37 +268,92 @@ namespace Tactiqon.Application.Competitions
             return ids.AsReadOnly();
         }
 
-        public LeagueMovementReport FinalizeSeason()
+        public void ValidateCanFinalizeSeason()
         {
             if (_finalized) throw new InvalidOperationException("B-team season has already been finalized.");
-            if (_leagues.Values.Any(league => !league.IsComplete))
-                throw new InvalidOperationException("Every B-team fixture must be completed before the season can be finalized.");
+            if (_world.World.Countries.Count != 5 || _leagues.Count != 10 ||
+                _divisionMembership.Count != 10)
+                throw new InvalidOperationException("Every country must have exactly two B-team divisions before season finalization.");
 
+            foreach (FootballCountry country in _world.World.Countries)
+            {
+                string firstId = country.Id + "_b1";
+                string secondId = country.Id + "_b2";
+                if (!_leagues.TryGetValue(firstId, out LeagueSeason first) ||
+                    !_leagues.TryGetValue(secondId, out LeagueSeason second) ||
+                    !_divisionMembership.TryGetValue(firstId, out List<string> firstMembers) ||
+                    !_divisionMembership.TryGetValue(secondId, out List<string> secondMembers) ||
+                    !first.IsComplete || !second.IsComplete)
+                    throw new InvalidOperationException("Both B-team divisions in every country must be complete before season finalization.");
+
+                ValidateDivisionMembership(country.Id, firstId, first, firstMembers);
+                ValidateDivisionMembership(country.Id, secondId, second, secondMembers);
+                if (firstMembers.Intersect(secondMembers, StringComparer.Ordinal).Any())
+                    throw new InvalidOperationException("A club cannot belong to both B-team divisions.");
+                if (first.Table.Standings.Count == 0 || second.Table.Standings.Count == 0 ||
+                    !firstMembers.Contains(first.Table.Standings.Last().ClubId) ||
+                    !secondMembers.Contains(second.Table.Standings.First().ClubId) ||
+                    first.Table.Standings.Last().ClubId == second.Table.Standings.First().ClubId)
+                    throw new InvalidOperationException("B-team promotion and relegation candidates are inconsistent.");
+            }
+        }
+
+        private void ValidateDivisionMembership(string countryId, string leagueId,
+            LeagueSeason league, List<string> members)
+        {
+            if (members == null || members.Count < 4 || members.Count % 2 != 0 ||
+                members.Distinct(StringComparer.Ordinal).Count() != members.Count ||
+                league.Table.Standings.Count != members.Count ||
+                !new HashSet<string>(members, StringComparer.Ordinal)
+                    .SetEquals(league.Table.Standings.Select(entry => entry.ClubId)))
+                throw new InvalidOperationException("A B-team division has invalid or inconsistent membership: " + leagueId);
+
+            foreach (string clubId in members)
+            {
+                if (!_world.Clubs.TryGetValue(clubId, out Club club) ||
+                    club.CountryId != countryId || !club.Squads.IsBTeamUnlocked ||
+                    club.Squads.GetPlayers(ClubTeamType.BTeam).Count < 11 ||
+                    club.BTeamLeagueId != leagueId)
+                    throw new InvalidOperationException("A B-team club assignment does not match its division: " + clubId);
+            }
+        }
+
+        public LeagueMovementReport FinalizeSeason()
+        {
+            ValidateCanFinalizeSeason();
+
+            // Prepare every country's exchange before mutating any membership or club.
+            var replacements = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             var movements = new List<ClubLeagueMovement>();
             foreach (FootballCountry country in _world.World.Countries)
             {
                 string firstId = country.Id + "_b1";
                 string secondId = country.Id + "_b2";
-                if (!_leagues.ContainsKey(firstId) || !_leagues.ContainsKey(secondId)) continue;
-                LeagueSeason first = _leagues[firstId];
-                LeagueSeason second = _leagues[secondId];
-                List<string> firstMembers = _divisionMembership[firstId];
-                List<string> secondMembers = _divisionMembership[secondId];
-                string relegated = first.Table.Standings.Last().ClubId;
-                string promoted = second.Table.Standings.First().ClubId;
-                if (relegated == promoted)
-                    throw new InvalidOperationException("A club cannot be promoted and relegated in the same B-team season.");
+                List<string> firstMembers = _divisionMembership[firstId].ToList();
+                List<string> secondMembers = _divisionMembership[secondId].ToList();
+                string relegated = _leagues[firstId].Table.Standings.Last().ClubId;
+                string promoted = _leagues[secondId].Table.Standings.First().ClubId;
                 firstMembers.Remove(relegated);
                 secondMembers.Remove(promoted);
                 firstMembers.Add(promoted);
                 secondMembers.Add(relegated);
-                _world.Clubs[promoted].AssignBTeamLeague(firstId);
-                _world.Clubs[relegated].AssignBTeamLeague(secondId);
+                replacements.Add(firstId, firstMembers);
+                replacements.Add(secondId, secondMembers);
                 movements.Add(new ClubLeagueMovement(promoted, country.Id, secondId, firstId,
                     2, 1, LeagueMovementDirection.Promoted));
                 movements.Add(new ClubLeagueMovement(relegated, country.Id, firstId, secondId,
                     1, 2, LeagueMovementDirection.Relegated));
             }
+
+            foreach (KeyValuePair<string, List<string>> replacement in replacements)
+            {
+                List<string> members = _divisionMembership[replacement.Key];
+                members.Clear();
+                members.AddRange(replacement.Value);
+                foreach (string clubId in replacement.Value)
+                    _world.Clubs[clubId].AssignBTeamLeague(replacement.Key);
+            }
+
             _finalized = true;
             return new LeagueMovementReport(movements);
         }
