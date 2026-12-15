@@ -1101,6 +1101,9 @@ namespace Tactiqon.Presentation.UI
                     PositionName(player.PrimaryPosition) + " • OVR " + Overall(player) +
                     " → " + player.PotentialOverallRating + " potenciál OVR • " +
                     "tempo rozvoje " + player.DevelopmentProfile.DevelopmentRate));
+                details.Add(TactiqonUiTheme.MutedLabel(
+                    "Příspěvek trenéra mládeže k tréninku: +" +
+                    data.GetYouthCoachBonus(player.Id)));
                 row.Add(details);
                 var actions = TactiqonUiTheme.Row();
                 var profileButton = TactiqonUiTheme.ActionButton("Profil", () =>
