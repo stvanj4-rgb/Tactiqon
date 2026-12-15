@@ -118,6 +118,18 @@ namespace Tactiqon.Presentation.UI
         }
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers =>
+            PlayerCareerLeaderboard.GetTopScorers(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists =>
+            PlayerCareerLeaderboard.GetTopAssists(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances =>
+            PlayerCareerLeaderboard.GetTopAppearances(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopGoalkeeperSaves =>
+            PlayerCareerLeaderboard.GetTopGoalkeepersBySaves(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopCleanSheets =>
+            PlayerCareerLeaderboard.GetTopGoalkeepersByCleanSheets(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers =>
+            PlayerCareerLeaderboard.GetTopRatedPlayers(_world, 10, 10);
         public IReadOnlyList<Player> TransferTargets => _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
             .ToList().AsReadOnly();
@@ -260,7 +272,16 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
-        public Player SelectedPlayer => _club.Squads.GetAllPlayers().FirstOrDefault(player => player.Id == _selectedPlayerId);
+        public Player SelectedPlayer
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_selectedPlayerId)) return null;
+                if (_world.Players.TryGetValue(_selectedPlayerId, out Player active)) return active;
+                return _world.RetiredPlayers.TryGetValue(_selectedPlayerId, out Player retired)
+                    ? retired : null;
+            }
+        }
         public IReadOnlyList<LeagueTableEntry> LeagueStandings => _leagueSeason.Table.Standings;
         public bool HasNextMatchday =>
             _competitions.HasScheduledRound(_competitions.GetNextWorldRound()) ||
@@ -730,8 +751,9 @@ namespace Tactiqon.Presentation.UI
 
         public void SelectPlayer(string playerId)
         {
-            if (!_club.Squads.GetAllPlayers().Any(player => player.Id == playerId))
-                throw new ArgumentException("The selected player is not registered at the active club.", nameof(playerId));
+            if (string.IsNullOrWhiteSpace(playerId) ||
+                (!_world.Players.ContainsKey(playerId) && !_world.RetiredPlayers.ContainsKey(playerId)))
+                throw new ArgumentException("The selected player does not exist in the career world.", nameof(playerId));
             _selectedPlayerId = playerId;
         }
 
