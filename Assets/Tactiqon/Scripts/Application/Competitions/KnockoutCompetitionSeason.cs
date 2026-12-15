@@ -172,9 +172,9 @@ namespace Tactiqon.Application.Competitions
             if (result.HomeGoals > result.AwayGoals) return home.Id;
             if (result.AwayGoals > result.HomeGoals) return away.Id;
             penalties = true;
-            int homeSkill = home.Squad.Average(player =>
+            double homeSkill = home.Squad.Average(player =>
                 player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Passing);
-            int awaySkill = away.Squad.Average(player =>
+            double awaySkill = away.Squad.Average(player =>
                 player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Passing);
             var random = new Random(seed ^ StableHash(home.Id) ^ StableHash(away.Id));
             int homeShootout = homeSkill + random.Next(0, 101);
