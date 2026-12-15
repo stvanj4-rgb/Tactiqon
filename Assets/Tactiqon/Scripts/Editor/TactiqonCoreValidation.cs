@@ -405,6 +405,10 @@ namespace Tactiqon.Editor
                 RecoverWorldPlayersUntil(world, ref lastRecoveryDate, reserveDate);
                 competitions.BTeamCompetitions.PlayRound(worldRound, reserveDate,
                     73142 ^ (worldRound * 17));
+                if (competitions.AcademyCompetitions.Leagues.Values.Any(league =>
+                    league.Fixtures.Any(fixture => fixture.Round == worldRound)))
+                    competitions.AcademyCompetitions.PlayRound(worldRound,
+                        73142 ^ (worldRound * 23), career.SeasonNumber);
 
                 if (worldRound % 4 == 0 && worldRound / 4 <= 7)
                 {
