@@ -60,10 +60,11 @@ namespace Tactiqon.Application.Seasons
                 int previousAge = player.Age;
                 int previousOverallRating = player.OverallRating;
                 PlayerAttributes previousAttributes = player.Attributes;
+                PlayerMentalAttributes previousMentalAttributes = player.MentalAttributes.Clone();
                 PlayerTrainingFocus trainingFocus = player.DevelopmentProfile.TrainingFocus;
                 PlayerDevelopmentEngine.AdvanceSeason(player, 0, 45);
                 player.RecordSeasonDevelopment(seasonNumber, previousAge, previousOverallRating,
-                    trainingFocus, previousAttributes);
+                    trainingFocus, previousAttributes, previousMentalAttributes);
                 freeAgentsDeveloped++;
                 if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
                 {
