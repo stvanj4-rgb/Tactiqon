@@ -1003,18 +1003,6 @@ namespace Tactiqon.Editor
             Require(restoredLeague.Table.Standings.First(item => item.ClubId == result.HomeTeamId).Played == 1,
                 "Competition save must preserve standings and played-match totals.");
 
-            var skippedCalendarWeek = new WorldCompetitionSaveSnapshot
-            {
-                SeasonNumber = 1,
-                Leagues = Array.Empty<WorldCompetitionSaveSnapshot.LeagueData>(),
-                PlayedWorldRounds = new[] { 1, 3 }
-            };
-            bool skippedCalendarWeekRejected = false;
-            try { skippedCalendarWeek.Validate(); }
-            catch (FormatException) { skippedCalendarWeekRejected = true; }
-            Require(skippedCalendarWeekRejected,
-                "A saved career calendar must reject skipped world weeks instead of advancing past an unplayed round.");
-
             GeneratedFootballWorld deferredWorld = FootballWorldGenerator.Generate(73132);
             Club managedClub = deferredWorld.Clubs["valtorra_t1_c01"];
             LeagueDefinition managedDefinition = deferredWorld.World.Countries
@@ -3335,6 +3323,8 @@ namespace Tactiqon.Editor
             Require(lateSeasonWeek.MatchesPlayed == expectedLateSeasonFixtures &&
                     competitions.IsRoundPlayed(27),
                 "A late-season world week must simulate exactly its scheduled senior fixtures and advance the career calendar.");
+            Require(competitions.GetNextWorldRound() == 2,
+                "Out-of-order completed weeks must not cause the career calendar to skip earlier unplayed rounds.");
             WorldCompetitionManager restoredLateSeasonWeek =
                 WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
             Require(restoredLateSeasonWeek.IsRoundPlayed(27) &&
