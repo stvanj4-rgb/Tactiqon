@@ -2073,7 +2073,7 @@ namespace Tactiqon.Editor
                     Enumerable.Range(9, 7).All(day =>
                         restoredWorld.IsDayProcessed(new DateTime(2026, 8, day))) &&
                     !restoredWorld.IsDayProcessed(new DateTime(2026, 8, 16)),
-                "Resuming a saved career calendar must continue with the next seven unprocessed days and settle payroll once.");
+                "Resuming a saved career calendar must continue with the next seven unprocessed days without repeating or skipping dates.");
         }
 
         private static void ValidateUnpaidPayrollPersistence()
@@ -3346,8 +3346,9 @@ namespace Tactiqon.Editor
             WorldCompetitionManager restoredLateSeasonWeek =
                 WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
             Require(restoredLateSeasonWeek.IsRoundPlayed(27) &&
-                    restoredLateSeasonWeek.BTeamCompetitions.PlayedRounds.Contains(27),
-                "A completed late-season week must survive world competition save/load.");
+                    restoredLateSeasonWeek.BTeamCompetitions.PlayedRounds.Contains(27) &&
+                    restoredLateSeasonWeek.GetNextWorldRound() == 2,
+                "A completed out-of-order late-season week must survive save/load without skipping earlier unplayed calendar weeks.");
             WorldCompetitionSaveSnapshot inconsistentBTeamSave =
                 WorldCompetitionSaveSnapshot.Capture(competitions);
             inconsistentBTeamSave.PlayedBTeamRounds = new[] { 1 };
