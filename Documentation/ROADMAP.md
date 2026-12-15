@@ -29,7 +29,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Advance the complete 35-week world calendar across senior, academy, reserve and cup/continental competitions.
 - [x] Complete a coordinated season transition: player development, ageing, retirement, promotion/relegation, next-season schedules and career date.
 - [x] Save and resume the full career, including competition state, transfer activity and an in-progress live match.
-- [x] Autosave after calendar actions and managed match full-time.
+- [x] Autosave after calendar actions, club management/transfer/academy actions, live tactical decisions, half-time and managed match full-time.
 - [x] Confirm the core career/world flow with local Unity Core Validation (user-confirmed pass, 2026-12-15).
 - [ ] Complete the end-to-end Android playtest, including career creation, match control, save/resume and season progression.
 
