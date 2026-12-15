@@ -280,7 +280,7 @@ namespace Tactiqon.Application.Competitions
                 for (int index = 0; index < league.Fixtures.Count; index++)
                 {
                     LeagueFixture fixture = league.Fixtures[index];
-                    if (fixture.Round != round) continue;
+                    if (fixture.Round != round || league.IsFixturePlayed(index)) continue;
 
                     Club home = GetClub(fixture.HomeClubId);
                     Club away = GetClub(fixture.AwayClubId);
