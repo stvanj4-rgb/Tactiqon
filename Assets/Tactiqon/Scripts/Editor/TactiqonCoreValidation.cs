@@ -845,6 +845,9 @@ namespace Tactiqon.Editor
             Require(history.AverageRating > 0m, "Career average rating was not calculated.");
 
             Player profilePlayer = CreateValidationPlayer("profile_traits_validation", 22);
+            Require(profilePlayer.PotentialOverallRating >= profilePlayer.OverallRating &&
+                    profilePlayer.PotentialOverallRating <= 100,
+                "Estimated positional OVR potential must be at least the current rating and remain within the valid rating range.");
             Require(profilePlayer.MentalAttributes.Decisions >= 1 &&
                     profilePlayer.MentalAttributes.Decisions <= 100 &&
                     profilePlayer.MentalAttributes.Professionalism >= 1 &&
