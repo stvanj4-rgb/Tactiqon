@@ -3189,34 +3189,39 @@ namespace Tactiqon.Editor
                     competitions.HasScheduledRound(35) &&
                     !competitions.HasScheduledRound(36),
                 "The world calendar must remain advanceable through rest weeks and the final continental round.");
-            WorldCompetitionReport restWeek = competitions.PlayRound(27,
+            int expectedLateSeasonFixtures = competitions.Leagues.Values.Sum(league =>
+                league.Fixtures.Count(fixture => fixture.Round == 27));
+            WorldCompetitionReport lateSeasonWeek = competitions.PlayRound(27,
                 new DateTime(2027, 2, 13), 20270213);
-            Require(restWeek.MatchesPlayed == 0 && competitions.IsRoundPlayed(27),
-                "A scheduled rest week must advance without inventing fixtures or blocking the career calendar.");
-            WorldCompetitionManager restoredRestWeek =
+            Require(lateSeasonWeek.MatchesPlayed == expectedLateSeasonFixtures &&
+                    competitions.IsRoundPlayed(27),
+                "A late-season world week must simulate exactly its scheduled senior fixtures and advance the career calendar.");
+            WorldCompetitionManager restoredLateSeasonWeek =
                 WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
-            Require(restoredRestWeek.IsRoundPlayed(27) &&
-                    restoredRestWeek.BTeamCompetitions.PlayedRounds.Contains(27),
-                "A completed rest week must survive world competition save/load.");
+            Require(restoredLateSeasonWeek.IsRoundPlayed(27) &&
+                    restoredLateSeasonWeek.BTeamCompetitions.PlayedRounds.Contains(27),
+                "A completed late-season week must survive world competition save/load.");
 
             for (int cupRound = 1; cupRound <= 6; cupRound++)
                 competitions.DomesticCups.PlayRound(cupRound,
                     new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
                     20270220 ^ (cupRound * 7919));
+            int expectedCupWeekFixtures = competitions.Leagues.Values.Sum(league =>
+                league.Fixtures.Count(fixture => fixture.Round == 28));
             WorldCompetitionReport finalCupWeek = competitions.PlayRound(28,
                 new DateTime(2027, 2, 20), 20270228);
-            Require(finalCupWeek.MatchesPlayed == 0 &&
+            Require(finalCupWeek.MatchesPlayed == expectedCupWeekFixtures &&
                     competitions.IsRoundPlayed(28) &&
                     competitions.DomesticCups.IsComplete &&
                     competitions.DomesticCups.Cups.Values.All(cup =>
                         cup.CompletedFixtures.Count == 67),
-                "The final domestic cup round must remain playable after all senior league fixtures have ended.");
+                "The domestic cup final week must also simulate every senior league fixture scheduled in that same week.");
             WorldCompetitionManager restoredCupWeek =
                 WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
             Require(restoredCupWeek.IsRoundPlayed(28) &&
                     restoredCupWeek.DomesticCups.IsComplete &&
                     restoredCupWeek.DomesticCups.PlayedRounds.Contains(7),
-                "A domestic cup final played in a senior-league rest week must survive save/load.");
+                "The domestic cup final and its concurrent senior league week must survive save/load.");
 
             GeneratedFootballWorld calendarWorld = FootballWorldGenerator.Generate(20270229);
             var calendarCompetitions = new WorldCompetitionManager(calendarWorld, 1);
