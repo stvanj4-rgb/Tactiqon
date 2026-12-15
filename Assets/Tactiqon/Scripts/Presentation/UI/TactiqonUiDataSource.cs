@@ -11,6 +11,7 @@ namespace Tactiqon.Presentation.UI
     public interface ITactiqonUiDataSource
     {
         string ClubName { get; }
+        string ClubId { get; }
         string CompetitionName { get; }
         string SeasonLabel { get; }
         string NextOpponent { get; }
@@ -98,6 +99,7 @@ namespace Tactiqon.Presentation.UI
     public sealed class TactiqonPreviewDataSource : ITactiqonUiDataSource
     {
         public string ClubName => "Tactiqon FC";
+        public string ClubId => string.Empty;
         public string CompetitionName => "Alsvik Liga";
         public string SeasonLabel => "Náhledová sezóna";
         public string NextOpponent => "Soupeř bude doplněn";
