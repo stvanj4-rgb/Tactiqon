@@ -3198,6 +3198,25 @@ namespace Tactiqon.Editor
             Require(restoredRestWeek.IsRoundPlayed(27) &&
                     restoredRestWeek.BTeamCompetitions.PlayedRounds.Contains(27),
                 "A completed rest week must survive world competition save/load.");
+
+            for (int cupRound = 1; cupRound <= 6; cupRound++)
+                competitions.DomesticCups.PlayRound(cupRound,
+                    new DateTime(2026, 8, 18).AddDays((cupRound - 1) * 28),
+                    20270220 ^ (cupRound * 7919));
+            WorldCompetitionReport finalCupWeek = competitions.PlayRound(28,
+                new DateTime(2027, 2, 20), 20270228);
+            Require(finalCupWeek.MatchesPlayed == 0 &&
+                    competitions.IsRoundPlayed(28) &&
+                    competitions.DomesticCups.IsComplete &&
+                    competitions.DomesticCups.Cups.Values.All(cup =>
+                        cup.CompletedFixtures.Count == 67),
+                "The final domestic cup round must remain playable after all senior league fixtures have ended.");
+            WorldCompetitionManager restoredCupWeek =
+                WorldCompetitionSaveSnapshot.Capture(competitions).Restore(world);
+            Require(restoredCupWeek.IsRoundPlayed(28) &&
+                    restoredCupWeek.DomesticCups.IsComplete &&
+                    restoredCupWeek.DomesticCups.PlayedRounds.Contains(7),
+                "A domestic cup final played in a senior-league rest week must survive save/load.");
         }
 
         private static void ValidateDeferredLiveWorldRound()
