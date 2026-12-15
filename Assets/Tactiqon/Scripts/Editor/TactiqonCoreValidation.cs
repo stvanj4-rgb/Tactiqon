@@ -1436,7 +1436,9 @@ namespace Tactiqon.Editor
 
             Club directPromotionClub = progressionWorld.Clubs["germinie_t5_c01"];
             Player directYouth = CreateValidationPlayer("academy_direct_youth", 17);
+            Player u15Youth = CreateValidationPlayer("academy_u15_ui_youth", 15);
             directPromotionClub.Squads.AddPlayer(ClubTeamType.U19, directYouth);
+            directPromotionClub.Squads.AddPlayer(ClubTeamType.U15, u15Youth);
             var directCareer = new CareerState("academy_direct_ui_validation",
                 directPromotionClub.Id, new DateTime(2026, 8, 1));
             var directUi = new TactiqonCareerUiDataSource(progressionWorld,
@@ -1445,8 +1447,12 @@ namespace Tactiqon.Editor
                     directUi.GetAcademyPromotionLabel(directYouth.Id) == "Povýšit do A-týmu" &&
                     directUi.PromoteAcademyPlayer(directYouth.Id) &&
                     directPromotionClub.Squads.GetPlayers(ClubTeamType.FirstTeam)
-                        .Any(player => player.Id == directYouth.Id),
-                "A club without a B-team must retain a direct U19-to-first-team promotion route.");
+                        .Any(player => player.Id == directYouth.Id) &&
+                    directUi.GetAcademyPromotionLabel(u15Youth.Id) == "Povýšit do U19" &&
+                    directUi.PromoteAcademyPlayer(u15Youth.Id) &&
+                    directPromotionClub.Squads.GetPlayers(ClubTeamType.U19)
+                        .Any(player => player.Id == u15Youth.Id),
+                "Clubs without a B-team must support direct U19-to-first-team promotions and the U15-to-U19 pathway.");
 
             Club fallbackPromotionClub = progressionWorld.Clubs["marevia_t5_c01"];
             fallbackPromotionClub.Squads.CreateBTeam();
