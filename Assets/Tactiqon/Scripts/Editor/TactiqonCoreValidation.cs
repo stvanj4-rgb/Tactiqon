@@ -1809,13 +1809,19 @@ namespace Tactiqon.Editor
                 .First(player => player.Age >= 20 && player.Age <= 30);
             trackedPlayer.CareerHistory.RecordMatch(1,
                 new PlayerMatchContribution(90, 1, 1, 0, 0, false, 8.1m));
+            Player freeAgent = CreateValidationPlayer("world_season_free_agent", 24);
+            world.RegisterAcademyPlayer(freeAgent);
+            world.RegisterFreeAgent(freeAgent);
+            int freeAgentAgeBefore = freeAgent.Age;
             var processor = new WorldSeasonProcessor();
             WorldSeasonReport report = processor.ProcessSeason(world, 1, 9001);
             Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
-            Require(report.PlayersDeveloped == 10540, "Every initial player must receive seasonal development.");
+            Require(report.PlayersDeveloped == 10541 && report.FreeAgentsProcessed == 1 &&
+                    freeAgent.Age == freeAgentAgeBefore + 1 && world.FreeAgents.ContainsKey(freeAgent.Id),
+                "Every registered player, including free agents, must receive exactly one seasonal development pass.");
             Require(report.NewAcademyPlayers == 2040, "Each of the 340 clubs must receive six new youth players.");
-            Require(world.PlayerCount == 12580 && world.RetiredPlayerCount == report.PlayersRetired &&
-                    world.ActivePlayerCount == 12580 - report.PlayersRetired,
+            Require(world.PlayerCount == 12581 && world.RetiredPlayerCount == report.PlayersRetired &&
+                    world.ActivePlayerCount == 12581 - report.PlayersRetired,
                 "Active, retired and newly generated players must all remain accounted for in the world.");
             Require(world.FreeAgents.Count == report.PlayersReleased,
                 "Released players must remain available in the world free-agent registry.");
