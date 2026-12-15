@@ -283,6 +283,31 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(development);
 
+            var developmentHistory = Card();
+            developmentHistory.Add(TactiqonUiTheme.Heading("Historie vývoje hráče", 17));
+            developmentHistory.Add(TactiqonUiTheme.MutedLabel(
+                "Každý uzavřený ročník uchovává skutečný posun atributů, OVR a tehdy nastavené tréninkové zaměření."));
+            if (player.DevelopmentHistory.Count == 0)
+            {
+                developmentHistory.Add(TactiqonUiTheme.MutedLabel(
+                    "Zatím není uzavřena žádná sezona, ve které by byl zaznamenán roční rozvoj tohoto hráče."));
+            }
+            else
+            {
+                foreach (PlayerDevelopmentRecord record in player.DevelopmentHistory
+                    .OrderByDescending(item => item.SeasonNumber).Take(12))
+                {
+                    developmentHistory.Add(TactiqonUiTheme.Heading(
+                        "Sezona " + record.SeasonNumber + " • věk " + record.PreviousAge + " → " +
+                        record.NewAge + " • OVR " + record.PreviousOverallRating + " → " +
+                        record.NewOverallRating, 14));
+                    developmentHistory.Add(TactiqonUiTheme.MutedLabel(
+                        "Zaměření: " + TrainingFocusName(record.TrainingFocus) + " • " +
+                        DevelopmentAttributeChanges(record)));
+                }
+            }
+            page.Add(developmentHistory);
+
             var contract = Card();
             contract.Add(TactiqonUiTheme.Heading("Smlouva", 17));
             contract.Add(TactiqonUiTheme.MutedLabel("Od " + player.Contract.StartDate.ToString("dd.MM.yyyy") +
@@ -350,6 +375,41 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(transfers);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
+        }
+
+        private static string TrainingFocusName(PlayerTrainingFocus focus)
+        {
+            switch (focus)
+            {
+                case PlayerTrainingFocus.Pace: return "Rychlost";
+                case PlayerTrainingFocus.Shooting: return "Střelba";
+                case PlayerTrainingFocus.Passing: return "Přihrávky";
+                case PlayerTrainingFocus.Technique: return "Technika";
+                case PlayerTrainingFocus.Defending: return "Obrana";
+                case PlayerTrainingFocus.Physical: return "Fyzická síla";
+                case PlayerTrainingFocus.Stamina: return "Výdrž";
+                default: return "Vyvážený rozvoj";
+            }
+        }
+
+        private static string DevelopmentAttributeChanges(PlayerDevelopmentRecord record)
+        {
+            var changes = new List<string>();
+            AddDevelopmentChange(changes, "Rychlost", record.PreviousAttributes.Pace, record.NewAttributes.Pace);
+            AddDevelopmentChange(changes, "Střelba", record.PreviousAttributes.Shooting, record.NewAttributes.Shooting);
+            AddDevelopmentChange(changes, "Přihrávky", record.PreviousAttributes.Passing, record.NewAttributes.Passing);
+            AddDevelopmentChange(changes, "Technika", record.PreviousAttributes.Technique, record.NewAttributes.Technique);
+            AddDevelopmentChange(changes, "Obrana", record.PreviousAttributes.Defending, record.NewAttributes.Defending);
+            AddDevelopmentChange(changes, "Síla", record.PreviousAttributes.Physical, record.NewAttributes.Physical);
+            AddDevelopmentChange(changes, "Výdrž", record.PreviousAttributes.Stamina, record.NewAttributes.Stamina);
+            return changes.Count == 0 ? "Atributy beze změny" : string.Join(" • ", changes);
+        }
+
+        private static void AddDevelopmentChange(List<string> changes, string label, int before, int after)
+        {
+            int difference = after - before;
+            if (difference != 0)
+                changes.Add(label + " " + (difference > 0 ? "+" : string.Empty) + difference);
         }
 
         private static void BuildFinances(VisualElement page, ITactiqonUiDataSource data)
