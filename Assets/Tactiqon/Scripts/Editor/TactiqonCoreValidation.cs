@@ -995,6 +995,13 @@ namespace Tactiqon.Editor
             restored = PlayerSaveSnapshot.FromJson(captured.ToJson()).RestorePlayer();
             Require(restored.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Adaptability,
                 "Player snapshots must preserve mental training-focus enum values.");
+            PlayerSaveSnapshot invalidTrainingFocus = PlayerSaveSnapshot.Capture(player);
+            invalidTrainingFocus.Development.TrainingFocus = 99;
+            bool rejectedInvalidTrainingFocus = false;
+            try { invalidTrainingFocus.ToJson(); }
+            catch (FormatException) { rejectedInvalidTrainingFocus = true; }
+            Require(rejectedInvalidTrainingFocus,
+                "Player snapshots must reject undefined individual training-focus values.");
             string legacyFocusJson = captured.ToJson();
             const string focusJsonToken = ",\"TrainingFocus\":18";
             Require(legacyFocusJson.Contains(focusJsonToken),
@@ -1586,6 +1593,15 @@ namespace Tactiqon.Editor
                 "A completed club season must create an accurate immutable player development-history entry.");
             Player trackedRestored = PlayerSaveSnapshot.FromJson(
                 PlayerSaveSnapshot.Capture(trackedPlayer).ToJson()).RestorePlayer();
+            PlayerSaveSnapshot legacyTimelineSnapshot = PlayerSaveSnapshot.Capture(trackedPlayer);
+            legacyTimelineSnapshot.DevelopmentHistory[0].PreviousMentalAttributes = null;
+            legacyTimelineSnapshot.DevelopmentHistory[0].NewMentalAttributes = null;
+            Player legacyTimelinePlayer = PlayerSaveSnapshot.FromJson(
+                legacyTimelineSnapshot.ToJson()).RestorePlayer();
+            Require(legacyTimelinePlayer.DevelopmentHistory.Count == 1 &&
+                    legacyTimelinePlayer.DevelopmentHistory[0].PreviousMentalAttributes == null &&
+                    legacyTimelinePlayer.DevelopmentHistory[0].NewMentalAttributes == null,
+                "Player saves containing older technical-only development history must remain loadable.");
             Require(trackedRestored.DevelopmentHistory.Count == 1 &&
                     trackedRestored.DevelopmentHistory[0].SeasonNumber == 1 &&
                     trackedRestored.DevelopmentHistory[0].PreviousOverallRating ==
