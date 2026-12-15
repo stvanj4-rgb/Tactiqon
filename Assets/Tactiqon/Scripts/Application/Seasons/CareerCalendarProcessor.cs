@@ -39,6 +39,9 @@ namespace Tactiqon.Application.Seasons
             // AI recruitment is part of the career calendar, so every club competes
             // for targets even when the user is not opening the transfer-market screen.
             TransferMarket market = TransferMarket.ForWorld(world);
+            // Contracted loans return on their agreed date even if the user never
+            // opens the transfer screen. This runs for every simulated world day.
+            market.ProcessDueLoanReturns(date);
             market.ReviewPlayerRequests(date, career.ActiveClubId);
             // Representatives proactively circulate a small shortlist before the
             // wider AI recruitment scan. Generated bids remain ordinary pending
