@@ -13,7 +13,8 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 
 ## Phase 1 — Core domain and career
 - [x] Add initial player, club and league-table domain models.
-- [x] Add a minimal career-state model.\n- [x] Expand country, competition, season and team data models.
+- [x] Add a minimal career-state model.
+- [x] Expand country, competition, season and team data models.
 - [x] Define career creation and initial world setup.
 - [x] Define versioned local save/load.
 - [x] Add automated tests for important rules and data invariants.
