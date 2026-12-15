@@ -26,8 +26,9 @@ namespace Tactiqon.Application.Seasons
             foreach (Player player in club.Squads.GetAllPlayers())
             {
                 bool wasInjured = player.Condition.IsInjured;
-                PlayerConditionEngine.RecoverDay(player,
-                    wasInjured ? Math.Min(trainingLoad, 20) : trainingLoad,
+                int individualLoad = CalculateIndividualTrainingLoad(player, trainingLoad);
+                if (wasInjured) individualLoad = Math.Min(individualLoad, 20);
+                PlayerConditionEngine.RecoverDay(player, individualLoad,
                     medicalQuality, fitnessRecoveryBonus, injuryRecoveryBonus);
                 processed++;
                 if (player.Condition.IsInjured) injured++;
@@ -37,6 +38,31 @@ namespace Tactiqon.Application.Seasons
             club.Dynamics.RecalculateChemistry(club.Squads.GetAllPlayers());
             return new ClubDailyReport(club.Id, date.Date, processed, injured, recovered,
                 club.Dynamics.TeamMorale, club.Dynamics.Chemistry);
+        }
+
+        /// <summary>
+        /// Adjusts the club's daily training load to the player's current physical
+        /// readiness. Depleted players receive a lighter session; fit, high-stamina
+        /// players can tolerate a slightly heavier one. Injured players are capped
+        /// to rehabilitation load by the daily processor.
+        /// </summary>
+        public static int CalculateIndividualTrainingLoad(Player player, int baseTrainingLoad)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (baseTrainingLoad < 0 || baseTrainingLoad > 100)
+                throw new ArgumentOutOfRangeException(nameof(baseTrainingLoad));
+
+            int adjustment = 0;
+            int fitness = player.Condition.Fitness;
+            if (fitness < 35) adjustment -= 25;
+            else if (fitness < 55) adjustment -= 15;
+            else if (fitness < 75) adjustment -= 5;
+
+            if (player.Attributes.Stamina >= 80) adjustment += 5;
+            else if (player.Attributes.Stamina <= 40) adjustment -= 5;
+            if (player.Age >= 34) adjustment -= 5;
+
+            return Math.Max(0, Math.Min(100, baseTrainingLoad + adjustment));
         }
 
         /// <summary>Ranks eligible players for an AI-selected match squad; it never changes registrations.</summary>
