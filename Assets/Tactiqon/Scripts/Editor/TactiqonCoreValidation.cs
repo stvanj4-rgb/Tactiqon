@@ -174,6 +174,12 @@ namespace Tactiqon.Editor
             Require(restored.CurrentDate == original.CurrentDate, "Career save metadata must preserve the current date.");
             Require(restored.CurrentDate == new DateTime(2027, 7, 1),
                 "Beginning a new career season must reset the career date to the supplied season start.");
+            bool rejectedEarlierSeasonDate = false;
+            try { original.BeginNextSeason(new DateTime(2027, 6, 30)); }
+            catch (ArgumentOutOfRangeException) { rejectedEarlierSeasonDate = true; }
+            Require(rejectedEarlierSeasonDate && original.SeasonNumber == 2 &&
+                    original.CurrentDate == new DateTime(2027, 7, 1),
+                "A career season transition must reject dates that move the career calendar backwards.");
 
             bool rejectedVersion = false;
             try
@@ -535,10 +541,33 @@ namespace Tactiqon.Editor
             Require(finalizedSaveBlocked,
                 "A completed season must not be saved against post-movement league membership.");
 
-            var nextSeason = new WorldCompetitionManager(world, 2);
-            Require(nextSeason.LeagueCount == 25 &&
+            WorldSeasonReport completedSeason = new WorldSeasonProcessor().ProcessSeason(world, 1, 73142 ^ 0x5A17);
+            Require(completedSeason.ClubsProcessed == 340 && world.IsSeasonProcessed(1),
+                "A completed career season must process player development and ageing for every club exactly once.");
+            var transitionedCareer = new CareerState("season_transition_validation",
+                world.Clubs.Keys.OrderBy(id => id, StringComparer.Ordinal).First(), 1,
+                new DateTime(2026, 7, 1));
+            transitionedCareer.BeginNextSeason(new DateTime(2027, 7, 1));
+            var nextSeason = new WorldCompetitionManager(world, transitionedCareer.SeasonNumber);
+            Require(transitionedCareer.SeasonNumber == 2 &&
+                    transitionedCareer.CurrentDate == new DateTime(2027, 7, 1) &&
+                    nextSeason.SeasonNumber == 2 && nextSeason.LeagueCount == 25 &&
                     nextSeason.Leagues.Values.All(item => item.Table.Standings.All(entry => entry.Played == 0)),
-                "The next season must build fresh league schedules and empty tables from the promoted and relegated membership.");
+                "The next career season must advance its number and date, then build fresh league schedules and empty tables from the promoted and relegated membership.");
+
+            CareerSaveEnvelope rolloverSave = CareerSaveEnvelope.FromJson(
+                CareerSaveEnvelope.Capture(transitionedCareer, world, nextSeason,
+                    new DateTime(2027, 7, 1, 12, 0, 0, DateTimeKind.Utc)).ToJson());
+            GeneratedFootballWorld rolloverWorld = rolloverSave.RestoreWorld();
+            CareerState rolloverCareer = rolloverSave.RestoreCareerState();
+            WorldCompetitionManager rolloverCompetitions = rolloverSave.RestoreCompetitions(rolloverWorld);
+            Require(rolloverCareer.SeasonNumber == 2 &&
+                    rolloverCareer.CurrentDate == new DateTime(2027, 7, 1) &&
+                    rolloverWorld.IsSeasonProcessed(1) &&
+                    rolloverCompetitions.SeasonNumber == 2 &&
+                    rolloverCompetitions.LeagueCount == 25 &&
+                    rolloverCompetitions.Leagues.Values.All(item => item.Table.Standings.All(entry => entry.Played == 0)),
+                "A complete career save after season rollover must restore the new season, prior-season processing guard and fresh competition schedules.");
             var continentalQuotas = new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 { "castelia", 6 }, { "germinie", 6 }, { "valtorra", 5 },
