@@ -305,9 +305,9 @@ namespace Tactiqon.Application.Competitions
             }
 
             bool championsLeagueRound = IsChampionsLeagueScheduledRound(round);
-            // The calendar is continuous for all 35 weeks. Some weeks are intentional
-            // rest windows for senior leagues, but may still contain cup/continental
-            // fixtures or simply need to advance the career date without skipping time.
+            // The calendar is continuous for all 35 weeks. A week may have no fixture
+            // for the managed club while other domestic or continental competitions
+            // continue; the world calendar must still advance without inventing matches.
             if (_deferredManagedRound == null)
             {
                 if (_academyCompetitions.Leagues.Values.Any(league =>
@@ -350,8 +350,8 @@ namespace Tactiqon.Application.Competitions
         public bool HasScheduledRound(int round)
         {
             // Every calendar week through the final Champions League fixture is
-            // advanceable, including rest weeks between the domestic and continental
-            // schedules. PlayRound safely processes such weeks with an empty report.
+            // advanceable, including weeks in which the managed club has no fixture.
+            // PlayRound safely processes weeks with no scheduled senior-league fixtures.
             return round >= 1 && round <= 35;
         }
 
