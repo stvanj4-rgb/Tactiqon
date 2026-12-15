@@ -128,6 +128,17 @@ namespace Tactiqon.Application.Seasons
                     bonus += Math.Max(0, goalkeeperCoach.Quality - 50) / 6 + Math.Min(5, goalkeeperCoach.ExperienceYears / 4);
             }
 
+            // Youth coaches only affect registered U15/U19 prospects. Their expertise
+            // cannot be used to boost senior development or players outside this club.
+            if (club.Squads.TryGetTeam(player.Id, out ClubTeamType team) &&
+                (team == ClubTeamType.U15 || team == ClubTeamType.U19))
+            {
+                ClubStaffMember youthCoach = club.Staff.Best(StaffRole.YouthCoach);
+                if (youthCoach != null)
+                    bonus += Math.Max(0, youthCoach.Quality - 50) / 5 +
+                        Math.Min(8, youthCoach.ExperienceYears / 3);
+            }
+
             return bonus;
         }
 
