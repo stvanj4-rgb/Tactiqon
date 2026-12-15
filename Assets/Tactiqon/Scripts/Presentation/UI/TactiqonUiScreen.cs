@@ -1033,11 +1033,11 @@ namespace Tactiqon.Presentation.UI
             if (lastSeason != null)
             {
                 var review = Card(true);
-                review.Add(TactiqonUiTheme.Heading("Poslední sezonní zpráva akademie", 18));
+                review.Add(TactiqonUiTheme.Heading("Poslední sezonní zpráva klubu", 18));
                 var reviewMetrics = TactiqonUiTheme.Row();
-                reviewMetrics.Add(Metric(lastSeason.PlayersDeveloped.ToString(), "Rozvíjení hráči"));
-                reviewMetrics.Add(Metric(lastSeason.PlayersPromoted.ToString(), "Povýšení"));
-                reviewMetrics.Add(Metric(lastSeason.PlayersReleased.ToString(), "Uvolnění"));
+                reviewMetrics.Add(Metric(lastSeason.PlayersDeveloped.ToString(), "Rozvíjení hráči klubu"));
+                reviewMetrics.Add(Metric(lastSeason.PlayersPromoted.ToString(), "Povýšení z akademie"));
+                reviewMetrics.Add(Metric(lastSeason.PlayersReleased.ToString(), "Uvolnění z akademie"));
                 reviewMetrics.Add(Metric(lastSeason.NewAcademyPlayers.Count.ToString(), "Noví hráči"));
                 review.Add(reviewMetrics);
                 review.Add(TactiqonUiTheme.MutedLabel(
@@ -1051,7 +1051,8 @@ namespace Tactiqon.Presentation.UI
                     {
                         review.Add(TactiqonUiTheme.MutedLabel(
                             newcomer.FullName + " • " + newcomer.Age + " let • " +
-                            PositionName(newcomer.PrimaryPosition) + " • OVR " +
+                            PositionName(newcomer.PrimaryPosition) + " • " +
+                            (newcomer.Age <= 15 ? "U15" : "U19") + " • OVR " +
                             Overall(newcomer) + " → " + newcomer.PotentialOverallRating));
                     }
                 }
