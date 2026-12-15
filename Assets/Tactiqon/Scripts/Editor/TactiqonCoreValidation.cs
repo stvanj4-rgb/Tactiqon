@@ -1424,15 +1424,17 @@ namespace Tactiqon.Editor
             var academyCompetitions = new WorldCompetitionManager(progressionWorld, 1);
             var academyUi = new TactiqonCareerUiDataSource(progressionWorld,
                 academyBridgeClub.Id, academyCompetitions, academyCareer);
-            Require(academyUi.HasBTeam && academyUi.BTeamPlayers.Count == 0 &&
+            int bridgeBTeamCount = academyUi.BTeamPlayers.Count;
+            Require(academyUi.HasBTeam && bridgeBTeamCount >= BTeamSquadGenerator.TargetSquadSize &&
                     academyUi.CanPromoteAcademyPlayer(bridgeYouth.Id) &&
                     academyUi.GetAcademyPromotionLabel(bridgeYouth.Id) == "Povýšit do B-týmu" &&
                     academyUi.PromoteAcademyPlayer(bridgeYouth.Id) &&
+                    academyBridgeClub.Squads.GetPlayers(ClubTeamType.BTeam).Count == bridgeBTeamCount + 1 &&
                     academyBridgeClub.Squads.GetPlayers(ClubTeamType.BTeam)
                         .Any(player => player.Id == bridgeYouth.Id),
                 "A U19 prospect must be promoted into an available B-team before the first team.");
 
-            Club directPromotionClub = progressionWorld.Clubs["germinie_t1_c01"];
+            Club directPromotionClub = progressionWorld.Clubs["germinie_t5_c01"];
             Player directYouth = CreateValidationPlayer("academy_direct_youth", 17);
             directPromotionClub.Squads.AddPlayer(ClubTeamType.U19, directYouth);
             var directCareer = new CareerState("academy_direct_ui_validation",
@@ -1446,7 +1448,7 @@ namespace Tactiqon.Editor
                         .Any(player => player.Id == directYouth.Id),
                 "A club without a B-team must retain a direct U19-to-first-team promotion route.");
 
-            Club fallbackPromotionClub = progressionWorld.Clubs["marevia_t1_c01"];
+            Club fallbackPromotionClub = progressionWorld.Clubs["marevia_t5_c01"];
             fallbackPromotionClub.Squads.CreateBTeam();
             for (int index = 0; index < 25; index++)
                 fallbackPromotionClub.Squads.AddPlayer(ClubTeamType.BTeam,
