@@ -167,6 +167,21 @@ namespace Tactiqon.Presentation.UI
             Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
             return player == null ? 0 : ClubSeasonProcessor.CalculateYouthCoachBonus(_club, player);
         }
+        public bool CanManagePlayerDevelopment(string playerId)
+        {
+            return !string.IsNullOrWhiteSpace(playerId) &&
+                _club.Squads.GetAllPlayers().Any(player => player.Id == playerId && player.IsActive);
+        }
+        public bool SetPlayerTrainingFocus(string playerId, PlayerTrainingFocus focus)
+        {
+            if (!CanManagePlayerDevelopment(playerId) ||
+                !Enum.IsDefined(typeof(PlayerTrainingFocus), focus)) return false;
+            Player player = _club.Squads.GetAllPlayers().First(item => item.Id == playerId);
+            if (player.DevelopmentProfile.TrainingFocus == focus) return true;
+            player.DevelopmentProfile.SetTrainingFocus(focus);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
         public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
             .OrderBy(player => player.FullName)
