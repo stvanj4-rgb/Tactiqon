@@ -1010,7 +1010,7 @@ namespace Tactiqon.Presentation.UI
             var metrics = TactiqonUiTheme.Row();
             metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.0") + " mil. €", "Přestupový rozpočet"));
             metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
-            metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Odeslané nabídky"));
+            metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Přestupové nabídky"));
             overview.Add(metrics);
             overview.Add(TactiqonUiTheme.ActionButton("Moje soupiska", () => navigate(TactiqonScreen.Squad)));
             page.Add(overview);
@@ -1044,7 +1044,7 @@ namespace Tactiqon.Presentation.UI
             var offersCard = Card();
             offersCard.Add(TactiqonUiTheme.Heading("Přestupové nabídky", 17));
             if (data.TransferOffers.Count == 0)
-                offersCard.Add(TactiqonUiTheme.MutedLabel("Zatím jsi neposlal žádnou přestupovou nabídku."));
+                offersCard.Add(TactiqonUiTheme.MutedLabel("Zatím nemáš žádné příchozí ani odchozí nabídky."));
             else
                 foreach (TransferOffer offer in data.TransferOffers.OrderByDescending(item => item.OfferDate))
                 {
