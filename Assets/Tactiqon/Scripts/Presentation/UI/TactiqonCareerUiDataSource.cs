@@ -35,6 +35,7 @@ namespace Tactiqon.Presentation.UI
         private string _matchHomeName;
         private string _matchAwayName;
         private string _selectedPlayerId;
+        private ClubSeasonReport _lastClubSeasonReport;
         private MatchLineup _managedLineup;
         private readonly HashSet<string> _queuedSubstitutionOff = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _queuedSubstitutionOn = new HashSet<string>(StringComparer.Ordinal);
@@ -82,6 +83,7 @@ namespace Tactiqon.Presentation.UI
 
         public event Action CareerAdvanced;
         public WorldCompetitionManager Competitions => _competitions;
+        public ClubSeasonReport LastClubSeasonReport => _lastClubSeasonReport;
 
         public string ClubName => _club.Name;
         public string ClubId => _club.Id;
@@ -639,6 +641,8 @@ namespace Tactiqon.Presentation.UI
             CareerSeasonTransitionResult transition =
                 new CareerSeasonTransitionProcessor().CompleteSeason(
                     _career, _world, _competitions, seasonSeed);
+            _lastClubSeasonReport = transition.PlayerProgression.ClubReports
+                .FirstOrDefault(report => report.ClubId == _club.Id);
             _competitions = transition.NextCompetitions;
 
             _leagueDefinition = _world.World.Countries
