@@ -3226,6 +3226,14 @@ namespace Tactiqon.Editor
                 "The live result must be recorded in both clubs' permanent histories.");
             Require(home.Commercial.MatchdayReports.Count == 1,
                 "The managed home club must receive one matchday financial report after full-time.");
+            Require(trackedHomePlayer.Condition.LastMatchDate.Date == new DateTime(2026, 8, 15),
+                "The live match must persist the tracked player's actual appearance date.");
+            bool trackedPlayerReusedByBTeam = competitions.BTeamCompetitions.Leagues.Values
+                .SelectMany(item => item.DetailedResults.Values)
+                .SelectMany(item => item.PlayerPerformances)
+                .Any(item => item.Player.Id == trackedHomePlayer.Id && item.MinutesPlayed > 0);
+            Require(!trackedPlayerReusedByBTeam,
+                "A first-team player who completed the managed match must not be reused in a B-team fixture two days later.");
             Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
                 "The live match must record player career statistics exactly once at full-time.");
         }
