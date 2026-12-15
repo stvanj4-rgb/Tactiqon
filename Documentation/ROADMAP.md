@@ -85,7 +85,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add staff hiring, dismissal and wage tracking.
 - [x] Add scout reports with ability/development uncertainty.
 - [x] Differentiate starting club finances by country strength and league tier.
-- [ ] Build Unity transfer, scouting, staff and finance screens.
+- [x] Build career-backed Unity transfer, scouting, staff and finance screens, including incoming-offer decisions and outgoing loan management.
 - [x] Add stadium capacity, condition, expansion and maintenance.
 - [x] Add supporter base, loyalty, mood and attendance modelling.
 - [x] Add ticket pricing, matchday attendance and gate receipts.
