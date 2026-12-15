@@ -354,7 +354,7 @@ namespace Tactiqon.Presentation.UI
                             ? cupFixture.AwayClubId : cupFixture.HomeClubId;
                         return _world.Clubs[opponentId].Name;
                     }
-                    return "Domácí pohár • volný los";
+                    return "Domácí pohár • bez zápasu klubu";
                 }
                 LeagueFixture continentalFixture = null;
                 if (round >= 2 && round <= 30 && (round - 2) % 4 == 0)
