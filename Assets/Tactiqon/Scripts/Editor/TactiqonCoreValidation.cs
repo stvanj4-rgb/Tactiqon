@@ -3201,6 +3201,14 @@ namespace Tactiqon.Editor
             Require(restoredLateSeasonWeek.IsRoundPlayed(27) &&
                     restoredLateSeasonWeek.BTeamCompetitions.PlayedRounds.Contains(27),
                 "A completed late-season week must survive world competition save/load.");
+            WorldCompetitionSaveSnapshot inconsistentBTeamSave =
+                WorldCompetitionSaveSnapshot.Capture(competitions);
+            inconsistentBTeamSave.PlayedBTeamRounds = new[] { 1 };
+            bool inconsistentBTeamProgressRejected = false;
+            try { inconsistentBTeamSave.Validate(); }
+            catch (FormatException) { inconsistentBTeamProgressRejected = true; }
+            Require(inconsistentBTeamProgressRejected,
+                "A save must reject B-team calendar progress that diverges from completed world weeks.");
 
             for (int cupRound = 1; cupRound <= 6; cupRound++)
                 competitions.DomesticCups.PlayRound(cupRound,
