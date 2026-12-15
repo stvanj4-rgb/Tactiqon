@@ -20,6 +20,11 @@ namespace Tactiqon.Application.Seasons
                 throw new InvalidOperationException("This world season has already been processed.");
 
             var reports = new List<ClubSeasonReport>();
+            // Only free agents who were already unattached at the start of this season
+            // receive the free-agent development pass. Players released by clubs below
+            // begin their unattached season next year, not twice in the same transition.
+            List<Player> freeAgentsAtSeasonStart = world.FreeAgents.Values
+                .OrderBy(player => player.Id, StringComparer.Ordinal).ToList();
             // Keep academy names unique across clubs and seasons, including retired players.
             var usedPlayerNames = new HashSet<string>(
                 world.Players.Values.Concat(world.RetiredPlayers.Values)
@@ -34,8 +39,28 @@ namespace Tactiqon.Application.Seasons
                 foreach (Player player in report.NewAcademyPlayers) world.RegisterAcademyPlayer(player);
             }
 
+            int freeAgentsDeveloped = 0;
+            int freeAgentsRetired = 0;
+            foreach (Player player in freeAgentsAtSeasonStart)
+            {
+                // A free agent may have been signed or archived by another system before
+                // this pass. Never develop a player who is no longer in the free-agent pool.
+                if (!world.FreeAgents.TryGetValue(player.Id, out Player current) ||
+                    !ReferenceEquals(current, player) || !player.IsActive)
+                    continue;
+
+                PlayerDevelopmentEngine.AdvanceSeason(player, 0, 45);
+                freeAgentsDeveloped++;
+                if (PlayerRetirementEngine.ShouldRetire(player, seasonNumber))
+                {
+                    player.Retire();
+                    world.ArchiveRetiredPlayer(player);
+                    freeAgentsRetired++;
+                }
+            }
+
             world.MarkSeasonProcessed(seasonNumber);
-            return new WorldSeasonReport(seasonNumber, reports);
+            return new WorldSeasonReport(seasonNumber, reports, freeAgentsDeveloped, freeAgentsRetired);
         }
     }
 }
