@@ -461,8 +461,9 @@ namespace Tactiqon.Editor
                     restoredChampionsSeason.ChampionsLeague.WinnerClubId == championsWinner &&
                     restoredChampionsSeason.ChampionsLeague.PlayoffQualifiers.Count == 12 &&
                     restoredChampionsSeason.DomesticCups.IsComplete &&
-                    restoredChampionsSeason.BTeamCompetitions.IsComplete,
-                "Champions League, domestic cups and reserve competition state must survive a complete world competition save/load.");
+                    restoredChampionsSeason.BTeamCompetitions.IsComplete &&
+                    restoredChampionsSeason.AcademyCompetitions.Leagues.Values.All(league => league.IsComplete),
+                "Champions League, domestic cups, reserve and academy competition state must survive a complete world competition save/load.");
             LeagueMovementReport report = competitions.FinalizeSeason();
             bool repeatedFinalizationRejected = false;
             try { competitions.FinalizeSeason(); }
