@@ -233,7 +233,9 @@ namespace Tactiqon.Application.Competitions
             string managedClubId = null, MatchLineup managedLineup = null,
             MatchTactics managedTactics = null, bool deferManagedMatch = false)
         {
-            if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (round < 1 || round > 35)
+                throw new ArgumentOutOfRangeException(nameof(round),
+                    "The world competition calendar contains exactly 35 matchday weeks.");
             if (_seasonFinalized)
                 throw new InvalidOperationException("A finalized competition season cannot accept more fixtures.");
             if (_playedWorldRounds.Contains(round))
@@ -305,8 +307,9 @@ namespace Tactiqon.Application.Competitions
             }
 
             bool championsLeagueRound = IsChampionsLeagueScheduledRound(round);
-            if (fixturesProcessed == 0 && _deferredManagedRound == null && !championsLeagueRound)
-                throw new ArgumentException("No fixture exists for the requested world round.", nameof(round));
+            // The calendar is continuous for all 35 weeks. Some weeks are intentional
+            // rest windows for senior leagues, but may still contain cup/continental
+            // fixtures or simply need to advance the career date without skipping time.
             if (_deferredManagedRound == null)
             {
                 if (_academyCompetitions.Leagues.Values.Any(league =>
@@ -348,9 +351,10 @@ namespace Tactiqon.Application.Competitions
 
         public bool HasScheduledRound(int round)
         {
-            return round >= 1 && (_leagues.Values.Any(league =>
-                league.Fixtures.Any(fixture => fixture.Round == round)) ||
-                IsChampionsLeagueScheduledRound(round));
+            // Every calendar week through the final Champions League fixture is
+            // advanceable, including rest weeks between the domestic and continental
+            // schedules. PlayRound safely processes such weeks with an empty report.
+            return round >= 1 && round <= 35;
         }
 
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
