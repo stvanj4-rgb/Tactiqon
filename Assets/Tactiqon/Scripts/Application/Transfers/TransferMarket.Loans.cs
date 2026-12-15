@@ -72,30 +72,27 @@ namespace Tactiqon.Application.Transfers
             var agreement = new LoanAgreement(loanId, playerId, parent.Id, borrower.Id,
                 (int)parentTeam, startDate, endDate, loanFee);
             parent.Squads.RemovePlayer(playerId);
-            bool registeredWithBorrower = false;
             try
             {
                 borrower.Squads.AddPlayer(borrowingTeam, player);
-                registeredWithBorrower = true;
                 _loans.Add(loanId, agreement);
-
-                // All failure-prone financial conditions and transaction IDs were checked
-                // before changing either club. The records now commit as one validated deal.
-                borrower.Finances.Record(new FinancialTransaction(outgoingTransactionId, startDate,
-                    FinancialTransactionType.TransferExpense, loanFee, "Loan fee: " + player.FullName));
-                parent.Finances.Record(new FinancialTransaction(incomingTransactionId, startDate,
-                    FinancialTransactionType.TransferIncome, loanFee, "Loan fee: " + player.FullName));
-                RecalculateWages(parent);
-                RecalculateWages(borrower);
             }
             catch
             {
-                _loans.Remove(loanId);
-                if (registeredWithBorrower)
+                if (borrower.Squads.GetAllPlayers().Any(item => item.Id == playerId))
                     borrower.Squads.RemovePlayer(playerId);
                 parent.Squads.AddPlayer(parentTeam, player);
                 throw;
             }
+
+            // All failure-prone financial conditions and transaction IDs were checked
+            // before changing either club, so both fee records can now be committed safely.
+            borrower.Finances.Record(new FinancialTransaction(outgoingTransactionId, startDate,
+                FinancialTransactionType.TransferExpense, loanFee, "Loan fee: " + player.FullName));
+            parent.Finances.Record(new FinancialTransaction(incomingTransactionId, startDate,
+                FinancialTransactionType.TransferIncome, loanFee, "Loan fee: " + player.FullName));
+            RecalculateWages(parent);
+            RecalculateWages(borrower);
             return agreement;
         }
 
