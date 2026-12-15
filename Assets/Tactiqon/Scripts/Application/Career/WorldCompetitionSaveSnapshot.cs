@@ -328,6 +328,14 @@ namespace Tactiqon.Application.Career
             public int[] PlayedLeagueRounds;
             public ChampionsLeagueMatchData[] LeagueResults;
             public KnockoutData Playoff, Knockout;
+            public bool HasPlayoff, HasKnockout;
+
+            private bool ContainsPlayoff => HasPlayoff || HasKnockoutPayload(Playoff);
+            private bool ContainsKnockout => HasKnockout || HasKnockoutPayload(Knockout);
+
+            private static bool HasKnockoutPayload(KnockoutData data) => data != null &&
+                (!string.IsNullOrWhiteSpace(data.CompetitionId) || data.Participants != null ||
+                 data.CurrentFixtures != null || data.CompletedFixtures != null || data.SeasonNumber > 0);
 
             public static ChampionsLeagueData Capture(ChampionsLeagueSeason season) =>
                 new ChampionsLeagueData
@@ -339,7 +347,9 @@ namespace Tactiqon.Application.Career
                     LeagueResults = season.LeagueResults.OrderBy(pair => pair.Key)
                         .Select(pair => ChampionsLeagueMatchData.Capture(pair.Key, pair.Value)).ToArray(),
                     Playoff = season.Playoff == null ? null : KnockoutData.Capture(season.Playoff),
-                    Knockout = season.Knockout == null ? null : KnockoutData.Capture(season.Knockout)
+                    Knockout = season.Knockout == null ? null : KnockoutData.Capture(season.Knockout),
+                    HasPlayoff = season.Playoff != null,
+                    HasKnockout = season.Knockout != null
                 };
 
             public void Validate(int expectedSeason)
@@ -380,9 +390,11 @@ namespace Tactiqon.Application.Career
                 if (LeagueResults.Length != played.Count * 12)
                     throw new FormatException("Saved Champions League result count does not match completed rounds.");
 
-                if (Playoff == null)
+                bool hasPlayoff = ContainsPlayoff;
+                bool hasKnockout = ContainsKnockout;
+                if (!hasPlayoff)
                 {
-                    if (Knockout != null || PlayoffQualifiers.Length != 0)
+                    if (hasKnockout || PlayoffQualifiers.Length != 0)
                         throw new FormatException("Champions League knockout stages exist before the playoff.");
                 }
                 else
@@ -390,7 +402,7 @@ namespace Tactiqon.Application.Career
                     if (played.Count != ChampionsLeagueSeason.LeaguePhaseRounds)
                         throw new FormatException("Champions League playoff cannot begin before the league phase ends.");
                     Playoff.Validate(expectedSeason, "champions_league_playoff", 16);
-                    if (Playoff.CompletedFixtures.Length != 8 || Knockout == null ||
+                    if (Playoff.CompletedFixtures.Length != 8 || !hasKnockout ||
                         PlayoffQualifiers.Length != 12 ||
                         PlayoffQualifiers.Distinct(StringComparer.Ordinal).Count() != 12)
                         throw new FormatException("Champions League playoff output is invalid.");
@@ -418,8 +430,8 @@ namespace Tactiqon.Application.Career
                 var results = LeagueResults.Select(item =>
                     new KeyValuePair<int, MatchDayResult>(item.FixtureIndex, item.Result.Restore(world))).ToList();
                 season.RestoreState(PlayedLeagueRounds, results,
-                    Playoff == null ? null : Playoff.Restore(world),
-                    Knockout == null ? null : Knockout.Restore(world), PlayoffQualifiers);
+                    ContainsPlayoff ? Playoff.Restore(world) : null,
+                    ContainsKnockout ? Knockout.Restore(world) : null, PlayoffQualifiers);
                 return season;
             }
         }
