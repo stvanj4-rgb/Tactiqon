@@ -169,3 +169,4 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add player-specific long-term training focus across all squad levels, apply it to real seasonal attribute growth and persist it in backward-compatible player saves.
 - [x] Preserve season-by-season player development history, including technical and mental attribute changes, age, OVR movement and the training focus used, for club players and free agents.
 - [x] Extend individual training focus to all trainable football-mental skills while keeping stable personality traits outside direct training, and show both technical and mental growth in the season timeline.
+- [x] Scale mental-skill development with actual season minutes played, preserving the legacy appearance-based fallback for older callers.
