@@ -106,12 +106,13 @@ namespace Tactiqon.Domain.Players
 
         internal void RecordSeasonDevelopment(int seasonNumber, int previousAge,
             int previousOverallRating, PlayerTrainingFocus trainingFocus,
-            PlayerAttributes previousAttributes)
+            PlayerAttributes previousAttributes, PlayerMentalAttributes previousMentalAttributes)
         {
             if (_developmentHistory.Any(item => item.SeasonNumber == seasonNumber))
                 throw new InvalidOperationException("Player development has already been recorded for this season.");
             _developmentHistory.Add(new PlayerDevelopmentRecord(seasonNumber, previousAge, Age,
-                previousOverallRating, OverallRating, trainingFocus, previousAttributes, Attributes));
+                previousOverallRating, OverallRating, trainingFocus, previousAttributes, Attributes,
+                previousMentalAttributes, MentalAttributes.Clone()));
         }
 
         internal void RestoreDevelopmentRecord(PlayerDevelopmentRecord record)
@@ -131,12 +132,13 @@ namespace Tactiqon.Domain.Players
         }
 
         internal void ApplySeasonDevelopment(PlayerAttributes attributes,
-            int trainingQuality, int appearances, decimal averageRating)
+            int trainingQuality, int appearances, decimal averageRating,
+            PlayerTrainingFocus trainingFocus)
         {
             if (attributes == null) throw new ArgumentNullException(nameof(attributes));
             if (!IsActive) throw new InvalidOperationException("A retired player cannot develop further.");
             if (Age >= 45) throw new InvalidOperationException("A player cannot age beyond 45.");
-            MentalAttributes.Develop(trainingQuality, appearances, averageRating);
+            MentalAttributes.Develop(trainingQuality, appearances, averageRating, trainingFocus);
             Age++;
             Attributes = attributes;
         }
