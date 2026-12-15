@@ -229,6 +229,7 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Every domestic cup must be completed before the world season can close.");
             if (!_championsLeague.IsComplete)
                 throw new InvalidOperationException("The Champions League final must be completed before the world season can close.");
+            LeagueMovementProcessor.ValidateCanApply(_world, _leagues);
             _bTeamCompetitions.ValidateCanFinalizeSeason();
         }
 
