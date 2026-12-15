@@ -158,6 +158,8 @@ namespace Tactiqon.Presentation.UI
                     "1.–31. ledna " + (_career.CurrentDate.Year + 1));
         public IReadOnlyList<Player> U19Players => _club.Squads.GetPlayers(ClubTeamType.U19);
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
+        public IReadOnlyList<Player> BTeamPlayers => _club.Squads.GetPlayers(ClubTeamType.BTeam);
+        public bool HasBTeam => _club.Squads.IsBTeamUnlocked;
         public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
             .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
             .OrderBy(player => player.FullName)
@@ -757,33 +759,70 @@ namespace Tactiqon.Presentation.UI
             _selectedPlayerId = playerId;
         }
 
+        private ClubTeamType? GetAcademyPromotionDestination(Player player, ClubTeamType currentTeam)
+        {
+            if (player == null) return null;
+            if (currentTeam == ClubTeamType.U15)
+            {
+                return player.Age >= 14 &&
+                    _club.Squads.GetPlayers(ClubTeamType.U19).Count < 25
+                    ? ClubTeamType.U19 : (ClubTeamType?)null;
+            }
+
+            if (currentTeam == ClubTeamType.U19 && player.Age >= 15)
+            {
+                // A managed or AI B-team is the preferred bridge into senior football.
+                // If it is unavailable/full, allow a direct first-team promotion instead.
+                if (_club.Squads.IsBTeamUnlocked &&
+                    _club.Squads.GetPlayers(ClubTeamType.BTeam).Count < 25)
+                    return ClubTeamType.BTeam;
+                if (_club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count < 28)
+                    return ClubTeamType.FirstTeam;
+            }
+
+            return null;
+        }
+
+        public bool CanPromoteAcademyPlayer(string playerId)
+        {
+            Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
+            if (player == null || !_club.Squads.TryGetTeam(playerId, out ClubTeamType currentTeam))
+                return false;
+            return GetAcademyPromotionDestination(player, currentTeam).HasValue;
+        }
+
+        public string GetAcademyPromotionLabel(string playerId)
+        {
+            Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
+            if (player == null || !_club.Squads.TryGetTeam(playerId, out ClubTeamType currentTeam))
+                return "Povýšení nedostupné";
+
+            ClubTeamType? destination = GetAcademyPromotionDestination(player, currentTeam);
+            if (!destination.HasValue) return "Nelze povýšit";
+            switch (destination.Value)
+            {
+                case ClubTeamType.U19: return "Povýšit do U19";
+                case ClubTeamType.BTeam: return "Povýšit do B-týmu";
+                case ClubTeamType.FirstTeam: return "Povýšit do A-týmu";
+                default: return "Povýšit";
+            }
+        }
+
         public bool PromoteAcademyPlayer(string playerId)
         {
             Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
             if (player == null || !_club.Squads.TryGetTeam(playerId, out ClubTeamType currentTeam))
                 return false;
 
-            if (currentTeam == ClubTeamType.U15)
-            {
-                if (player.Age < 14 || _club.Squads.GetPlayers(ClubTeamType.U19).Count >= 25)
-                    return false;
-                _club.Squads.MovePlayer(playerId, ClubTeamType.U19);
-                CareerAdvanced?.Invoke();
-                return true;
-            }
+            ClubTeamType? destination = GetAcademyPromotionDestination(player, currentTeam);
+            if (!destination.HasValue) return false;
 
-            if (currentTeam == ClubTeamType.U19)
-            {
-                if (player.Age < 15 || _club.Squad.Count >= 28)
-                    return false;
-                _club.Squads.MovePlayer(playerId, ClubTeamType.FirstTeam);
+            _club.Squads.MovePlayer(playerId, destination.Value);
+            if (destination.Value == ClubTeamType.FirstTeam)
                 _club.Finances.SetPlayerWages(_club.Squads.GetAllPlayers()
                     .Sum(item => item.Contract.WeeklyWage));
-                CareerAdvanced?.Invoke();
-                return true;
-            }
-
-            return false;
+            CareerAdvanced?.Invoke();
+            return true;
         }
     }
 }
