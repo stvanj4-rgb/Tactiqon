@@ -267,7 +267,7 @@ namespace Tactiqon.Presentation.UI
             {
                 development.Add(TactiqonUiTheme.Heading("Individuální tréninkové zaměření", 15));
                 development.Add(TactiqonUiTheme.MutedLabel(
-                    "Zvol dlouhodobou prioritu. Vybraný atribut získá vyšší sezonní tréninkový bonus, ostatní se dál rozvíjejí běžným tempem."));
+                    "Zvol dlouhodobou prioritu. Vybraný atribut získá vyšší sezonní tréninkový bonus, ostatní se dál rozvíjejí běžným tempem. Změna se projeví při nejbližším uzavření sezony."));
                 string[] focusLabels = { "Vyvážený rozvoj", "Rychlost", "Střelba", "Přihrávky", "Technika", "Obrana", "Fyzická síla", "Výdrž" };
                 PlayerTrainingFocus[] focusValues = { PlayerTrainingFocus.Balanced, PlayerTrainingFocus.Pace,
                     PlayerTrainingFocus.Shooting, PlayerTrainingFocus.Passing, PlayerTrainingFocus.Technique,
