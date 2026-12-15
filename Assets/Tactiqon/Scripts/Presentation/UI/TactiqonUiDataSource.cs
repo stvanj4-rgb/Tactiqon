@@ -30,6 +30,12 @@ namespace Tactiqon.Presentation.UI
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopGoalkeeperSaves { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopCleanSheets { get; }
+        IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers { get; }
         IReadOnlyList<Player> TransferTargets { get; }
         IReadOnlyList<Player> FreeAgents { get; }
         IReadOnlyList<TransferOffer> TransferOffers { get; }
@@ -120,6 +126,12 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers => new List<PlayerCareerRankingEntry>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists => new List<PlayerCareerRankingEntry>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances => new List<PlayerCareerRankingEntry>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopGoalkeeperSaves => new List<PlayerCareerRankingEntry>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopCleanSheets => new List<PlayerCareerRankingEntry>();
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers => new List<PlayerCareerRankingEntry>();
         public IReadOnlyList<Player> TransferTargets => new List<Player>();
         public IReadOnlyList<Player> FreeAgents => new List<Player>();
         public IReadOnlyList<TransferOffer> TransferOffers => new List<TransferOffer>();
