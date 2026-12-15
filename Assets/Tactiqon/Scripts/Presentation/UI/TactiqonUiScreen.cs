@@ -1042,7 +1042,7 @@ namespace Tactiqon.Presentation.UI
             page.Add(freeSection);
 
             var offersCard = Card();
-            offersCard.Add(TactiqonUiTheme.Heading("Odeslané nabídky", 17));
+            offersCard.Add(TactiqonUiTheme.Heading("Přestupové nabídky", 17));
             if (data.TransferOffers.Count == 0)
                 offersCard.Add(TactiqonUiTheme.MutedLabel("Zatím jsi neposlal žádnou přestupovou nabídku."));
             else
@@ -1051,14 +1051,33 @@ namespace Tactiqon.Presentation.UI
                     var row = TactiqonUiTheme.Row();
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
-                    string playerName = data.TransferTargets.Concat(data.FirstTeamPlayers)
-                        .FirstOrDefault(player => player.Id == offer.PlayerId)?.FullName ?? "Hráč";
+                    string playerName = data.GetPlayerName(offer.PlayerId);
                     details.Add(TactiqonUiTheme.Heading(playerName + " • " + offer.Fee.ToString("N0") + " €", 14));
-                    details.Add(TactiqonUiTheme.MutedLabel(data.GetClubName(offer.SellingClubId) +
+                    string direction = offer.SellingClubId == data.ClubId
+                        ? "Nabídka od " + data.GetClubName(offer.BuyingClubId)
+                        : "Nabídka pro " + data.GetClubName(offer.SellingClubId);
+                    details.Add(TactiqonUiTheme.MutedLabel(direction +
                         " • Stav: " + OfferStatusName(offer.Status) +
                         " • " + offer.OfferDate.ToString("dd.MM.yyyy")));
                     row.Add(details);
-                    if (offer.Status == TransferOfferStatus.Accepted)
+                    if (offer.SellingClubId == data.ClubId &&
+                        offer.Status == TransferOfferStatus.Pending)
+                    {
+                        var accept = TactiqonUiTheme.ActionButton("Přijmout", () =>
+                        {
+                            if (data.RespondToTransferOffer(offer.Id, true))
+                                navigate(TactiqonScreen.Transfers);
+                        });
+                        var reject = TactiqonUiTheme.ActionButton("Odmítnout", () =>
+                        {
+                            if (data.RespondToTransferOffer(offer.Id, false))
+                                navigate(TactiqonScreen.Transfers);
+                        });
+                        row.Add(accept);
+                        row.Add(reject);
+                    }
+                    if (offer.BuyingClubId == data.ClubId &&
+                        offer.Status == TransferOfferStatus.Accepted)
                     {
                         var complete = TactiqonUiTheme.ActionButton("Dokončit přestup", () =>
                         {
