@@ -439,17 +439,20 @@ namespace Tactiqon.Presentation.UI
                 upcoming.Add(TactiqonUiTheme.MutedLabel(data.NextMatchLabel));
                 if (data.HasNextMatchday)
                 {
-                    upcoming.Add(TactiqonUiTheme.ActionButton("Odehrát celé ligové kolo", () =>
+                    bool nextIsLeagueRound = data.NextMatchLabel.Contains("DOMA") ||
+                        data.NextMatchLabel.Contains("VENKU");
+                    upcoming.Add(TactiqonUiTheme.ActionButton(
+                        nextIsLeagueRound ? "Odehrát celé ligové kolo" : "Pokračovat v kalendáři", () =>
                     {
                         data.PlayNextMatchday();
                         navigate(TactiqonScreen.Matches);
                     }, true));
                     upcoming.Add(TactiqonUiTheme.MutedLabel(
-                        "Simulují se také ostatní zápasy stejného kola ve všech ligách. Výsledky se zapíší do tabulek a statistik."));
+                        "Zpracují se všechny soutěže naplánované na daný týden. V týdnech bez utkání se posune kariérní kalendář."));
                 }
                 else
                 {
-                    upcoming.Add(TactiqonUiTheme.MutedLabel("Všechna ligová utkání této sezony jsou odehrána."));
+                    upcoming.Add(TactiqonUiTheme.MutedLabel("V této sezoně už nejsou naplánované další zápasy ani kalendářní týdny."));
                 }
                 page.Add(upcoming);
             }
