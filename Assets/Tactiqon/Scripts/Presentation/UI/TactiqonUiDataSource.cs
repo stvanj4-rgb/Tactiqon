@@ -46,6 +46,7 @@ namespace Tactiqon.Presentation.UI
         bool MakeTransferOffer(string playerId);
         bool SignFreeAgent(string playerId);
         bool CompleteAcceptedTransfer(string offerId);
+        bool RespondToTransferOffer(string offerId, bool accept);
         IReadOnlyList<Player> U19Players { get; }
         IReadOnlyList<Player> U15Players { get; }
         IReadOnlyList<Player> ScoutingTargets { get; }
@@ -135,6 +136,7 @@ namespace Tactiqon.Presentation.UI
         public bool MakeTransferOffer(string playerId) => false;
         public bool SignFreeAgent(string playerId) => false;
         public bool CompleteAcceptedTransfer(string offerId) => false;
+        public bool RespondToTransferOffer(string offerId, bool accept) => false;
         public IReadOnlyList<Player> U19Players => new List<Player>();
         public IReadOnlyList<Player> U15Players => new List<Player>();
         public IReadOnlyList<Player> ScoutingTargets => new List<Player>();
