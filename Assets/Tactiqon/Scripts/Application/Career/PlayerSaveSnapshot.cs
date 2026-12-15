@@ -382,7 +382,7 @@ namespace Tactiqon.Application.Career
                 if (SeasonNumber < 1 || PreviousAge < 12 || PreviousAge > 44 ||
                     NewAge != PreviousAge + 1 || PreviousOverallRating < 1 ||
                     PreviousOverallRating > 100 || NewOverallRating < 1 ||
-                    NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 7 ||
+                    NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 18 ||
                     PreviousAttributes == null || NewAttributes == null ||
                     ((PreviousMentalAttributes == null) != (NewMentalAttributes == null)))
                     throw new FormatException("Player development history record is invalid.");
