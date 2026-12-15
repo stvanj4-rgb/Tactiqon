@@ -27,6 +27,7 @@ namespace Tactiqon.Application.Career
         public SeasonData[] Seasons;
         public MatchData[] MatchRecords;
         public TransferData[] Transfers;
+        public DevelopmentHistoryData[] DevelopmentHistory;
 
         public static PlayerSaveSnapshot Capture(Player player)
         {
@@ -47,7 +48,8 @@ namespace Tactiqon.Application.Career
                 Contract = ContractData.Capture(player.Contract),
                 Seasons = new SeasonData[player.CareerHistory.Seasons.Count],
                 MatchRecords = new MatchData[player.CareerHistory.MatchRecords.Count],
-                Transfers = new TransferData[player.TransferHistory.Count]
+                Transfers = new TransferData[player.TransferHistory.Count],
+                DevelopmentHistory = new DevelopmentHistoryData[player.DevelopmentHistory.Count]
             };
 
             int index = 0;
@@ -61,6 +63,10 @@ namespace Tactiqon.Application.Career
             index = 0;
             foreach (PlayerTransferRecord transfer in player.TransferHistory)
                 snapshot.Transfers[index++] = TransferData.Capture(transfer);
+
+            index = 0;
+            foreach (PlayerDevelopmentRecord record in player.DevelopmentHistory)
+                snapshot.DevelopmentHistory[index++] = DevelopmentHistoryData.Capture(record);
 
             snapshot.Validate();
             return snapshot;
@@ -97,6 +103,9 @@ namespace Tactiqon.Application.Career
                 snapshot.Mental = null;
             if (snapshot.Behaviour != null && snapshot.Behaviour.IsUninitialized())
                 snapshot.Behaviour = null;
+            // Legacy career files predate the player development timeline.
+            if (snapshot.DevelopmentHistory == null)
+                snapshot.DevelopmentHistory = Array.Empty<DevelopmentHistoryData>();
 
             snapshot.Validate();
             return snapshot;
@@ -129,9 +138,12 @@ namespace Tactiqon.Application.Career
                 ? PlayerMentalAttributes.CreateFor(Id, PrimaryPosition) : Mental.Restore();
             PlayerBehaviorProfile behaviour = Behaviour == null
                 ? PlayerBehaviorProfile.CreateFor(Id, PrimaryPosition) : Behaviour.Restore();
-            return new Player(Id, FullName, Age, PrimaryPosition, Attributes.Restore(),
+            var restoredPlayer = new Player(Id, FullName, Age, PrimaryPosition, Attributes.Restore(),
                 history, Development.Restore(), Condition.Restore(), mental, behaviour,
                 Contract.Restore(), transfers, (PlayerCareerStatus)CareerStatus);
+            foreach (DevelopmentHistoryData record in DevelopmentHistory)
+                restoredPlayer.RestoreDevelopmentRecord(record.Restore());
+            return restoredPlayer;
         }
 
         public void Validate()
@@ -145,8 +157,19 @@ namespace Tactiqon.Application.Career
                 throw new FormatException("Player snapshot has an invalid career status.");
             if (Attributes == null || Development == null || Condition == null || Contract == null)
                 throw new FormatException("Player snapshot is missing a required data section.");
-            if (Seasons == null || Transfers == null)
+            if (Seasons == null || Transfers == null || DevelopmentHistory == null)
                 throw new FormatException("Player snapshot is missing history collections.");
+
+            var developmentSeasonIds = new HashSet<int>();
+            int previousDevelopmentSeason = 0;
+            foreach (DevelopmentHistoryData record in DevelopmentHistory)
+            {
+                if (record == null) throw new FormatException("Player development history contains an empty record.");
+                record.Validate();
+                if (!developmentSeasonIds.Add(record.SeasonNumber) || record.SeasonNumber <= previousDevelopmentSeason)
+                    throw new FormatException("Player development history contains duplicate or unordered seasons.");
+                previousDevelopmentSeason = record.SeasonNumber;
+            }
 
             var seasonIds = new HashSet<int>();
             foreach (SeasonData season in Seasons)
@@ -330,6 +353,45 @@ namespace Tactiqon.Application.Career
                     DeclineResistance < 1 || DeclineResistance > 200 ||
                     RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 7)
                     throw new FormatException("Player development profile is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class DevelopmentHistoryData
+        {
+            public int SeasonNumber, PreviousAge, NewAge, PreviousOverallRating, NewOverallRating, TrainingFocus;
+            public AttributeData PreviousAttributes, NewAttributes;
+
+            public static DevelopmentHistoryData Capture(PlayerDevelopmentRecord value) => new DevelopmentHistoryData
+            {
+                SeasonNumber = value.SeasonNumber,
+                PreviousAge = value.PreviousAge,
+                NewAge = value.NewAge,
+                PreviousOverallRating = value.PreviousOverallRating,
+                NewOverallRating = value.NewOverallRating,
+                TrainingFocus = (int)value.TrainingFocus,
+                PreviousAttributes = AttributeData.Capture(value.PreviousAttributes),
+                NewAttributes = AttributeData.Capture(value.NewAttributes)
+            };
+
+            public void Validate()
+            {
+                if (SeasonNumber < 1 || PreviousAge < 12 || PreviousAge > 44 ||
+                    NewAge != PreviousAge + 1 || PreviousOverallRating < 1 ||
+                    PreviousOverallRating > 100 || NewOverallRating < 1 ||
+                    NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 7 ||
+                    PreviousAttributes == null || NewAttributes == null)
+                    throw new FormatException("Player development history record is invalid.");
+                PreviousAttributes.Validate();
+                NewAttributes.Validate();
+            }
+
+            public PlayerDevelopmentRecord Restore()
+            {
+                Validate();
+                return new PlayerDevelopmentRecord(SeasonNumber, PreviousAge, NewAge,
+                    PreviousOverallRating, NewOverallRating, (PlayerTrainingFocus)TrainingFocus,
+                    PreviousAttributes.Restore(), NewAttributes.Restore());
             }
         }
 
