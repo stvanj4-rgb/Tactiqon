@@ -11,9 +11,11 @@ namespace Tactiqon.Application.Seasons
         public int PlayersReleased { get; }
         public int PlayersRetired { get; }
         public int NewAcademyPlayers { get; }
+        public int FreeAgentsProcessed { get; }
         public IReadOnlyList<ClubSeasonReport> ClubReports { get; }
 
-        internal WorldSeasonReport(int seasonNumber, List<ClubSeasonReport> reports)
+        internal WorldSeasonReport(int seasonNumber, List<ClubSeasonReport> reports,
+            int freeAgentsProcessed = 0, int freeAgentsRetired = 0)
         {
             SeasonNumber = seasonNumber;
             ClubReports = reports.AsReadOnly();
@@ -33,11 +35,12 @@ namespace Tactiqon.Application.Seasons
                 academyPlayers += report.NewAcademyPlayers.Count;
             }
 
-            PlayersDeveloped = developed;
+            PlayersDeveloped = developed + freeAgentsProcessed;
             PlayersPromoted = promoted;
             PlayersReleased = released;
-            PlayersRetired = retired;
+            PlayersRetired = retired + freeAgentsRetired;
             NewAcademyPlayers = academyPlayers;
+            FreeAgentsProcessed = freeAgentsProcessed;
         }
     }
 }
