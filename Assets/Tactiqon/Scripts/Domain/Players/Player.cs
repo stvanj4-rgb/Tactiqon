@@ -133,12 +133,13 @@ namespace Tactiqon.Domain.Players
 
         internal void ApplySeasonDevelopment(PlayerAttributes attributes,
             int trainingQuality, int appearances, decimal averageRating,
-            PlayerTrainingFocus trainingFocus)
+            PlayerTrainingFocus trainingFocus, int minutesPlayed = -1)
         {
             if (attributes == null) throw new ArgumentNullException(nameof(attributes));
             if (!IsActive) throw new InvalidOperationException("A retired player cannot develop further.");
             if (Age >= 45) throw new InvalidOperationException("A player cannot age beyond 45.");
-            MentalAttributes.Develop(trainingQuality, appearances, averageRating, trainingFocus);
+            MentalAttributes.Develop(trainingQuality, appearances, averageRating,
+                trainingFocus, minutesPlayed);
             Age++;
             Attributes = attributes;
         }
