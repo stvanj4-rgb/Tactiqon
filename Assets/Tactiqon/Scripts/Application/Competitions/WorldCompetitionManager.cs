@@ -176,6 +176,8 @@ namespace Tactiqon.Application.Competitions
         public bool IsReadyToFinalize =>
             !_seasonFinalized &&
             _deferredManagedRound == null &&
+            _playedWorldRounds.Count == 35 &&
+            Enumerable.Range(1, 35).All(round => _playedWorldRounds.Contains(round)) &&
             _leagues.Values.All(league => league.IsComplete) &&
             _academyCompetitions.Leagues.Values.All(league => league.IsComplete) &&
             _bTeamCompetitions.IsComplete &&
@@ -214,6 +216,9 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("This competition season has already been finalized.");
             if (_deferredManagedRound != null)
                 throw new InvalidOperationException("A deferred managed match must be completed before the season can be finalized.");
+            if (_playedWorldRounds.Count != 35 ||
+                Enumerable.Range(1, 35).Any(round => !_playedWorldRounds.Contains(round)))
+                throw new InvalidOperationException("All 35 world calendar rounds must be completed before the career season can close.");
             if (_leagues.Values.Any(league => !league.IsComplete))
                 throw new InvalidOperationException("Every senior league fixture must be completed before promotion and relegation.");
             if (_academyCompetitions.Leagues.Values.Any(league => !league.IsComplete))
