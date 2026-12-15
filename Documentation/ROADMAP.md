@@ -25,6 +25,12 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - Display a club dashboard and squad.
 - Support formation selection and a basic tactical setup.
 - Advance a calendar and process a small league schedule.
+- [x] Start a career by selecting a club from the generated five-country world.
+- [x] Advance the complete 35-week world calendar across senior, academy, reserve and cup/continental competitions.
+- [x] Complete a coordinated season transition: player development, ageing, retirement, promotion/relegation, next-season schedules and career date.
+- [x] Save and resume the full career, including competition state, transfer activity and an in-progress live match.
+- [x] Autosave after calendar actions and managed match full-time.
+- [ ] Confirm the complete career flow with local Unity Core Validation and an Android playtest.
 
 ## Phase 3 — Match simulation
 - Implement match state, events and player performance.
