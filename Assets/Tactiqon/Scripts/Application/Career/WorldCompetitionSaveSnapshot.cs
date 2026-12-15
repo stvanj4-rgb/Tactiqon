@@ -801,23 +801,43 @@ namespace Tactiqon.Application.Career
                     if (!clubIds.Add(entry.ClubId))
                         throw new FormatException("Saved league table contains duplicate clubs.");
                 }
-                if (Fixtures.Length != clubIds.Count * (clubIds.Count - 1))
+                if (clubIds.Count % 2 != 0 ||
+                    Fixtures.Length != clubIds.Count * (clubIds.Count - 1))
                     throw new FormatException("Saved league schedule does not contain a complete double round-robin.");
+                int expectedRounds = (clubIds.Count - 1) * 2;
+                int fixturesPerRound = clubIds.Count / 2;
                 var pairings = new HashSet<string>(StringComparer.Ordinal);
                 var homeCounts = clubIds.ToDictionary(id => id, id => 0, StringComparer.Ordinal);
                 var awayCounts = clubIds.ToDictionary(id => id, id => 0, StringComparer.Ordinal);
+                var roundTeams = new Dictionary<int, HashSet<string>>();
+                var roundFixtureCounts = new Dictionary<int, int>();
                 foreach (FixtureData fixture in Fixtures)
                 {
                     if (fixture == null) throw new FormatException("Saved schedule contains an empty fixture.");
                     fixture.Validate(clubIds);
+                    if (fixture.Round > expectedRounds || fixture.Matchday != fixture.Round)
+                        throw new FormatException("Saved league fixture is outside the season calendar or has a mismatched matchday.");
                     if (!pairings.Add(fixture.HomeClubId + "|" + fixture.AwayClubId))
                         throw new FormatException("Saved schedule contains a duplicate home-away pairing.");
                     homeCounts[fixture.HomeClubId]++;
                     awayCounts[fixture.AwayClubId]++;
+                    if (!roundTeams.TryGetValue(fixture.Round, out HashSet<string> teams))
+                    {
+                        teams = new HashSet<string>(StringComparer.Ordinal);
+                        roundTeams.Add(fixture.Round, teams);
+                        roundFixtureCounts.Add(fixture.Round, 0);
+                    }
+                    if (!teams.Add(fixture.HomeClubId) || !teams.Add(fixture.AwayClubId))
+                        throw new FormatException("A club appears more than once in the same saved league round.");
+                    roundFixtureCounts[fixture.Round]++;
                 }
                 foreach (string clubId in clubIds)
                     if (homeCounts[clubId] != clubIds.Count - 1 || awayCounts[clubId] != clubIds.Count - 1)
                         throw new FormatException("Saved schedule does not give every club balanced home and away fixtures.");
+                for (int round = 1; round <= expectedRounds; round++)
+                    if (!roundFixtureCounts.TryGetValue(round, out int count) || count != fixturesPerRound ||
+                        roundTeams[round].Count != clubIds.Count)
+                        throw new FormatException("Saved league round does not contain one fixture for every club.");
                 var indexes = new HashSet<int>();
                 foreach (MatchResultData result in Results)
                 {
