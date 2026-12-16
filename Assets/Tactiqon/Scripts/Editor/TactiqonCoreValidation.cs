@@ -4944,7 +4944,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261243);
             Club originalSeller = world.Clubs["valtorra_t1_c01"];
             Club currentOwner = world.Clubs["castelia_t1_c01"];
-            Club nextBuyer = world.Clubs["germinia_t1_c01"];
+            Club nextBuyer = world.Clubs["germinie_t1_c01"];
             Player player = originalSeller.Squad[0];
             DateTime transferDate = new DateTime(2026, 7, 15);
             TransferMarket market = TransferMarket.ForWorld(world);
@@ -4974,11 +4974,14 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld restoredWorld = FootballWorldSaveSnapshot.FromJson(
                 FootballWorldSaveSnapshot.Capture(world).ToJson()).RestoreWorld();
             Player restoredPlayer = restoredWorld.Players[player.Id];
+            TransferMarket restoredMarket = snapshot.Restore(restoredWorld);
             Require(restoredPlayer.TransferHistory.Count == 2 &&
                     restoredPlayer.TransferHistory[0].SellOnPercentage == 15 &&
                     restoredPlayer.TransferHistory[1].FromClubId == currentOwner.Id &&
-                    restoredPlayer.TransferHistory[1].ToClubId == nextBuyer.Id,
-                "Sell-on clauses and completed transfer history must remain available after the world is saved and restored.");
+                    restoredPlayer.TransferHistory[1].ToClubId == nextBuyer.Id &&
+                    restoredMarket.Offers.Count == 2 &&
+                    restoredWorld.Clubs[originalSeller.Id].Finances.Balance == originalSeller.Finances.Balance,
+                "Sell-on clauses, completed transfer records, offers and financial settlements must remain available after a full career save/load.");
         }
 
         private static void ValidatePlayerLoans()
