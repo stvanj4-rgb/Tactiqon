@@ -168,11 +168,11 @@ namespace Tactiqon.Presentation.UI
             nav.style.paddingLeft = 4;
             nav.style.paddingRight = 4;
             nav.style.backgroundColor = TactiqonUiTheme.Surface;
-            AddNavButton(nav, "Domů", TactiqonScreen.Home);
-            AddNavButton(nav, "Tým", TactiqonScreen.Squad);
-            AddNavButton(nav, "Zápasy", TactiqonScreen.Matches);
-            AddNavButton(nav, "Trh", TactiqonScreen.Transfers);
-            AddNavButton(nav, "Více", TactiqonScreen.Departments);
+            AddNavButton(nav, "⌂\nDomů", TactiqonScreen.Home);
+            AddNavButton(nav, "♟\nTým", TactiqonScreen.Squad);
+            AddNavButton(nav, "◷\nZápasy", TactiqonScreen.Matches);
+            AddNavButton(nav, "⇄\nTrh", TactiqonScreen.Transfers);
+            AddNavButton(nav, "☰\nVíce", TactiqonScreen.Departments);
             _navigation = nav;
             _navigation.style.display = DisplayStyle.None;
             _root.Add(_navigation);
@@ -380,6 +380,7 @@ namespace Tactiqon.Presentation.UI
             button.style.paddingLeft = 3;
             button.style.paddingRight = 3;
             button.style.fontSize = 12;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
             button.style.whiteSpace = WhiteSpace.Normal;
             button.style.color = TactiqonUiTheme.Text;
             button.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
