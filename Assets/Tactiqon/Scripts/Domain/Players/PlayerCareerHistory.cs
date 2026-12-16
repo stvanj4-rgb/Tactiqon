@@ -17,6 +17,25 @@ namespace Tactiqon.Domain.Players
 
         public IReadOnlyCollection<PlayerSeasonStatistics> Seasons => _seasons.Values.ToList().AsReadOnly();
         public IReadOnlyList<PlayerCareerMatchRecord> MatchRecords => _matchRecords.AsReadOnly();
+        /// <summary>Recency-weighted average rating across the player's last five actual appearances.</summary>
+        public decimal RecentFormRating
+        {
+            get
+            {
+                if (_matchRecords.Count == 0) return 0m;
+                PlayerCareerMatchRecord[] recent = _matchRecords.Skip(Math.Max(0, _matchRecords.Count - 5)).ToArray();
+                decimal weightedTotal = 0m;
+                int totalWeight = 0;
+                for (int i = 0; i < recent.Length; i++)
+                {
+                    int weight = i + 1;
+                    weightedTotal += recent[i].Contribution.Rating * weight;
+                    totalWeight += weight;
+                }
+                return decimal.Round(weightedTotal / totalWeight, 2, MidpointRounding.AwayFromZero);
+            }
+        }
+        public int RecentFormMatchCount => Math.Min(5, _matchRecords.Count);
 
         public int MatchesPlayed => _seasons.Values.Sum(season => season.MatchesPlayed);
         public int MinutesPlayed => _seasons.Values.Sum(season => season.MinutesPlayed);
