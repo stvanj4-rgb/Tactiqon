@@ -43,6 +43,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Preserve individual shots, key passes and tackles in per-match, seasonal and lifetime player career statistics, including save/load and legacy compatibility.
 - [x] Add career leaderboards for total shots, key-pass creators and outfield defensive tackles, including retired players.
 - [x] Enrich scouting reports with captured career production and recent form; persist the report snapshot and use its performance evidence in scouting-based transfer valuations.
+- [x] Include recent form and position-specific career production in AI recruitment interest, covering attackers, midfield creators, defenders and goalkeepers.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
