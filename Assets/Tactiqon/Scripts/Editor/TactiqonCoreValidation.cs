@@ -3384,6 +3384,22 @@ namespace Tactiqon.Editor
                     MatchFormation.Create442().OutfieldPlayers == 10 && MatchFormation.Create352().OutfieldPlayers == 10,
                 "Every supplied formation must contain ten outfield players.");
 
+            MatchLineup cueHomeLineup = MatchSquadAnalyzer.CreateLineup(home,
+                MatchSquadAnalyzer.RecommendFirstTeam(home, formation));
+            MatchLineup cueAwayLineup = MatchSquadAnalyzer.CreateLineup(away,
+                MatchSquadAnalyzer.RecommendFirstTeam(away, formation));
+            MatchPitchFrame decisiveCueFrame = MatchPitchProjector.CreateFrame(
+                cueHomeLineup, cueAwayLineup, 12,
+                new[]
+                {
+                    new MatchEvent(12, MatchEventType.Goal, home.Id, "Goal scored"),
+                    new MatchEvent(12, MatchEventType.PossessionChange, away.Id, "Possession changes")
+                },
+                null, null, home.Id, away.Id);
+            Require(decisiveCueFrame.HighlightedEvent == MatchEventType.Goal &&
+                    decisiveCueFrame.HighlightedEventMinute == 12,
+                "A goal highlight must take priority over a same-minute possession change so the camera can present the decisive event.");
+
             Club importanceTestClub = world.Clubs["germinie_t1_c01"];
             Player lessFitPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
             Player fresherPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[1];
