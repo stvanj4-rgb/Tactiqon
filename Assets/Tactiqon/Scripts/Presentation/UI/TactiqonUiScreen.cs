@@ -1684,6 +1684,16 @@ namespace Tactiqon.Presentation.UI
                         ? " • Analytik: " + report.AnalystQuality + " kvality"
                         : " • bez kontroly analytika") +
                     " • " + report.ReportDate.ToString("dd.MM.yyyy")));
+                reportRow.Add(TactiqonUiTheme.MutedLabel("Kariérní výkony: " +
+                    report.CareerAppearances + " záp. • " + report.CareerGoals + " G • " +
+                    report.CareerAssists + " A • " + report.CareerShots + " střel"));
+                reportRow.Add(TactiqonUiTheme.MutedLabel("Produktivita: " +
+                    report.CareerGoalContributions + " G+A • " + report.CareerKeyPasses +
+                    " klíč. přihrávek • " + report.CareerTackles + " zákroků"));
+                reportRow.Add(TactiqonUiTheme.MutedLabel("Průměrná známka: " +
+                    report.CareerAverageRating.ToString("0.00") + " • aktuální forma: " +
+                    report.RecentFormRating.ToString("0.00") + " (" +
+                    report.RecentFormMatchCount + " posledních zápasů)"));
                 reportsCard.Add(reportRow);
             }
             page.Add(reportsCard);
