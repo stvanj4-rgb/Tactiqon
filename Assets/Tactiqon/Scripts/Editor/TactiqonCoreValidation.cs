@@ -4286,14 +4286,16 @@ namespace Tactiqon.Editor
             DateTime firstDate = new DateTime(2026, 8, 1);
             int moraleBefore = club.Dynamics.TeamMorale;
             int trustBefore = club.Dynamics.ManagementTrust;
+            int supporterMoodBefore = club.Commercial.Supporters.Mood;
 
             Require(club.Media.CanHoldConference(firstDate),
                 "A new club must be able to hold its first press conference.");
             PressConferenceRecord first = club.Media.HoldConference(firstDate,
-                PressConferenceApproach.BackTheSquad, club.Dynamics);
+                PressConferenceApproach.BackTheSquad, club.Dynamics, club.Commercial.Supporters);
             Require(first.ReputationAfter == first.ReputationBefore + 2 &&
                     first.TeamMoraleAfter == Math.Min(100, moraleBefore + 3) &&
                     first.ManagementTrustAfter == Math.Min(100, trustBefore + 2) &&
+                    first.SupporterMoodAfter == Math.Min(100, supporterMoodBefore + 1) &&
                     club.Media.History.Count == 1,
                 "Backing the squad at a press conference must improve media standing, team morale and management trust.");
 
@@ -4303,7 +4305,7 @@ namespace Tactiqon.Editor
             try
             {
                 club.Media.HoldConference(firstDate.AddDays(6),
-                    PressConferenceApproach.DemandReaction, club.Dynamics);
+                    PressConferenceApproach.DemandReaction, club.Dynamics, club.Commercial.Supporters);
             }
             catch (InvalidOperationException) { cooldownRejected = true; }
             Require(cooldownRejected && club.Media.History.Count == 1 &&
@@ -4313,7 +4315,9 @@ namespace Tactiqon.Editor
             Require(club.Media.CanHoldConference(firstDate.AddDays(7)),
                 "A club must be able to hold another press conference after seven days.");
             club.Media.HoldConference(firstDate.AddDays(7),
-                PressConferenceApproach.PraiseSupporters, club.Dynamics);
+                PressConferenceApproach.PraiseSupporters, club.Dynamics, club.Commercial.Supporters);
+            Require(club.Commercial.Supporters.Mood >= supporterMoodBefore + 4,
+                "Praising supporters must improve their actual sentiment, not only media reputation.");
             Require(club.Media.History.Count == 2 &&
                     club.Media.History[1].Date == firstDate.AddDays(7) &&
                     club.Media.Reputation == 54,
