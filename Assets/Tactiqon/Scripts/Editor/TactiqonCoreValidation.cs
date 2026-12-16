@@ -2795,7 +2795,7 @@ namespace Tactiqon.Editor
             Player lessFitPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
             Player fresherPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[1];
             lessFitPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 10),
-                90, 85, 30, false, 0);
+                90, 85, 50, false, 0);
             MatchSquadRecommendation routineFixture =
                 MatchSquadAnalyzer.RecommendFirstTeam(importanceTestClub, formation, 9, 0);
             MatchSquadRecommendation decisiveFixture =
