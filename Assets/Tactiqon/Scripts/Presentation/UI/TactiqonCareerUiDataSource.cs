@@ -226,10 +226,17 @@ namespace Tactiqon.Presentation.UI
                 bool hasPlayedMatches = false;
                 for (int i = 0; i < standings.Count; i++)
                 {
-                    if (standings[i].Played > 0) hasPlayedMatches = true;
-                    if (standings[i].ClubId == _club.Id)
-                        return hasPlayedMatches ? i + 1 : 0;
+                    if (standings[i].Played > 0)
+                    {
+                        hasPlayedMatches = true;
+                        break;
+                    }
                 }
+                if (!hasPlayedMatches) return 0;
+
+                for (int i = 0; i < standings.Count; i++)
+                    if (standings[i].ClubId == _club.Id)
+                        return i + 1;
                 return 0;
             }
         }
