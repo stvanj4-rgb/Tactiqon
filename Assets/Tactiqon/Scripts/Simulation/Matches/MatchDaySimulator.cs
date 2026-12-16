@@ -352,7 +352,9 @@ namespace Tactiqon.Simulation.Matches
                 double chemistryFactor = attacking.Club.Dynamics.Chemistry / 1000.0;
                 double widthFactor = (attacking.Tactics.Width - 50) * 0.0005 *
                     (1.0 + attacking.WideThreatCount * 0.08);
-                double chance = Clamp(0.16 + attacking.Tactics.Tempo * 0.0008 +
+                // The three-world batch showed consistently low shot volume. Raise the
+                // chance-creation baseline modestly while preserving tactical and quality modifiers.
+                double chance = Clamp(0.21 + attacking.Tactics.Tempo * 0.0008 +
                     attacking.Tactics.Mentality * 0.00045 + chanceQuality +
                     chemistryFactor + widthFactor + (moraleFactor - 1.0) * 0.20, 0.10, 0.38);
 
@@ -383,7 +385,9 @@ namespace Tactiqon.Simulation.Matches
                             attacking.GetShootingQuality(shooter) +
                             shooter.MentalAttributes.Composure * 0.10 +
                             shooter.MentalAttributes.Decisions * 0.05;
-                        double scoringChance = Clamp(0.24 +
+                        // Slightly improve on-target conversion as well; player/keeper quality
+                        // remains influential and the existing upper/lower bounds still apply.
+                        double scoringChance = Clamp(0.27 +
                             (shooterQuality - keeperQuality) * 0.003 +
                             (attacking.AverageAttack - defending.AverageDefence) * 0.0012,
                             0.08, 0.42);
