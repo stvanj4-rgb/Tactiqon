@@ -901,6 +901,17 @@ namespace Tactiqon.Presentation.UI
                     data.MatchPlaybackIsHalfTime ? "POLOČAS" : data.MatchPlaybackMinute + ". MINUTA";
                 phaseLabel = TactiqonUiTheme.MutedLabel(phase + "  •  " + data.MatchPlaybackMinute + " / 90");
                 match.Add(phaseLabel);
+
+                MatchEvent latestCommentary = data.MatchPlaybackEvents.LastOrDefault();
+                Label commentaryLabel = TactiqonUiTheme.MutedLabel(latestCommentary == null
+                    ? "Komentář čeká na první událost."
+                    : latestCommentary.Minute + "'  •  " + latestCommentary.Description);
+                commentaryLabel.style.whiteSpace = WhiteSpace.Normal;
+                commentaryLabel.style.marginTop = 4;
+                commentaryLabel.style.marginBottom = 8;
+                commentaryLabel.style.color = TactiqonUiTheme.Text;
+                match.Add(commentaryLabel);
+
                 match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
                     data.LastMatchdayMatchCount));
 
@@ -1220,6 +1231,10 @@ namespace Tactiqon.Presentation.UI
                         if (data.MatchPlaybackEvents.Count != displayedEventCount)
                         {
                             displayedEventCount = data.MatchPlaybackEvents.Count;
+                            MatchEvent latestEvent = data.MatchPlaybackEvents.LastOrDefault();
+                            commentaryLabel.text = latestEvent == null
+                                ? "Komentář čeká na první událost."
+                                : latestEvent.Minute + "'  •  " + latestEvent.Description;
                             timeline.Clear();
                             timeline.Add(TactiqonUiTheme.Heading("Časová osa utkání", 17));
                             foreach (MatchEvent item in data.MatchPlaybackEvents.Reverse().Take(10))
