@@ -2813,6 +2813,27 @@ namespace Tactiqon.Editor
             catch (ArgumentOutOfRangeException) { invalidMatchImportanceRejected = true; }
             Require(invalidMatchImportanceRejected,
                 "Squad recommendation must reject match importance outside the 0-100 range.");
+
+            var importanceLeague = new LeagueSeason("importance_context_validation",
+                new[] { "importance_a", "importance_b", "importance_c", "importance_d",
+                    "importance_e", "importance_f", "importance_g", "importance_h" });
+            for (int i = 0; i < 5; i++)
+            {
+                importanceLeague.Table.RecordMatch("importance_a", "importance_c", 1, 0);
+                importanceLeague.Table.RecordMatch("importance_b", "importance_d", 1, 0);
+            }
+            LeagueFixture earlyTitleFixture = importanceLeague.Fixtures.First(item =>
+                item.HomeClubId == "importance_a" && item.AwayClubId == "importance_b");
+            LeagueFixture lateTitleFixture = importanceLeague.Fixtures
+                .Where(item => item.HomeClubId == "importance_a" && item.AwayClubId == "importance_b")
+                .OrderByDescending(item => item.Round).First();
+            int earlyTitleImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
+                importanceLeague, earlyTitleFixture, "importance_a");
+            int lateTitleImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
+                importanceLeague, lateTitleFixture, "importance_a");
+            Require(lateTitleImportance > earlyTitleImportance &&
+                    lateTitleImportance >= 80 && lateTitleImportance <= 90,
+                "A late-season fixture between close title contenders must receive greater importance than the same fixture early in the season.");
             MatchSquadRecommendation homeRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(home, formation);
             MatchSquadRecommendation awayRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(away, MatchFormation.Create4231());
             Require(homeRecommendation.StartingEleven.Count == 11 && homeRecommendation.Bench.Count == 9 &&
