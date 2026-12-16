@@ -25,10 +25,11 @@ namespace Tactiqon.Domain.Players
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             PlayerDevelopmentProfile potential = player.DevelopmentProfile;
-            var attributes = new PlayerAttributes(
+            var categoryTargets = new PlayerAttributes(
                 potential.PacePotential, potential.ShootingPotential, potential.PassingPotential,
                 potential.TechniquePotential, potential.DefendingPotential,
                 potential.PhysicalPotential, potential.StaminaPotential);
+            PlayerAttributes attributes = player.Attributes.ApplyCategoryChanges(categoryTargets);
             return GetPositionRating(attributes, player.MentalAttributes, player.PrimaryPosition);
         }
 
