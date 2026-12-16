@@ -21,11 +21,16 @@ namespace Tactiqon.Domain.Players
         public void ApplyMatch(DateTime matchDate, int minutes, int intensity, int fitnessCost, bool injured, int injuryDays)
         {
             Fitness = Clamp(Fitness - fitnessCost, 0, 100);
-            MatchSharpness = Clamp(MatchSharpness + Math.Max(2, minutes / 12), 0, 100);
-            MatchesPlayed++;
-            MinutesPlayed += minutes;
+            // A matchday record is not an appearance: unused substitutes must not
+            // gain sharpness or inflate their personal appearances counter.
+            if (minutes > 0)
+            {
+                MatchSharpness = Clamp(MatchSharpness + Math.Max(2, minutes / 12), 0, 100);
+                MatchesPlayed++;
+                MinutesPlayed += minutes;
+                LastAppearanceDate = matchDate.Date;
+            }
             LastMatchDate = matchDate.Date;
-            if (minutes > 0) LastAppearanceDate = matchDate.Date;
             if (injured)
             {
                 InjuryDaysRemaining = Math.Max(InjuryDaysRemaining, injuryDays);
