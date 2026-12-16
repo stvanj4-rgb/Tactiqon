@@ -2051,7 +2051,8 @@ namespace Tactiqon.Presentation.UI
                     history.Add(TactiqonUiTheme.MutedLabel("Mediální reputace " +
                         Signed(record.ReputationAfter - record.ReputationBefore) +
                         " • morálka " + Signed(record.TeamMoraleAfter - record.TeamMoraleBefore) +
-                        " • důvěra vedení " + Signed(record.ManagementTrustAfter - record.ManagementTrustBefore)));
+                        " • důvěra vedení " + Signed(record.ManagementTrustAfter - record.ManagementTrustBefore) +
+                        " • nálada fanoušků " + Signed(record.SupporterMoodAfter - record.SupporterMoodBefore)));
                 }
             page.Add(history);
             page.Add(TactiqonUiTheme.ActionButton("Zpět do oddělení", () => navigate(TactiqonScreen.Departments)));
