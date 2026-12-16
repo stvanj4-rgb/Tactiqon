@@ -512,7 +512,7 @@ namespace Tactiqon.Application.Transfers
         private static long CalculateMarketValue(Player player, DateTime valuationDate,
             int ability, int potential, decimal? assessedAverageRating = null,
             int assessedAppearances = -1, decimal? assessedRecentFormRating = null,
-            int assessedRecentFormMatches = 0)
+            int assessedRecentFormMatches = -1)
         {
             double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
                 player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
