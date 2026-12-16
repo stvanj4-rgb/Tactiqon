@@ -2325,10 +2325,16 @@ namespace Tactiqon.Editor
             shortRestPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 17), 0, 50, 0, false, 0);
             Require(shortRestPlayer.Condition.LastAppearanceDate == new DateTime(2026, 8, 15),
                 "A zero-minute substitute appearance must not overwrite the date of the player's last actual appearance.");
+            int fullyRestedRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(
+                shortRestPlayer, 90, 85, int.MaxValue);
             int shortRestRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(
                 shortRestPlayer, 90, 85, 3);
-            Require(shortRestRisk > baselineRisk,
-                "A player returning after only three days must carry greater injury exposure than a fully rested player.");
+            Require(shortRestRisk > fullyRestedRisk,
+                "A player returning after only three days must carry greater injury exposure than the same fully rested player.");
+            PlayerMatchLoadReport shortRestReport = PlayerConditionEngine.ApplyMatch(shortRestPlayer,
+                new DateTime(2026, 8, 18), 90, 85, 99119);
+            Require(shortRestReport.InjuryRiskPercent == shortRestRisk,
+                "The actual match-load pipeline must apply the short-rest injury exposure calculated from the last real appearance.");
             Player restoredAppearancePlayer = PlayerSaveSnapshot.Capture(shortRestPlayer).RestorePlayer();
             Require(restoredAppearancePlayer.Condition.LastAppearanceDate ==
                     shortRestPlayer.Condition.LastAppearanceDate,
