@@ -80,7 +80,7 @@ namespace Tactiqon.Editor
                 ValidateClubFinancialForecast();
                 ValidateWorldCompetitionRound();
                 ValidateDeferredLiveWorldRound();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics, substitutions and individual instructions, 2D pitch presentation, live timeline and momentum, post-match debrief and balance analysis, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
+                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics, substitutions and individual instructions, multi-seed match balance analysis, 2D pitch presentation, event-focused match camera cues, live HUD commentary and timeline, momentum, post-match debrief, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
             {
