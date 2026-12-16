@@ -22,7 +22,7 @@ namespace Tactiqon.Simulation.Matches
             if (yellowCards > 2 || redCards > 1)
                 throw new ArgumentOutOfRangeException(nameof(yellowCards));
 
-            if (minutes == 0) return 6.0m;
+            if (minutes == 0) return 0m;
 
             string position = player.PrimaryPosition ?? string.Empty;
             bool goalkeeper = position.IndexOf("goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0 ||
