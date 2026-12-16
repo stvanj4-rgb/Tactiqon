@@ -2363,6 +2363,37 @@ namespace Tactiqon.Editor
             Require(ClubDailyProcessor.CalculateIndividualTrainingLoad(highStaminaPlayer, 70) >
                     ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 70),
                 "A player with exceptional stamina must be able to tolerate a slightly higher daily training load.");
+
+            Player congestedLoadPlayer = CreateValidationPlayer("congested_load_player", 24);
+            PlayerConditionEngine.ApplyMatch(congestedLoadPlayer,
+                new DateTime(2026, 8, 15), 90, 80, 99118);
+            int nextDayLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                congestedLoadPlayer, 70, new DateTime(2026, 8, 16));
+            int twoDayRestLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                congestedLoadPlayer, 70, new DateTime(2026, 8, 17));
+            int threeDayRestLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                congestedLoadPlayer, 70, new DateTime(2026, 8, 18));
+            int fourDayRestLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                congestedLoadPlayer, 70, new DateTime(2026, 8, 19));
+            int recoveredLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                congestedLoadPlayer, 70, new DateTime(2026, 8, 20));
+            Require(nextDayLoad < twoDayRestLoad && twoDayRestLoad < threeDayRestLoad &&
+                    threeDayRestLoad < fourDayRestLoad && fourDayRestLoad < recoveredLoad,
+                "Individual training must progressively return from recovery load to normal as the player gets further from their last appearance.");
+            Require(ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                    shortRestPlayer, 70, new DateTime(2026, 8, 18)) <
+                    ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                    shortRestPlayer, 70, new DateTime(2026, 8, 20)),
+                "A zero-minute matchday record must not reset the player's recovery window.");
+            bool invalidRecoveryDateRejected = false;
+            try
+            {
+                ClubDailyProcessor.CalculateIndividualTrainingLoad(congestedLoadPlayer, 70,
+                    new DateTime(2026, 8, 14));
+            }
+            catch (ArgumentOutOfRangeException) { invalidRecoveryDateRejected = true; }
+            Require(invalidRecoveryDateRejected,
+                "Daily training load must reject dates earlier than the player's last recorded appearance.");
             bool invalidDailyLoadRejected = false;
             try { ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 101); }
             catch (ArgumentOutOfRangeException) { invalidDailyLoadRejected = true; }
