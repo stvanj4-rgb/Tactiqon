@@ -2790,6 +2790,29 @@ namespace Tactiqon.Editor
             Require(formation.OutfieldPlayers == 10 && MatchFormation.Create4231().OutfieldPlayers == 10 &&
                     MatchFormation.Create442().OutfieldPlayers == 10 && MatchFormation.Create352().OutfieldPlayers == 10,
                 "Every supplied formation must contain ten outfield players.");
+
+            Club importanceTestClub = world.Clubs["germinie_t1_c01"];
+            Player lessFitPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
+            Player fresherPlayer = importanceTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[1];
+            lessFitPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 10),
+                90, 85, 30, false, 0);
+            MatchSquadRecommendation routineFixture =
+                MatchSquadAnalyzer.RecommendFirstTeam(importanceTestClub, formation, 9, 0);
+            MatchSquadRecommendation decisiveFixture =
+                MatchSquadAnalyzer.RecommendFirstTeam(importanceTestClub, formation, 9, 100);
+            int routineReadinessGap =
+                routineFixture.PlayerSuitability[fresherPlayer.Id] -
+                routineFixture.PlayerSuitability[lessFitPlayer.Id];
+            int decisiveReadinessGap =
+                decisiveFixture.PlayerSuitability[fresherPlayer.Id] -
+                decisiveFixture.PlayerSuitability[lessFitPlayer.Id];
+            Require(routineReadinessGap > decisiveReadinessGap,
+                "Routine fixtures must give more weight to freshness and rotation, while decisive fixtures must prioritize player quality without ignoring fitness.");
+            bool invalidMatchImportanceRejected = false;
+            try { MatchSquadAnalyzer.RecommendFirstTeam(importanceTestClub, formation, 9, 101); }
+            catch (ArgumentOutOfRangeException) { invalidMatchImportanceRejected = true; }
+            Require(invalidMatchImportanceRejected,
+                "Squad recommendation must reject match importance outside the 0-100 range.");
             MatchSquadRecommendation homeRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(home, formation);
             MatchSquadRecommendation awayRecommendation = MatchSquadAnalyzer.RecommendFirstTeam(away, MatchFormation.Create4231());
             Require(homeRecommendation.StartingEleven.Count == 11 && homeRecommendation.Bench.Count == 9 &&
