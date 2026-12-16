@@ -14,15 +14,16 @@ Install the modules from Unity Hub → Installs → the gear/menu beside Unity 6
 - `Assets/Tactiqon/Scenes/TactiqonBoot.unity` is the minimal startup scene.
 - `ProjectSettings/EditorBuildSettings.asset` registers it as the first enabled build scene.
 - The scene is intentionally minimal. `TactiqonUiBootstrap` creates the runtime UI after the scene loads.
-- `TactiqonAndroidBuildSetup.cs` adds three Unity Editor menu commands:
+- `TactiqonAndroidBuildSetup.cs` adds four Unity Editor menu commands:
   - `Tactiqon → Validate Build Configuration`
   - `Tactiqon → Prepare Android Build Settings`
   - `Tactiqon → Build Android Development APK...`
+  - `Tactiqon → Build Android Playtest APK (without Development Build)...`
 
 The Android setup command configures:
 - Application ID: `com.tactiqon.game`
 - Product name: `Tactiqon`
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Portrait orientation
 - Minimum Android API 26
 - ARM64 architecture
@@ -39,17 +40,23 @@ The Android setup command configures:
 6. Run **Tactiqon → Validate Build Configuration**. It checks the enabled boot scene, runtime theme and Input System package. It does not check whether Android SDK/NDK/JDK are installed.
 7. Run **Tactiqon → Run Core Validation** and wait for the final `[Tactiqon] Core validation passed.` message. If it fails, copy the complete first error and stack trace; do not proceed to APK build until it is fixed.
 
-## Build the first APK
+## Build an Android playtest APK
 
 1. Confirm Android Build Support, Android SDK & NDK Tools and OpenJDK are installed for this exact Unity editor version.
-2. In Unity, run **Tactiqon → Build Android Development APK...**.
-3. Choose an output path such as `Tactiqon-0.1.0-development.apk`.
+2. In Unity, run **Tactiqon → Build Android Playtest APK (without Development Build)...** for normal device testing. This uses `BuildOptions.None`, so it does not include Unity's Development Build features or its development-only console.
+3. Choose an output path such as `Tactiqon-0.1.1-playtest.apk`.
 4. Wait for the Android target switch and build to finish.
-5. A successful build logs `[Tactiqon] Android development APK built successfully` and reveals the output file.
+5. A successful build logs `[Tactiqon] Android playtest APK built successfully` and reveals the output file.
 6. Install the APK on an Android device. You can also use:
    ```bash
-   adb install -r Tactiqon-0.1.0-development.apk
+   adb install -r Tactiqon-0.1.1-playtest.apk
    ```
+
+Use **Build Android Development APK...** only when a Development Build is specifically needed. Its default filename is `Tactiqon-0.1.1-development.apk`.
+
+The runtime now opens a lightweight entry screen first. Choose **Continue Career** to load an existing save without generating and discarding a new world, or **New Career** to generate the five-country world on a background task.
+
+During playtesting, performance diagnostics are written to the Unity log. Look for `[Tactiqon][Performance]` messages for world generation, career loading/initialization, saves, screen builds, slow button actions, world matchday processing and live-match updates. These measurements help identify the remaining bottlenecks; they are not a substitute for profiling on the actual device.
 
 If the build command reports that it cannot switch to Android, open Unity Hub and install the missing Android modules. If IL2CPP reports an NDK/toolchain error, verify the Android SDK & NDK Tools module is installed for Unity 6000.7.0f1.
 
@@ -57,8 +64,8 @@ If the build command reports that it cannot switch to Android, open Unity Hub an
 
 Test this exact sequence and report any failure:
 
-1. Launch Tactiqon. The club-selection screen should appear.
-2. Select a club and start a new career.
+1. Launch Tactiqon. The lightweight entry screen should appear.
+2. Choose **New Career**, wait for the world-generation message to finish, then select a club and start the career.
 3. Open the squad and a player profile.
 4. Open Matches and start/manage the next fixture.
 5. Make one tactical change or substitution, then finish the match.
