@@ -41,6 +41,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Persist the active club's latest academy season report in full career saves and restore it when continuing a career.
 - [x] Calculate position-aware player match ratings from goals, assists, key passes, tackles, saves, clean sheets, goals conceded, cards and shot efficiency.
 - [x] Preserve individual shots, key passes and tackles in per-match, seasonal and lifetime player career statistics, including save/load and legacy compatibility.
+- [x] Add career leaderboards for total shots, key-pass creators and outfield defensive tackles, including retired players.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
