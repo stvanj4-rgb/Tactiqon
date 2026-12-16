@@ -559,6 +559,30 @@ namespace Tactiqon.Presentation.UI
             return true;
         }
 
+        public bool CanExtendPlayerLoan(string loanId, int additionalDays)
+        {
+            if (additionalDays < 1 || additionalDays > 180) return false;
+            LoanAgreement loan = _transferMarket.Loans.FirstOrDefault(item =>
+                item.Id == loanId && item.ParentClubId == _club.Id &&
+                item.Status == LoanAgreementStatus.Active);
+            if (loan == null || _career.CurrentDate.Date >= loan.EndDate.Date ||
+                !_world.Players.TryGetValue(loan.PlayerId, out Player player))
+                return false;
+            DateTime proposedEnd = loan.EndDate.AddDays(additionalDays);
+            return proposedEnd.Date <= loan.StartDate.AddDays(365).Date &&
+                proposedEnd.Date <= player.Contract.EndDate.Date;
+        }
+
+        public bool ExtendPlayerLoan(string loanId, int additionalDays)
+        {
+            if (!CanExtendPlayerLoan(loanId, additionalDays)) return false;
+            LoanAgreement loan = _transferMarket.Loans.First(item => item.Id == loanId);
+            _transferMarket.ExtendLoan(loanId, _career.CurrentDate,
+                loan.EndDate.AddDays(additionalDays));
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
         public bool RespondToTransferOffer(string offerId, bool accept)
         {
             TransferOffer offer = _transferMarket.Offers.FirstOrDefault(item =>
