@@ -44,16 +44,16 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Add career leaderboards for total shots, key-pass creators and outfield defensive tackles, including retired players.
 - [x] Enrich scouting reports with captured career production and recent form; persist the report snapshot and use its performance evidence in scouting-based transfer valuations.
 - [x] Include recent form and position-specific career production in AI recruitment interest, covering attackers, midfield creators, defenders and goalkeepers.
-- Add substitutions and in-match tactical changes.
-- Calculate match statistics and player ratings.
+- [x] Add substitutions and in-match tactical changes.
+- [x] Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
 - [x] Run and record the first user-confirmed 170-fixture balance sample (2026-12-16): 1.67 average total goals, 0.82 home / 0.85 away, 33.5% / 31.2% / 35.3% H/D/A, 27.6% both-teams-scoring, 0.0% 5+ goals, 14.8 shots, 43.9% shots on target and 70.2% pass accuracy; treat scoring frequency as a calibration signal, not a validation failure.
 - [x] Expand balance reporting with home/away scoring, goal difference, both-teams-scoring, scoreless and high-scoring rates, shot accuracy and passing efficiency.
 - [x] Test simulation independently of graphics.
 
 ## Phase 4 — Match presentation and interface
-- Add the first simple 2D match visualization.
-- Build the portrait mobile interface and touch interactions.
+- [x] Add the first simple 2D match visualization.
+- [x] Build the portrait mobile interface and touch interactions.
 - Add animated players and richer match presentation only after simulation is reliable.
 
 ## Phase 5 — Full football world
@@ -74,9 +74,9 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 **Implementation status:** Core world and competition systems are implemented and the user has confirmed that Unity Core Validation passes for the previous validated revision. A 100+ fixture match-balance harness is now implemented but awaits its first local Core Validation run and measured review. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
 
 ## Phase 6 — Club management depth
-- Add staff, finances, facilities, sponsors, supporters and media.
-- Add player personalities, morale, contracts, development and injuries.
-- Add long-term world evolution and career progression.
+- [x] Add staff, finances, facilities, sponsors and supporters.\n- [ ] Add a media and press-interaction system.
+- [x] Add player personalities, morale, contracts, development and injuries.
+- [x] Add long-term world evolution and career progression.
 
 ## Phase 7 — Accounts and cross-device services
 - Add optional account services and cloud synchronization.
