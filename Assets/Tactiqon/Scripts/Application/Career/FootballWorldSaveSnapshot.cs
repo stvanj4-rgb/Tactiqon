@@ -133,6 +133,7 @@ namespace Tactiqon.Application.Career
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
+                if (clubData.Media != null) clubData.Media.Restore(club.Media);
                 foreach (ClubData.ScoutingReportData report in clubData.ScoutingReports)
                     club.Scouting.RestoreReport(report.Restore());
                 foreach (ClubData.CompetitionSeasonData season in clubData.CompetitionSeasons)
@@ -317,6 +318,7 @@ namespace Tactiqon.Application.Career
             public StaffMemberData[] Staff;
             public ScoutingReportData[] ScoutingReports;
             public CommercialData Commercial;
+            public MediaData Media;
             public CompetitionSeasonData[] CompetitionSeasons;
             public string[] RecordedMatchIds;
             public static ClubData Capture(Club club) => new ClubData
@@ -339,6 +341,7 @@ namespace Tactiqon.Application.Career
                 Staff = club.Staff.Members.Select(StaffMemberData.Capture).ToArray(),
                 ScoutingReports = club.Scouting.Reports.Select(ScoutingReportData.Capture).ToArray(),
                 Commercial = CommercialData.Capture(club.Commercial),
+                Media = MediaData.Capture(club.Media),
                 CompetitionSeasons = club.CompetitionHistory.Seasons
                     .Select(CompetitionSeasonData.Capture).ToArray(),
                 RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
@@ -389,6 +392,7 @@ namespace Tactiqon.Application.Career
                 if (Staff == null || ScoutingReports == null || Commercial == null)
                     throw new FormatException("Club snapshot is missing staff, scouting or commercial data.");
                 Commercial.Validate();
+                if (Media != null) Media.Validate();
                 var staffIds = new HashSet<string>(StringComparer.Ordinal);
                 long staffWages = 0;
                 foreach (StaffMemberData member in Staff)
@@ -487,6 +491,75 @@ namespace Tactiqon.Application.Career
                     !rosterIds.Contains(FirstPlayerId) || !rosterIds.Contains(SecondPlayerId) ||
                     Affinity < -100 || Affinity > 100 || SharedAppearances < 0)
                     throw new FormatException("Saved player relationship data is invalid.");
+            }
+        }
+
+        [Serializable]
+        public sealed class MediaData
+        {
+            public int Reputation;
+            public PressConferenceData[] History;
+
+            public static MediaData Capture(ClubMediaRelations media) => new MediaData
+            {
+                Reputation = media.Reputation,
+                History = media.History.Select(PressConferenceData.Capture).ToArray()
+            };
+
+            public void Restore(ClubMediaRelations media)
+            {
+                media.RestoreState(Reputation, (History ?? Array.Empty<PressConferenceData>())
+                    .Select(item => item.Restore()));
+            }
+
+            public void Validate()
+            {
+                if (Reputation < 0 || Reputation > 100 || History == null || History.Length > 20)
+                    throw new FormatException("Saved club media relations are invalid.");
+                DateTime previous = DateTime.MinValue;
+                foreach (PressConferenceData item in History)
+                {
+                    if (item == null) throw new FormatException("Saved press-conference history contains an empty entry.");
+                    PressConferenceRecord record = item.Restore();
+                    if (record.Date < previous)
+                        throw new FormatException("Saved press-conference history is out of order.");
+                    previous = record.Date;
+                }
+                if (History.Length > 0 && History[History.Length - 1].ReputationAfter != Reputation)
+                    throw new FormatException("Saved media reputation does not match press-conference history.");
+            }
+        }
+
+        [Serializable]
+        public sealed class PressConferenceData
+        {
+            public string Date;
+            public int Approach, ReputationBefore, ReputationAfter;
+            public int TeamMoraleBefore, TeamMoraleAfter;
+            public int ManagementTrustBefore, ManagementTrustAfter;
+
+            public static PressConferenceData Capture(PressConferenceRecord record) =>
+                new PressConferenceData
+                {
+                    Date = record.Date.ToString("O", CultureInfo.InvariantCulture),
+                    Approach = (int)record.Approach,
+                    ReputationBefore = record.ReputationBefore,
+                    ReputationAfter = record.ReputationAfter,
+                    TeamMoraleBefore = record.TeamMoraleBefore,
+                    TeamMoraleAfter = record.TeamMoraleAfter,
+                    ManagementTrustBefore = record.ManagementTrustBefore,
+                    ManagementTrustAfter = record.ManagementTrustAfter
+                };
+
+            public PressConferenceRecord Restore()
+            {
+                DateTime date;
+                if (!DateTime.TryParse(Date, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out date))
+                    throw new FormatException("Saved press-conference date is invalid.");
+                return new PressConferenceRecord(date, (PressConferenceApproach)Approach,
+                    ReputationBefore, ReputationAfter, TeamMoraleBefore, TeamMoraleAfter,
+                    ManagementTrustBefore, ManagementTrustAfter);
             }
         }
 
