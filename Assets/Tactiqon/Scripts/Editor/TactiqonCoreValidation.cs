@@ -2223,6 +2223,13 @@ namespace Tactiqon.Editor
                 veteranReport, new DateTime(2026, 12, 13));
             Require(valueAtReportDate == valueFromHistoricalReport,
                 "A scouting-based transfer valuation must use the performance evidence captured in the report, not newer career statistics.");
+            ScoutingReport refreshedReport = club.Scouting.Scout(target, veteranScout,
+                new DateTime(2026, 12, 14));
+            long refreshedScoutedValue = TransferMarket.EstimateScoutedMarketValue(target,
+                refreshedReport, new DateTime(2026, 12, 14));
+            Require(refreshedReport.RecentFormRating < veteranReport.RecentFormRating &&
+                    refreshedScoutedValue < valueAtReportDate,
+                "A refreshed scouting report with sharply declining recent form must reduce the performance-based transfer valuation.");
 
             DateTime reportDate = veteranReport.ReportDate;
             int freshAbilityWidth = veteranReport.EstimatedAbilityMax - veteranReport.EstimatedAbilityMin;
