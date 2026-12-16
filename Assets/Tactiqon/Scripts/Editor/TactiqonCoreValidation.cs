@@ -2315,8 +2315,9 @@ namespace Tactiqon.Editor
             Require(PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 0, 100) == 0 &&
                     PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 100) >= baselineRisk,
                 "Injury risk must be zero without minutes and must not fall when match intensity rises.");
-            Require(PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 85) ==
-                    PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 85),
+            int repeatedBaselineRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(
+                injuryRiskBaseline, 90, 85);
+            Require(repeatedBaselineRisk == baselineRisk,
                 "Injury risk estimation must be deterministic.");
             bool invalidInjuryExposureRejected = false;
             try { PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 131, 85); }
