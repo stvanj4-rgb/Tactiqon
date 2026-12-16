@@ -493,14 +493,16 @@ namespace Tactiqon.Presentation.UI
             return owner == null ? string.Empty : owner.Name;
         }
 
-        public bool MakeTransferOffer(string playerId, long addOnBonus = 0)
+        public bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0)
         {
             if (addOnBonus < 0) throw new ArgumentOutOfRangeException(nameof(addOnBonus));
+            if (sellOnPercentage < 0 || sellOnPercentage > 100)
+                throw new ArgumentOutOfRangeException(nameof(sellOnPercentage));
             Player player = _world.Players.TryGetValue(playerId, out Player found) ? found : null;
             if (player == null || string.IsNullOrEmpty(GetPlayerClubName(playerId))) return false;
             long fee = TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
             string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
-            _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate, 0, addOnBonus);
+            _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate, sellOnPercentage, addOnBonus);
             CareerAdvanced?.Invoke();
             return true;
         }
