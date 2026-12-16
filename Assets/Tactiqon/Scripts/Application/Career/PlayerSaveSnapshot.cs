@@ -107,6 +107,24 @@ namespace Tactiqon.Application.Career
             if (snapshot.DevelopmentHistory == null)
                 snapshot.DevelopmentHistory = Array.Empty<DevelopmentHistoryData>();
 
+            // JsonUtility can turn null nested reference fields inside array elements
+            // into empty serializable objects. Older development-history entries
+            // legitimately omit both mental snapshots, so normalize that exact
+            // all-zero pair back to null before strict validation. A partially
+            // populated pair is deliberately left untouched and will still fail.
+            foreach (DevelopmentHistoryData record in snapshot.DevelopmentHistory)
+            {
+                if (record == null) continue;
+                if (record.PreviousMentalAttributes != null &&
+                    record.NewMentalAttributes != null &&
+                    record.PreviousMentalAttributes.IsUninitialized() &&
+                    record.NewMentalAttributes.IsUninitialized())
+                {
+                    record.PreviousMentalAttributes = null;
+                    record.NewMentalAttributes = null;
+                }
+            }
+
             snapshot.Validate();
             return snapshot;
         }
