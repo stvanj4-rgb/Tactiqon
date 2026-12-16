@@ -134,7 +134,31 @@ namespace Tactiqon.Simulation.Matches
                         MidpointRounding.AwayFromZero)));
             }
             return player.OverallRating + fitnessContribution +
-                sharpnessContribution + formContribution + (player.Condition.Morale - 50) / 25;
+                sharpnessContribution + formContribution +
+                GetDevelopmentOpportunityBonus(player, matchImportance) +
+                (player.Condition.Morale - 50) / 25;
+        }
+
+        /// <summary>
+        /// Gives promising, lightly-used young players a small selection tie-breaker.
+        /// The bonus is removed in decisive fixtures so development never outweighs
+        /// established quality when the result matters most.
+        /// </summary>
+        public static int GetDevelopmentOpportunityBonus(Player player, int matchImportance)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            ValidateMatchImportance(matchImportance);
+            if (player.Age > 22) return 0;
+
+            int potentialGap = player.PotentialOverallRating - player.OverallRating;
+            if (potentialGap < 4) return 0;
+
+            int potentialBonus = potentialGap >= 15 ? 2 : 1;
+            int ageBonus = player.Age <= 19 ? 1 : 0;
+            int limitedExperienceBonus = player.CareerHistory.MatchesPlayed <= 5 ? 1 : 0;
+            int opportunity = Math.Min(3,
+                potentialBonus + ageBonus + limitedExperienceBonus);
+            return (opportunity * (100 - matchImportance) + 50) / 100;
         }
 
         private static void ValidateMatchImportance(int matchImportance)
