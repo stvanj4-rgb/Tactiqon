@@ -38,6 +38,34 @@ namespace Tactiqon.Presentation.UI
             return Red;
         }
 
+        public static Label StatusChip(string value, Color color)
+        {
+            var chip = new Label(value);
+            chip.style.color = Text;
+            chip.style.backgroundColor = new Color(color.r * 0.30f, color.g * 0.30f, color.b * 0.30f, 1f);
+            chip.style.borderTopWidth = 1;
+            chip.style.borderBottomWidth = 1;
+            chip.style.borderLeftWidth = 1;
+            chip.style.borderRightWidth = 1;
+            chip.style.borderTopColor = color;
+            chip.style.borderBottomColor = color;
+            chip.style.borderLeftColor = color;
+            chip.style.borderRightColor = color;
+            chip.style.borderTopLeftRadius = 9;
+            chip.style.borderTopRightRadius = 9;
+            chip.style.borderBottomLeftRadius = 9;
+            chip.style.borderBottomRightRadius = 9;
+            chip.style.paddingLeft = 9;
+            chip.style.paddingRight = 9;
+            chip.style.paddingTop = 4;
+            chip.style.paddingBottom = 4;
+            chip.style.marginTop = 5;
+            chip.style.marginBottom = 5;
+            chip.style.unityFontStyleAndWeight = FontStyle.Bold;
+            chip.style.fontSize = 11;
+            return chip;
+        }
+
         public static void StyleMetric(VisualElement element)
         {
             element.style.backgroundColor = SurfaceRaised;
