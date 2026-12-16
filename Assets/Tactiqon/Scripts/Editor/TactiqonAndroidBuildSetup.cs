@@ -59,7 +59,7 @@ namespace Tactiqon.Editor
 
             PlayerSettings.companyName = "Tactiqon";
             PlayerSettings.productName = "Tactiqon";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.1.1";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ApplicationId);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
@@ -75,6 +75,17 @@ namespace Tactiqon.Editor
         [MenuItem("Tactiqon/Build Android Development APK...")]
         private static void BuildAndroidDevelopmentApk()
         {
+            BuildAndroidApk(true);
+        }
+
+        [MenuItem("Tactiqon/Build Android Playtest APK (without Development Build)...")]
+        private static void BuildAndroidPlaytestApk()
+        {
+            BuildAndroidApk(false);
+        }
+
+        private static void BuildAndroidApk(bool developmentBuild)
+        {
             PrepareAndroidBuildSettings();
             if (!ValidateBuildConfigurationInternal())
             {
@@ -86,7 +97,7 @@ namespace Tactiqon.Editor
             string outputPath = EditorUtility.SaveFilePanel(
                 "Save Tactiqon Android APK",
                 projectRoot,
-                "Tactiqon-0.1.0-development",
+                developmentBuild ? "Tactiqon-0.1.1-development" : "Tactiqon-0.1.1-playtest",
                 "apk");
             if (string.IsNullOrWhiteSpace(outputPath))
                 return;
@@ -115,14 +126,14 @@ namespace Tactiqon.Editor
                 scenes = scenes,
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
-                options = BuildOptions.Development
+                options = developmentBuild ? BuildOptions.Development : BuildOptions.None
             };
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result == BuildResult.Succeeded)
             {
-                Debug.Log("[Tactiqon] Android development APK built successfully: " + outputPath +
-                    " (" + report.summary.totalSize + " bytes).");
+                Debug.Log("[Tactiqon] Android " + (developmentBuild ? "development" : "playtest") +
+                    " APK built successfully: " + outputPath + " (" + report.summary.totalSize + " bytes).");
                 EditorUtility.RevealInFinder(outputPath);
             }
             else
