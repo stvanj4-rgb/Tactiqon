@@ -71,7 +71,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Preserve world, competition, match and player history in versioned save snapshots.
 - [x] Advance player development, ageing and retirement across club squads and the free-agent pool.
 
-**Implementation status:** Core world and competition systems are implemented and the user has confirmed that Unity Core Validation passes for the previous validated revision. A 100+ fixture match-balance harness is now implemented but awaits its first local Core Validation run and measured review. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
+**Implementation status:** Core world and competition systems are implemented. The user confirmed Unity Core Validation passed on 2026-12-16, including the 170-fixture match-balance batch (1.67 average goals; 33.5% / 31.2% / 35.3% H/D/A). The measured scoring frequency is recorded as a calibration signal; further tuning requires repeatable evidence across additional seeds. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
 
 ## Phase 6 — Club management depth
 - [x] Add staff, finances, facilities, sponsors and supporters.\n- [ ] Add a media and press-interaction system.
