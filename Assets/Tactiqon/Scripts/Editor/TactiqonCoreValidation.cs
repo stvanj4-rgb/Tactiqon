@@ -2822,11 +2822,12 @@ namespace Tactiqon.Editor
                 importanceLeague.Table.RecordMatch("importance_a", "importance_c", 1, 0);
                 importanceLeague.Table.RecordMatch("importance_b", "importance_d", 1, 0);
             }
-            LeagueFixture earlyTitleFixture = importanceLeague.Fixtures.First(item =>
-                item.HomeClubId == "importance_a" && item.AwayClubId == "importance_b");
-            LeagueFixture lateTitleFixture = importanceLeague.Fixtures
-                .Where(item => item.HomeClubId == "importance_a" && item.AwayClubId == "importance_b")
-                .OrderByDescending(item => item.Round).First();
+            List<LeagueFixture> titleFixtures = importanceLeague.Fixtures
+                .Where(item => (item.HomeClubId == "importance_a" && item.AwayClubId == "importance_b") ||
+                    (item.HomeClubId == "importance_b" && item.AwayClubId == "importance_a"))
+                .OrderBy(item => item.Round).ToList();
+            LeagueFixture earlyTitleFixture = titleFixtures.First();
+            LeagueFixture lateTitleFixture = titleFixtures.Last();
             int earlyTitleImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
                 importanceLeague, earlyTitleFixture, "importance_a");
             int lateTitleImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
