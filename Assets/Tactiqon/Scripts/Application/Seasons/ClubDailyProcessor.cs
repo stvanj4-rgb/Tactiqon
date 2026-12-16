@@ -26,7 +26,7 @@ namespace Tactiqon.Application.Seasons
             foreach (Player player in club.Squads.GetAllPlayers())
             {
                 bool wasInjured = player.Condition.IsInjured;
-                int individualLoad = CalculateIndividualTrainingLoad(player, trainingLoad);
+                int individualLoad = CalculateIndividualTrainingLoad(player, trainingLoad, date);
                 if (wasInjured || player.Condition.IsInRehabilitation)
                     individualLoad = Math.Min(individualLoad, 20);
                 PlayerConditionEngine.RecoverDay(player, individualLoad,
@@ -49,11 +49,42 @@ namespace Tactiqon.Application.Seasons
         /// </summary>
         public static int CalculateIndividualTrainingLoad(Player player, int baseTrainingLoad)
         {
+            return CalculateIndividualTrainingLoad(player, baseTrainingLoad, DateTime.MaxValue);
+        }
+
+        /// <summary>
+        /// Adjusts training load for physical readiness and the time elapsed since the
+        /// player's last real appearance. Recent match exposure automatically shifts
+        /// the next sessions toward recovery, even when current fitness has partly recovered.
+        /// </summary>
+        public static int CalculateIndividualTrainingLoad(Player player, int baseTrainingLoad,
+            DateTime date)
+        {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (baseTrainingLoad < 0 || baseTrainingLoad > 100)
                 throw new ArgumentOutOfRangeException(nameof(baseTrainingLoad));
+            if (date == DateTime.MaxValue)
+                return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad, 0);
+            if (player.Condition.LastAppearanceDate != DateTime.MinValue &&
+                date.Date < player.Condition.LastAppearanceDate.Date)
+                throw new ArgumentOutOfRangeException(nameof(date),
+                    "Training cannot be scheduled before the player's last recorded appearance.");
 
-            int adjustment = 0;
+            int daysSinceAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
+                ? int.MaxValue
+                : (date.Date - player.Condition.LastAppearanceDate.Date).Days;
+            int congestionAdjustment = daysSinceAppearance <= 1 ? -30 :
+                daysSinceAppearance == 2 ? -20 :
+                daysSinceAppearance == 3 ? -10 :
+                daysSinceAppearance == 4 ? -5 : 0;
+            return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad,
+                congestionAdjustment);
+        }
+
+        private static int CalculateReadinessAdjustedTrainingLoad(Player player,
+            int baseTrainingLoad, int congestionAdjustment)
+        {
+            int adjustment = congestionAdjustment;
             int fitness = player.Condition.Fitness;
             if (fitness < 35) adjustment -= 25;
             else if (fitness < 55) adjustment -= 15;
