@@ -155,9 +155,12 @@ namespace Tactiqon.Simulation.Matches
 
             int potentialBonus = potentialGap >= 15 ? 2 : 1;
             int ageBonus = player.Age <= 19 ? 1 : 0;
-            int limitedExperienceBonus = player.CareerHistory.MatchesPlayed <= 5 ? 1 : 0;
-            int opportunity = Math.Min(3,
-                potentialBonus + ageBonus + limitedExperienceBonus);
+            // Apply the experience reduction after the cap. Otherwise a very
+            // promising teenager can reach the three-point cap from potential
+            // and age alone, making regular first-team experience meaningless.
+            int opportunity = Math.Min(3, potentialBonus + ageBonus + 1);
+            if (player.CareerHistory.MatchesPlayed > 5)
+                opportunity = Math.Max(0, opportunity - 1);
             return (opportunity * (100 - matchImportance) + 50) / 100;
         }
 
