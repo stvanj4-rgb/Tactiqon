@@ -622,6 +622,12 @@ namespace Tactiqon.Presentation.UI
                 entry => entry.Value.ToString("0") + " zákroků", data, navigate);
             AddCareerPlayerRanking(page, "Brankáři • čistá konta", data.CareerTopCleanSheets,
                 entry => entry.Value.ToString("0") + " čistých kont", data, navigate);
+            AddCareerPlayerRanking(page, "Nejvíce střel", data.CareerTopShots,
+                entry => entry.Value.ToString("0") + " střel", data, navigate);
+            AddCareerPlayerRanking(page, "Nejlepší tvůrci hry • klíčové přihrávky", data.CareerTopKeyPasses,
+                entry => entry.Value.ToString("0") + " klíčových přihrávek", data, navigate);
+            AddCareerPlayerRanking(page, "Nejlepší obránci • obranné zákroky", data.CareerTopTackles,
+                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
             AddCareerPlayerRanking(page, "Nejlepší průměrné hodnocení", data.CareerTopRatedPlayers,
                 entry => entry.AverageRating.ToString("0.00") + " • " +
                     entry.Player.CareerHistory.MatchesPlayed + " záp.", data, navigate);
