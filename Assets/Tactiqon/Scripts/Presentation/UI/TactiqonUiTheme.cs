@@ -24,10 +24,10 @@ namespace Tactiqon.Presentation.UI
         {
             element.style.flexGrow = 1;
             element.style.backgroundColor = Background;
-            element.style.paddingLeft = 18;
-            element.style.paddingRight = 18;
-            element.style.paddingTop = 12;
-            element.style.paddingBottom = 18;
+            element.style.paddingLeft = 14;
+            element.style.paddingRight = 14;
+            element.style.paddingTop = 16;
+            element.style.paddingBottom = 24;
         }
 
         public static void StyleCard(VisualElement element, bool highlighted = false)
@@ -49,7 +49,7 @@ namespace Tactiqon.Presentation.UI
             element.style.paddingRight = 14;
             element.style.paddingTop = 13;
             element.style.paddingBottom = 13;
-            element.style.marginBottom = 10;
+            element.style.marginBottom = 12;\n            element.style.minWidth = 0;
         }
 
         public static Label Heading(string value, int size = 20)
@@ -73,7 +73,7 @@ namespace Tactiqon.Presentation.UI
         public static Button ActionButton(string value, System.Action action, bool primary = false)
         {
             var button = new Button(action) { text = value };
-            button.style.minHeight = 46;
+            button.style.minHeight = 52;\n            button.style.flexShrink = 0;
             button.style.paddingLeft = 14;
             button.style.paddingRight = 14;
             button.style.marginRight = 6;
@@ -85,7 +85,7 @@ namespace Tactiqon.Presentation.UI
             button.style.backgroundColor = primary ? Orange : SurfaceRaised;
             button.style.color = Text;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
-            button.style.fontSize = 13;
+            button.style.fontSize = 14;
             button.style.borderTopWidth = 0;
             button.style.borderBottomWidth = 0;
             button.style.borderLeftWidth = 0;
@@ -98,7 +98,7 @@ namespace Tactiqon.Presentation.UI
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
-            row.style.flexWrap = Wrap.Wrap;
+            row.style.flexWrap = Wrap.Wrap;\n            row.style.minWidth = 0;\n            row.style.marginBottom = 4;
             return row;
         }
     }
