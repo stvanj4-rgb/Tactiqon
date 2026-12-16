@@ -1346,10 +1346,10 @@ namespace Tactiqon.Editor
                     CreateValidationPlayer("congested_b_" + i, 18));
             DateTime firstTeamMatchDate = new DateTime(2026, 8, 10);
             for (int i = 0; i < 3; i++)
-                PlayerConditionEngine.ApplyMatch(congestedBClub.Squad[i],
-                    firstTeamMatchDate, 0, 70, 8820 + i);
-            PlayerConditionEngine.ApplyMatch(congestedBClub.Squad[3],
-                firstTeamMatchDate, 90, 85, 8823);
+                congestedBClub.Squad[i].Condition.ApplyMatch(
+                    firstTeamMatchDate, 0, 70, 0, false, 0);
+            congestedBClub.Squad[3].Condition.ApplyMatch(
+                firstTeamMatchDate, 90, 85, 10, false, 0);
             MatchSquadRecommendation congestedBRecommendation =
                 MatchSquadAnalyzer.RecommendBTeam(congestedBClub,
                     MatchFormation.Create433(), 9, new DateTime(2026, 8, 12));
