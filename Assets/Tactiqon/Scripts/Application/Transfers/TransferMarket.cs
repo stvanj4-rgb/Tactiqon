@@ -16,6 +16,8 @@ namespace Tactiqon.Application.Transfers
         private readonly GeneratedFootballWorld _world;
         private readonly Dictionary<string, TransferOffer> _offers = new Dictionary<string, TransferOffer>(StringComparer.Ordinal);
         private readonly HashSet<string> _completedTransfers = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<ContingentTransferPayment> _contingentPayments = new List<ContingentTransferPayment>();
+        public IReadOnlyList<ContingentTransferPayment> ContingentPayments => _contingentPayments.AsReadOnly();
         private readonly Dictionary<string, ClubTransferRelationship> _clubRelationships =
             new Dictionary<string, ClubTransferRelationship>(StringComparer.Ordinal);
         public IReadOnlyCollection<ClubTransferRelationship> ClubRelationships =>
@@ -177,6 +179,47 @@ namespace Tactiqon.Application.Transfers
             return relationship;
         }
 
+        public int ProcessContingentTransferPayments(DateTime date)
+        {
+            int paid = 0;
+            foreach (ContingentTransferPayment payment in _contingentPayments
+                .Where(item => item.Status == ContingentTransferPaymentStatus.Pending)
+                .OrderBy(item => item.TransferDate).ThenBy(item => item.Id, StringComparer.Ordinal).ToList())
+            {
+                if (!_world.Players.TryGetValue(payment.PlayerId, out Player player) ||
+                    date.Date < payment.TransferDate.Date ||
+                    !payment.IsDue(player.CareerHistory.MatchesPlayed))
+                    continue;
+                Club buyer = GetClub(payment.BuyingClubId);
+                Club seller = GetClub(payment.SellingClubId);
+                if (!buyer.Finances.CanAffordTransfer(payment.Amount)) continue;
+                string transactionId = "contingent_" + payment.Id;
+                buyer.Finances.Record(new FinancialTransaction(transactionId + "_out", date,
+                    FinancialTransactionType.TransferExpense, payment.Amount,
+                    "Appearance milestone transfer add-on: " + player.FullName));
+                seller.Finances.Record(new FinancialTransaction(transactionId + "_in", date,
+                    FinancialTransactionType.TransferIncome, payment.Amount,
+                    "Appearance milestone transfer add-on: " + player.FullName));
+                payment.MarkPaid();
+                paid++;
+            }
+            return paid;
+        }
+
+        public void RestoreContingentPayments(IEnumerable<ContingentTransferPayment> payments)
+        {
+            if (payments == null) throw new ArgumentNullException(nameof(payments));
+            var restored = payments.ToList();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ContingentTransferPayment payment in restored)
+                if (payment == null || !_world.Players.ContainsKey(payment.PlayerId) ||
+                    !_world.Clubs.ContainsKey(payment.BuyingClubId) ||
+                    !_world.Clubs.ContainsKey(payment.SellingClubId) || !ids.Add(payment.Id))
+                    throw new FormatException("Restored contingent transfer payments contain invalid or duplicate entries.");
+            _contingentPayments.Clear();
+            _contingentPayments.AddRange(restored);
+        }
+
         public void RestoreClubRelationships(IEnumerable<ClubTransferRelationship> relationships)
         {
             if (relationships == null) throw new ArgumentNullException(nameof(relationships));
@@ -263,6 +306,10 @@ namespace Tactiqon.Application.Transfers
             player.RecordTransfer(new PlayerTransferRecord(date, seller.Id, buyer.Id, offer.Fee, player.Contract.WeeklyWage,
                 offer.SellOnPercentage, offer.AddOnBonus));
             offer.Complete(); _completedTransfers.Add(offer.Id);
+            if (offer.AddOnBonus > 0)
+                _contingentPayments.Add(new ContingentTransferPayment(
+                    "addon_" + offer.Id, player.Id, buyer.Id, seller.Id, date,
+                    offer.AddOnBonus, player.CareerHistory.MatchesPlayed, 20));
             GetClubRelationship(offer.SellingClubId, offer.BuyingClubId).RecordTransferCompleted();
             RecalculateWages(buyer); RecalculateWages(seller);
         }
