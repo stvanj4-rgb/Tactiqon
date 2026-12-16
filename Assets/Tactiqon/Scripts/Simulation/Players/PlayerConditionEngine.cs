@@ -97,7 +97,8 @@ namespace Tactiqon.Simulation.Players
         }
 
         public static void RecoverDay(Player player, int trainingLoad, int medicalQuality,
-            int fitnessRecoveryBonus = 0, int injuryRecoveryBonus = 0)
+            int fitnessRecoveryBonus = 0, int injuryRecoveryBonus = 0,
+            DateTime? recoveryDate = null)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (trainingLoad < 0 || trainingLoad > 100) throw new ArgumentOutOfRangeException(nameof(trainingLoad));
@@ -108,9 +109,16 @@ namespace Tactiqon.Simulation.Players
 
             int ageRecoveryPenalty = Math.Max(0, player.Age - 30) / 10;
             int staminaRecoveryBonus = player.Attributes.Stamina / 50;
-            int daysSinceLastAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
-                ? int.MaxValue
-                : Math.Max(0, (DateTime.Today.Date - player.Condition.LastAppearanceDate.Date).Days);
+            int daysSinceLastAppearance = int.MaxValue;
+            if (recoveryDate.HasValue &&
+                player.Condition.LastAppearanceDate != DateTime.MinValue)
+            {
+                if (recoveryDate.Value.Date < player.Condition.LastAppearanceDate.Date)
+                    throw new ArgumentOutOfRangeException(nameof(recoveryDate),
+                        "Recovery cannot be processed before the player's last appearance.");
+                daysSinceLastAppearance = (recoveryDate.Value.Date -
+                    player.Condition.LastAppearanceDate.Date).Days;
+            }
             int matchRecoveryBonus = daysSinceLastAppearance <= 2 ? 4 :
                 daysSinceLastAppearance == 3 ? 2 :
                 daysSinceLastAppearance == 4 ? 1 : 0;
