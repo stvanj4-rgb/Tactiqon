@@ -815,12 +815,33 @@ namespace Tactiqon.Presentation.UI
             foreach (var entry in data.LeagueStandings.Take(16))
             {
                 var row = TactiqonUiTheme.Row();
-                var name = new Label(position + ".  " + data.GetClubName(entry.ClubId));
+                row.style.alignItems = Align.Center;
+                row.style.paddingTop = 7;
+                row.style.paddingBottom = 7;
+                row.style.borderBottomWidth = 1;
+                row.style.borderBottomColor = TactiqonUiTheme.Border;
+
+                var rank = new Label(position.ToString("00"));
+                rank.style.width = 32;
+                rank.style.unityFontStyleAndWeight = FontStyle.Bold;
+                rank.style.color = position <= 4 ? TactiqonUiTheme.Green : TactiqonUiTheme.Muted;
+                row.Add(rank);
+
+                var name = new Label(data.GetClubName(entry.ClubId));
                 name.style.flexGrow = 1;
+                name.style.minWidth = 0;
                 name.style.color = TactiqonUiTheme.Text;
-                var record = new Label(entry.Played + "   " + entry.Points + " b.");
-                record.style.color = TactiqonUiTheme.Orange;
+                name.style.whiteSpace = WhiteSpace.Normal;
                 row.Add(name);
+
+                var record = new VisualElement();
+                record.style.minWidth = 76;
+                record.style.alignItems = Align.FlexEnd;
+                var points = new Label(entry.Points + " b.");
+                points.style.color = TactiqonUiTheme.Orange;
+                points.style.unityFontStyleAndWeight = FontStyle.Bold;
+                record.Add(points);
+                record.Add(TactiqonUiTheme.MutedLabel(entry.Played + " odehráno", 10));
                 row.Add(record);
                 table.Add(row);
                 position++;
@@ -885,7 +906,27 @@ namespace Tactiqon.Presentation.UI
             {
                 var upcoming = Card(true);
                 upcoming.Add(TactiqonUiTheme.MutedLabel("NÁSLEDUJÍCÍ UTKÁNÍ"));
-                upcoming.Add(TactiqonUiTheme.Heading(data.ClubName + "  –  " + data.NextOpponent, 20));
+                var fixture = TactiqonUiTheme.Row();
+                fixture.style.alignItems = Align.Center;
+                fixture.style.justifyContent = Justify.SpaceBetween;
+                var homeName = TactiqonUiTheme.Heading(data.ClubName, 16);
+                homeName.style.flexGrow = 1;
+                homeName.style.minWidth = 0;
+                homeName.style.whiteSpace = WhiteSpace.Normal;
+                homeName.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var versus = TactiqonUiTheme.Heading("VS", 13);
+                versus.style.color = TactiqonUiTheme.Orange;
+                versus.style.marginLeft = 8;
+                versus.style.marginRight = 8;
+                var awayName = TactiqonUiTheme.Heading(data.NextOpponent, 16);
+                awayName.style.flexGrow = 1;
+                awayName.style.minWidth = 0;
+                awayName.style.whiteSpace = WhiteSpace.Normal;
+                awayName.style.unityTextAlign = TextAnchor.MiddleCenter;
+                fixture.Add(homeName);
+                fixture.Add(versus);
+                fixture.Add(awayName);
+                upcoming.Add(fixture);
                 upcoming.Add(TactiqonUiTheme.MutedLabel(data.NextMatchLabel));
                 if (data.HasNextMatchday)
                 {
@@ -2261,16 +2302,29 @@ namespace Tactiqon.Presentation.UI
             row.style.paddingTop = 9;
             row.style.paddingBottom = 9;
             var left = new VisualElement();
+            left.style.flexGrow = 1;
+            left.style.minWidth = 0;
             left.Add(TactiqonUiTheme.Heading(player.FullName, 15));
             left.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
             row.Add(left);
             var right = new VisualElement();
-            var overall = TactiqonUiTheme.Heading(Overall(player).ToString() + " OVR", 16);
-            overall.style.color = TactiqonUiTheme.RatingColor(Overall(player));
-            right.Add(overall);
+            right.style.alignItems = Align.FlexEnd;
+            right.style.minWidth = 94;
+            right.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
+                TactiqonUiTheme.RatingColor(Overall(player))));
             var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
             condition.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
+            condition.style.unityFontStyleAndWeight = FontStyle.Bold;
             right.Add(condition);
+            var fitnessBar = new ProgressBar();
+            fitnessBar.lowValue = 0;
+            fitnessBar.highValue = 100;
+            fitnessBar.value = Mathf.Clamp(player.Condition.Fitness, 0, 100);
+            fitnessBar.title = string.Empty;
+            fitnessBar.style.width = 86;
+            fitnessBar.style.height = 6;
+            fitnessBar.style.marginTop = 3;
+            right.Add(fitnessBar);
             string availability = player.Condition.IsInjured ? "Zraněný" :
                 player.Condition.IsInRehabilitation ? "Rehabilitace" :
                 player.Condition.IsMatchFit ? "Připraven" : "Mimo ideální kondici";
