@@ -430,7 +430,7 @@ namespace Tactiqon.Application.Career
                     if (value < 1 || value > 100) throw new FormatException("Player potential is outside the valid range.");
                 if (DevelopmentRate < 1 || DevelopmentRate > 200 || PeakAge < 16 || PeakAge > 45 ||
                     DeclineResistance < 1 || DeclineResistance > 200 ||
-                    RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 18)
+                    RetirementResistance < 1 || RetirementResistance > 100 || TrainingFocus < 0 || TrainingFocus > 48)
                     throw new FormatException("Player development profile is invalid.");
             }
         }
@@ -461,7 +461,7 @@ namespace Tactiqon.Application.Career
                 if (SeasonNumber < 1 || PreviousAge < 12 || PreviousAge > 44 ||
                     NewAge != PreviousAge + 1 || PreviousOverallRating < 1 ||
                     PreviousOverallRating > 100 || NewOverallRating < 1 ||
-                    NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 18 ||
+                    NewOverallRating > 100 || TrainingFocus < 0 || TrainingFocus > 48 ||
                     PreviousAttributes == null || NewAttributes == null ||
                     ((PreviousMentalAttributes == null) != (NewMentalAttributes == null)))
                     throw new FormatException("Player development history record is invalid.");
