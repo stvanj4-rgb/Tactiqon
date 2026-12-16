@@ -3015,12 +3015,12 @@ namespace Tactiqon.Editor
                     decisiveYouthBonus == 0,
                 "Routine squad selection must give a modest development opportunity to a high-potential, lightly-used young player, but remove that bonus in decisive fixtures.");
 
-            Player experiencedYouth = CreateValidationPlayer(promisingYouth.Id, 18);
             for (int appearance = 0; appearance < 6; appearance++)
-                experiencedYouth.CareerHistory.RecordMatch(1,
+                promisingYouth.CareerHistory.RecordMatch(1,
                     new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
-            Require(MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(
-                        experiencedYouth, 0) == youthDevelopmentBonus - 1,
+            Require(promisingYouth.CareerHistory.MatchesPlayed == 6 &&
+                    MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(
+                        promisingYouth, 0) == youthDevelopmentBonus - 1,
                 "A promising young player who has already received regular match experience must receive a smaller development-opportunity tie-breaker.");
 
             Player olderProspect = CreateValidationPlayer("selection_older_prospect", 23);
