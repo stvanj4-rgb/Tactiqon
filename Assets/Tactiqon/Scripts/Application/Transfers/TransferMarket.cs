@@ -298,18 +298,49 @@ namespace Tactiqon.Application.Transfers
             if (FindOwner(player.Id)?.Id != seller.Id) throw new InvalidOperationException("Player no longer belongs to the selling club.");
             if (player.Contract.IsExpired(date))
                 throw new InvalidOperationException("The player's contract expired before the transfer could be completed.");
-            if (!buyer.Finances.CanAffordTransfer(offer.Fee) || !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
-                throw new InvalidOperationException("Buying club can no longer afford this transfer.");
+            if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                throw new InvalidOperationException("Buying club can no longer afford this player's weekly wage.");
             ValidateDestinationSquad(buyer, destinationTeam, player);
+
+            // The sell-on clause belongs to the club that sold the player to the
+            // current owner. It is triggered once, on the current owner's next sale.
+            PlayerTransferRecord previousTransfer = player.TransferHistory.LastOrDefault();
+            Club sellOnBeneficiary = previousTransfer != null &&
+                previousTransfer.ToClubId == seller.Id && previousTransfer.SellOnPercentage > 0
+                    ? GetClub(previousTransfer.FromClubId) : null;
+            long sellOnAmount = sellOnBeneficiary == null || sellOnBeneficiary.Id == buyer.Id
+                ? 0
+                : (long)decimal.Floor((decimal)offer.Fee * previousTransfer.SellOnPercentage / 100m);
+            long totalTransferOutflow;
+            try { totalTransferOutflow = checked(offer.Fee + sellOnAmount); }
+            catch (OverflowException)
+            {
+                throw new InvalidOperationException("The transfer fee and sell-on payment exceed the supported financial limit.");
+            }
+            if (!buyer.Finances.CanAffordTransfer(totalTransferOutflow))
+                throw new InvalidOperationException("Buying club cannot afford the transfer fee and the sell-on payment together.");
+
+            // If the previous seller is also the current seller, combine both incomes
+            // into one ledger entry so overflow checks cover their full combined value.
+            long currentSellerIncome = sellOnBeneficiary != null && sellOnBeneficiary.Id == seller.Id
+                ? totalTransferOutflow : offer.Fee;
             string transactionBase = "transfer_" + offer.Id;
             var buyerExpense = new FinancialTransaction(transactionBase + "_out", date,
-                FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName);
+                FinancialTransactionType.TransferExpense, totalTransferOutflow,
+                sellOnAmount > 0 ? "Transfer and sell-on: " + player.FullName : "Transfer: " + player.FullName);
             var sellerIncome = new FinancialTransaction(transactionBase + "_in", date,
-                FinancialTransactionType.TransferIncome, offer.Fee, "Transfer: " + player.FullName);
-            if (!buyer.Finances.CanRecord(buyerExpense) || !seller.Finances.CanRecord(sellerIncome))
-                throw new InvalidOperationException("Both clubs must be able to record the transfer before it can be completed safely.");
+                FinancialTransactionType.TransferIncome, currentSellerIncome, "Transfer: " + player.FullName);
+            FinancialTransaction sellOnIncome = sellOnAmount > 0 && sellOnBeneficiary.Id != seller.Id
+                ? new FinancialTransaction("sellon_" + offer.Id + "_in", date,
+                    FinancialTransactionType.TransferIncome, sellOnAmount,
+                    "Sell-on clause: " + player.FullName)
+                : null;
+            if (!buyer.Finances.CanRecord(buyerExpense) || !seller.Finances.CanRecord(sellerIncome) ||
+                (sellOnIncome != null && !sellOnBeneficiary.Finances.CanRecord(sellOnIncome)))
+                throw new InvalidOperationException("All clubs involved must be able to record the transfer and sell-on payment before completion.");
             buyer.Finances.Record(buyerExpense);
             seller.Finances.Record(sellerIncome);
+            if (sellOnIncome != null) sellOnBeneficiary.Finances.Record(sellOnIncome);
             seller.Squads.RemovePlayer(player.Id);
             buyer.Squads.AddPlayer(destinationTeam, player);
             player.TransferContract(date, new DateTime(date.Year + 3, date.Month, Math.Min(date.Day, DateTime.DaysInMonth(date.Year + 3, date.Month))),
