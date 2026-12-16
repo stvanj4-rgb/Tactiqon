@@ -77,6 +77,10 @@ namespace Tactiqon.Application.Career
             World.Validate();
             Competitions.Validate();
             Transfers.Validate(World);
+            // Older saves and saves created without an active-club season report may
+            // deserialize the optional null field as an empty DTO under JsonUtility.
+            if (LastClubSeasonReport != null && LastClubSeasonReport.IsUninitialized())
+                LastClubSeasonReport = null;
             LastClubSeasonReport?.Validate();
             if (LastClubSeasonReport != null && LastClubSeasonReport.ClubId != Career.ActiveClubId)
                 throw new FormatException("Saved club season report does not belong to the active career club.");
