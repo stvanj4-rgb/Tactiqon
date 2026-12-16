@@ -31,6 +31,7 @@ namespace Tactiqon.Editor
                 ValidateCareerSaveMetadata();
                 ValidateCareerSaveStore();
                 ValidateFullCareerSaveStore();
+                ValidateClubSeasonReportSaveSnapshot();
                 ValidateWorldStructure();
                 ValidateGeneratedWorld();
                 ValidateAcademyCompetitionStructure();
@@ -84,6 +85,34 @@ namespace Tactiqon.Editor
             }
         }
 
+
+        private static void ValidateClubSeasonReportSaveSnapshot()
+        {
+            Player newcomer = CreateValidationPlayer("season_report_newcomer", 16);
+            Player released = CreateValidationPlayer("season_report_released", 18);
+            Player retired = CreateValidationPlayer("season_report_retired", 40);
+            var assessment = new PlayerSquadExpectationAssessment(
+                PlayerSquadRole.FirstTeam, 1650, 900, -1,
+                "The player received fewer minutes than expected.");
+            var report = new ClubSeasonReport("season_report_club", 3, 1, 1,
+                new List<Player> { retired }, new List<Player> { released },
+                new List<Player> { newcomer },
+                new List<PlayerSquadExpectationAssessment> { assessment });
+            ClubSeasonReportSaveSnapshot snapshot = ClubSeasonReportSaveSnapshot.Capture(report);
+            ClubSeasonReport restored = ClubSeasonReportSaveSnapshot.FromJson(
+                snapshot.ToJson()).Restore();
+
+            Require(restored.ClubId == report.ClubId &&
+                    restored.PlayersDeveloped == 3 && restored.PlayersPromoted == 1 &&
+                    restored.PlayersReleased == 1 &&
+                    restored.NewAcademyPlayers.Single().Id == newcomer.Id &&
+                    restored.ReleasedPlayers.Single().Id == released.Id &&
+                    restored.RetiredPlayers.Single().Id == retired.Id &&
+                    restored.PlayerExpectations.Single().ExpectedSeasonMinutes == 1650 &&
+                    restored.PlayerExpectations.Single().ActualSeasonMinutes == 900 &&
+                    restored.PlayerExpectations.Single().MoraleAdjustment == -1,
+                "A club season report must preserve academy movement, player identities and squad-expectation assessments across serialization.");
+        }
 
         private static void ValidateFullCareerSaveStore()
         {
