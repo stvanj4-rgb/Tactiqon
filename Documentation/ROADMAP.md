@@ -174,3 +174,4 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add a persisted four-day return-to-play rehabilitation phase after injury, block match minutes during rehabilitation, and apply physio-supported recovery.
 - [x] Calculate deterministic match injury risk from minutes, intensity, current fitness, age, stamina and physical attributes, with validation coverage for each major effect.
 - [x] Track actual player appearance dates separately from zero-minute matchday records; increase deterministic injury exposure after short rest and persist the history with backward-compatible saves.
+- [x] Automatically reduce individual daily training load after recent appearances, progressively restoring normal training over the following recovery days and applying it through the world daily processor.
