@@ -24,20 +24,27 @@ namespace Tactiqon.Simulation.Matches
                 a.FatigueResistance * 0.30 + a.WorkCapacity * 0.15;
         }
 
+        public static double GetBallControl(PlayerAttributes a)
+        {
+            Require(a);
+            return a.FirstTouch * 0.30 + a.BallControl * 0.30 +
+                a.Dribbling * 0.25 + a.SkillMoves * 0.15;
+        }
+
         public static double GetPassing(PlayerAttributes a, string position)
         {
             Require(a);
-            string role = (position ?? string.Empty).ToLowerInvariant();
-            if (role.Contains("winger") || role.Contains("full back") || role.Contains("wing back"))
+            string role = NormalizePosition(position);
+            if (role.Contains("winger") || role.Contains("fullback") || role.Contains("wingback"))
                 return a.Crossing * 0.35 + a.ShortPassing * 0.20 +
                     a.ThroughBalls * 0.15 + a.LongPassing * 0.10 +
                     a.FirstTouch * 0.10 + a.BallControl * 0.10;
-            if (role.Contains("defensive midfielder") || role.Contains("centre back") ||
+            if (role.Contains("defensivemidfielder") || role.Contains("centre back") ||
                 role.Contains("center back"))
                 return a.ShortPassing * 0.30 + a.LongPassing * 0.25 +
                     a.FirstTouch * 0.15 + a.BallControl * 0.10 +
                     a.ThroughBalls * 0.15 + a.Crossing * 0.05;
-            if (role.Contains("attacking midfielder") || role.Contains("central midfielder") ||
+            if (role.Contains("attackingmidfielder") || role.Contains("centralmidfielder") ||
                 role == "midfielder")
                 return a.ShortPassing * 0.25 + a.ThroughBalls * 0.25 +
                     a.LongPassing * 0.15 + a.FirstTouch * 0.15 +
@@ -97,7 +104,7 @@ namespace Tactiqon.Simulation.Matches
         {
             Require(a);
             string role = (position ?? string.Empty).ToLowerInvariant();
-            if (role.Contains("centre back") || role.Contains("center back"))
+            if (role.Contains("centreback") || role.Contains("centerback"))
                 return a.Marking * 0.20 + a.Tackling * 0.18 +
                     a.Interceptions * 0.16 + a.DefensiveDuels * 0.15 +
                     a.ShotBlocking * 0.10 + a.AerialStrength * 0.10 +
@@ -130,6 +137,10 @@ namespace Tactiqon.Simulation.Matches
                 a.Strength * 0.12 + a.Marking * 0.08 +
                 a.FirstTouch * 0.05 + a.Balance * 0.05;
         }
+
+        private static string NormalizePosition(string position) =>
+            (position ?? string.Empty).Replace(" ", string.Empty)
+                .Replace("-", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
 
         private static void Require(PlayerAttributes attributes)
         {
