@@ -30,7 +30,7 @@ Tactiqon is a cross-platform football management simulation, designed first for 
 4. In Unity Hub, choose **Add > Add project from disk** and select the cloned folder.
 5. Open the project with the matching Unity editor version.
 
-The core football world, career simulation, player development, transfers, club operations, versioned saves and live match management/presentation are implemented and connected. The three-seed match-balance calibration and Core Validation have passed. Remaining delivery work is local Unity import/build verification, adding/confirming the startup scene and Android build profile, device playtesting and final visual polish. See [the development roadmap](Documentation/ROADMAP.md) and [the final audit](Documentation/FINAL_AUDIT.md).
+The core football world, career simulation, player development, transfers, club operations, versioned saves and live match management/presentation are implemented and connected. The three-seed match-balance calibration and user-run Core Validation have passed. A minimal boot scene and editor commands for Android setup and development APK builds are committed; local Unity import, Android toolchain, first APK and device playtesting remain. See [the Android build guide](Documentation/ANDROID_BUILD.md), [the development roadmap](Documentation/ROADMAP.md) and [the final audit](Documentation/FINAL_AUDIT.md).
 
 ## Current status
 - [x] Project name selected: Tactiqon
