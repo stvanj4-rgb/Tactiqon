@@ -39,8 +39,8 @@ namespace Tactiqon.Simulation.Matches
                 return a.Crossing * 0.35 + a.ShortPassing * 0.20 +
                     a.ThroughBalls * 0.15 + a.LongPassing * 0.10 +
                     a.FirstTouch * 0.10 + a.BallControl * 0.10;
-            if (role.Contains("defensivemidfielder") || role.Contains("centre back") ||
-                role.Contains("center back"))
+            if (role.Contains("defensivemidfielder") || role.Contains("centreback") ||
+                role.Contains("centerback"))
                 return a.ShortPassing * 0.30 + a.LongPassing * 0.25 +
                     a.FirstTouch * 0.15 + a.BallControl * 0.10 +
                     a.ThroughBalls * 0.15 + a.Crossing * 0.05;
@@ -57,7 +57,7 @@ namespace Tactiqon.Simulation.Matches
         public static double GetAttacking(PlayerAttributes a, string position)
         {
             Require(a);
-            string role = (position ?? string.Empty).ToLowerInvariant();
+            string role = NormalizePosition(position);
             if (role.Contains("striker"))
                 return a.Finishing * 0.24 + a.Heading * 0.12 + a.Volleys * 0.08 +
                     a.FirstTouch * 0.12 + a.BallControl * 0.10 + a.SprintSpeed * 0.08 +
@@ -68,7 +68,7 @@ namespace Tactiqon.Simulation.Matches
                     a.Dribbling * 0.15 + a.SkillMoves * 0.10 + a.Crossing * 0.10 +
                     a.Finishing * 0.10 + a.FirstTouch * 0.10 + a.Agility * 0.08 +
                     a.BallControl * 0.07 + a.LongShots * 0.04;
-            if (role.Contains("attacking midfielder"))
+            if (role.Contains("attackingmidfielder"))
                 return a.ThroughBalls * 0.14 + a.FirstTouch * 0.13 +
                     a.BallControl * 0.12 + a.Dribbling * 0.10 + a.Finishing * 0.09 +
                     a.LongShots * 0.10 + a.ShortPassing * 0.12 +
@@ -84,12 +84,12 @@ namespace Tactiqon.Simulation.Matches
         public static double GetShooting(PlayerAttributes a, string position)
         {
             Require(a);
-            string role = (position ?? string.Empty).ToLowerInvariant();
+            string role = NormalizePosition(position);
             if (role.Contains("striker"))
                 return a.Finishing * 0.48 + a.Heading * 0.15 + a.Volleys * 0.12 +
                     a.LongShots * 0.10 + a.FirstTouch * 0.08 +
                     a.BallControl * 0.04 + a.Strength * 0.03;
-            if (role.Contains("winger") || role.Contains("attacking midfielder"))
+            if (role.Contains("winger") || role.Contains("attackingmidfielder"))
                 return a.Finishing * 0.38 + a.LongShots * 0.20 +
                     a.FirstTouch * 0.12 + a.BallControl * 0.10 +
                     a.Volleys * 0.08 + a.Dribbling * 0.07 +
@@ -103,19 +103,19 @@ namespace Tactiqon.Simulation.Matches
         public static double GetDefending(PlayerAttributes a, string position)
         {
             Require(a);
-            string role = (position ?? string.Empty).ToLowerInvariant();
+            string role = NormalizePosition(position);
             if (role.Contains("centreback") || role.Contains("centerback"))
                 return a.Marking * 0.20 + a.Tackling * 0.18 +
                     a.Interceptions * 0.16 + a.DefensiveDuels * 0.15 +
                     a.ShotBlocking * 0.10 + a.AerialStrength * 0.10 +
                     a.Strength * 0.07 + a.Jumping * 0.04;
-            if (role.Contains("full back") || role.Contains("wing back"))
+            if (role.Contains("fullback") || role.Contains("wingback"))
                 return a.Tackling * 0.18 + a.Marking * 0.15 +
                     a.Interceptions * 0.14 + a.DefensiveDuels * 0.12 +
                     a.SprintSpeed * 0.12 + a.Endurance * 0.10 +
                     a.Agility * 0.09 + a.ShotBlocking * 0.05 +
                     a.Balance * 0.04 + a.Strength * 0.01;
-            if (role.Contains("defensive midfielder"))
+            if (role.Contains("defensivemidfielder"))
                 return a.Interceptions * 0.20 + a.Tackling * 0.18 +
                     a.DefensiveDuels * 0.16 + a.Marking * 0.14 +
                     a.FirstTouch * 0.08 + a.Endurance * 0.08 +
