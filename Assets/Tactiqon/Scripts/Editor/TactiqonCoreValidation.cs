@@ -1742,6 +1742,15 @@ namespace Tactiqon.Editor
                 "Every player must retain attributes and an individual development profile.");
             Require(player.DevelopmentProfile.TrainingFocus == PlayerTrainingFocus.Balanced,
                 "New players must begin with a balanced individual training focus.");
+            Player balancedSubskill = CreateValidationPlayer("subskill_focus_growth", 19);
+            Player focusedSubskill = CreateValidationPlayer("subskill_focus_growth", 19);
+            focusedSubskill.DevelopmentProfile.SetTrainingFocus(PlayerTrainingFocus.Finishing);
+            PlayerDevelopmentEngine.AdvanceSeason(balancedSubskill, 0, 100, 7.2m, 25);
+            PlayerDevelopmentEngine.AdvanceSeason(focusedSubskill, 0, 100, 7.2m, 25);
+            Require(focusedSubskill.Attributes.Finishing > balancedSubskill.Attributes.Finishing &&
+                    focusedSubskill.Attributes.LongShots >= balancedSubskill.Attributes.LongShots &&
+                    focusedSubskill.Attributes.Penalties >= balancedSubskill.Attributes.Penalties,
+                "A focused subskill such as finishing must grow faster than the same player's balanced-development counterpart without suppressing related skills.");
             string focusSensitiveId = null;
             for (int i = 0; i < 10000; i++)
             {
