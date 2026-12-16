@@ -45,7 +45,7 @@ namespace Tactiqon.Domain.Players
             PrimaryPosition = primaryPosition;
             Attributes = PlayerAttributes.CreateForPlayer(id, primaryPosition, attributes ?? throw new ArgumentNullException(nameof(attributes)));
             CareerHistory = new PlayerCareerHistory();
-            DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
+            DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, Attributes);
             Condition = new PlayerCondition();
             MentalAttributes = PlayerMentalAttributes.CreateFor(id, primaryPosition);
             Behavior = PlayerBehaviorProfile.CreateFor(id, primaryPosition);
