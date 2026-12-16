@@ -2361,8 +2361,11 @@ namespace Tactiqon.Editor
                 StaffRole.FitnessCoach, 100, 10, 1000), clubWithStaff.Finances);
             clubWithStaff.Staff.Hire(new ClubStaffMember("physio_validation", "Physio",
                 StaffRole.Physio, 100, 10, 1000), clubWithStaff.Finances);
-            ClubDailyProcessor.ProcessDay(clubWithoutStaff, new DateTime(2026, 8, 16), 45, 80);
-            ClubDailyProcessor.ProcessDay(clubWithStaff, new DateTime(2026, 8, 16), 45, 80);
+            // Use a demanding recovery-day workload so neither player reaches the
+            // 100-fitness ceiling; otherwise the coach's genuine recovery bonus can
+            // be hidden by clamping when the baseline recovery exactly restores fitness.
+            ClubDailyProcessor.ProcessDay(clubWithoutStaff, new DateTime(2026, 8, 16), 85, 80);
+            ClubDailyProcessor.ProcessDay(clubWithStaff, new DateTime(2026, 8, 16), 85, 80);
             Require(restedWithStaff.Condition.Fitness > restedWithoutStaff.Condition.Fitness,
                 "Fitness coaches must improve daily player fitness recovery.");
 
