@@ -175,3 +175,4 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Calculate deterministic match injury risk from minutes, intensity, current fitness, age, stamina and physical attributes, with validation coverage for each major effect.
 - [x] Track actual player appearance dates separately from zero-minute matchday records; increase deterministic injury exposure after short rest and persist the history with backward-compatible saves.
 - [x] Balance professional fixture congestion: apply only modest post-match training adjustments, add calendar-date-based recovery support, and validate that a fit player can sustain 18 full appearances spaced three days apart without becoming exhausted.
+- [x] Base first-team eligibility for B-team matches on actual appearance minutes rather than matchday records, so unused substitutes remain available while recent full appearances observe the recovery cooldown.
