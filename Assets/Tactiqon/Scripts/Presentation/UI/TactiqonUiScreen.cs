@@ -368,6 +368,9 @@ namespace Tactiqon.Presentation.UI
             history.Add(TactiqonUiTheme.MutedLabel("Zákroky " + player.CareerHistory.Saves +
                 " • Čistá konta " + player.CareerHistory.CleanSheets +
                 " • Přestupy " + player.TransferCount));
+            history.Add(TactiqonUiTheme.MutedLabel("Střely " + player.CareerHistory.Shots +
+                " • Klíčové přihrávky " + player.CareerHistory.KeyPasses +
+                " • Obranné zákroky " + player.CareerHistory.Tackles));
             page.Add(history);
 
             var seasons = Card();
@@ -389,6 +392,9 @@ namespace Tactiqon.Presentation.UI
                     seasons.Add(TactiqonUiTheme.MutedLabel(
                         "ŽK " + season.YellowCards + " • ČK " + season.RedCards +
                         " • zákroky " + season.Saves + " • čistá konta " + season.CleanSheets));
+                    seasons.Add(TactiqonUiTheme.MutedLabel(
+                        "Střely " + season.Shots + " • klíčové přihrávky " + season.KeyPasses +
+                        " • obranné zákroky " + season.Tackles));
                 }
             }
             page.Add(seasons);
