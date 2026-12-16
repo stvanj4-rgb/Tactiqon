@@ -24,4 +24,4 @@ The codebase is split into layers so football rules remain independent from Unit
 
 ## Remaining technical delivery
 
-The simulation and management layers are substantially implemented, but the latest commercial-dashboard changes still need the next user-run Core Validation. Final Unity import/build verification, Android tooling and end-to-end device testing require the local development environment. The match presentation still needs its final dedicated scene/HUD treatment and richer event sequences; those visual tasks follow the systems and integration work.
+The simulation and management layers are implemented and connected to the career UI. The user-run Core Validation passed on 2026-12-16 after the final three-seed match-balance calibration. Remaining technical delivery is local Unity import/build verification, a committed startup scene/build profile, Android tooling and end-to-end device testing. Production-level visual polish and a dedicated broadcast-style 3D match presentation are intentionally deferred until the systems are verified on device.
