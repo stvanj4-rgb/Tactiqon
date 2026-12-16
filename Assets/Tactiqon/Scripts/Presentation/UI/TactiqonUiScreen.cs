@@ -1608,15 +1608,20 @@ namespace Tactiqon.Presentation.UI
                 details.Add(TactiqonUiTheme.MutedLabel("Aktuální týdenní mzda: " +
                     player.Contract.WeeklyWage.ToString("N0") + " €"));
                 row.Add(details);
+                var addOnBonus = new IntegerField("Bonus po 20 zápasech (€)") { value = 0 };
+                addOnBonus.style.width = 150;
+                if (!freeAgent) row.Add(addOnBonus);
 
                 var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat" : "Nabídnout",
                     () =>
                     {
                         try
                         {
+                            if (addOnBonus.value < 0)
+                                throw new ArgumentOutOfRangeException(nameof(addOnBonus), "Bonus nemůže být záporný.");
                             bool success = freeAgent
                                 ? data.SignFreeAgent(player.Id)
-                                : data.MakeTransferOffer(player.Id);
+                                : data.MakeTransferOffer(player.Id, addOnBonus.value);
                             if (success) navigate(TactiqonScreen.Transfers);
                         }
                         catch (InvalidOperationException exception)
