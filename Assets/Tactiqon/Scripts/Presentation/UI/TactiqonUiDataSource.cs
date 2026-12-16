@@ -51,6 +51,8 @@ namespace Tactiqon.Presentation.UI
         bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee);
         bool RecallPlayerLoan(string loanId);
         bool CanRecallPlayerLoan(string loanId);
+        bool ExtendPlayerLoan(string loanId, int additionalDays);
+        bool CanExtendPlayerLoan(string loanId, int additionalDays);
         bool IsTransferWindowOpen { get; }
         string TransferWindowStatus { get; }
         string GetPlayerClubName(string playerId);
@@ -158,6 +160,8 @@ namespace Tactiqon.Presentation.UI
         public bool ArrangePlayerLoan(string playerId, string borrowingClubId, int durationDays, long loanFee) => false;
         public bool RecallPlayerLoan(string loanId) => false;
         public bool CanRecallPlayerLoan(string loanId) => false;
+        public bool ExtendPlayerLoan(string loanId, int additionalDays) => false;
+        public bool CanExtendPlayerLoan(string loanId, int additionalDays) => false;
         public bool IsTransferWindowOpen => false;
         public string TransferWindowStatus => "Kariéra zatím není načtena";
         public string GetPlayerClubName(string playerId) => string.Empty;
