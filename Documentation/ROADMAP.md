@@ -54,7 +54,8 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 ## Phase 4 — Match presentation and interface
 - [x] Add the first simple 2D match visualization.
 - [x] Build the portrait mobile interface and touch interactions.
-- Add animated players and richer match presentation only after simulation is reliable.
+- [x] Add interpolated 2D player/ball presentation, event-specific highlights and temporary camera focus after simulation calibration.
+- [ ] Complete production-level player animation and final visual polish after local integration testing.
 
 ## Phase 5 — Full football world
 - [x] Expand to all five countries and 340 clubs.
@@ -71,7 +72,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Preserve world, competition, match and player history in versioned save snapshots.
 - [x] Advance player development, ageing and retirement across club squads and the free-agent pool.
 
-**Implementation status:** Core world and competition systems are implemented. The user confirmed Unity Core Validation passed on 2026-12-16, including the 170-fixture match-balance batch (1.67 average goals; 33.5% / 31.2% / 35.3% H/D/A). The measured scoring frequency is recorded as a calibration signal; further tuning requires repeatable evidence across additional seeds. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
+**Implementation status (audit 2026-12-16):** Core world, competition, player, transfer, club-management, save/load and authoritative live-match systems are implemented and connected to the career UI. The latest user-run Core Validation passed after a three-seed, 510-fixture calibration batch: 2.17 average goals, 16.9 shots, 43.9% on target and 35.1% / 30.6% / 34.3% H/D/A. Live match presentation now includes an animated 2D pitch, event-focused camera cues, HUD commentary, timeline, controls and debrief. Remaining delivery blockers are local Unity import/build verification, a committed startup scene/build profile, Android tooling and a full device playtest. Production visual polish and a dedicated broadcast-style 3D match presentation remain later presentation work.
 
 ## Phase 6 — Club management depth
 - [x] Add staff, finances, facilities, sponsors and supporters.
