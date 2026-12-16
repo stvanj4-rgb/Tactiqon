@@ -1520,6 +1520,34 @@ namespace Tactiqon.Presentation.UI
                 loanRow.Add(loanDetails);
                 if (loan.Status == LoanAgreementStatus.Active && loan.ParentClubId == data.ClubId)
                 {
+                    var extend30 = TactiqonUiTheme.ActionButton("+30 dní", () =>
+                    {
+                        try
+                        {
+                            if (data.ExtendPlayerLoan(loan.Id, 30)) navigate(TactiqonScreen.Transfers);
+                        }
+                        catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
+                        {
+                            loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        }
+                    });
+                    extend30.SetEnabled(data.CanExtendPlayerLoan(loan.Id, 30));
+                    loanRow.Add(extend30);
+
+                    var extend60 = TactiqonUiTheme.ActionButton("+60 dní", () =>
+                    {
+                        try
+                        {
+                            if (data.ExtendPlayerLoan(loan.Id, 60)) navigate(TactiqonScreen.Transfers);
+                        }
+                        catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
+                        {
+                            loansCard.Add(TactiqonUiTheme.MutedLabel(exception.Message));
+                        }
+                    });
+                    extend60.SetEnabled(data.CanExtendPlayerLoan(loan.Id, 60));
+                    loanRow.Add(extend60);
+
                     var recall = TactiqonUiTheme.ActionButton("Stáhnout z hostování", () =>
                     {
                         try
