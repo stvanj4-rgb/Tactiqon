@@ -191,18 +191,22 @@ namespace Tactiqon.Presentation.UI
             hero.Add(TactiqonUiTheme.MutedLabel(
                 "OVR zohledňuje technické atributy i mentální schopnosti podle hráčovy pozice."));
             var metrics = TactiqonUiTheme.Row();
-            metrics.Add(Metric(overall.ToString(), "Celkové hodnocení"));
-            metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice"));
-            metrics.Add(Metric(player.Condition.Morale + " %", "Morálka"));
-            metrics.Add(Metric(player.Condition.MatchSharpness + " %", "Rozehranost"));
+            metrics.Add(Metric(overall.ToString(), "Celkové hodnocení", TactiqonUiTheme.RatingColor(overall)));
+            metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice", TactiqonUiTheme.ConditionColor(player.Condition.Fitness)));
+            metrics.Add(Metric(player.Condition.Morale + " %", "Morálka", TactiqonUiTheme.ConditionColor(player.Condition.Morale)));
+            metrics.Add(Metric(player.Condition.MatchSharpness + " %", "Rozehranost", TactiqonUiTheme.ConditionColor(player.Condition.MatchSharpness)));
             hero.Add(metrics);
             hero.Add(TactiqonUiTheme.MutedLabel("Odehráno " + player.Condition.MatchesPlayed +
                 " zápasů • " + player.Condition.MinutesPlayed + " minut"));
-            hero.Add(TactiqonUiTheme.MutedLabel(player.Condition.IsInjured
-                ? "Zraněný • zbývá " + player.Condition.InjuryDaysRemaining + " dní"
-                : player.Condition.IsInRehabilitation
-                    ? "Rehabilitace • postupný návrat: " + player.Condition.ReturnToPlayDaysRemaining + " dní"
-                    : player.Condition.IsMatchFit ? "Připraven k zápasu" : "Není plně připraven"));
+            hero.Add(TactiqonUiTheme.StatusChip(
+                player.Condition.IsInjured
+                    ? "ZRANĚNÍ • " + player.Condition.InjuryDaysRemaining + " dní"
+                    : player.Condition.IsInRehabilitation
+                        ? "REHABILITACE • " + player.Condition.ReturnToPlayDaysRemaining + " dní"
+                        : player.Condition.IsMatchFit ? "PŘIPRAVEN K ZÁPASU" : "NENÍ PLNĚ PŘIPRAVEN",
+                player.Condition.IsInjured ? TactiqonUiTheme.Red :
+                    player.Condition.IsInRehabilitation ? TactiqonUiTheme.Yellow :
+                    player.Condition.IsMatchFit ? TactiqonUiTheme.Green : TactiqonUiTheme.Blue));
             page.Add(hero);
 
             var attributes = Card();
@@ -561,6 +565,25 @@ namespace Tactiqon.Presentation.UI
             metrics.Add(Metric((data.WeeklyWageTotal / 1000m).ToString("0.0") + " tis.", "Týdenní mzdy"));
             overview.Add(metrics);
             overview.Add(TactiqonUiTheme.MutedLabel("Mzdový limit: " + data.WeeklyWageBudget.ToString("N0") + " € / týden"));
+            if (data.WeeklyWageBudget > 0)
+            {
+                float wageUsage = Mathf.Clamp01((float)data.WeeklyWageTotal / data.WeeklyWageBudget);
+                var wageBar = new ProgressBar();
+                wageBar.lowValue = 0;
+                wageBar.highValue = 100;
+                wageBar.value = wageUsage * 100f;
+                wageBar.title = "Využití mzdového rozpočtu • " + (wageUsage * 100f).ToString("0") + " %";
+                wageBar.style.marginTop = 8;
+                wageBar.style.marginBottom = 4;
+                wageBar.style.height = 12;
+                overview.Add(wageBar);
+                if (wageUsage >= 1f)
+                    overview.Add(TactiqonUiTheme.StatusChip("MZDOVÝ LIMIT PŘEKROČEN", TactiqonUiTheme.Red));
+                else if (wageUsage >= 0.85f)
+                    overview.Add(TactiqonUiTheme.StatusChip("BLÍŽÍŠ SE MZDOVÉMU LIMITU", TactiqonUiTheme.Yellow));
+                else
+                    overview.Add(TactiqonUiTheme.StatusChip("MZDY POD KONTROLOU", TactiqonUiTheme.Green));
+            }
             page.Add(overview);
 
             page.Add(TactiqonUiTheme.Heading("Poslední transakce", 18));
@@ -2162,13 +2185,13 @@ namespace Tactiqon.Presentation.UI
             return card;
         }
 
-        private static VisualElement Metric(string value, string caption)
+        private static VisualElement Metric(string value, string caption, Color? accent = null)
         {
             var item = new VisualElement();
             item.style.flexGrow = 1;
             TactiqonUiTheme.StyleMetric(item);
             var number = TactiqonUiTheme.Heading(value, 17);
-            number.style.color = TactiqonUiTheme.Orange;
+            number.style.color = accent ?? TactiqonUiTheme.Orange;
             item.Add(number);
             item.Add(TactiqonUiTheme.MutedLabel(caption, 11));
             return item;
@@ -2240,6 +2263,13 @@ namespace Tactiqon.Presentation.UI
             var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
             condition.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
             right.Add(condition);
+            string availability = player.Condition.IsInjured ? "Zraněný" :
+                player.Condition.IsInRehabilitation ? "Rehabilitace" :
+                player.Condition.IsMatchFit ? "Připraven" : "Mimo ideální kondici";
+            Color availabilityColor = player.Condition.IsInjured ? TactiqonUiTheme.Red :
+                player.Condition.IsInRehabilitation ? TactiqonUiTheme.Yellow :
+                player.Condition.IsMatchFit ? TactiqonUiTheme.Green : TactiqonUiTheme.Blue;
+            right.Add(TactiqonUiTheme.StatusChip(availability, availabilityColor));
             row.Add(right);
             parent.Add(row);
         }
