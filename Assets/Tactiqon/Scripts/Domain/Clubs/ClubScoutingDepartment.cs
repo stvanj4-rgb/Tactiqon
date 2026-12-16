@@ -42,12 +42,16 @@ namespace Tactiqon.Domain.Clubs
             // Analysts independently review scouting data and reduce uncertainty without replacing scout expertise.
             ClubStaffMember analyst = _staff.Best(StaffRole.Analyst);
             if (analyst != null) uncertainty = Math.Max(1, uncertainty - (analyst.Quality / 15));
+            PlayerCareerHistory history = player.CareerHistory;
             var report = new ScoutingReport(player.Id, player.FullName, player.PrimaryPosition, date,
                 Clamp(currentAbility - uncertainty, 1, 100),
                 Clamp(currentAbility + uncertainty, 1, 100),
                 Clamp(developmentProjection - uncertainty, 1, 100),
                 Clamp(developmentProjection + uncertainty, 1, 100),
-                scout.Id, scout.Quality, analyst?.Quality ?? 0, currentAbility, estimatedPotential);
+                scout.Id, scout.Quality, analyst?.Quality ?? 0, currentAbility, estimatedPotential,
+                history.MatchesPlayed, history.Goals, history.Assists, history.Shots,
+                history.KeyPasses, history.Tackles, history.AverageRating,
+                history.RecentFormRating, history.RecentFormMatchCount);
 
             _reports[player.Id] = report;
             return report;
@@ -87,6 +91,16 @@ namespace Tactiqon.Domain.Clubs
         public string ScoutId { get; }
         public int ScoutQuality { get; }
         public int AnalystQuality { get; }
+        public int CareerAppearances { get; }
+        public int CareerGoals { get; }
+        public int CareerAssists { get; }
+        public int CareerShots { get; }
+        public int CareerKeyPasses { get; }
+        public int CareerTackles { get; }
+        public decimal CareerAverageRating { get; }
+        public decimal RecentFormRating { get; }
+        public int RecentFormMatchCount { get; }
+        public int CareerGoalContributions => CareerGoals + CareerAssists;
         // Exact observations are reserved for internal valuation and save logic.
         // Gameplay-facing consumers should use the uncertainty ranges above.
         internal int ScoutObservedAbility { get; }
@@ -122,8 +136,19 @@ namespace Tactiqon.Domain.Clubs
 
         internal ScoutingReport(string playerId, string playerName, string position, DateTime date,
             int abilityMin, int abilityMax, int developmentMin, int developmentMax,
-            string scoutId, int quality, int analystQuality, int observedAbility, int observedPotential)
+            string scoutId, int quality, int analystQuality, int observedAbility, int observedPotential,
+            int careerAppearances = 0, int careerGoals = 0, int careerAssists = 0,
+            int careerShots = 0, int careerKeyPasses = 0, int careerTackles = 0,
+            decimal careerAverageRating = 0m, decimal recentFormRating = 0m,
+            int recentFormMatchCount = 0)
         {
+            if (careerAppearances < 0 || careerGoals < 0 || careerAssists < 0 ||
+                careerShots < 0 || careerKeyPasses < 0 || careerTackles < 0 ||
+                careerAverageRating < 0m || careerAverageRating > 10m ||
+                recentFormRating < 0m || recentFormRating > 10m ||
+                recentFormMatchCount < 0 || recentFormMatchCount > 5 ||
+                (careerAppearances == 0 && careerAverageRating != 0m))
+                throw new ArgumentOutOfRangeException(nameof(careerAppearances));
             PlayerId = playerId;
             PlayerName = playerName;
             Position = position;
@@ -135,6 +160,15 @@ namespace Tactiqon.Domain.Clubs
             ScoutId = scoutId;
             ScoutQuality = quality;
             AnalystQuality = analystQuality;
+            CareerAppearances = careerAppearances;
+            CareerGoals = careerGoals;
+            CareerAssists = careerAssists;
+            CareerShots = careerShots;
+            CareerKeyPasses = careerKeyPasses;
+            CareerTackles = careerTackles;
+            CareerAverageRating = decimal.Round(careerAverageRating, 2, MidpointRounding.AwayFromZero);
+            RecentFormRating = decimal.Round(recentFormRating, 2, MidpointRounding.AwayFromZero);
+            RecentFormMatchCount = recentFormMatchCount;
             ScoutObservedAbility = observedAbility;
             ScoutObservedPotential = observedPotential;
         }
