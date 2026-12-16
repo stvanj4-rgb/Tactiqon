@@ -91,6 +91,11 @@ namespace Tactiqon.Domain.Clubs
             Expectations = Clamp(Expectations + expectationChange, 1, 100);
         }
 
+        public void AdjustMood(int amount)
+        {
+            Mood = Clamp(Mood + amount, 1, 100);
+        }
+
         public void SetSupporterBase(int count)
         {
             if (count < 100) throw new ArgumentOutOfRangeException(nameof(count));
