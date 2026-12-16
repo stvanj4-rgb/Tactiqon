@@ -94,6 +94,13 @@ namespace Tactiqon.Presentation.UI
             label.style.fontSize = size;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
             label.style.marginBottom = 8;
+            if (size >= 23)
+            {
+                label.style.paddingBottom = 7;
+                label.style.borderBottomWidth = 2;
+                label.style.borderBottomColor = Orange;
+                label.style.marginBottom = 11;
+            }
             return label;
         }
 
