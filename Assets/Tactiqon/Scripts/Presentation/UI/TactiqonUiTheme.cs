@@ -1,3 +1,4 @@
+using Stopwatch = System.Diagnostics.Stopwatch;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -73,7 +74,16 @@ namespace Tactiqon.Presentation.UI
 
         public static Button ActionButton(string value, System.Action action, bool primary = false)
         {
-            var button = new Button(action) { text = value };
+            var button = new Button(() =>
+            {
+                if (action == null) return;
+                var timer = Stopwatch.StartNew();
+                action.Invoke();
+                timer.Stop();
+                if (timer.ElapsedMilliseconds >= 50)
+                    UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Button '" + value + "' action took " +
+                        timer.ElapsedMilliseconds + " ms.");
+            }) { text = value };
             button.style.minHeight = 52;
             button.style.flexShrink = 0;
             button.style.paddingLeft = 14;
