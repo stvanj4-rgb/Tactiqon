@@ -731,12 +731,12 @@ namespace Tactiqon.Application.Career
                         ScoutObservedPotential > 100 ||
                         CareerAppearances < 0 || CareerGoals < 0 || CareerAssists < 0 ||
                         CareerShots < 0 || CareerKeyPasses < 0 || CareerTackles < 0 ||
-                        CareerAverageRating < 0m || CareerAverageRating > 10m ||
-                        RecentFormRating < 0m || RecentFormRating > 10m ||
+                        CareerAverageRatingHundredths < 0 || CareerAverageRatingHundredths > 1000 ||
+                        RecentFormRatingHundredths < 0 || RecentFormRatingHundredths > 1000 ||
                         RecentFormMatchCount < 0 || RecentFormMatchCount > 5 ||
                         RecentFormMatchCount > CareerAppearances ||
-                        (CareerAppearances == 0 && CareerAverageRating != 0m) ||
-                        (RecentFormMatchCount == 0 && RecentFormRating != 0m))
+                        (CareerAppearances == 0 && CareerAverageRatingHundredths != 0) ||
+                        (RecentFormMatchCount == 0 && RecentFormRatingHundredths != 0))
                         throw new FormatException("Saved scouting report data is invalid.");
 
                     // Scout and analyst identifiers/qualities are historical report data.
@@ -752,7 +752,8 @@ namespace Tactiqon.Application.Career
                         EstimatedDevelopmentMax, ScoutId, ScoutQuality, AnalystQuality,
                         ScoutObservedAbility, ScoutObservedPotential, CareerAppearances,
                         CareerGoals, CareerAssists, CareerShots, CareerKeyPasses, CareerTackles,
-                        CareerAverageRating, RecentFormRating, RecentFormMatchCount);
+                        CareerAverageRatingHundredths / 100m,
+                        RecentFormRatingHundredths / 100m, RecentFormMatchCount);
                 }
             }
 
