@@ -2838,6 +2838,7 @@ namespace Tactiqon.Editor
 
         private static void ValidateDetailedMatchdaySimulation()
         {
+            ValidateMatchSkillSubcategories();
             double lowMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(0);
             double averageMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(50);
             double highMorale = MatchDaySimulator.GetTeamMoralePerformanceMultiplier(100);
@@ -3019,6 +3020,63 @@ namespace Tactiqon.Editor
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
                 "Tactical presets must expose distinct valid starting strategies.");
+        }
+
+        private static void ValidateMatchSkillSubcategories()
+        {
+            for (int index = 0; index < 30; index++)
+            {
+                PlayerAttributes baseline = CreateMatchSkillTestAttributes(index, 50);
+                PlayerAttributes improved = CreateMatchSkillTestAttributes(index, 90);
+                double baselineValue = GetMatchSkillMetric(baseline, index);
+                double improvedValue = GetMatchSkillMetric(improved, index);
+                Require(improvedValue > baselineValue,
+                    "Every individual football subskill must influence at least one corresponding match action. Subskill index: " + index);
+            }
+
+            PlayerAttributes wingerBaseline = CreateMatchSkillTestAttributes(-1, 50);
+            PlayerAttributes wingerCrossing = CreateMatchSkillTestAttributes(11, 90);
+            PlayerAttributes strikerBaseline = CreateMatchSkillTestAttributes(-1, 50);
+            PlayerAttributes strikerFinishing = CreateMatchSkillTestAttributes(4, 90);
+            Require(MatchPlayerSkillCalculator.GetAttacking(wingerCrossing, "Winger") >
+                    MatchPlayerSkillCalculator.GetAttacking(wingerBaseline, "Winger") &&
+                    MatchPlayerSkillCalculator.GetShooting(strikerFinishing, "Striker") >
+                    MatchPlayerSkillCalculator.GetShooting(strikerBaseline, "Striker"),
+                "Match skill calculations must apply position-aware weightings to wide creators and central finishers.");
+        }
+
+        private static double GetMatchSkillMetric(PlayerAttributes attributes, int index)
+        {
+            if (index <= 2) return MatchPlayerSkillCalculator.GetPace(attributes);
+            if (index == 3 || (index >= 22 && index <= 25))
+                return MatchPlayerSkillCalculator.GetGoalkeeper(attributes);
+            if (index >= 4 && index <= 8)
+                return MatchPlayerSkillCalculator.GetShooting(attributes, "Striker");
+            if (index == 9 || index == 10 || index == 12)
+                return MatchPlayerSkillCalculator.GetPassing(attributes, "Central Midfielder");
+            if (index == 11)
+                return MatchPlayerSkillCalculator.GetPassing(attributes, "Winger");
+            if (index >= 13 && index <= 16)
+                return MatchPlayerSkillCalculator.GetBallControl(attributes);
+            if (index >= 17 && index <= 21)
+                return MatchPlayerSkillCalculator.GetDefending(attributes, "Centre Back");
+            if (index >= 26 && index <= 29)
+                return MatchPlayerSkillCalculator.GetStamina(attributes);
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        private static PlayerAttributes CreateMatchSkillTestAttributes(int changedIndex, int changedValue)
+        {
+            int[] values = Enumerable.Repeat(50, 30).ToArray();
+            if (changedIndex >= 0) values[changedIndex] = changedValue;
+            return new PlayerAttributes(
+                values[0], values[1], values[2], values[3],
+                values[4], values[5], values[6], values[7], values[8],
+                values[9], values[10], values[11], values[12],
+                values[13], values[14], values[15], values[16],
+                values[17], values[18], values[19], values[20], values[21],
+                values[22], values[23], values[24], values[25],
+                values[26], values[27], values[28], values[29]);
         }
 
         /// <summary>
