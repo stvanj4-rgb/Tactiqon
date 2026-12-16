@@ -65,6 +65,7 @@ namespace Tactiqon.Editor
                 ValidateTransfersAndClubOperations();
                 ValidatePlayerLoans();
                 ValidateContingentTransferPayments();
+                ValidateSellOnTransferPayments();
                 ValidatePlayerClubRequests();
                 ValidatePlayerRelationships();
                 ValidateClubLeadershipHierarchy();
@@ -4936,6 +4937,48 @@ namespace Tactiqon.Editor
                     overflowSeller.Finances.Balance == long.MaxValue &&
                     overflowMarket.ContingentPayments.Single().Status == ContingentTransferPaymentStatus.Pending,
                 "A contingent payment must remain pending without charging the buyer when the seller ledger cannot safely accept the matching income.");
+        }
+
+        private static void ValidateSellOnTransferPayments()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261243);
+            Club originalSeller = world.Clubs["valtorra_t1_c01"];
+            Club currentOwner = world.Clubs["castelia_t1_c01"];
+            Club nextBuyer = world.Clubs["germinia_t1_c01"];
+            Player player = originalSeller.Squad[0];
+            DateTime transferDate = new DateTime(2026, 7, 15);
+            TransferMarket market = TransferMarket.ForWorld(world);
+
+            TransferOffer firstOffer = market.MakeOffer("validation_sellon_first", player.Id,
+                currentOwner.Id, 100000, transferDate, 15, 0);
+            market.AcceptOffer(firstOffer.Id);
+            market.CompleteTransfer(firstOffer.Id, ClubTeamType.FirstTeam, transferDate);
+            Require(player.TransferHistory.Last().SellOnPercentage == 15,
+                "The first transfer must retain the negotiated sell-on percentage in player history.");
+
+            long originalSellerBefore = originalSeller.Finances.Balance;
+            long currentOwnerBefore = currentOwner.Finances.Balance;
+            long nextBuyerBefore = nextBuyer.Finances.Balance;
+            TransferOffer secondOffer = market.MakeOffer("validation_sellon_second", player.Id,
+                nextBuyer.Id, 200000, transferDate, 0, 0);
+            market.AcceptOffer(secondOffer.Id);
+            market.CompleteTransfer(secondOffer.Id, ClubTeamType.FirstTeam, transferDate);
+
+            Require(originalSeller.Finances.Balance == originalSellerBefore + 30000 &&
+                    currentOwner.Finances.Balance == currentOwnerBefore + 200000 &&
+                    nextBuyer.Finances.Balance == nextBuyerBefore - 230000,
+                "A 15% sell-on clause must pay the original seller 15% of the next transfer fee, with the buyer covering both payments.");
+
+            TransferMarketSaveSnapshot snapshot = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(market).ToJson());
+            GeneratedFootballWorld restoredWorld = FootballWorldSaveSnapshot.FromJson(
+                FootballWorldSaveSnapshot.Capture(world).ToJson()).RestoreWorld();
+            Player restoredPlayer = restoredWorld.Players[player.Id];
+            Require(restoredPlayer.TransferHistory.Count == 2 &&
+                    restoredPlayer.TransferHistory[0].SellOnPercentage == 15 &&
+                    restoredPlayer.TransferHistory[1].FromClubId == currentOwner.Id &&
+                    restoredPlayer.TransferHistory[1].ToClubId == nextBuyer.Id,
+                "Sell-on clauses and completed transfer history must remain available after the world is saved and restored.");
         }
 
         private static void ValidatePlayerLoans()
