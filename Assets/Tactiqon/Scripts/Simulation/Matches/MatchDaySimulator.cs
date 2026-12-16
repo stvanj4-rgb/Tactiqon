@@ -75,8 +75,8 @@ namespace Tactiqon.Simulation.Matches
                 MatchTactics awayTactics, MatchDaySettings settings, string matchId)
             {
                 _owner = owner;
-                _home = new TeamRuntime(homeClub, homeLineup, homeTactics);
-                _away = new TeamRuntime(awayClub, awayLineup, awayTactics);
+                _home = new TeamRuntime(homeClub, homeLineup, homeTactics, settings.SimulationVersion);
+                _away = new TeamRuntime(awayClub, awayLineup, awayTactics, settings.SimulationVersion);
                 _settings = settings;
                 _matchId = matchId;
                 _random = new Random(settings.Seed);
@@ -384,7 +384,8 @@ namespace Tactiqon.Simulation.Matches
                             (goalkeeper.MentalAttributes.Composure - 50) * 0.025 +
                             (goalkeeper.MentalAttributes.Decisions - 50) * 0.02;
                         double shooterQuality = shooter == null ? attacking.AverageAttack :
-                            shooter.Attributes.Shooting * 0.58 + shooter.Attributes.Technique * 0.27 +
+                            MatchPlayerSkillCalculator.GetShooting(shooter.Attributes, shooter.PrimaryPosition) * 0.72 +
+                            shooter.Attributes.Technique * 0.13 +
                             shooter.MentalAttributes.Composure * 0.10 +
                             shooter.MentalAttributes.Decisions * 0.05;
                         double scoringChance = Clamp(0.24 +
@@ -648,12 +649,15 @@ namespace Tactiqon.Simulation.Matches
             private readonly Dictionary<string, MatchPlayerInstruction> _instructions;
             private readonly Dictionary<string, PlayerStats> _stats = new Dictionary<string, PlayerStats>(StringComparer.Ordinal);
             private readonly MatchStaffImpact _staffImpact;
+            private readonly int _simulationVersion;
             public int Goals, Shots, ShotsOnTarget, Corners, Fouls, PassesAttempted, PassesCompleted, YellowCards, RedCards, Saves, PossessionWeight;
             public int PossessionProgress { get; private set; }
             private int _tacticalLoadTotal, _tacticalLoadMinutes;
             public int AverageTacticalLoad => _tacticalLoadMinutes == 0 ? 50 : _tacticalLoadTotal / _tacticalLoadMinutes;
             public double AverageAttack => Active.Count == 0 ? 0 :
-                Active.Average(player => ((player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0
+                Active.Average(player => (((_simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetAttacking(player.Attributes, player.PrimaryPosition)
+                    : (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0)
                     + (player.MentalAttributes.Composure - 50) * 0.025
                     + (player.Behavior.OffBallMovement - 50) * 0.035
                     + (player.Behavior.RunsInBehind - 50) * 0.02
@@ -663,7 +667,9 @@ namespace Tactiqon.Simulation.Matches
                     * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
                     * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012) + _staffImpact.AttackBonus;
             public double AverageDefence => Active.Count == 0 ? 0 :
-                Active.Average(player => (((player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
+                Active.Average(player => (((_simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetDefending(player.Attributes, player.PrimaryPosition)
+                    : (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
                     + (player.MentalAttributes.Anticipation - 50) * 0.035
                     + (player.MentalAttributes.Concentration - 50) * 0.02
                     + (player.Behavior.PositionalDiscipline - 50) * 0.035)
@@ -672,15 +678,17 @@ namespace Tactiqon.Simulation.Matches
                 + Active.Average(player => RoleDefenceBonus(player) + FocusDefenceBonus(player))
                 * (1.0 + (Lineup.Formation.Defenders - 4) * 0.012) + _staffImpact.DefenceBonus;
             public double AveragePassing => Active.Count == 0 ? 0 :
-                Active.Average(player => (player.Attributes.Passing * 0.75 +
-                    player.Attributes.Technique * 0.25 +
+                Active.Average(player => ((_simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition)
+                    : player.Attributes.Passing * 0.75 + player.Attributes.Technique * 0.25) +
                     (player.MentalAttributes.Vision - 50) * 0.05 +
                     (player.MentalAttributes.Decisions - 50) * 0.035 +
                     (player.MentalAttributes.Teamwork - 50) * 0.02) *
                     (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale)) +
                 (Lineup.Formation.Midfielders - 3) * 1.5 + _staffImpact.PassingBonus;
             public double AveragePace => Active.Count == 0 ? 0 :
-                Active.Average(player => player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
+                Active.Average(player => (_simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetPace(player.Attributes) : player.Attributes.Pace) * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
             public double AverageDefensivePace
             {
                 get
@@ -690,7 +698,7 @@ namespace Tactiqon.Simulation.Matches
                         RoleFor(player) == MatchPlayerRole.FullBack).ToList();
                     if (defenders.Count == 0) return AveragePace;
                     return defenders.Average(player =>
-                        player.Attributes.Pace * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
+                        (_simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetPace(player.Attributes) : player.Attributes.Pace) * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
                 }
             }
             public int WideThreatCount => Active.Count(player =>
@@ -726,8 +734,9 @@ namespace Tactiqon.Simulation.Matches
                           FocusFor(player) == MatchPlayerFocus.HoldPosition))).ToList();
                     if (wideDefenders.Count == 0) return AverageDefence;
                     return wideDefenders.Average(player =>
-                        (player.Attributes.Defending * 0.70 + player.Attributes.Stamina * 0.30 +
-                         FocusDefenceBonus(player)) *
+                        ((_simulationVersion >= 2
+                            ? MatchPlayerSkillCalculator.GetDefending(player.Attributes, player.PrimaryPosition) * 0.70 + MatchPlayerSkillCalculator.GetStamina(player.Attributes) * 0.30
+                            : player.Attributes.Defending * 0.70 + player.Attributes.Stamina * 0.30) + FocusDefenceBonus(player)) *
                         (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale));
                 }
             }
@@ -741,8 +750,9 @@ namespace Tactiqon.Simulation.Matches
                         RoleFor(player) == MatchPlayerRole.AttackingMidfielder).ToList();
                     if (midfielders.Count == 0) return AveragePassing;
                     return midfielders.Average(player =>
-                        (player.Attributes.Passing * 0.60 +
-                         player.Attributes.Technique * 0.30 +
+                        ((_simulationVersion >= 2
+                            ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition) * 0.75 + MatchPlayerSkillCalculator.GetAttacking(player.Attributes, player.PrimaryPosition) * 0.25
+                            : player.Attributes.Passing * 0.60 + player.Attributes.Technique * 0.30) +
                          player.MentalAttributes.Vision * 0.05 +
                          player.MentalAttributes.Decisions * 0.05) *
                         (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale)) +
@@ -750,9 +760,10 @@ namespace Tactiqon.Simulation.Matches
                 }
             }
 
-            public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics)
+            public TeamRuntime(Club club, MatchLineup lineup, MatchTactics tactics, int simulationVersion)
             {
                 Club = club; Lineup = lineup; Tactics = tactics;
+                _simulationVersion = simulationVersion;
                 _staffImpact = MatchStaffImpact.Evaluate(club);
                 Active.AddRange(lineup.StartingEleven);
                 _bench = lineup.Bench.ToList();
@@ -810,7 +821,8 @@ namespace Tactiqon.Simulation.Matches
             private double FatiguePenalty(Player player)
             {
                 double playingLoad = _stats[player.Id].Minutes / 90.0;
-                double staminaFactor = (100 - player.Attributes.Stamina) * 0.07;
+                double stamina = _simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetStamina(player.Attributes) : player.Attributes.Stamina;
+                double staminaFactor = (100 - stamina) * 0.07;
                 double fitnessFactor = (100 - player.Condition.Fitness) * 0.04;
                 double tacticalLoad = (Tactics.Pressing + Tactics.Tempo) / 200.0 * 5.0;
                 double individualPressingLoad = player.Behavior.PressingIntensity / 100.0 * 2.0;
@@ -823,11 +835,14 @@ namespace Tactiqon.Simulation.Matches
                     ? instruction.Focus : MatchPlayerFocus.Balanced;
             public Player PickGoalkeeper() => Active.FirstOrDefault(player =>
                 player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0)
-                ?? Active.OrderByDescending(player => player.Attributes.Defending + player.Attributes.Physical).FirstOrDefault();
+                ?? Active.OrderByDescending(player => _simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetGoalkeeper(player.Attributes)
+                    : player.Attributes.Defending + player.Attributes.Physical).FirstOrDefault();
             public Player PickCreator(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25 +
+                    ((_simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition) * 0.80
+                        : player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25) +
                     player.MentalAttributes.Vision * 0.10 +
                     player.MentalAttributes.Decisions * 0.06 +
                     player.MentalAttributes.Teamwork * 0.04 +
@@ -869,8 +884,8 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAttacker(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Shooting * 0.52 + player.Attributes.Technique * 0.20 +
-                    player.Attributes.Pace * 0.12 + player.MentalAttributes.Composure * 0.08 +
+                    ((_simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetAttacking(player.Attributes, player.PrimaryPosition) * 0.68
+                        : player.Attributes.Shooting * 0.52 + player.Attributes.Technique * 0.20 + player.Attributes.Pace * 0.12) + player.MentalAttributes.Composure * 0.08 +
                     player.MentalAttributes.Decisions * 0.04 +
                     player.Behavior.OffBallMovement * 0.06 +
                     player.Behavior.RunsInBehind * 0.04 +
@@ -901,8 +916,8 @@ namespace Tactiqon.Simulation.Matches
             public Player PickDefender(Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Defending * 0.45 + player.Attributes.Physical * 0.20 +
-                    player.Attributes.Stamina * 0.15 + player.MentalAttributes.Anticipation * 0.08 +
+                    ((_simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetDefending(player.Attributes, player.PrimaryPosition) * 0.80
+                        : player.Attributes.Defending * 0.45 + player.Attributes.Physical * 0.20 + player.Attributes.Stamina * 0.15) + player.MentalAttributes.Anticipation * 0.08 +
                     player.MentalAttributes.Decisions * 0.04 +
                     player.Behavior.PositionalDiscipline * 0.04 +
                     player.Behavior.DefensiveAggression * 0.04 +
