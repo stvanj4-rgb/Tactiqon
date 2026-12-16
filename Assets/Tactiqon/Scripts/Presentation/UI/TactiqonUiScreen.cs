@@ -439,6 +439,36 @@ namespace Tactiqon.Presentation.UI
                 case PlayerTrainingFocus.Determination: return "Odhodlání";
                 case PlayerTrainingFocus.Discipline: return "Disciplína";
                 case PlayerTrainingFocus.Adaptability: return "Adaptabilita";
+                case PlayerTrainingFocus.Acceleration: return "Akcelerace";
+                case PlayerTrainingFocus.SprintSpeed: return "Maximální rychlost";
+                case PlayerTrainingFocus.Agility: return "Obratnost";
+                case PlayerTrainingFocus.ReactionSpeed: return "Rychlost reakcí";
+                case PlayerTrainingFocus.Finishing: return "Zakončování";
+                case PlayerTrainingFocus.LongShots: return "Střely z dálky";
+                case PlayerTrainingFocus.Heading: return "Hlavičkování";
+                case PlayerTrainingFocus.Volleys: return "Střely z voleje";
+                case PlayerTrainingFocus.Penalties: return "Penalty";
+                case PlayerTrainingFocus.ShortPassing: return "Krátké přihrávky";
+                case PlayerTrainingFocus.LongPassing: return "Dlouhé přihrávky";
+                case PlayerTrainingFocus.Crossing: return "Centry";
+                case PlayerTrainingFocus.ThroughBalls: return "Průnikové přihrávky";
+                case PlayerTrainingFocus.Dribbling: return "Driblink";
+                case PlayerTrainingFocus.FirstTouch: return "První dotek";
+                case PlayerTrainingFocus.BallControl: return "Kontrola míče";
+                case PlayerTrainingFocus.SkillMoves: return "Technické finesy";
+                case PlayerTrainingFocus.Tackling: return "Odebírání míče";
+                case PlayerTrainingFocus.Marking: return "Bránění hráče";
+                case PlayerTrainingFocus.Interceptions: return "Zachytávání přihrávek";
+                case PlayerTrainingFocus.DefensiveDuels: return "Obranné souboje";
+                case PlayerTrainingFocus.ShotBlocking: return "Blokování střel";
+                case PlayerTrainingFocus.Strength: return "Síla";
+                case PlayerTrainingFocus.Jumping: return "Výskok";
+                case PlayerTrainingFocus.Balance: return "Rovnováha";
+                case PlayerTrainingFocus.AerialStrength: return "Síla ve vzduchu";
+                case PlayerTrainingFocus.Endurance: return "Vytrvalost";
+                case PlayerTrainingFocus.Recovery: return "Regenerace";
+                case PlayerTrainingFocus.FatigueResistance: return "Odolnost vůči únavě";
+                case PlayerTrainingFocus.WorkCapacity: return "Pracovní kapacita";
                 default: return "Vyvážený rozvoj";
             }
         }
