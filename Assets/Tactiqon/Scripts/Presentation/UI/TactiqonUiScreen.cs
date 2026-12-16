@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.UIElements;
 using Tactiqon.Application.Seasons;
 using Tactiqon.Domain.Players;
@@ -567,7 +568,8 @@ namespace Tactiqon.Presentation.UI
             overview.Add(TactiqonUiTheme.MutedLabel("Mzdový limit: " + data.WeeklyWageBudget.ToString("N0") + " € / týden"));
             if (data.WeeklyWageBudget > 0)
             {
-                float wageUsage = Mathf.Clamp01((float)data.WeeklyWageTotal / data.WeeklyWageBudget);
+                float wageUsage = (float)Math.Min(1d, Math.Max(0d,
+                    (double)data.WeeklyWageTotal / data.WeeklyWageBudget));
                 var wageBar = new ProgressBar();
                 wageBar.lowValue = 0;
                 wageBar.highValue = 100;
