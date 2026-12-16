@@ -447,7 +447,9 @@ namespace Tactiqon.Application.Transfers
             int estimatedAbility = (report.EstimatedAbilityMin + report.EstimatedAbilityMax) / 2;
             int estimatedDevelopment = (report.EstimatedDevelopmentMin + report.EstimatedDevelopmentMax) / 2;
             int estimatedPotential = Math.Min(100, estimatedAbility + estimatedDevelopment);
-            return CalculateMarketValue(player, valuationDate, estimatedAbility, estimatedPotential);
+            return CalculateMarketValue(player, valuationDate, estimatedAbility, estimatedPotential,
+                report.CareerAverageRating, report.CareerAppearances,
+                report.RecentFormRating, report.RecentFormMatchCount);
         }
 
         /// <summary>Returns a low, central and high valuation so the club can see how uncertain its scouting estimate is.</summary>
@@ -472,9 +474,15 @@ namespace Tactiqon.Application.Transfers
             int potentialEstimate = Math.Min(100,
                 abilityEstimate + (developmentMin + developmentMax) / 2);
 
-            long minimum = CalculateMarketValue(player, valuationDate, abilityMin, potentialMin);
-            long estimated = CalculateMarketValue(player, valuationDate, abilityEstimate, potentialEstimate);
-            long maximum = CalculateMarketValue(player, valuationDate, abilityMax, potentialMax);
+            long minimum = CalculateMarketValue(player, valuationDate, abilityMin, potentialMin,
+                report.CareerAverageRating, report.CareerAppearances,
+                report.RecentFormRating, report.RecentFormMatchCount);
+            long estimated = CalculateMarketValue(player, valuationDate, abilityEstimate, potentialEstimate,
+                report.CareerAverageRating, report.CareerAppearances,
+                report.RecentFormRating, report.RecentFormMatchCount);
+            long maximum = CalculateMarketValue(player, valuationDate, abilityMax, potentialMax,
+                report.CareerAverageRating, report.CareerAppearances,
+                report.RecentFormRating, report.RecentFormMatchCount);
             return new ScoutedMarketValueRange(minimum, estimated, Math.Max(estimated, maximum));
         }
 
@@ -502,7 +510,9 @@ namespace Tactiqon.Application.Transfers
             return CalculateMarketValue(player, valuationDate, GetOverall(player), potential);
         }
         private static long CalculateMarketValue(Player player, DateTime valuationDate,
-            int ability, int potential)
+            int ability, int potential, decimal? assessedAverageRating = null,
+            int assessedAppearances = -1, decimal? assessedRecentFormRating = null,
+            int assessedRecentFormMatches = 0)
         {
             double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
                 player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
@@ -511,10 +521,23 @@ namespace Tactiqon.Application.Transfers
             int potentialGap = Math.Max(0, potential - ability);
             double potentialFactor = 1.0 + Math.Min(25, potentialGap) * 0.004;
 
+            int performanceAppearances = assessedAppearances >= 0
+                ? assessedAppearances : player.CareerHistory.MatchesPlayed;
+            decimal averageRating = assessedAverageRating ??
+                player.CareerHistory.AverageRating;
+            decimal recentFormRating = assessedRecentFormRating ??
+                player.CareerHistory.RecentFormRating;
+            int recentFormMatches = assessedRecentFormMatches >= 0
+                ? assessedRecentFormMatches : player.CareerHistory.RecentFormMatchCount;
             double performanceFactor = 1.0;
-            if (player.CareerHistory.MatchesPlayed >= 10)
+            if (performanceAppearances >= 10 || recentFormMatches >= 3)
             {
-                double ratingDelta = (double)player.CareerHistory.AverageRating - 7.0;
+                double performanceRating = (double)averageRating;
+                if (performanceAppearances >= 10 && recentFormMatches >= 3)
+                    performanceRating = performanceRating * 0.7 + (double)recentFormRating * 0.3;
+                else if (recentFormMatches >= 3)
+                    performanceRating = (double)recentFormRating;
+                double ratingDelta = performanceRating - 7.0;
                 performanceFactor = Math.Max(0.85, Math.Min(1.15, 1.0 + ratingDelta * 0.05));
             }
 
