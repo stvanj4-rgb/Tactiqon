@@ -2319,6 +2319,25 @@ namespace Tactiqon.Editor
                 injuryRiskBaseline, 90, 85);
             Require(repeatedBaselineRisk == baselineRisk,
                 "Injury risk estimation must be deterministic.");
+
+            Player shortRestPlayer = CreateValidationPlayer("short_rest_player", 24);
+            shortRestPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 15), 90, 80, 10, false, 0);
+            shortRestPlayer.Condition.ApplyMatch(new DateTime(2026, 8, 17), 0, 50, 0, false, 0);
+            Require(shortRestPlayer.Condition.LastAppearanceDate == new DateTime(2026, 8, 15),
+                "A zero-minute substitute appearance must not overwrite the date of the player's last actual appearance.");
+            int shortRestRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(
+                shortRestPlayer, 90, 85, 3);
+            Require(shortRestRisk > baselineRisk,
+                "A player returning after only three days must carry greater injury exposure than a fully rested player.");
+            Player restoredAppearancePlayer = PlayerSaveSnapshot.Capture(shortRestPlayer).RestorePlayer();
+            Require(restoredAppearancePlayer.Condition.LastAppearanceDate ==
+                    shortRestPlayer.Condition.LastAppearanceDate,
+                "The last actual appearance date must survive player save/load.");
+            PlayerSaveSnapshot legacyAppearanceSnapshot = PlayerSaveSnapshot.Capture(shortRestPlayer);
+            legacyAppearanceSnapshot.Condition.LastAppearanceDate = null;
+            Player legacyAppearancePlayer = legacyAppearanceSnapshot.RestorePlayer();
+            Require(legacyAppearancePlayer.Condition.LastAppearanceDate == DateTime.MinValue,
+                "Older player saves without an appearance date must restore with a safe no-history default.");
             bool invalidInjuryExposureRejected = false;
             try { PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 131, 85); }
             catch (ArgumentOutOfRangeException) { invalidInjuryExposureRejected = true; }
