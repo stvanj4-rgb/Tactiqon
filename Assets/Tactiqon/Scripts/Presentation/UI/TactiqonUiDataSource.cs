@@ -8,7 +8,7 @@ using Tactiqon.Simulation.Matches;
 
 namespace Tactiqon.Presentation.UI
 {
-    /// <summary>Read-only presentation contract backed by the active generated career.</summary>
+    /// <summary>Presentation and career-action contract backed by the active generated career.</summary>
     public interface ITactiqonUiDataSource
     {
         string ClubName { get; }
