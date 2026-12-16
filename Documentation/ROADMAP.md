@@ -130,7 +130,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Apply individual player instruction changes to the authoritative live simulation and record them in the event timeline.
 - [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
 - [x] Run a large seeded balance batch as part of Core Validation and emit its measured outcome distribution.
-- [x] Expand match-balance validation to three independently generated world seeds (at least 300 fixtures total), report each seed separately and aggregate the distribution; tune only after the user reviews repeatable cross-seed evidence.
+- [x] Expand match-balance validation to three independently generated world seeds (at least 300 fixtures total), report each seed separately and aggregate the distribution.
+- [ ] Review the measured multi-seed distributions and tune only if a repeatable imbalance is present (awaiting the next user-run Core Validation output).
 - [x] Integrate the live match presentation into the runtime in-game scene and mobile HUD: render-texture pitch, live score/clock, event commentary, timeline, statistics, playback controls and manager decisions.
 
 
