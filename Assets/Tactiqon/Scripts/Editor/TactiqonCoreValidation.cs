@@ -4299,11 +4299,11 @@ namespace Tactiqon.Editor
             var stadiumExpansionFinance = new ClubFinances(2000000, 0, 100000);
             var managedStadium = new ClubStadium("Career Date Stadium", 12000, 70);
             DateTime expansionDate = new DateTime(2026, 10, 4);
-            long expansionCost = managedStadium.EstimateExpansionCost(1000);
+            long managedStadiumExpansionCost = managedStadium.EstimateExpansionCost(1000);
             managedStadium.Expand(1000, stadiumExpansionFinance, expansionDate);
             Require(managedStadium.Capacity == 13000 &&
                     stadiumExpansionFinance.Transactions.Single().Date == expansionDate &&
-                    stadiumExpansionFinance.Balance == 2000000 - expansionCost,
+                    stadiumExpansionFinance.Balance == 2000000 - managedStadiumExpansionCost,
                 "A career-managed stadium expansion must use the career date and charge the exact quoted cost.");
             var unaffordableStadium = new ClubStadium("Unaffordable Stadium", 12000, 70);
             bool expansionRejected = false;
