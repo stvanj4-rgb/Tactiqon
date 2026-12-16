@@ -31,6 +31,7 @@ namespace Tactiqon.Presentation.UI
         long StadiumExpansionCost(int additionalSeats);
         long StadiumMaintenanceCost { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.SponsorshipAgreement> Sponsorships { get; }
+        bool IsSponsorshipActive(string sponsorshipId);
         IReadOnlyList<Tactiqon.Domain.Clubs.MatchdayFinancialReport> MatchdayReports { get; }
         int SupporterBase { get; }
         int SupporterMood { get; }
@@ -152,6 +153,7 @@ namespace Tactiqon.Presentation.UI
         public long StadiumExpansionCost(int additionalSeats) => 0;
         public long StadiumMaintenanceCost => 0;
         public IReadOnlyList<Tactiqon.Domain.Clubs.SponsorshipAgreement> Sponsorships => new List<Tactiqon.Domain.Clubs.SponsorshipAgreement>();
+        public bool IsSponsorshipActive(string sponsorshipId) => false;
         public IReadOnlyList<Tactiqon.Domain.Clubs.MatchdayFinancialReport> MatchdayReports => new List<Tactiqon.Domain.Clubs.MatchdayFinancialReport>();
         public int SupporterBase => 0;
         public int SupporterMood => 0;
