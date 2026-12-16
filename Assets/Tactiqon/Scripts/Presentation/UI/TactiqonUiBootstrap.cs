@@ -252,6 +252,7 @@ namespace Tactiqon.Presentation.UI
             if (_worldGenerationTask.IsFaulted)
             {
                 UnityEngine.Debug.LogError("[Tactiqon] World generation failed: " + _worldGenerationTask.Exception);
+                _worldGenerationTask = null;
                 ShowEntryScreen();
                 yield break;
             }
@@ -259,6 +260,7 @@ namespace Tactiqon.Presentation.UI
             if (_worldGenerationTask.IsCanceled)
             {
                 UnityEngine.Debug.LogError("[Tactiqon] World generation was cancelled.");
+                _worldGenerationTask = null;
                 ShowEntryScreen();
                 yield break;
             }
@@ -289,6 +291,7 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
+            var careerStartTimer = Stopwatch.StartNew();
             _competitions = new WorldCompetitionManager(_world, 1);
             _career = new CareerState("tactiqon_" + Guid.NewGuid().ToString("N"), activeClubId,
                 new DateTime(2026, 7, 1));
@@ -297,6 +300,9 @@ namespace Tactiqon.Presentation.UI
             _navigation.style.display = DisplayStyle.Flex;
             _saveButton.style.display = DisplayStyle.Flex;
             SaveCurrentCareer();
+            careerStartTimer.Stop();
+            UnityEngine.Debug.Log("[Tactiqon][Performance] Career initialization (including first save): " +
+                careerStartTimer.ElapsedMilliseconds + " ms.");
             ShowScreen(TactiqonScreen.Home);
         }
 
@@ -314,7 +320,7 @@ namespace Tactiqon.Presentation.UI
                     _world, _career.ActiveClubId, _competitions, _career,
                     envelope.RestoreLastClubSeasonReport());
                 AttachCareerDataSource(careerDataSource);
-                    _navigation.style.display = DisplayStyle.Flex;
+                _navigation.style.display = DisplayStyle.Flex;
                 _saveButton.style.display = DisplayStyle.Flex;
                 loadTimer.Stop();
                 UnityEngine.Debug.Log("[Tactiqon][Performance] Career load and restore: " + loadTimer.ElapsedMilliseconds + " ms.");
