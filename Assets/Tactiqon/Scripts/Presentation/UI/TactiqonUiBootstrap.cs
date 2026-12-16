@@ -428,9 +428,8 @@ namespace Tactiqon.Presentation.UI
             if (_seasonLabel != null)
                 _seasonLabel.text = _dataSource.SeasonLabel;
 
-            bool showMatchPresentation = screen == TactiqonScreen.Matches && _dataSource.HasMatchPlayback;
-            if (showMatchPresentation) EnsureMatchPitchPresentation();
-            _dataSource.SetMatchPitchPresentationVisible(showMatchPresentation);
+            // Keep the mobile match view text-first until the animated pitch is optimized.
+            _dataSource.SetMatchPitchPresentationVisible(false);
 
             if (_pageHost == null) return;
             var buildTimer = Stopwatch.StartNew();
@@ -440,13 +439,6 @@ namespace Tactiqon.Presentation.UI
             if (buildTimer.ElapsedMilliseconds >= 80)
                 UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Screen " + screen + " built in " +
                     buildTimer.ElapsedMilliseconds + " ms.");
-        }
-
-        private void EnsureMatchPitchPresentation()
-        {
-            if (_matchPitchDriver != null) return;
-            CreateMatchPitchPresentation();
-            _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
         }
 
         private void OnDestroy()
