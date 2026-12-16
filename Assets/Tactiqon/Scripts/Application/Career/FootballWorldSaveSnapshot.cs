@@ -683,7 +683,9 @@ namespace Tactiqon.Application.Career
                 public int ScoutQuality, AnalystQuality, ScoutObservedAbility, ScoutObservedPotential;
                 public int CareerAppearances, CareerGoals, CareerAssists, CareerShots;
                 public int CareerKeyPasses, CareerTackles, RecentFormMatchCount;
-                public decimal CareerAverageRating, RecentFormRating;
+                // JsonUtility does not reliably serialize decimal fields. Store ratings
+                // as integer hundredths to preserve their exact two-decimal precision.
+                public int CareerAverageRatingHundredths, RecentFormRatingHundredths;
 
                 public static ScoutingReportData Capture(ScoutingReport report) => new ScoutingReportData
                 {
@@ -704,8 +706,10 @@ namespace Tactiqon.Application.Career
                     CareerShots = report.CareerShots,
                     CareerKeyPasses = report.CareerKeyPasses,
                     CareerTackles = report.CareerTackles,
-                    CareerAverageRating = report.CareerAverageRating,
-                    RecentFormRating = report.RecentFormRating,
+                    CareerAverageRatingHundredths = (int)decimal.Round(
+                        report.CareerAverageRating * 100m, 0, MidpointRounding.AwayFromZero),
+                    RecentFormRatingHundredths = (int)decimal.Round(
+                        report.RecentFormRating * 100m, 0, MidpointRounding.AwayFromZero),
                     RecentFormMatchCount = report.RecentFormMatchCount
                 };
 
