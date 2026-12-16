@@ -59,3 +59,11 @@ TextField:focus, IntegerField:focus, FloatField:focus, DropdownField:focus {
     border-top-color: rgb(255, 138, 31);
     border-bottom-color: rgb(255, 138, 31);
 }
+
+.unity-progress-bar__progress {
+    background-color: rgb(255, 138, 31);
+}
+.unity-progress-bar__title {
+    color: rgb(244, 247, 251);
+    font-size: 10px;
+}
