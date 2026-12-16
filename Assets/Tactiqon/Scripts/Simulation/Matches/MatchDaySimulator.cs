@@ -599,11 +599,10 @@ namespace Tactiqon.Simulation.Matches
             {
                 PlayerStats stats = team.GetStats(player);
                 int minutes = stats.Minutes;
-                decimal rating = decimal.Round((decimal)(6.0 + stats.Goals * 1.05 + stats.Assists * 0.65 +
-                    stats.Tackles * 0.08 + stats.KeyPasses * 0.06 + stats.Saves * 0.12 - stats.YellowCards * 0.35 -
-                    stats.RedCards * 1.2 + (team.Goals > opponent.Goals ? 0.25 : team.Goals < opponent.Goals ? -0.25 : 0)),
-                    1, MidpointRounding.AwayFromZero);
-                rating = Math.Max(1m, Math.Min(10m, rating));
+                decimal rating = MatchPlayerRatingCalculator.Calculate(player, minutes,
+                    stats.Goals, stats.Assists, stats.YellowCards, stats.RedCards,
+                    stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves,
+                    team.Goals, opponent.Goals);
                 bool cleanSheet = opponent.Goals == 0 && minutes >= 60;
                 if (minutes > 0)
                 {
