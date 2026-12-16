@@ -43,7 +43,7 @@ namespace Tactiqon.Domain.Players
             FullName = fullName;
             Age = age;
             PrimaryPosition = primaryPosition;
-            Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
+            Attributes = PlayerAttributes.CreateForPlayer(id, primaryPosition, attributes ?? throw new ArgumentNullException(nameof(attributes)));
             CareerHistory = new PlayerCareerHistory();
             DevelopmentProfile = PlayerDevelopmentProfile.CreateFor(id, attributes);
             Condition = new PlayerCondition();
