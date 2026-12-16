@@ -108,7 +108,9 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add dynamic club reputation and promotion/relegation effects.
 - [x] Integrate home matchday revenue into full-world league rounds.
 - [x] Add temporary player loans with fee and wage affordability checks, contract-bound terms, squad registration, automatic returns and save persistence.
-- [ ] Add loan extensions/early recalls, agent negotiations and contingent payment triggers.
+- [x] Support early recalls and parent-club loan extensions with contract/maximum-duration checks, career UI controls and autosave.
+- [x] Add agent negotiations for free-agent signings and contract renewals, including wage, term, signing bonus, commission and squad-role assessment.
+- [ ] Add contingent payment triggers.
 - [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
 
 
