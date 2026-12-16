@@ -78,7 +78,8 @@ namespace Tactiqon.Application.Seasons
             // as modest recovery-session reductions rather than full rest days.
             int congestionAdjustment = daysSinceAppearance <= 1 ? -8 :
                 daysSinceAppearance == 2 ? -4 :
-                daysSinceAppearance == 3 ? -2 : 0;
+                daysSinceAppearance == 3 ? -2 :
+                daysSinceAppearance == 4 ? -1 : 0;
             return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad,
                 congestionAdjustment);
         }
