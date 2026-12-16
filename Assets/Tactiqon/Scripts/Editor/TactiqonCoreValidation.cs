@@ -3028,9 +3028,9 @@ namespace Tactiqon.Editor
             Player goalkeeper = new Player("rating_keeper", "Rating Keeper", 27, "Goalkeeper",
                 new PlayerAttributes(60, 60, 60, 60, 60, 60, 60));
             Player defender = new Player("rating_defender", "Rating Defender", 27, "CentreBack",
-                PlayerAttributes.CreateBalanced(60));
+                new PlayerAttributes(60, 60, 60, 60, 60, 60, 60));
             Player striker = new Player("rating_striker", "Rating Striker", 27, "Striker",
-                PlayerAttributes.CreateBalanced(60));
+                new PlayerAttributes(60, 60, 60, 60, 60, 60, 60));
 
             decimal keeperCleanSheet = MatchPlayerRatingCalculator.Calculate(goalkeeper,
                 90, 0, 0, 0, 0, 0, 0, 1, 5, 1, 0);
