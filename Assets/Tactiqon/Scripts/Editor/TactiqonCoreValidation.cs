@@ -2399,6 +2399,32 @@ namespace Tactiqon.Editor
             catch (ArgumentOutOfRangeException) { invalidRecoveryDateRejected = true; }
             Require(invalidRecoveryDateRejected,
                 "Daily training load must reject dates earlier than the player's last recorded appearance.");
+
+            Player frequentFixturePlayer = CreateValidationPlayer("frequent_fixture_player", 24);
+            DateTime frequentFixtureDate = new DateTime(2026, 9, 1);
+            for (int matchIndex = 0; matchIndex < 18; matchIndex++)
+            {
+                if (matchIndex > 0)
+                {
+                    for (int restDay = 1; restDay <= 2; restDay++)
+                    {
+                        DateTime recoveryDate = frequentFixtureDate.AddDays(restDay);
+                        int recoveryLoad = ClubDailyProcessor.CalculateIndividualTrainingLoad(
+                            frequentFixturePlayer, 70, recoveryDate);
+                        PlayerConditionEngine.RecoverDay(frequentFixturePlayer, recoveryLoad,
+                            65, 0, 0, recoveryDate);
+                    }
+                    frequentFixtureDate = frequentFixtureDate.AddDays(3);
+                }
+
+                int matchCost = PlayerConditionEngine.CalculateMatchFitnessCost(
+                    frequentFixturePlayer, 90, 85);
+                frequentFixturePlayer.Condition.ApplyMatch(frequentFixtureDate, 90, 85,
+                    matchCost, false, 0);
+            }
+            Require(frequentFixturePlayer.Condition.Fitness >= 90 &&
+                    frequentFixturePlayer.Condition.IsMatchFit,
+                "A fit professional player must remain match-available through 18 full 90-minute appearances spaced three days apart.");
             bool invalidDailyLoadRejected = false;
             try { ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 101); }
             catch (ArgumentOutOfRangeException) { invalidDailyLoadRejected = true; }
