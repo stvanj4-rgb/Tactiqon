@@ -28,6 +28,8 @@ namespace Tactiqon.Domain.Players
         public bool IsActive => CareerStatus == PlayerCareerStatus.Active;
         public int OverallRating => PlayerRatingCalculator.GetOverall(this);
         public int PotentialOverallRating => PlayerRatingCalculator.GetEstimatedPotential(this);
+        public decimal RecentFormRating => CareerHistory.RecentFormRating;
+        public int RecentFormMatchCount => CareerHistory.RecentFormMatchCount;
         public string PlayingStyle => Behavior.PlayingStyle(PrimaryPosition, Attributes);
         public string PersonalityLabel => MentalAttributes.PersonalityLabel;
 
