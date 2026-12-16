@@ -19,6 +19,7 @@ namespace Tactiqon.Application.Career
         public ClubRelationshipData[] ClubRelationships;
         public LoanData[] Loans;
         public PlayerRequestData[] PlayerRequests;
+        public ContingentPaymentData[] ContingentPayments;
 
         public static TransferMarketSaveSnapshot Capture(TransferMarket market)
         {
@@ -83,6 +84,18 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Transfer offer references a player or club missing from the saved world.");
             }
 
+            var contingentPaymentIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ContingentPaymentData payment in ContingentPayments ?? Array.Empty<ContingentPaymentData>())
+            {
+                if (payment == null) throw new FormatException("Transfer market snapshot contains an empty contingent payment.");
+                payment.Validate();
+                if (!contingentPaymentIds.Add(payment.Id))
+                    throw new FormatException("Transfer market snapshot contains duplicate contingent payment IDs.");
+                if (world != null && (!playerIds.Contains(payment.PlayerId) ||
+                    !clubIds.Contains(payment.BuyingClubId) || !clubIds.Contains(payment.SellingClubId)))
+                    throw new FormatException("Contingent payment references a player or club missing from the saved world.");
+            }
+
             var relationshipKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (ClubRelationshipData relationship in ClubRelationships ?? Array.Empty<ClubRelationshipData>())
             {
@@ -135,6 +148,8 @@ namespace Tactiqon.Application.Career
             market.RestoreLoans((Loans ?? Array.Empty<LoanData>()).Select(loan => loan.Restore()));
             market.RestorePlayerRequests((PlayerRequests ?? Array.Empty<PlayerRequestData>())
                 .Select(request => request.Restore()));
+            market.RestoreContingentPayments((ContingentPayments ?? Array.Empty<ContingentPaymentData>())
+                .Select(payment => payment.Restore()));
             return market;
         }
 
@@ -279,6 +294,49 @@ namespace Tactiqon.Application.Career
                     LoanFee);
                 loan.RestoreStatus((LoanAgreementStatus)Status);
                 return loan;
+            }
+        }
+
+        [Serializable]
+        public sealed class ContingentPaymentData
+        {
+            public string Id, PlayerId, BuyingClubId, SellingClubId, TransferDate;
+            public long Amount;
+            public int BaselineAppearances, RequiredAdditionalAppearances, Status;
+
+            public static ContingentPaymentData Capture(ContingentTransferPayment payment) =>
+                new ContingentPaymentData
+                {
+                    Id = payment.Id, PlayerId = payment.PlayerId,
+                    BuyingClubId = payment.BuyingClubId, SellingClubId = payment.SellingClubId,
+                    TransferDate = payment.TransferDate.ToString("O", CultureInfo.InvariantCulture),
+                    Amount = payment.Amount, BaselineAppearances = payment.BaselineAppearances,
+                    RequiredAdditionalAppearances = payment.RequiredAdditionalAppearances,
+                    Status = (int)payment.Status
+                };
+
+            public void Validate()
+            {
+                DateTime date;
+                if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(PlayerId) ||
+                    string.IsNullOrWhiteSpace(BuyingClubId) || string.IsNullOrWhiteSpace(SellingClubId) ||
+                    BuyingClubId == SellingClubId || Amount <= 0 || BaselineAppearances < 0 ||
+                    RequiredAdditionalAppearances < 1 || RequiredAdditionalAppearances > 100 ||
+                    !DateTime.TryParse(TransferDate, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out date) ||
+                    !Enum.IsDefined(typeof(ContingentTransferPaymentStatus), Status))
+                    throw new FormatException("Saved contingent transfer payment is invalid.");
+            }
+
+            public ContingentTransferPayment Restore()
+            {
+                Validate();
+                var payment = new ContingentTransferPayment(Id, PlayerId, BuyingClubId,
+                    SellingClubId, DateTime.Parse(TransferDate, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind), Amount, BaselineAppearances,
+                    RequiredAdditionalAppearances);
+                payment.RestoreStatus((ContingentTransferPaymentStatus)Status);
+                return payment;
             }
         }
 
