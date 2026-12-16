@@ -25,17 +25,43 @@ namespace Tactiqon.Simulation.Players
             int agePenalty = Math.Max(0, player.Age - 29) / 2;
             int fitnessCost = minutesPlayed == 0 ? 0 :
                 Math.Max(1, minutesPlayed * matchIntensity / 180 - staminaProtection + agePenalty);
-            int workRateExposure = Math.Max(0, player.MentalAttributes.WorkRate - 60) / 20;
-            int injuryRisk = minutesPlayed == 0 ? 0 :
-                Math.Max(0, (matchIntensity - 55) / 8 + (65 - before) / 7 +
-                    agePenalty + workRateExposure - staminaProtection / 2);
-            injuryRisk = Math.Min(18, injuryRisk);
+            int injuryRisk = CalculateInjuryRiskPercent(player, minutesPlayed, matchIntensity);
             var random = new Random(StableSeed(seed, player.Id, matchDate));
             bool injured = injuryRisk > 0 && random.Next(1000) < injuryRisk * 10;
             int injuryDays = injured ? random.Next(3, 29) : 0;
             player.Condition.ApplyMatch(matchDate, minutesPlayed, matchIntensity, fitnessCost, injured, injuryDays);
             return new PlayerMatchLoadReport(player.Id, before, player.Condition.Fitness,
                 injuryRisk, injured, injuryDays);
+        }
+
+        /// <summary>
+        /// Estimates match injury probability as a percentage from exposure and the
+        /// player's current physical readiness. Kept deterministic for balancing and tests.
+        /// </summary>
+        public static int CalculateInjuryRiskPercent(Player player, int minutesPlayed, int matchIntensity)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (minutesPlayed < 0 || minutesPlayed > 130)
+                throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
+            if (matchIntensity < 1 || matchIntensity > 100)
+                throw new ArgumentOutOfRangeException(nameof(matchIntensity));
+            if (minutesPlayed == 0) return 0;
+
+            int fitness = player.Condition.Fitness;
+            int fatigueExposure = fitness < 65 ? (65 - fitness) / 7 : 0;
+            int lowFitnessPenalty = fitness < 35 ? 5 : fitness < 50 ? 3 : fitness < 65 ? 1 : 0;
+            int agePenalty = player.Age >= 34 ? 4 : player.Age >= 30 ? 2 : 0;
+            int minutesExposure = minutesPlayed >= 100 ? 4 : minutesPlayed >= 80 ? 2 :
+                minutesPlayed >= 60 ? 1 : 0;
+            int intensityExposure = Math.Max(0, (matchIntensity - 55) / 8);
+            int workRateExposure = Math.Max(0, player.MentalAttributes.WorkRate - 65) / 20;
+            int staminaProtection = Math.Max(0, player.Attributes.Stamina - 45) / 12;
+            int physicalProtection = Math.Max(0, player.Attributes.Physical - 50) / 15;
+
+            int risk = intensityExposure + fatigueExposure + lowFitnessPenalty +
+                agePenalty + minutesExposure + workRateExposure -
+                staminaProtection - physicalProtection;
+            return Math.Max(0, Math.Min(20, risk));
         }
 
         public static void RecoverDay(Player player, int trainingLoad, int medicalQuality,
