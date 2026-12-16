@@ -44,6 +44,9 @@ namespace Tactiqon.Domain.Players
         public int YellowCards => _seasons.Values.Sum(season => season.YellowCards);
         public int RedCards => _seasons.Values.Sum(season => season.RedCards);
         public int Saves => _seasons.Values.Sum(season => season.Saves);
+        public int Shots => _seasons.Values.Sum(season => season.Shots);
+        public int KeyPasses => _seasons.Values.Sum(season => season.KeyPasses);
+        public int Tackles => _seasons.Values.Sum(season => season.Tackles);
         public int CleanSheets => _seasons.Values.Sum(season => season.CleanSheets);
         public decimal AverageRating
         {
@@ -90,18 +93,18 @@ namespace Tactiqon.Domain.Players
 
         internal void RestoreSeason(int seasonNumber, int matchesPlayed, int minutesPlayed,
             int goals, int assists, int yellowCards, int redCards, int saves, int cleanSheets,
-            decimal totalRating)
+            decimal totalRating, int shots = 0, int keyPasses = 0, int tackles = 0)
         {
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             if (_seasons.ContainsKey(seasonNumber))
                 throw new InvalidOperationException("Season statistics already exist.");
             if (matchesPlayed < 0 || minutesPlayed < 0 || goals < 0 || assists < 0 ||
-                yellowCards < 0 || redCards < 0 || saves < 0 || cleanSheets < 0 ||
+                yellowCards < 0 || redCards < 0 || saves < 0 || cleanSheets < 0 || shots < 0 || keyPasses < 0 || tackles < 0 ||
                 cleanSheets > matchesPlayed || totalRating < 0m || totalRating > matchesPlayed * 10m)
                 throw new ArgumentOutOfRangeException(nameof(matchesPlayed));
             _seasons.Add(seasonNumber, PlayerSeasonStatistics.Restore(seasonNumber,
                 matchesPlayed, minutesPlayed, goals, assists, yellowCards, redCards,
-                saves, cleanSheets, totalRating));
+                saves, cleanSheets, totalRating, shots, keyPasses, tackles));
         }
     }
 
@@ -130,6 +133,9 @@ namespace Tactiqon.Domain.Players
         public int YellowCards { get; private set; }
         public int RedCards { get; private set; }
         public int Saves { get; private set; }
+        public int Shots { get; private set; }
+        public int KeyPasses { get; private set; }
+        public int Tackles { get; private set; }
         public int CleanSheets { get; private set; }
         public decimal TotalRating { get; private set; }
         public decimal AverageRating => MatchesPlayed == 0
@@ -143,7 +149,7 @@ namespace Tactiqon.Domain.Players
 
         internal static PlayerSeasonStatistics Restore(int seasonNumber, int matchesPlayed,
             int minutesPlayed, int goals, int assists, int yellowCards, int redCards,
-            int saves, int cleanSheets, decimal totalRating)
+            int saves, int cleanSheets, decimal totalRating, int shots = 0, int keyPasses = 0, int tackles = 0)
         {
             return new PlayerSeasonStatistics(seasonNumber)
             {
@@ -154,6 +160,7 @@ namespace Tactiqon.Domain.Players
                 YellowCards = yellowCards,
                 RedCards = redCards,
                 Saves = saves,
+                Shots = shots, KeyPasses = keyPasses, Tackles = tackles,
                 CleanSheets = cleanSheets,
                 TotalRating = totalRating
             };
@@ -170,6 +177,9 @@ namespace Tactiqon.Domain.Players
             YellowCards += contribution.YellowCards;
             RedCards += contribution.RedCards;
             Saves += contribution.Saves;
+            Shots += contribution.Shots;
+            KeyPasses += contribution.KeyPasses;
+            Tackles += contribution.Tackles;
             if (contribution.CleanSheet) CleanSheets++;
             TotalRating += contribution.Rating;
         }
