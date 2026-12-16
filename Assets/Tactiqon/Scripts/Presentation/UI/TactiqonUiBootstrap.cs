@@ -49,7 +49,7 @@ namespace Tactiqon.Presentation.UI
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
             _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _panelSettings.referenceResolution = new Vector2(1080f, 1920f);
+            _panelSettings.referenceResolution = new Vector2Int(1080, 1920);
             _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panelSettings.match = 0.5f;
 
