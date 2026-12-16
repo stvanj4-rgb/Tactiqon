@@ -322,18 +322,79 @@ namespace Tactiqon.Application.Career
         public sealed class AttributeData
         {
             public int Pace, Shooting, Passing, Technique, Defending, Physical, Stamina;
+            public int Acceleration, SprintSpeed, Agility, ReactionSpeed;
+            public int Finishing, LongShots, Heading, Volleys, Penalties;
+            public int ShortPassing, LongPassing, Crossing, ThroughBalls;
+            public int Dribbling, FirstTouch, BallControl, SkillMoves;
+            public int Tackling, Marking, Interceptions, DefensiveDuels, ShotBlocking;
+            public int Strength, Jumping, Balance, AerialStrength;
+            public int Endurance, Recovery, FatigueResistance, WorkCapacity;
+
             public static AttributeData Capture(PlayerAttributes value) => new AttributeData
             {
                 Pace = value.Pace, Shooting = value.Shooting, Passing = value.Passing,
                 Technique = value.Technique, Defending = value.Defending,
-                Physical = value.Physical, Stamina = value.Stamina
+                Physical = value.Physical, Stamina = value.Stamina,
+                Acceleration = value.Acceleration, SprintSpeed = value.SprintSpeed,
+                Agility = value.Agility, ReactionSpeed = value.ReactionSpeed,
+                Finishing = value.Finishing, LongShots = value.LongShots, Heading = value.Heading,
+                Volleys = value.Volleys, Penalties = value.Penalties,
+                ShortPassing = value.ShortPassing, LongPassing = value.LongPassing,
+                Crossing = value.Crossing, ThroughBalls = value.ThroughBalls,
+                Dribbling = value.Dribbling, FirstTouch = value.FirstTouch,
+                BallControl = value.BallControl, SkillMoves = value.SkillMoves,
+                Tackling = value.Tackling, Marking = value.Marking,
+                Interceptions = value.Interceptions, DefensiveDuels = value.DefensiveDuels,
+                ShotBlocking = value.ShotBlocking, Strength = value.Strength,
+                Jumping = value.Jumping, Balance = value.Balance, AerialStrength = value.AerialStrength,
+                Endurance = value.Endurance, Recovery = value.Recovery,
+                FatigueResistance = value.FatigueResistance, WorkCapacity = value.WorkCapacity
             };
-            public PlayerAttributes Restore() { Validate(); return new PlayerAttributes(Pace, Shooting, Passing, Technique, Defending, Physical, Stamina); }
+
+            private bool HasDetailedValues() =>
+                Acceleration != 0 || SprintSpeed != 0 || Agility != 0 || ReactionSpeed != 0 ||
+                Finishing != 0 || LongShots != 0 || Heading != 0 || Volleys != 0 || Penalties != 0 ||
+                ShortPassing != 0 || LongPassing != 0 || Crossing != 0 || ThroughBalls != 0 ||
+                Dribbling != 0 || FirstTouch != 0 || BallControl != 0 || SkillMoves != 0 ||
+                Tackling != 0 || Marking != 0 || Interceptions != 0 || DefensiveDuels != 0 ||
+                ShotBlocking != 0 || Strength != 0 || Jumping != 0 || Balance != 0 ||
+                AerialStrength != 0 || Endurance != 0 || Recovery != 0 ||
+                FatigueResistance != 0 || WorkCapacity != 0;
+
+            public PlayerAttributes Restore()
+            {
+                Validate();
+                if (!HasDetailedValues())
+                    return new PlayerAttributes(Pace, Shooting, Passing, Technique, Defending, Physical, Stamina);
+                return new PlayerAttributes(
+                    Acceleration, SprintSpeed, Agility, ReactionSpeed,
+                    Finishing, LongShots, Heading, Volleys, Penalties,
+                    ShortPassing, LongPassing, Crossing, ThroughBalls,
+                    Dribbling, FirstTouch, BallControl, SkillMoves,
+                    Tackling, Marking, Interceptions, DefensiveDuels, ShotBlocking,
+                    Strength, Jumping, Balance, AerialStrength,
+                    Endurance, Recovery, FatigueResistance, WorkCapacity);
+            }
+
             public void Validate()
             {
-                int[] values = { Pace, Shooting, Passing, Technique, Defending, Physical, Stamina };
-                foreach (int value in values)
-                    if (value < 1 || value > 100) throw new FormatException("Player attributes are outside the valid range.");
+                int[] categories = { Pace, Shooting, Passing, Technique, Defending, Physical, Stamina };
+                foreach (int value in categories)
+                    if (value < 1 || value > 100)
+                        throw new FormatException("Player attributes are outside the valid range.");
+                if (!HasDetailedValues()) return; // Backward-compatible legacy snapshot.
+                int[] detailed = {
+                    Acceleration, SprintSpeed, Agility, ReactionSpeed,
+                    Finishing, LongShots, Heading, Volleys, Penalties,
+                    ShortPassing, LongPassing, Crossing, ThroughBalls,
+                    Dribbling, FirstTouch, BallControl, SkillMoves,
+                    Tackling, Marking, Interceptions, DefensiveDuels, ShotBlocking,
+                    Strength, Jumping, Balance, AerialStrength,
+                    Endurance, Recovery, FatigueResistance, WorkCapacity
+                };
+                foreach (int value in detailed)
+                    if (value < 1 || value > 100)
+                        throw new FormatException("Player sub-attributes are outside the valid range.");
             }
         }
 
