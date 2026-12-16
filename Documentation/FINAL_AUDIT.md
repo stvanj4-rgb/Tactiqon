@@ -1,0 +1,69 @@
+# Tactiqon — Final Systems Audit
+
+**Audit date:** 2026-12-16  
+**Code baseline audited:** `8ac8e3e492b5419c799a0374aea37f80a46595ac`  
+**Scope:** Repository structure, career/UI wiring, save/load, season orchestration, competition progression, live-match flow, transfer/club operations, validation coverage and delivery readiness.
+
+## Executive result
+
+The core football and career systems are substantially integrated. The active career UI is backed by the generated world and authoritative domain/application services; the full career envelope captures the world, competitions, transfer market and the latest club season report; the live match controller is restored from the competition snapshot and drives the match presentation rather than the presentation deciding match outcomes.
+
+The user-confirmed Core Validation passed on 2026-12-16 after the final three-seed match-balance calibration. The batch covered 510 fixtures across three generated worlds and reported 2.17 average goals, 16.9 shots, 43.9% shots on target and 35.1% / 30.6% / 34.3% home/draw/away outcomes.
+
+**Conclusion:** No confirmed missing connection was found in the inspected core career, competition, save/load, transfer, club-management or live-match pathways. The project is not yet ready to call a verified Android release: local Unity import/build and device playtesting remain outstanding, and the repository currently has no committed startup scene or build-scene configuration.
+
+## Green — implemented and connected
+
+- **Career entry:** the runtime bootstrap generates the football world, shows club selection, and creates a career-backed UI data source when a club is selected. Continue Career restores the saved world, career state, competitions and transfer market.
+- **Career UI:** the main management screens use the shared `ITactiqonUiDataSource` contract; the active implementation reads and mutates the selected club/world rather than using preview values.
+- **World and competitions:** the competition manager coordinates senior leagues, academy competitions, B-team leagues, domestic cups and Champions League rounds. Season finalization checks readiness before applying player progression and league movement.
+- **Live match:** the managed fixture is deferred to the authoritative minute-by-minute controller; other fixtures in the round are processed through the world competition manager. The managed fixture is committed when the live controller reaches full-time. HUD, timeline, pitch projection and camera cues consume that match state.
+- **Transfers and club operations:** the career UI data source calls the transfer market and club departments for offers, accepted transfers, loans, staff, scouting, finance, stadium/commercial operations and media relations.
+- **Persistence:** the full save envelope includes career metadata, world/player/club data, competition progress, transfer-market state and the latest club season report. The competition snapshot includes a live-match checkpoint. Atomic save writes and backup recovery are implemented.
+- **Validation:** the Editor Core Validation suite contains coverage for world generation, league schedules/movement, player development and history, save snapshots, match simulation/balance, transfers, club operations, media relations and deferred live-world rounds.
+
+## Yellow — required before delivery
+
+### 1. Startup scene and build configuration
+
+The repository contains no committed `.unity` scene, no `.prefab`, and no `ProjectSettings/EditorBuildSettings.asset`. The UI bootstrap is created through `RuntimeInitializeOnLoadMethod(AfterSceneLoad)`, which is useful for editor/runtime startup, but the project still needs an explicit startup scene included in the player build and a checked build profile.
+
+**Required action:** create and commit a minimal boot scene and configure it as the first Android build scene. Then open the project in the selected Unity 6.7 editor and confirm import/compilation.
+
+### 2. Android build and device smoke test
+
+No Android build can be confirmed from repository inspection. Android Build Support, SDK/NDK/JDK availability, package identifier, orientation, permissions and device compatibility are machine/editor settings that need local verification.
+
+**Required action:** produce a development APK and test a complete short flow on a real Android device.
+
+### 3. Settings screen is still a placeholder
+
+The Settings destination currently renders a generic informational screen. It does not yet expose working preferences for graphics, sound, language or controls.
+
+**Required action:** implement functional settings after the first end-to-end device pass, so presentation work does not distract from core delivery.
+
+### 4. Production presentation is not complete
+
+The match hub has a runtime-generated animated 2D pitch, camera modes, event highlights, timeline and text commentary. It is not a broadcast-quality 3D match scene, and commentary is not voice production. The broader UI remains a functional development UI rather than final production art.
+
+**Required action:** defer final art, animation polish and any 3D broadcast-style presentation until the project imports, builds and plays correctly on device.
+
+## Notes and non-blocking observations
+
+- The preview data source is the bootstrap's initial fallback, but career setup is shown before management screens; selecting or restoring a career replaces it with the career-backed data source.
+- New careers currently generate the same fixed world seed (`20261212`). This is deterministic and repeatable, but it means separate new careers share the same generated football world. Treat randomizing this as a deliberate design decision, not an automatic bug fix.
+- Saves are local/offline. Cloud synchronization and cross-device conflict handling are explicitly future scope, not a missing connection in the current offline career.
+- The Input System dependency is pinned to `6.7.0`, matching the Unity 6.7 core-package version convention. Do not downgrade it to a 1.x version for this editor line.
+
+## Recommended final delivery order
+
+1. Add the boot scene and Android build-scene/profile configuration.
+2. Open with Unity 6000.7.0f1; resolve any import/compiler issues.
+3. Run Core Validation once in that exact local project state.
+4. Build a development APK.
+5. Test: new career → select club → inspect squad → play/manage a match → reach full-time → save → close/reopen → continue career → advance calendar → confirm the next scheduled round and saved state.
+6. Only after the above passes, complete settings and final visual polish.
+
+## Audit limitations
+
+This was a static repository/code-path audit using the committed source and the user's reported Core Validation result. It did not execute the Unity editor, compile scripts locally, produce an APK, or run the game on a device. Those outcomes must not be inferred from this report.
