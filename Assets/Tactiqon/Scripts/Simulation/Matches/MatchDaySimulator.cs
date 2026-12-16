@@ -743,7 +743,7 @@ namespace Tactiqon.Simulation.Matches
                     if (midfielders.Count == 0) return AveragePassing;
                     return midfielders.Average(player =>
                         ((_simulationVersion >= 2
-                            ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition) * 0.75 + MatchPlayerSkillCalculator.GetAttacking(player.Attributes, player.PrimaryPosition) * 0.25
+                            ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition) * 0.70 + MatchPlayerSkillCalculator.GetBallControl(player.Attributes) * 0.30
                             : player.Attributes.Passing * 0.60 + player.Attributes.Technique * 0.30) +
                          player.MentalAttributes.Vision * 0.05 +
                          player.MentalAttributes.Decisions * 0.05) *
