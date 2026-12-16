@@ -37,6 +37,10 @@ namespace Tactiqon.Presentation.UI
         int SupporterMood { get; }
         int SupporterLoyalty { get; }
         int SupporterExpectations { get; }
+        int MediaReputation { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.PressConferenceRecord> PressConferenceHistory { get; }
+        bool CanHoldPressConference { get; }
+        bool HoldPressConference(Tactiqon.Domain.Clubs.PressConferenceApproach approach);
         bool SetTicketPrices(int general, int premium, int family);
         bool ExpandStadium(int additionalSeats);
         bool MaintainStadium();
@@ -159,6 +163,10 @@ namespace Tactiqon.Presentation.UI
         public int SupporterMood => 0;
         public int SupporterLoyalty => 0;
         public int SupporterExpectations => 0;
+        public int MediaReputation => 0;
+        public IReadOnlyList<Tactiqon.Domain.Clubs.PressConferenceRecord> PressConferenceHistory => new List<Tactiqon.Domain.Clubs.PressConferenceRecord>();
+        public bool CanHoldPressConference => false;
+        public bool HoldPressConference(Tactiqon.Domain.Clubs.PressConferenceApproach approach) => false;
         public bool SetTicketPrices(int general, int premium, int family) => false;
         public bool ExpandStadium(int additionalSeats) => false;
         public bool MaintainStadium() => false;
