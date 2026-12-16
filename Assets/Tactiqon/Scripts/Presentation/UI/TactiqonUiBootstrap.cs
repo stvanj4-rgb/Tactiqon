@@ -1,5 +1,8 @@
 using System;
+using System.Collections;
+using System.Diagnostics;
 using System.IO;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Tactiqon.Application.Career;
@@ -30,6 +33,8 @@ namespace Tactiqon.Presentation.UI
         private WorldCompetitionManager _competitions;
         private CareerSaveStore _saveStore;
         private const string AutosaveSlot = "career_autosave";
+        private const float AutosaveDebounceSeconds = 1.5f;
+        private Coroutine _autosaveCoroutine;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
@@ -42,10 +47,12 @@ namespace Tactiqon.Presentation.UI
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            var worldGenerationTimer = Stopwatch.StartNew();
             _world = FootballWorldGenerator.Generate(20261212);
+            worldGenerationTimer.Stop();
+            UnityEngine.Debug.Log("[Tactiqon][Performance] World generation: " + worldGenerationTimer.ElapsedMilliseconds + " ms.");
             _saveStore = new CareerSaveStore(Path.Combine(UnityEngine.Application.persistentDataPath, "TactiqonSaves"));
             _dataSource = new TactiqonPreviewDataSource();
-            CreateMatchPitchPresentation();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
             _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
@@ -224,7 +231,6 @@ namespace Tactiqon.Presentation.UI
                 new DateTime(2026, 7, 1));
             var careerDataSource = new TactiqonCareerUiDataSource(_world, activeClubId, _competitions, _career);
             AttachCareerDataSource(careerDataSource);
-            _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
             _navigation.style.display = DisplayStyle.Flex;
             _saveButton.style.display = DisplayStyle.Flex;
             SaveCurrentCareer();
@@ -244,8 +250,7 @@ namespace Tactiqon.Presentation.UI
                     _world, _career.ActiveClubId, _competitions, _career,
                     envelope.RestoreLastClubSeasonReport());
                 AttachCareerDataSource(careerDataSource);
-                _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
-                _navigation.style.display = DisplayStyle.Flex;
+                    _navigation.style.display = DisplayStyle.Flex;
                 _saveButton.style.display = DisplayStyle.Flex;
                 ShowScreen(TactiqonScreen.Home);
             }
@@ -264,24 +269,48 @@ namespace Tactiqon.Presentation.UI
                 _competitions = careerDataSource.Competitions;
                 if (_seasonLabel != null)
                     _seasonLabel.text = careerDataSource.SeasonLabel;
-                SaveCurrentCareer();
+                ScheduleAutosave();
             };
             _dataSource = careerDataSource;
+        }
+
+        private void ScheduleAutosave()
+        {
+            if (_autosaveCoroutine != null) StopCoroutine(_autosaveCoroutine);
+            _autosaveCoroutine = StartCoroutine(SaveAfterInactivity());
+        }
+
+        private IEnumerator SaveAfterInactivity()
+        {
+            yield return new WaitForSecondsRealtime(AutosaveDebounceSeconds);
+            _autosaveCoroutine = null;
+            SaveCurrentCareer();
         }
 
         private void SaveCurrentCareer()
         {
             if (_saveStore == null || _career == null || _world == null || _competitions == null)
                 return;
+            if (_autosaveCoroutine != null)
+            {
+                StopCoroutine(_autosaveCoroutine);
+                _autosaveCoroutine = null;
+            }
+            var saveTimer = Stopwatch.StartNew();
             try
             {
-                _saveStore.SaveFull(_career, _world, _competitions, AutosaveSlot, DateTime.UtcNow,
+                string savePath = _saveStore.SaveFull(_career, _world, _competitions, AutosaveSlot, DateTime.UtcNow,
                     (_dataSource as TactiqonCareerUiDataSource)?.LastClubSeasonReport);
-                Debug.Log("[Tactiqon] Career autosaved.");
+                saveTimer.Stop();
+                long saveBytes = new FileInfo(savePath).Length;
+                UnityEngine.Debug.Log("[Tactiqon][Performance] Career save: " + saveTimer.ElapsedMilliseconds +
+                    " ms, " + (saveBytes / 1024) + " KB.");
             }
             catch (Exception exception)
             {
-                Debug.LogError("[Tactiqon] Career autosave failed: " + exception);
+                saveTimer.Stop();
+                UnityEngine.Debug.LogError("[Tactiqon] Career autosave failed after " + saveTimer.ElapsedMilliseconds +
+                    " ms: " + exception);
             }
         }
 
@@ -326,11 +355,26 @@ namespace Tactiqon.Presentation.UI
             _currentScreen = screen;
             if (_seasonLabel != null)
                 _seasonLabel.text = _dataSource.SeasonLabel;
-            _dataSource.SetMatchPitchPresentationVisible(screen == TactiqonScreen.Matches &&
-                _dataSource.HasMatchPlayback);
+
+            bool showMatchPresentation = screen == TactiqonScreen.Matches && _dataSource.HasMatchPlayback;
+            if (showMatchPresentation) EnsureMatchPitchPresentation();
+            _dataSource.SetMatchPitchPresentationVisible(showMatchPresentation);
+
             if (_pageHost == null) return;
+            var buildTimer = Stopwatch.StartNew();
             _pageHost.Clear();
             _pageHost.Add(TactiqonUiScreenBuilder.Build(screen, _dataSource, ShowScreen));
+            buildTimer.Stop();
+            if (buildTimer.ElapsedMilliseconds >= 80)
+                UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Screen " + screen + " built in " +
+                    buildTimer.ElapsedMilliseconds + " ms.");
+        }
+
+        private void EnsureMatchPitchPresentation()
+        {
+            if (_matchPitchDriver != null) return;
+            CreateMatchPitchPresentation();
+            _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
         }
 
         private void OnDestroy()
