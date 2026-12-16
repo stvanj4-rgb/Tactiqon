@@ -2215,6 +2215,14 @@ namespace Tactiqon.Editor
                     veteranReport.RecentFormRating == target.CareerHistory.RecentFormRating &&
                     veteranReport.RecentFormMatchCount == 5,
                 "Scouting reports must preserve the player's real career production and recent form at the report date.");
+            long valueAtReportDate = TransferMarket.EstimateScoutedMarketValue(target,
+                veteranReport, new DateTime(2026, 12, 13));
+            target.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 1.0m, 0, 0, 0, 0));
+            long valueFromHistoricalReport = TransferMarket.EstimateScoutedMarketValue(target,
+                veteranReport, new DateTime(2026, 12, 13));
+            Require(valueAtReportDate == valueFromHistoricalReport,
+                "A scouting-based transfer valuation must use the performance evidence captured in the report, not newer career statistics.");
 
             DateTime reportDate = veteranReport.ReportDate;
             int freshAbilityWidth = veteranReport.EstimatedAbilityMax - veteranReport.EstimatedAbilityMin;
