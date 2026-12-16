@@ -58,11 +58,20 @@ namespace Tactiqon.Domain.Clubs
 
         public void Expand(int additionalSeats, ClubFinances finances)
         {
+            Expand(additionalSeats, finances, DateTime.UtcNow.Date);
+        }
+
+        public void Expand(int additionalSeats, ClubFinances finances, DateTime date)
+        {
             if (finances == null) throw new ArgumentNullException(nameof(finances));
             long cost = EstimateExpansionCost(additionalSeats);
             if (Capacity + additionalSeats > 150000) throw new InvalidOperationException("Stadium capacity limit reached.");
-            finances.Record(new FinancialTransaction("stadium_expansion_" + Name + "_" + Capacity,
-                DateTime.UtcNow.Date, FinancialTransactionType.OtherExpense, cost, "Stadium expansion"));
+            string transactionId = "stadium_expansion_" + Name + "_" + Capacity;
+            var transaction = new FinancialTransaction(transactionId, date.Date,
+                FinancialTransactionType.OtherExpense, cost, "Stadium expansion");
+            if (!finances.CanRecord(transaction))
+                throw new InvalidOperationException("The club cannot afford this stadium expansion.");
+            finances.Record(transaction);
             Capacity += additionalSeats;
         }
 
