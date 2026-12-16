@@ -113,8 +113,13 @@ namespace Tactiqon.Presentation.UI
         public long StadiumExpansionCost(int additionalSeats) => _club.Commercial.Stadium.EstimateExpansionCost(additionalSeats);
         public long StadiumMaintenanceCost => _club.Commercial.Stadium.MaintenanceCost;
         public IReadOnlyList<SponsorshipAgreement> Sponsorships => _club.Commercial.Sponsors;
+        public bool IsSponsorshipActive(string sponsorshipId)
+        {
+            SponsorshipAgreement agreement = _club.Commercial.Sponsors.FirstOrDefault(item => item.Id == sponsorshipId);
+            return agreement != null && agreement.IsActive(_career.CurrentDate);
+        }
         public IReadOnlyList<MatchdayFinancialReport> MatchdayReports => _club.Commercial.MatchdayReports
-            .OrderByDescending(item => item.MatchId, StringComparer.Ordinal).Take(8).ToList().AsReadOnly();
+            .Reverse().Take(8).ToList().AsReadOnly();
         public int SupporterBase => _club.Commercial.Supporters.SupporterBase;
         public int SupporterMood => _club.Commercial.Supporters.Mood;
         public int SupporterLoyalty => _club.Commercial.Supporters.Loyalty;
