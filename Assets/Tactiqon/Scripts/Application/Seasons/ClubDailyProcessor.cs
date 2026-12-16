@@ -30,7 +30,7 @@ namespace Tactiqon.Application.Seasons
                 if (wasInjured || player.Condition.IsInRehabilitation)
                     individualLoad = Math.Min(individualLoad, 20);
                 PlayerConditionEngine.RecoverDay(player, individualLoad,
-                    medicalQuality, fitnessRecoveryBonus, injuryRecoveryBonus);
+                    medicalQuality, fitnessRecoveryBonus, injuryRecoveryBonus, date);
                 processed++;
                 if (player.Condition.IsInjured) injured++;
                 else if (wasInjured) recovered++;
@@ -74,10 +74,11 @@ namespace Tactiqon.Application.Seasons
             int daysSinceAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
                 ? int.MaxValue
                 : (date.Date - player.Condition.LastAppearanceDate.Date).Days;
-            int congestionAdjustment = daysSinceAppearance <= 1 ? -30 :
-                daysSinceAppearance == 2 ? -20 :
-                daysSinceAppearance == 3 ? -10 :
-                daysSinceAppearance == 4 ? -5 : 0;
+            // Professional teams still train between frequent fixtures. Keep these
+            // as modest recovery-session reductions rather than full rest days.
+            int congestionAdjustment = daysSinceAppearance <= 1 ? -8 :
+                daysSinceAppearance == 2 ? -4 :
+                daysSinceAppearance == 3 ? -2 : 0;
             return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad,
                 congestionAdjustment);
         }
