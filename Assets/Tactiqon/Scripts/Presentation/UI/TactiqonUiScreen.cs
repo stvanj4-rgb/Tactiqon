@@ -483,6 +483,36 @@ namespace Tactiqon.Presentation.UI
             AddDevelopmentChange(changes, "Obrana", record.PreviousAttributes.Defending, record.NewAttributes.Defending);
             AddDevelopmentChange(changes, "Síla", record.PreviousAttributes.Physical, record.NewAttributes.Physical);
             AddDevelopmentChange(changes, "Výdrž", record.PreviousAttributes.Stamina, record.NewAttributes.Stamina);
+            AddDevelopmentChange(changes, "Akcelerace", record.PreviousAttributes.Acceleration, record.NewAttributes.Acceleration);
+            AddDevelopmentChange(changes, "Max. rychlost", record.PreviousAttributes.SprintSpeed, record.NewAttributes.SprintSpeed);
+            AddDevelopmentChange(changes, "Obratnost", record.PreviousAttributes.Agility, record.NewAttributes.Agility);
+            AddDevelopmentChange(changes, "Reakce", record.PreviousAttributes.ReactionSpeed, record.NewAttributes.ReactionSpeed);
+            AddDevelopmentChange(changes, "Zakončování", record.PreviousAttributes.Finishing, record.NewAttributes.Finishing);
+            AddDevelopmentChange(changes, "Střely z dálky", record.PreviousAttributes.LongShots, record.NewAttributes.LongShots);
+            AddDevelopmentChange(changes, "Hlavičkování", record.PreviousAttributes.Heading, record.NewAttributes.Heading);
+            AddDevelopmentChange(changes, "Voleje", record.PreviousAttributes.Volleys, record.NewAttributes.Volleys);
+            AddDevelopmentChange(changes, "Penalty", record.PreviousAttributes.Penalties, record.NewAttributes.Penalties);
+            AddDevelopmentChange(changes, "Krátké přihrávky", record.PreviousAttributes.ShortPassing, record.NewAttributes.ShortPassing);
+            AddDevelopmentChange(changes, "Dlouhé přihrávky", record.PreviousAttributes.LongPassing, record.NewAttributes.LongPassing);
+            AddDevelopmentChange(changes, "Centry", record.PreviousAttributes.Crossing, record.NewAttributes.Crossing);
+            AddDevelopmentChange(changes, "Průnikové přihrávky", record.PreviousAttributes.ThroughBalls, record.NewAttributes.ThroughBalls);
+            AddDevelopmentChange(changes, "Driblink", record.PreviousAttributes.Dribbling, record.NewAttributes.Dribbling);
+            AddDevelopmentChange(changes, "První dotek", record.PreviousAttributes.FirstTouch, record.NewAttributes.FirstTouch);
+            AddDevelopmentChange(changes, "Kontrola míče", record.PreviousAttributes.BallControl, record.NewAttributes.BallControl);
+            AddDevelopmentChange(changes, "Finesy", record.PreviousAttributes.SkillMoves, record.NewAttributes.SkillMoves);
+            AddDevelopmentChange(changes, "Odebírání", record.PreviousAttributes.Tackling, record.NewAttributes.Tackling);
+            AddDevelopmentChange(changes, "Bránění", record.PreviousAttributes.Marking, record.NewAttributes.Marking);
+            AddDevelopmentChange(changes, "Intercepce", record.PreviousAttributes.Interceptions, record.NewAttributes.Interceptions);
+            AddDevelopmentChange(changes, "Obranné souboje", record.PreviousAttributes.DefensiveDuels, record.NewAttributes.DefensiveDuels);
+            AddDevelopmentChange(changes, "Blokování", record.PreviousAttributes.ShotBlocking, record.NewAttributes.ShotBlocking);
+            AddDevelopmentChange(changes, "Síla", record.PreviousAttributes.Strength, record.NewAttributes.Strength);
+            AddDevelopmentChange(changes, "Výskok", record.PreviousAttributes.Jumping, record.NewAttributes.Jumping);
+            AddDevelopmentChange(changes, "Rovnováha", record.PreviousAttributes.Balance, record.NewAttributes.Balance);
+            AddDevelopmentChange(changes, "Vzdušné souboje", record.PreviousAttributes.AerialStrength, record.NewAttributes.AerialStrength);
+            AddDevelopmentChange(changes, "Vytrvalost", record.PreviousAttributes.Endurance, record.NewAttributes.Endurance);
+            AddDevelopmentChange(changes, "Regenerace", record.PreviousAttributes.Recovery, record.NewAttributes.Recovery);
+            AddDevelopmentChange(changes, "Odolnost únavě", record.PreviousAttributes.FatigueResistance, record.NewAttributes.FatigueResistance);
+            AddDevelopmentChange(changes, "Pracovní kapacita", record.PreviousAttributes.WorkCapacity, record.NewAttributes.WorkCapacity);
             return changes.Count == 0 ? "Atributy beze změny" : string.Join(" • ", changes);
         }
 
