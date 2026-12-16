@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -35,6 +36,7 @@ namespace Tactiqon.Presentation.UI
         private const string AutosaveSlot = "career_autosave";
         private const float AutosaveDebounceSeconds = 1.5f;
         private Coroutine _autosaveCoroutine;
+        private Task<GeneratedFootballWorld> _worldGenerationTask;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void CreateRuntimeUi()
@@ -47,10 +49,6 @@ namespace Tactiqon.Presentation.UI
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
-            var worldGenerationTimer = Stopwatch.StartNew();
-            _world = FootballWorldGenerator.Generate(20261212);
-            worldGenerationTimer.Stop();
-            UnityEngine.Debug.Log("[Tactiqon][Performance] World generation: " + worldGenerationTimer.ElapsedMilliseconds + " ms.");
             _saveStore = new CareerSaveStore(Path.Combine(UnityEngine.Application.persistentDataPath, "TactiqonSaves"));
             _dataSource = new TactiqonPreviewDataSource();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -90,7 +88,7 @@ namespace Tactiqon.Presentation.UI
             _document.sortingOrder = 100;
             BuildShell();
             ApplySafeArea();
-            ShowCareerSetup();
+            ShowEntryScreen();
         }
 
         private void CreateMatchPitchPresentation()
@@ -208,6 +206,71 @@ namespace Tactiqon.Presentation.UI
             _root.Add(_navigation);
         }
 
+        private void ShowEntryScreen()
+        {
+            if (_pageHost == null) return;
+            _navigation.style.display = DisplayStyle.None;
+            _saveButton.style.display = DisplayStyle.None;
+            _pageHost.Clear();
+
+            var entry = new VisualElement();
+            TactiqonUiTheme.StyleScreen(entry);
+            entry.Add(TactiqonUiTheme.Heading("TACTIQON", 30));
+            entry.Add(TactiqonUiTheme.MutedLabel("Fotbalový svět čeká na tvoje rozhodnutí."));
+            if (_saveStore != null && _saveStore.ExistsFull(AutosaveSlot))
+                entry.Add(TactiqonUiTheme.ActionButton("Pokračovat v uložené kariéře", ContinueCareer, true));
+            entry.Add(TactiqonUiTheme.ActionButton("Začít novou kariéru", BeginNewCareer));
+            _pageHost.Add(entry);
+        }
+
+        private void BeginNewCareer()
+        {
+            if (_world != null)
+            {
+                ShowCareerSetup();
+                return;
+            }
+
+            _pageHost.Clear();
+            var loading = new VisualElement();
+            TactiqonUiTheme.StyleScreen(loading);
+            loading.Add(TactiqonUiTheme.Heading("Připravuji fotbalový svět…", 23));
+            loading.Add(TactiqonUiTheme.MutedLabel("Vytvářím pět zemí, ligy, kluby a hráče. Může to chvíli trvat."));
+            _pageHost.Add(loading);
+            StartCoroutine(GenerateWorldAndShowCareerSetup());
+        }
+
+        private IEnumerator GenerateWorldAndShowCareerSetup()
+        {
+            yield return null;
+            var generationTimer = Stopwatch.StartNew();
+            _worldGenerationTask = Task.Run(() => FootballWorldGenerator.Generate(20261212));
+            while (!_worldGenerationTask.IsCompleted)
+                yield return null;
+
+            generationTimer.Stop();
+            if (_worldGenerationTask.IsFaulted)
+            {
+                UnityEngine.Debug.LogError("[Tactiqon] World generation failed: " + _worldGenerationTask.Exception);
+                ShowEntryScreen();
+                yield break;
+            }
+
+            if (_worldGenerationTask.IsCanceled)
+            {
+                UnityEngine.Debug.LogError("[Tactiqon] World generation was cancelled.");
+                ShowEntryScreen();
+                yield break;
+            }
+
+            _world = _worldGenerationTask.Result;
+            _worldGenerationTask = null;
+            UnityEngine.Debug.Log("[Tactiqon][Performance] World generation (background): " +
+                generationTimer.ElapsedMilliseconds + " ms; " + _world.ClubCount + " clubs, " +
+                _world.ActivePlayerCount + " active players.");
+            ShowCareerSetup();
+        }
+
         private void ShowCareerSetup()
         {
             if (_pageHost == null || _world == null) return;
@@ -239,6 +302,7 @@ namespace Tactiqon.Presentation.UI
 
         private void ContinueCareer()
         {
+            var loadTimer = Stopwatch.StartNew();
             try
             {
                 CareerSaveEnvelope envelope = _saveStore.LoadFull(AutosaveSlot);
@@ -252,12 +316,14 @@ namespace Tactiqon.Presentation.UI
                 AttachCareerDataSource(careerDataSource);
                     _navigation.style.display = DisplayStyle.Flex;
                 _saveButton.style.display = DisplayStyle.Flex;
+                loadTimer.Stop();
+                UnityEngine.Debug.Log("[Tactiqon][Performance] Career load and restore: " + loadTimer.ElapsedMilliseconds + " ms.");
                 ShowScreen(TactiqonScreen.Home);
             }
             catch (Exception exception)
             {
                 Debug.LogError("[Tactiqon] Saved career could not be restored: " + exception);
-                ShowCareerSetup();
+                ShowEntryScreen();
             }
         }
 
