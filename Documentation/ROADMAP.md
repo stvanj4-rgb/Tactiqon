@@ -38,6 +38,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Keep unused substitutes out of appearance, minutes and match-sharpness progression while retaining their matchday chronology checkpoint.
 - [x] Give high-potential, lightly-used U23 players a modest development-opportunity selection tie-breaker in routine fixtures, automatically removed for decisive matches.
 - [x] Revalidate every selected starter and substitute immediately before live kickoff, rejecting players who became injured or entered rehabilitation after lineup creation.
+- [x] Persist the active club's latest academy season report in full career saves and restore it when continuing a career.
 - Implement match state, events and player performance.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
