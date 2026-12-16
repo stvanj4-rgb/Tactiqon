@@ -55,7 +55,8 @@ namespace Tactiqon.Presentation.UI
             var stats = TactiqonUiTheme.Row();
             stats.Add(Metric(data.LeaguePosition > 0 ? data.LeaguePosition.ToString() + "." : "—", "Pozice v lize"));
             stats.Add(Metric(data.LeaguePoints.ToString(), "Bodů"));
-            stats.Add(Metric((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", "Finance"));
+            stats.Add(Metric((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", "Finance",
+                data.ClubBalance >= 0 ? TactiqonUiTheme.Green : TactiqonUiTheme.Red));
             hero.Add(stats);
             page.Add(hero);
 
@@ -559,8 +560,13 @@ namespace Tactiqon.Presentation.UI
             page.Add(TactiqonUiTheme.Heading("Finance klubu", 25));
             page.Add(TactiqonUiTheme.MutedLabel("Aktuální stav financí a skutečně zaúčtované transakce"));
             var overview = Card(true);
-            overview.Add(TactiqonUiTheme.Heading((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", 24));
+            var balanceHeading = TactiqonUiTheme.Heading((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", 24);
+            balanceHeading.style.color = data.ClubBalance >= 0 ? TactiqonUiTheme.Green : TactiqonUiTheme.Red;
+            overview.Add(balanceHeading);
             overview.Add(TactiqonUiTheme.MutedLabel("Zůstatek na účtu"));
+            overview.Add(TactiqonUiTheme.StatusChip(
+                data.ClubBalance >= 0 ? "KLADNÝ ZŮSTATEK" : "ZÁPORNÝ ZŮSTATEK",
+                data.ClubBalance >= 0 ? TactiqonUiTheme.Green : TactiqonUiTheme.Red));
             var metrics = TactiqonUiTheme.Row();
             metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.00") + " mil.", "Přestupový rozpočet"));
             metrics.Add(Metric((data.WeeklyWageTotal / 1000m).ToString("0.0") + " tis.", "Týdenní mzdy"));
