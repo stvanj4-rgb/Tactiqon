@@ -46,7 +46,7 @@ namespace Tactiqon.Domain.Players
             {
                 core = a.ReactionSpeed * .22 + a.FirstTouch * .18 + a.Marking * .18 +
                     a.AerialStrength * .12 + a.ShortPassing * .10 + a.LongPassing * .10 +
-                    physical * .06 + stamina * .04;
+                    a.Physical * .06 + a.Stamina * .04;
                 mental = m.Anticipation * .30 + m.Concentration * .25 +
                     m.Composure * .20 + m.Decisions * .15 + m.Teamwork * .10;
             }
