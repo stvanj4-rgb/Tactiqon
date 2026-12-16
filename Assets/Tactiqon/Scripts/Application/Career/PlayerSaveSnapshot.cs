@@ -407,21 +407,27 @@ namespace Tactiqon.Application.Career
         {
             public int Fitness, Morale, MatchSharpness, InjuryDaysRemaining, ReturnToPlayDaysRemaining, MatchesPlayed, MinutesPlayed;
             public string LastMatchDate;
+            // Optional for compatibility with career saves created before appearance tracking.
+            public string LastAppearanceDate;
             public static ConditionData Capture(PlayerCondition value) => new ConditionData
             {
                 Fitness = value.Fitness, Morale = value.Morale,
                 MatchSharpness = value.MatchSharpness, InjuryDaysRemaining = value.InjuryDaysRemaining,
                 ReturnToPlayDaysRemaining = value.ReturnToPlayDaysRemaining,
                 MatchesPlayed = value.MatchesPlayed, MinutesPlayed = value.MinutesPlayed,
-                LastMatchDate = value.LastMatchDate.ToString("O", CultureInfo.InvariantCulture)
+                LastMatchDate = value.LastMatchDate.ToString("O", CultureInfo.InvariantCulture),
+                LastAppearanceDate = value.LastAppearanceDate.ToString("O", CultureInfo.InvariantCulture)
             };
             public PlayerCondition Restore()
             {
                 Validate();
                 DateTime date = DateTime.Parse(LastMatchDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                DateTime? appearanceDate = string.IsNullOrWhiteSpace(LastAppearanceDate)
+                    ? (DateTime?)null
+                    : DateTime.Parse(LastAppearanceDate, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
                 return PlayerCondition.Restore(Fitness, Morale, MatchSharpness,
                     InjuryDaysRemaining, MatchesPlayed, MinutesPlayed, date,
-                    ReturnToPlayDaysRemaining);
+                    ReturnToPlayDaysRemaining, appearanceDate);
             }
             public void Validate()
             {
@@ -434,6 +440,13 @@ namespace Tactiqon.Application.Career
                 if (!DateTime.TryParse(LastMatchDate, CultureInfo.InvariantCulture,
                     DateTimeStyles.RoundtripKind, out parsed))
                     throw new FormatException("Player condition date is invalid.");
+                if (!string.IsNullOrWhiteSpace(LastAppearanceDate))
+                {
+                    DateTime appearance;
+                    if (!DateTime.TryParse(LastAppearanceDate, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out appearance) || appearance.Date > parsed.Date)
+                        throw new FormatException("Player last appearance date is invalid.");
+                }
             }
         }
 
