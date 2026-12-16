@@ -11,15 +11,17 @@ The codebase is split into layers so football rules remain independent from Unit
 - `Editor/` — editor-only project setup automation.
 - `Shared/` — small cross-cutting utilities.
 
-## Implemented foundation
+## Implemented systems
 
-- Player profile and core attributes (initial model).
-- Club identity and first-team squad container.
-- Career state with active club, season counter and calendar date.
-- League table with match recording and standard points / goal-difference sorting.
-- Seeded match simulator producing a reproducible event timeline and basic score/statistics.
-- Editor setup script that selects the new Input System backend automatically.
+- Five-country football world with 340 clubs, five senior tiers per country, domestic cups, a 24-club Champions League, two B-team divisions per country and U15/U19 academy competitions.
+- Player careers with 30 technical subskills, mental attributes, personality, playing tendencies, contracts, condition, injuries, rehabilitation, training focus, seasonal development history and lifetime statistics.
+- Career orchestration with a 35-round world calendar, season rollover, promotion/relegation, retirement, transfer windows, AI transfer interest, loans, agent negotiations, conditional fees and sell-on payments.
+- Club operations covering staff, scouting, finances, stadiums, supporters, ticketing, sponsorships, matchday income and reputation.
+- Versioned full-career save/load, autosave after important career actions, backup recovery and persisted in-progress live matches.
+- Deterministic minute-by-minute live match simulation with player-level skill inputs, tactics, substitutions, player instructions, fatigue, injuries, match statistics, ratings, debriefs and a separate presentation projection.
+- Runtime UI Toolkit management screens connected through ITactiqonUiDataSource to the active career.
+- Editor Core Validation for world generation, competition schedules, career progression, saves, match simulation and club-management invariants.
 
-## Important limitation
+## Remaining technical delivery
 
-The match engine is only a technical prototype. It does not yet model formations, individual players on the pitch, tactics, stamina, substitutions, fouls, cards or player ratings. These will be developed and tested in separate steps before the engine is treated as realistic.
+The simulation and management layers are substantially implemented, but the latest commercial-dashboard changes still need the next user-run Core Validation. Final Unity import/build verification, Android tooling and end-to-end device testing require the local development environment. The match presentation still needs its final dedicated scene/HUD treatment and richer event sequences; those visual tasks follow the systems and integration work.
