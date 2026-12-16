@@ -2295,6 +2295,35 @@ namespace Tactiqon.Editor
             Require(rehabReturn.PlayerId == rehabPlayer.Id && rehabPlayer.Condition.MinutesPlayed == 30,
                 "A player must be eligible for match minutes once rehabilitation is complete.");
 
+            Player injuryRiskBaseline = CreateValidationPlayer("injury_risk_baseline", 24);
+            Player injuryRiskFatigued = CreateValidationPlayer("injury_risk_fatigued", 24);
+            Player injuryRiskVeteran = CreateValidationPlayer("injury_risk_veteran", 35);
+            Player injuryRiskAthlete = new Player("injury_risk_athlete", "Athletic Player", 24,
+                "Central Midfielder", new PlayerAttributes(50, 50, 50, 50, 50, 90, 90));
+            PlayerConditionEngine.ApplyMatch(injuryRiskFatigued,
+                new DateTime(2026, 8, 15), 90, 100, 99118);
+            int baselineRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 85);
+            int fatiguedRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskFatigued, 90, 85);
+            int veteranRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskVeteran, 90, 85);
+            int athleticRisk = PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskAthlete, 90, 85);
+            Require(fatiguedRisk > baselineRisk,
+                "Low current fitness must increase injury risk under the same match load.");
+            Require(veteranRisk > baselineRisk,
+                "Older players must carry a higher injury risk under the same match load.");
+            Require(athleticRisk < baselineRisk,
+                "High stamina and physical attributes must reduce injury risk.");
+            Require(PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 0, 100) == 0 &&
+                    PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 100) >= baselineRisk,
+                "Injury risk must be zero without minutes and must not fall when match intensity rises.");
+            Require(PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 85) ==
+                    PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 90, 85),
+                "Injury risk estimation must be deterministic.");
+            bool invalidInjuryExposureRejected = false;
+            try { PlayerConditionEngine.CalculateInjuryRiskPercent(injuryRiskBaseline, 131, 85); }
+            catch (ArgumentOutOfRangeException) { invalidInjuryExposureRejected = true; }
+            Require(invalidInjuryExposureRejected,
+                "Injury risk estimation must reject invalid match-minute exposure.");
+
             Player depletedPlayer = CreateValidationPlayer("individual_load_depleted", 24);
             Player fitPlayer = CreateValidationPlayer("individual_load_fit", 24);
             Player highStaminaPlayer = new Player("individual_load_stamina", "High Stamina Player", 24,
