@@ -13,6 +13,7 @@ namespace Tactiqon.Domain.Players
         public int MatchesPlayed { get; private set; }
         public int MinutesPlayed { get; private set; }
         public DateTime LastMatchDate { get; private set; } = DateTime.MinValue;
+        public DateTime LastAppearanceDate { get; private set; } = DateTime.MinValue;
         public bool IsInjured => InjuryDaysRemaining > 0;
         public bool IsInRehabilitation => !IsInjured && ReturnToPlayDaysRemaining > 0;
         public bool IsMatchFit => !IsInjured && !IsInRehabilitation && Fitness >= 35;
@@ -24,6 +25,7 @@ namespace Tactiqon.Domain.Players
             MatchesPlayed++;
             MinutesPlayed += minutes;
             LastMatchDate = matchDate.Date;
+            if (minutes > 0) LastAppearanceDate = matchDate.Date;
             if (injured)
             {
                 InjuryDaysRemaining = Math.Max(InjuryDaysRemaining, injuryDays);
@@ -88,7 +90,7 @@ namespace Tactiqon.Domain.Players
 
         internal static PlayerCondition Restore(int fitness, int morale, int matchSharpness,
             int injuryDaysRemaining, int matchesPlayed, int minutesPlayed, DateTime lastMatchDate,
-            int returnToPlayDaysRemaining = 0)
+            int returnToPlayDaysRemaining = 0, DateTime? lastAppearanceDate = null)
         {
             if (fitness < 0 || fitness > 100 || morale < 0 || morale > 100 ||
                 matchSharpness < 0 || matchSharpness > 100 || injuryDaysRemaining < 0 ||
@@ -105,7 +107,8 @@ namespace Tactiqon.Domain.Players
                 ReturnToPlayDaysRemaining = returnToPlayDaysRemaining,
                 MatchesPlayed = matchesPlayed,
                 MinutesPlayed = minutesPlayed,
-                LastMatchDate = lastMatchDate.Date
+                LastMatchDate = lastMatchDate.Date,
+                LastAppearanceDate = (lastAppearanceDate ?? DateTime.MinValue).Date
             };
         }
 
