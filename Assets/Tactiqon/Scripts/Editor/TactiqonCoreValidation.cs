@@ -3605,6 +3605,69 @@ namespace Tactiqon.Editor
 
         private static void ValidateAiTransferInterest()
         {
+            Player unproven = new Player("performance_unproven", "Unproven Player", 24,
+                "Striker", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player inFormStriker = new Player("performance_striker_hot", "In Form Striker", 24,
+                "Striker", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player outOfFormStriker = new Player("performance_striker_cold", "Out Of Form Striker", 24,
+                "Striker", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player creativeMidfielder = new Player("performance_creator", "Creative Midfielder", 25,
+                "Central Midfielder", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player quietMidfielder = new Player("performance_quiet_mid", "Quiet Midfielder", 25,
+                "Central Midfielder", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player defensiveLeader = new Player("performance_defender", "Defensive Leader", 27,
+                "Centre Back", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player passiveDefender = new Player("performance_passive_defender", "Passive Defender", 27,
+                "Centre Back", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player topKeeper = new Player("performance_keeper", "Top Keeper", 29,
+                "Goalkeeper", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            Player weakKeeper = new Player("performance_weak_keeper", "Weak Keeper", 29,
+                "Goalkeeper", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
+            for (int i = 0; i < 12; i++)
+            {
+                inFormStriker.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 1, 1, 0, 0, false, 8.5m, 0, 4, 1, 0));
+                outOfFormStriker.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.0m, 0, 1, 0, 0));
+                creativeMidfielder.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 1, 0, 0, false, 7.5m, 0, 1, 3, 1));
+                quietMidfielder.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.5m, 0, 1, 0, 1));
+                defensiveLeader.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.5m, 0, 0, 0, 4));
+                passiveDefender.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.5m, 0, 0, 0, 0));
+                topKeeper.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, true, 8.0m, 5));
+                weakKeeper.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.5m, 0));
+            }
+            Require(TransferMarket.CalculateAiPerformanceFit(unproven) == 0.0 &&
+                    TransferMarket.CalculateAiPerformanceFit(inFormStriker) >
+                    TransferMarket.CalculateAiPerformanceFit(outOfFormStriker),
+                "AI recruitment must reward recent form and proven attacking production without penalizing players who have no recorded career data.");
+            Require(TransferMarket.CalculateAiPerformanceFit(creativeMidfielder) >
+                    TransferMarket.CalculateAiPerformanceFit(quietMidfielder),
+                "AI recruitment must recognize key-pass production for midfielders.");
+            Require(TransferMarket.CalculateAiPerformanceFit(defensiveLeader) >
+                    TransferMarket.CalculateAiPerformanceFit(passiveDefender),
+                "AI recruitment must recognize defensive tackle production for defenders.");
+            Require(TransferMarket.CalculateAiPerformanceFit(topKeeper) >
+                    TransferMarket.CalculateAiPerformanceFit(weakKeeper),
+                "AI recruitment must recognize goalkeeper saves and clean-sheet records.");
+            Require(new[]
+                {
+                    TransferMarket.CalculateAiPerformanceFit(inFormStriker),
+                    TransferMarket.CalculateAiPerformanceFit(outOfFormStriker),
+                    TransferMarket.CalculateAiPerformanceFit(creativeMidfielder),
+                    TransferMarket.CalculateAiPerformanceFit(quietMidfielder),
+                    TransferMarket.CalculateAiPerformanceFit(defensiveLeader),
+                    TransferMarket.CalculateAiPerformanceFit(passiveDefender),
+                    TransferMarket.CalculateAiPerformanceFit(topKeeper),
+                    TransferMarket.CalculateAiPerformanceFit(weakKeeper)
+                }.All(score => score >= -8.0 && score <= 8.0),
+                "AI performance recruitment scores must remain bounded.");
+
             Player recruitmentTarget = new Player("recruitment_target", "Recruitment Target", 24,
                 "Central Midfielder", new PlayerAttributes(70, 70, 70, 70, 70, 70, 70));
             var weakRolePlayers = new[]
