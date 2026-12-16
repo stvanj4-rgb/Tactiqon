@@ -11,6 +11,9 @@ namespace Tactiqon.Presentation.UI
         public static readonly Color SurfaceRaised = Hex("#17304A");
         public static readonly Color Orange = Hex("#FF8A1F");
         public static readonly Color Green = Hex("#23B26D");
+        public static readonly Color Red = Hex("#E45B62");
+        public static readonly Color Yellow = Hex("#F2BE4A");
+        public static readonly Color Blue = Hex("#58A6E7");
         public static readonly Color Text = Hex("#F4F7FB");
         public static readonly Color Muted = Hex("#91A4B8");
         public static readonly Color Border = Hex("#29415B");
@@ -19,6 +22,36 @@ namespace Tactiqon.Presentation.UI
         {
             ColorUtility.TryParseHtmlString(value, out var color);
             return color;
+        }
+
+        public static Color RatingColor(int value)
+        {
+            if (value >= 75) return Green;
+            if (value >= 60) return Yellow;
+            return Red;
+        }
+
+        public static Color ConditionColor(int value)
+        {
+            if (value >= 75) return Green;
+            if (value >= 50) return Yellow;
+            return Red;
+        }
+
+        public static void StyleMetric(VisualElement element)
+        {
+            element.style.backgroundColor = SurfaceRaised;
+            element.style.borderTopLeftRadius = 11;
+            element.style.borderTopRightRadius = 11;
+            element.style.borderBottomLeftRadius = 11;
+            element.style.borderBottomRightRadius = 11;
+            element.style.paddingLeft = 10;
+            element.style.paddingRight = 10;
+            element.style.paddingTop = 9;
+            element.style.paddingBottom = 8;
+            element.style.marginRight = 6;
+            element.style.marginBottom = 6;
+            element.style.minWidth = 82;
         }
 
         public static void StyleScreen(VisualElement element)
@@ -40,11 +73,11 @@ namespace Tactiqon.Presentation.UI
             element.style.borderBottomRightRadius = 16;
             element.style.borderTopWidth = 1;
             element.style.borderBottomWidth = 1;
-            element.style.borderLeftWidth = 1;
+            element.style.borderLeftWidth = highlighted ? 3 : 1;
             element.style.borderRightWidth = 1;
             element.style.borderTopColor = Border;
             element.style.borderBottomColor = Border;
-            element.style.borderLeftColor = Border;
+            element.style.borderLeftColor = highlighted ? Orange : Border;
             element.style.borderRightColor = Border;
             element.style.paddingLeft = 14;
             element.style.paddingRight = 14;
