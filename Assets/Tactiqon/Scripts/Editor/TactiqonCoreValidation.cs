@@ -57,6 +57,7 @@ namespace Tactiqon.Editor
                 ValidateCareerCalendarProgression();
                 ValidateUnpaidPayrollPersistence();
                 ValidateDetailedMatchdaySimulation();
+                ValidateLargeBatchMatchBalance();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
                 ValidatePlayerLoans();
@@ -2857,6 +2858,109 @@ namespace Tactiqon.Editor
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
                 "Tactical presets must expose distinct valid starting strategies.");
+        }
+
+        /// <summary>
+        /// Runs a deterministic, league-peer batch using distinct generated clubs so
+        /// matchday fatigue and player-history mutations cannot contaminate later samples.
+        /// </summary>
+        private static void ValidateLargeBatchMatchBalance()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261216);
+            List<MatchFormation> formations = new List<MatchFormation>
+            {
+                MatchFormation.Create433(),
+                MatchFormation.Create4231(),
+                MatchFormation.Create442(),
+                MatchFormation.Create352(),
+                MatchFormation.Create343(),
+                MatchFormation.Create541()
+            };
+            var simulator = new MatchDaySimulator();
+            var results = new List<MatchDayResult>();
+            int matchIndex = 0;
+
+            foreach (var division in world.Clubs.Values
+                .GroupBy(club =>
+                {
+                    int marker = club.Id.LastIndexOf("_c", StringComparison.Ordinal);
+                    return marker > 0 ? club.Id.Substring(0, marker) : club.Id;
+                })
+                .OrderBy(group => group.Key, StringComparer.Ordinal))
+            {
+                List<Club> eligibleClubs = division
+                    .Where(club =>
+                    {
+                        List<Player> squad = club.Squads.GetPlayers(ClubTeamType.FirstTeam);
+                        return squad.Count(player => player.IsActive && player.Condition.IsMatchFit) >= 11 &&
+                            squad.Any(player => player.IsActive && player.Condition.IsMatchFit &&
+                                player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0);
+                    })
+                    .OrderBy(club => club.Id, StringComparer.Ordinal)
+                    .ToList();
+
+                for (int clubIndex = 0; clubIndex + 1 < eligibleClubs.Count; clubIndex += 2)
+                {
+                    Club home = eligibleClubs[clubIndex];
+                    Club away = eligibleClubs[clubIndex + 1];
+                    MatchFormation homeFormation = formations[matchIndex % formations.Count];
+                    MatchFormation awayFormation = formations[(matchIndex + 3) % formations.Count];
+                    MatchSquadRecommendation homeRecommendation =
+                        MatchSquadAnalyzer.RecommendFirstTeam(home, homeFormation, 5, 50);
+                    MatchSquadRecommendation awayRecommendation =
+                        MatchSquadAnalyzer.RecommendFirstTeam(away, awayFormation, 5, 50);
+                    MatchLineup homeLineup = MatchSquadAnalyzer.CreateLineup(home, homeRecommendation);
+                    MatchLineup awayLineup = MatchSquadAnalyzer.CreateLineup(away, awayRecommendation);
+
+                    bool aggressiveHome = matchIndex % 2 == 0;
+                    MatchTactics aggressive = new MatchTactics(72, 68, 62, 68, 60);
+                    MatchTactics conservative = new MatchTactics(38, 42, 45, 42, 45);
+                    MatchTactics homeTactics = aggressiveHome ? aggressive : conservative;
+                    MatchTactics awayTactics = aggressiveHome ? conservative : aggressive;
+                    DateTime matchDate = new DateTime(2026, 8, 1).AddDays(matchIndex);
+                    var settings = new MatchDaySettings(20261216 + matchIndex, 1,
+                        matchDate, 65, "balance_batch_" + matchIndex);
+                    results.Add(simulator.Simulate(home, away, homeLineup, awayLineup,
+                        homeTactics, awayTactics, settings));
+                    matchIndex++;
+                }
+            }
+
+            Require(results.Count >= 100,
+                "The seeded match-balance batch must contain at least 100 distinct-club fixtures across the generated league pyramid.");
+
+            MatchSimulationBalanceReport report = MatchSimulationBalanceAnalyzer.Analyze(results);
+            decimal outcomeRateTotal = report.HomeWinRate + report.DrawRate + report.AwayWinRate;
+            Require(report.MatchesAnalyzed == results.Count &&
+                    Math.Abs(outcomeRateTotal - 100m) < 0.000001m,
+                "Large-batch match outcome percentages must account for every completed fixture exactly once.");
+            Require(report.AverageTotalGoals >= 0m &&
+                    report.AverageHomeGoals >= 0m && report.AverageAwayGoals >= 0m &&
+                    Math.Abs(report.AverageHomeGoals + report.AverageAwayGoals -
+                        report.AverageTotalGoals) < 0.000001m &&
+                    report.AverageGoalDifference ==
+                        report.AverageHomeGoals - report.AverageAwayGoals,
+                "Large-batch goal averages must reconcile between home, away and total scoring.");
+            Require(report.AverageShots >= report.AverageShotsOnTarget &&
+                    report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
+                    report.AveragePassAccuracy >= 0m && report.AveragePassAccuracy <= 100m,
+                "Large-batch shot and passing efficiency metrics must remain within valid statistical bounds.");
+            Require(report.BothTeamsScoredRate >= 0m && report.BothTeamsScoredRate <= 100m &&
+                    report.ScorelessMatchRate >= 0m && report.ScorelessMatchRate <= 100m &&
+                    report.FivePlusGoalMatchRate >= 0m && report.FivePlusGoalMatchRate <= 100m,
+                "Large-batch scoring-distribution rates must remain bounded percentages.");
+
+            Debug.Log("[Tactiqon] Match balance batch: " + report.MatchesAnalyzed +
+                " fixtures; avg goals " + report.AverageTotalGoals.ToString("0.00") +
+                " (home " + report.AverageHomeGoals.ToString("0.00") +
+                ", away " + report.AverageAwayGoals.ToString("0.00") +
+                "); outcomes H/D/A " + report.HomeWinRate.ToString("0.0") + "/" +
+                report.DrawRate.ToString("0.0") + "/" + report.AwayWinRate.ToString("0.0") +
+                "%; both score " + report.BothTeamsScoredRate.ToString("0.0") +
+                "%; 5+ goals " + report.FivePlusGoalMatchRate.ToString("0.0") +
+                "%; shots " + report.AverageShots.ToString("0.0") +
+                ", on target " + report.ShotOnTargetRate.ToString("0.0") +
+                "%; pass accuracy " + report.AveragePassAccuracy.ToString("0.0") + "%.");
         }
 
         private static void ValidateMatchManagementSystems()
