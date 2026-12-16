@@ -60,10 +60,12 @@ namespace Tactiqon.Application.Career
         }
 
         public string SaveFull(CareerState career, GeneratedFootballWorld world,
-            WorldCompetitionManager competitions, string slotId, DateTime savedAtUtc)
+            WorldCompetitionManager competitions, string slotId, DateTime savedAtUtc,
+            Tactiqon.Application.Seasons.ClubSeasonReport lastClubSeasonReport = null)
         {
             string path = GetSlotPath(slotId);
-            string json = CareerSaveEnvelope.Capture(career, world, competitions, savedAtUtc).ToJson();
+            string json = CareerSaveEnvelope.Capture(career, world, competitions, savedAtUtc,
+                lastClubSeasonReport).ToJson();
             Directory.CreateDirectory(_directoryPath);
             WriteAtomically(path, json);
             return path;
