@@ -78,7 +78,9 @@ namespace Tactiqon.Simulation.Players
             if (minutesPlayed == 0) return 0;
 
             int fitness = player.Condition.Fitness;
-            int fatigueExposure = fitness < 65 ? (65 - fitness) / 7 : 0;
+            // Injury susceptibility rises progressively as a player moves below full readiness;
+            // severe fatigue still receives the additional low-fitness penalty below.
+            int fatigueExposure = fitness < 85 ? (85 - fitness) / 5 : 0;
             int lowFitnessPenalty = fitness < 35 ? 5 : fitness < 50 ? 3 : fitness < 65 ? 1 : 0;
             int agePenalty = player.Age >= 34 ? 4 : player.Age >= 30 ? 2 : 0;
             int minutesExposure = minutesPlayed >= 100 ? 4 : minutesPlayed >= 80 ? 2 :
