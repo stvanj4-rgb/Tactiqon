@@ -1194,7 +1194,7 @@ namespace Tactiqon.Presentation.UI
             }
 
             foreach (Player player in players
-                .OrderByDescending(EstimatedPotential)
+                .OrderByDescending(player => player.PotentialOverallRating)
                 .ThenByDescending(Overall))
             {
                 var row = TactiqonUiTheme.Row();
