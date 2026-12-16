@@ -194,12 +194,19 @@ namespace Tactiqon.Application.Transfers
                 Club seller = GetClub(payment.SellingClubId);
                 if (!buyer.Finances.CanAffordTransfer(payment.Amount)) continue;
                 string transactionId = "contingent_" + payment.Id;
-                buyer.Finances.Record(new FinancialTransaction(transactionId + "_out", date,
+                var buyerExpense = new FinancialTransaction(transactionId + "_out", date,
                     FinancialTransactionType.TransferExpense, payment.Amount,
-                    "Appearance milestone transfer add-on: " + player.FullName));
-                seller.Finances.Record(new FinancialTransaction(transactionId + "_in", date,
+                    "Appearance milestone transfer add-on: " + player.FullName);
+                var sellerIncome = new FinancialTransaction(transactionId + "_in", date,
                     FinancialTransactionType.TransferIncome, payment.Amount,
-                    "Appearance milestone transfer add-on: " + player.FullName));
+                    "Appearance milestone transfer add-on: " + player.FullName);
+                // Both ledgers must be able to accept their side before either one changes.
+                // In particular, a seller balance/transfer-budget overflow must not leave
+                // the buyer charged while the obligation remains pending.
+                if (!buyer.Finances.CanRecord(buyerExpense) || !seller.Finances.CanRecord(sellerIncome))
+                    continue;
+                buyer.Finances.Record(buyerExpense);
+                seller.Finances.Record(sellerIncome);
                 payment.MarkPaid();
                 paid++;
             }
@@ -295,10 +302,14 @@ namespace Tactiqon.Application.Transfers
                 throw new InvalidOperationException("Buying club can no longer afford this transfer.");
             ValidateDestinationSquad(buyer, destinationTeam, player);
             string transactionBase = "transfer_" + offer.Id;
-            buyer.Finances.Record(new FinancialTransaction(transactionBase + "_out", date,
-                FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName));
-            seller.Finances.Record(new FinancialTransaction(transactionBase + "_in", date,
-                FinancialTransactionType.TransferIncome, offer.Fee, "Transfer: " + player.FullName));
+            var buyerExpense = new FinancialTransaction(transactionBase + "_out", date,
+                FinancialTransactionType.TransferExpense, offer.Fee, "Transfer: " + player.FullName);
+            var sellerIncome = new FinancialTransaction(transactionBase + "_in", date,
+                FinancialTransactionType.TransferIncome, offer.Fee, "Transfer: " + player.FullName);
+            if (!buyer.Finances.CanRecord(buyerExpense) || !seller.Finances.CanRecord(sellerIncome))
+                throw new InvalidOperationException("Both clubs must be able to record the transfer before it can be completed safely.");
+            buyer.Finances.Record(buyerExpense);
+            seller.Finances.Record(sellerIncome);
             seller.Squads.RemovePlayer(player.Id);
             buyer.Squads.AddPlayer(destinationTeam, player);
             player.TransferContract(date, new DateTime(date.Year + 3, date.Month, Math.Min(date.Day, DateTime.DaysInMonth(date.Year + 3, date.Month))),
