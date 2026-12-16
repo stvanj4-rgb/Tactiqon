@@ -107,8 +107,56 @@ namespace Tactiqon.Presentation.UI
         public string StadiumName => _club.Commercial.Stadium.Name;
         public int StadiumCapacity => _club.Commercial.Stadium.Capacity;
         public int StadiumCondition => _club.Commercial.Stadium.Condition;
+        public int StadiumGeneralTicketPrice => _club.Commercial.Stadium.GeneralTicketPrice;
+        public int StadiumPremiumTicketPrice => _club.Commercial.Stadium.PremiumTicketPrice;
+        public int StadiumFamilyTicketPrice => _club.Commercial.Stadium.FamilyTicketPrice;
+        public long StadiumExpansionCost(int additionalSeats) => _club.Commercial.Stadium.EstimateExpansionCost(additionalSeats);
+        public long StadiumMaintenanceCost => _club.Commercial.Stadium.MaintenanceCost;
+        public IReadOnlyList<SponsorshipAgreement> Sponsorships => _club.Commercial.Sponsors;
+        public IReadOnlyList<MatchdayFinancialReport> MatchdayReports => _club.Commercial.MatchdayReports
+            .OrderByDescending(item => item.MatchId, StringComparer.Ordinal).Take(8).ToList().AsReadOnly();
         public int SupporterBase => _club.Commercial.Supporters.SupporterBase;
         public int SupporterMood => _club.Commercial.Supporters.Mood;
+        public int SupporterLoyalty => _club.Commercial.Supporters.Loyalty;
+        public int SupporterExpectations => _club.Commercial.Supporters.Expectations;
+
+        public bool SetTicketPrices(int general, int premium, int family)
+        {
+            if (general < 1 || general > 500 || premium < general || premium > 1000 || family < 1 || family > 500)
+                return false;
+            _club.Commercial.Stadium.SetTicketPrices(general, premium, family);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
+        public bool ExpandStadium(int additionalSeats)
+        {
+            if (additionalSeats < 100 || additionalSeats > 50000 ||
+                _club.Commercial.Stadium.Capacity + additionalSeats > 150000)
+                return false;
+            long cost = _club.Commercial.Stadium.EstimateExpansionCost(additionalSeats);
+            string transactionId = "stadium_expansion_" + _club.Commercial.Stadium.Name + "_" +
+                _club.Commercial.Stadium.Capacity;
+            var transaction = new FinancialTransaction(transactionId, _career.CurrentDate,
+                FinancialTransactionType.OtherExpense, cost, "Stadium expansion");
+            if (!_club.Finances.CanRecord(transaction)) return false;
+            _club.Commercial.Stadium.Expand(additionalSeats, _club.Finances, _career.CurrentDate);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
+
+        public bool MaintainStadium()
+        {
+            if (_club.Commercial.Stadium.Condition >= 100) return false;
+            string maintenanceId = "manual_" + _career.CurrentDate.ToString("yyyyMMdd");
+            var transaction = new FinancialTransaction("stadium_maintenance_" + maintenanceId,
+                _career.CurrentDate, FinancialTransactionType.OtherExpense,
+                _club.Commercial.Stadium.MaintenanceCost, "Stadium maintenance");
+            if (!_club.Finances.CanRecord(transaction)) return false;
+            _club.Commercial.Stadium.ApplyMaintenance(_club.Finances, _career.CurrentDate, maintenanceId);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
         public int ClubReputation => _club.Commercial.Reputation.Value;
         public int LeaguePosition
         {
