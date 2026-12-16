@@ -2380,10 +2380,15 @@ namespace Tactiqon.Editor
             Require(nextDayLoad < twoDayRestLoad && twoDayRestLoad < threeDayRestLoad &&
                     threeDayRestLoad < fourDayRestLoad && fourDayRestLoad < recoveredLoad,
                 "Individual training must progressively return from recovery load to normal as the player gets further from their last appearance.");
+            Player zeroMinuteLoadPlayer = CreateValidationPlayer("zero_minute_load_player", 24);
+            PlayerConditionEngine.ApplyMatch(zeroMinuteLoadPlayer,
+                new DateTime(2026, 8, 15), 90, 80, 99120);
+            PlayerConditionEngine.ApplyMatch(zeroMinuteLoadPlayer,
+                new DateTime(2026, 8, 17), 0, 50, 99121);
             Require(ClubDailyProcessor.CalculateIndividualTrainingLoad(
-                    shortRestPlayer, 70, new DateTime(2026, 8, 18)) <
+                    zeroMinuteLoadPlayer, 70, new DateTime(2026, 8, 18)) <
                     ClubDailyProcessor.CalculateIndividualTrainingLoad(
-                    shortRestPlayer, 70, new DateTime(2026, 8, 20)),
+                    zeroMinuteLoadPlayer, 70, new DateTime(2026, 8, 20)),
                 "A zero-minute matchday record must not reset the player's recovery window.");
             bool invalidRecoveryDateRejected = false;
             try
