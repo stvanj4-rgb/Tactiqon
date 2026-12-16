@@ -37,8 +37,6 @@ namespace Tactiqon.Domain.Players
             if (a == null) throw new ArgumentNullException(nameof(a));
             if (m == null) throw new ArgumentNullException(nameof(m));
             if (string.IsNullOrWhiteSpace(position)) throw new ArgumentException("Position is required.", nameof(position));
-            double pace = a.Pace, shooting = a.Shooting, passing = a.Passing;
-            double technique = a.Technique, defending = a.Defending, physical = a.Physical, stamina = a.Stamina;
             string role = position.Trim().ToLowerInvariant();
             double core;
             double mental;
