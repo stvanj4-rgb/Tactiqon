@@ -123,6 +123,32 @@ namespace Tactiqon.Domain.Clubs
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
             WeeklyWageBudget = amount;
         }
+        /// <summary>
+        /// Checks whether a transaction can be committed without changing this ledger.
+        /// Used to preflight both sides of a transfer before either club is charged.
+        /// </summary>
+        public bool CanRecord(FinancialTransaction transaction)
+        {
+            if (transaction == null) return false;
+            if (_transactionIds.Contains(transaction.Id)) return false;
+            bool income = IsIncome(transaction);
+            if (!income && transaction.Amount > Balance) return false;
+            try
+            {
+                checked
+                {
+                    _ = income ? Balance + transaction.Amount : Balance - transaction.Amount;
+                    if (transaction.Type == FinancialTransactionType.TransferIncome)
+                        _ = TransferBudget + transaction.Amount;
+                }
+                return true;
+            }
+            catch (OverflowException)
+            {
+                return false;
+            }
+        }
+
         public void Record(FinancialTransaction transaction)
         {
             if (transaction == null) throw new ArgumentNullException(nameof(transaction));
