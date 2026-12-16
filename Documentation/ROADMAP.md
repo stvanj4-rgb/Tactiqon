@@ -34,6 +34,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [ ] Complete the end-to-end Android playtest, including career creation, match control, save/resume and season progression.
 
 ## Phase 3 — Match simulation
+- [x] Track recency-weighted form from each player's last five actual appearances and use it as a modest squad-selection tie-breaker.
 - Implement match state, events and player performance.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
