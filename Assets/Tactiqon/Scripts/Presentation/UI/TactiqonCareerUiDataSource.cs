@@ -124,6 +124,18 @@ namespace Tactiqon.Presentation.UI
         public int SupporterMood => _club.Commercial.Supporters.Mood;
         public int SupporterLoyalty => _club.Commercial.Supporters.Loyalty;
         public int SupporterExpectations => _club.Commercial.Supporters.Expectations;
+        public int MediaReputation => _club.Media.Reputation;
+        public IReadOnlyList<PressConferenceRecord> PressConferenceHistory => _club.Media.History
+            .Reverse().ToList().AsReadOnly();
+        public bool CanHoldPressConference => _club.Media.CanHoldConference(_career.CurrentDate);
+
+        public bool HoldPressConference(PressConferenceApproach approach)
+        {
+            if (!CanHoldPressConference) return false;
+            _club.Media.HoldConference(_career.CurrentDate, approach, _club.Dynamics);
+            CareerAdvanced?.Invoke();
+            return true;
+        }
 
         public bool SetTicketPrices(int general, int premium, int family)
         {
