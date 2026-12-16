@@ -42,6 +42,7 @@ namespace Tactiqon.Editor
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
                 ValidateRecentPlayerForm();
+                ValidatePositionAwareMatchRatings();
                 ValidateUnusedSubstituteCondition();
                 ValidatePlayerCareerLeaderboards();
                 ValidatePlayerSaveSnapshot();
@@ -3020,6 +3021,44 @@ namespace Tactiqon.Editor
                     MatchTacticsPresets.HighPress().Pressing > MatchTacticsPresets.Balanced().Pressing &&
                     MatchTacticsPresets.CounterAttack().Mentality < MatchTacticsPresets.Balanced().Mentality,
                 "Tactical presets must expose distinct valid starting strategies.");
+        }
+
+        private static void ValidatePositionAwareMatchRatings()
+        {
+            Player goalkeeper = new Player("rating_keeper", "Rating Keeper", 27, "Goalkeeper",
+                PlayerAttributes.CreateBalanced(60));
+            Player defender = new Player("rating_defender", "Rating Defender", 27, "CentreBack",
+                PlayerAttributes.CreateBalanced(60));
+            Player striker = new Player("rating_striker", "Rating Striker", 27, "Striker",
+                PlayerAttributes.CreateBalanced(60));
+
+            decimal keeperCleanSheet = MatchPlayerRatingCalculator.Calculate(goalkeeper,
+                90, 0, 0, 0, 0, 0, 0, 1, 5, 1, 0);
+            decimal keeperConceded = MatchPlayerRatingCalculator.Calculate(goalkeeper,
+                90, 0, 0, 0, 0, 0, 0, 1, 1, 1, 3);
+            decimal defenderCleanSheet = MatchPlayerRatingCalculator.Calculate(defender,
+                90, 0, 0, 0, 0, 0, 0, 5, 0, 1, 0);
+            decimal strikerScored = MatchPlayerRatingCalculator.Calculate(striker,
+                90, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0);
+            decimal strikerWasteful = MatchPlayerRatingCalculator.Calculate(striker,
+                90, 0, 0, 0, 0, 7, 0, 0, 0, 0, 1);
+            decimal dismissed = MatchPlayerRatingCalculator.Calculate(striker,
+                90, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1);
+
+            Require(keeperCleanSheet > keeperConceded,
+                "A goalkeeper's rating must reflect saves and goals conceded.");
+            Require(defenderCleanSheet > MatchPlayerRatingCalculator.Calculate(defender,
+                90, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2),
+                "A defender's rating must reward clean sheets and account for goals conceded.");
+            Require(strikerScored > strikerWasteful && strikerWasteful > dismissed,
+                "Attacking ratings must reward goals, penalize wasteful shot volume and strongly penalize dismissals.");
+            Require(MatchPlayerRatingCalculator.Calculate(striker,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) == 6.0m,
+                "An unused substitute must not receive an appearance rating.");
+            Require(keeperCleanSheet >= 1m && keeperCleanSheet <= 10m &&
+                    defenderCleanSheet >= 1m && defenderCleanSheet <= 10m &&
+                    strikerScored >= 1m && strikerScored <= 10m,
+                "All position-aware match ratings must remain on the 1–10 scale.");
         }
 
         private static void ValidateMatchSkillSubcategories()
