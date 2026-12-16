@@ -86,9 +86,10 @@ namespace Tactiqon.Simulation.Matches
             Require(a);
             string role = NormalizePosition(position);
             if (role.Contains("striker"))
-                return a.Finishing * 0.48 + a.Heading * 0.15 + a.Volleys * 0.12 +
+                return a.Finishing * 0.45 + a.Heading * 0.15 + a.Volleys * 0.12 +
                     a.LongShots * 0.10 + a.FirstTouch * 0.08 +
-                    a.BallControl * 0.04 + a.Strength * 0.03;
+                    a.BallControl * 0.04 + a.Strength * 0.03 +
+                    a.Penalties * 0.03;
             if (role.Contains("winger") || role.Contains("attackingmidfielder"))
                 return a.Finishing * 0.38 + a.LongShots * 0.20 +
                     a.FirstTouch * 0.12 + a.BallControl * 0.10 +
