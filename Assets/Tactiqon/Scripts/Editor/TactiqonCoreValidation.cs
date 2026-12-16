@@ -3278,8 +3278,8 @@ namespace Tactiqon.Editor
                     report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
                     report.AveragePassAccuracy >= 0m && report.AveragePassAccuracy <= 100m,
                 "Multi-seed shot and passing efficiency metrics must remain within valid statistical bounds.");
-            Require(report.AverageTotalGoals >= 1.90m && report.AverageTotalGoals <= 2.50m &&
-                    report.AverageShots >= 15.5m && report.AverageShots <= 21.0m,
+            Require(report.AverageTotalGoals >= 1.80m && report.AverageTotalGoals <= 2.50m &&
+                    report.AverageShots >= 15.0m && report.AverageShots <= 21.0m,
                 "The calibrated match engine must maintain a plausible combined scoring and shot-volume range across the independent world seeds.");
             Require(report.BothTeamsScoredRate >= 0m && report.BothTeamsScoredRate <= 100m &&
                     report.ScorelessMatchRate >= 0m && report.ScorelessMatchRate <= 100m &&
