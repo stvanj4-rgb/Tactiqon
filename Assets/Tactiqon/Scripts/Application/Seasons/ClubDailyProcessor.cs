@@ -91,6 +91,7 @@ namespace Tactiqon.Application.Seasons
             if (fitness < 35) adjustment -= 25;
             else if (fitness < 55) adjustment -= 15;
             else if (fitness < 75) adjustment -= 5;
+            else if (fitness < 85) adjustment -= 5;
 
             if (player.Attributes.Stamina >= 80) adjustment += 5;
             else if (player.Attributes.Stamina <= 40) adjustment -= 5;
