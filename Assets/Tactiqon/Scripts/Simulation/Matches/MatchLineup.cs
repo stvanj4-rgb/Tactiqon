@@ -48,11 +48,7 @@ namespace Tactiqon.Simulation.Matches
 
             StartingEleven = Resolve(starters, registered);
             Bench = Resolve(bench, registered);
-            foreach (Player player in StartingEleven.Concat(Bench))
-            {
-                if (!player.IsActive) throw new InvalidOperationException("Retired players cannot be selected.");
-                if (!player.Condition.IsMatchFit) throw new InvalidOperationException("Unavailable or unfit players cannot be selected: " + player.FullName);
-            }
+            ValidateCurrentAvailability();
 
             var plans = substitutions == null ? new List<PlannedSubstitution>() : substitutions.ToList();
             if (plans.Count > 5) throw new InvalidOperationException("No more than five substitutions may be planned.");
@@ -78,6 +74,21 @@ namespace Tactiqon.Simulation.Matches
             if (playerInstructions.Any(item => !starters.Contains(item.PlayerId) && !bench.Contains(item.PlayerId)))
                 throw new InvalidOperationException("Individual instructions can only target selected match-squad players.");
             Instructions = playerInstructions.AsReadOnly();
+        }
+
+        /// <summary>
+        /// Rechecks the selected squad immediately before kickoff. A lineup can be
+        /// created before a player becomes injured or enters return-to-play recovery.
+        /// </summary>
+        public void ValidateCurrentAvailability()
+        {
+            foreach (Player player in StartingEleven.Concat(Bench))
+            {
+                if (!player.IsActive)
+                    throw new InvalidOperationException("Retired players cannot be selected.");
+                if (!player.Condition.IsMatchFit)
+                    throw new InvalidOperationException("Unavailable or unfit players cannot be selected: " + player.FullName);
+            }
         }
 
         private static IReadOnlyList<Player> Resolve(List<string> ids, Dictionary<string, Player> registered)
