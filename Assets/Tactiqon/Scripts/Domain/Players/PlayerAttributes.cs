@@ -173,6 +173,70 @@ namespace Tactiqon.Domain.Players
                 Shift(FatigueResistance, Stamina, changedCategories.Stamina), Shift(WorkCapacity, Stamina, changedCategories.Stamina));
         }
 
+        public PlayerAttributes ApplyFocusedSkill(PlayerTrainingFocus focus,
+            PlayerAttributes original, PlayerDevelopmentProfile potential)
+        {
+            if (original == null) throw new ArgumentNullException(nameof(original));
+            if (potential == null) throw new ArgumentNullException(nameof(potential));
+            int[] values = {
+                Acceleration, SprintSpeed, Agility, ReactionSpeed,
+                Finishing, LongShots, Heading, Volleys, Penalties,
+                ShortPassing, LongPassing, Crossing, ThroughBalls,
+                Dribbling, FirstTouch, BallControl, SkillMoves,
+                Tackling, Marking, Interceptions, DefensiveDuels, ShotBlocking,
+                Strength, Jumping, Balance, AerialStrength,
+                Endurance, Recovery, FatigueResistance, WorkCapacity
+            };
+            int index = -1;
+            int originalValue = 0;
+            int potentialGap = 0;
+            switch (focus)
+            {
+                case PlayerTrainingFocus.Acceleration: index = 0; originalValue = original.Acceleration; potentialGap = potential.PacePotential - original.Pace; break;
+                case PlayerTrainingFocus.SprintSpeed: index = 1; originalValue = original.SprintSpeed; potentialGap = potential.PacePotential - original.Pace; break;
+                case PlayerTrainingFocus.Agility: index = 2; originalValue = original.Agility; potentialGap = potential.PacePotential - original.Pace; break;
+                case PlayerTrainingFocus.ReactionSpeed: index = 3; originalValue = original.ReactionSpeed; potentialGap = potential.PacePotential - original.Pace; break;
+                case PlayerTrainingFocus.Finishing: index = 4; originalValue = original.Finishing; potentialGap = potential.ShootingPotential - original.Shooting; break;
+                case PlayerTrainingFocus.LongShots: index = 5; originalValue = original.LongShots; potentialGap = potential.ShootingPotential - original.Shooting; break;
+                case PlayerTrainingFocus.Heading: index = 6; originalValue = original.Heading; potentialGap = potential.ShootingPotential - original.Shooting; break;
+                case PlayerTrainingFocus.Volleys: index = 7; originalValue = original.Volleys; potentialGap = potential.ShootingPotential - original.Shooting; break;
+                case PlayerTrainingFocus.Penalties: index = 8; originalValue = original.Penalties; potentialGap = potential.ShootingPotential - original.Shooting; break;
+                case PlayerTrainingFocus.ShortPassing: index = 9; originalValue = original.ShortPassing; potentialGap = potential.PassingPotential - original.Passing; break;
+                case PlayerTrainingFocus.LongPassing: index = 10; originalValue = original.LongPassing; potentialGap = potential.PassingPotential - original.Passing; break;
+                case PlayerTrainingFocus.Crossing: index = 11; originalValue = original.Crossing; potentialGap = potential.PassingPotential - original.Passing; break;
+                case PlayerTrainingFocus.ThroughBalls: index = 12; originalValue = original.ThroughBalls; potentialGap = potential.PassingPotential - original.Passing; break;
+                case PlayerTrainingFocus.Dribbling: index = 13; originalValue = original.Dribbling; potentialGap = potential.TechniquePotential - original.Technique; break;
+                case PlayerTrainingFocus.FirstTouch: index = 14; originalValue = original.FirstTouch; potentialGap = potential.TechniquePotential - original.Technique; break;
+                case PlayerTrainingFocus.BallControl: index = 15; originalValue = original.BallControl; potentialGap = potential.TechniquePotential - original.Technique; break;
+                case PlayerTrainingFocus.SkillMoves: index = 16; originalValue = original.SkillMoves; potentialGap = potential.TechniquePotential - original.Technique; break;
+                case PlayerTrainingFocus.Tackling: index = 17; originalValue = original.Tackling; potentialGap = potential.DefendingPotential - original.Defending; break;
+                case PlayerTrainingFocus.Marking: index = 18; originalValue = original.Marking; potentialGap = potential.DefendingPotential - original.Defending; break;
+                case PlayerTrainingFocus.Interceptions: index = 19; originalValue = original.Interceptions; potentialGap = potential.DefendingPotential - original.Defending; break;
+                case PlayerTrainingFocus.DefensiveDuels: index = 20; originalValue = original.DefensiveDuels; potentialGap = potential.DefendingPotential - original.Defending; break;
+                case PlayerTrainingFocus.ShotBlocking: index = 21; originalValue = original.ShotBlocking; potentialGap = potential.DefendingPotential - original.Defending; break;
+                case PlayerTrainingFocus.Strength: index = 22; originalValue = original.Strength; potentialGap = potential.PhysicalPotential - original.Physical; break;
+                case PlayerTrainingFocus.Jumping: index = 23; originalValue = original.Jumping; potentialGap = potential.PhysicalPotential - original.Physical; break;
+                case PlayerTrainingFocus.Balance: index = 24; originalValue = original.Balance; potentialGap = potential.PhysicalPotential - original.Physical; break;
+                case PlayerTrainingFocus.AerialStrength: index = 25; originalValue = original.AerialStrength; potentialGap = potential.PhysicalPotential - original.Physical; break;
+                case PlayerTrainingFocus.Endurance: index = 26; originalValue = original.Endurance; potentialGap = potential.StaminaPotential - original.Stamina; break;
+                case PlayerTrainingFocus.Recovery: index = 27; originalValue = original.Recovery; potentialGap = potential.StaminaPotential - original.Stamina; break;
+                case PlayerTrainingFocus.FatigueResistance: index = 28; originalValue = original.FatigueResistance; potentialGap = potential.StaminaPotential - original.Stamina; break;
+                case PlayerTrainingFocus.WorkCapacity: index = 29; originalValue = original.WorkCapacity; potentialGap = potential.StaminaPotential - original.Stamina; break;
+            }
+            if (index < 0) return this;
+            int estimatedSkillPotential = Clamp(originalValue + Math.Max(0, potentialGap));
+            if (values[index] < estimatedSkillPotential)
+                values[index] = Clamp(values[index] + 1);
+            return new PlayerAttributes(
+                values[0], values[1], values[2], values[3],
+                values[4], values[5], values[6], values[7], values[8],
+                values[9], values[10], values[11], values[12],
+                values[13], values[14], values[15], values[16],
+                values[17], values[18], values[19], values[20], values[21],
+                values[22], values[23], values[24], values[25],
+                values[26], values[27], values[28], values[29]);
+        }
+
         private static int Shift(int value, int oldAverage, int newAverage) => Clamp(value + newAverage - oldAverage);
         private static int Average(params int[] values)
         {
