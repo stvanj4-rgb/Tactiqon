@@ -1610,7 +1610,14 @@ namespace Tactiqon.Presentation.UI
                 row.Add(details);
                 var addOnBonus = new IntegerField("Bonus po 20 zápasech (€)") { value = 0 };
                 addOnBonus.style.width = 150;
-                if (!freeAgent) row.Add(addOnBonus);
+                var sellOnPercentage = new IntegerField("Podíl z dalšího prodeje (%)") { value = 0 };
+                sellOnPercentage.style.width = 175;
+                sellOnPercentage.tooltip = "Procento z příští přestupní částky, které při dalším prodeji obdrží současný prodávající klub.";
+                if (!freeAgent)
+                {
+                    row.Add(addOnBonus);
+                    row.Add(sellOnPercentage);
+                }
 
                 var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat" : "Nabídnout",
                     () =>
@@ -1619,9 +1626,11 @@ namespace Tactiqon.Presentation.UI
                         {
                             if (addOnBonus.value < 0)
                                 throw new ArgumentOutOfRangeException(nameof(addOnBonus), "Bonus nemůže být záporný.");
+                            if (sellOnPercentage.value < 0 || sellOnPercentage.value > 100)
+                                throw new ArgumentOutOfRangeException(nameof(sellOnPercentage), "Podíl z dalšího prodeje musí být 0–100 %.");
                             bool success = freeAgent
                                 ? data.SignFreeAgent(player.Id)
-                                : data.MakeTransferOffer(player.Id, addOnBonus.value);
+                                : data.MakeTransferOffer(player.Id, addOnBonus.value, sellOnPercentage.value);
                             if (success) navigate(TactiqonScreen.Transfers);
                         }
                         catch (InvalidOperationException exception)
