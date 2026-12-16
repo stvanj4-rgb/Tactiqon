@@ -44,6 +44,7 @@ namespace Tactiqon.Presentation.UI
         private IReadOnlyList<Player> _transferTargetsCache;
         private IReadOnlyList<Club> _loanDestinationsCache;
         private IReadOnlyList<Player> _freeAgentsCache;
+        private Dictionary<string, string> _playerClubNameCache;
         private readonly Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>> _careerRankingCache =
             new Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>>(StringComparer.Ordinal);
 
@@ -98,6 +99,7 @@ namespace Tactiqon.Presentation.UI
             _transferTargetsCache = null;
             _loanDestinationsCache = null;
             _freeAgentsCache = null;
+            _playerClubNameCache = null;
             _careerRankingCache.Clear();
             CareerAdvanced?.Invoke();
         }
@@ -616,9 +618,23 @@ namespace Tactiqon.Presentation.UI
 
         public string GetPlayerClubName(string playerId)
         {
-            Club owner = _world.Clubs.Values.FirstOrDefault(club =>
-                club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
-            return owner == null ? string.Empty : owner.Name;
+            if (string.IsNullOrWhiteSpace(playerId)) return string.Empty;
+            if (_playerClubNameCache == null)
+            {
+                _playerClubNameCache = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (Club club in _world.Clubs.Values)
+                {
+                    foreach (Player player in club.Squads.GetAllPlayers())
+                    {
+                        if (player != null && !string.IsNullOrWhiteSpace(player.Id) &&
+                            !_playerClubNameCache.ContainsKey(player.Id))
+                            _playerClubNameCache.Add(player.Id, club.Name);
+                    }
+                }
+            }
+
+            return _playerClubNameCache.TryGetValue(playerId, out string clubName)
+                ? clubName : string.Empty;
         }
 
         public bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0)
