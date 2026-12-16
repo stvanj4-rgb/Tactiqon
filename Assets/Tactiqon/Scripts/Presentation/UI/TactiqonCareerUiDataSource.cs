@@ -39,6 +39,9 @@ namespace Tactiqon.Presentation.UI
         private MatchLineup _managedLineup;
         private readonly HashSet<string> _queuedSubstitutionOff = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _queuedSubstitutionOn = new HashSet<string>(StringComparer.Ordinal);
+        private IReadOnlyList<Player> _scoutingTargetsCache;
+        private IReadOnlyList<Player> _transferTargetsCache;
+        private IReadOnlyList<Club> _loanDestinationsCache;
 
         public TactiqonCareerUiDataSource(GeneratedFootballWorld world, string activeClubId,
             WorldCompetitionManager competitions, CareerState career,
@@ -84,6 +87,15 @@ namespace Tactiqon.Presentation.UI
         }
 
         public event Action CareerAdvanced;
+
+        private void NotifyCareerAdvanced()
+        {
+            _scoutingTargetsCache = null;
+            _transferTargetsCache = null;
+            _loanDestinationsCache = null;
+            CareerAdvanced?.Invoke();
+        }
+
         public WorldCompetitionManager Competitions => _competitions;
         public ClubSeasonReport LastClubSeasonReport => _lastClubSeasonReport;
 
@@ -134,7 +146,7 @@ namespace Tactiqon.Presentation.UI
             if (!CanHoldPressConference) return false;
             _club.Media.HoldConference(_career.CurrentDate, approach, _club.Dynamics,
                 _club.Commercial.Supporters);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -143,7 +155,7 @@ namespace Tactiqon.Presentation.UI
             if (general < 1 || general > 500 || premium < general || premium > 1000 || family < 1 || family > 500)
                 return false;
             _club.Commercial.Stadium.SetTicketPrices(general, premium, family);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -159,7 +171,7 @@ namespace Tactiqon.Presentation.UI
                 FinancialTransactionType.OtherExpense, cost, "Stadium expansion");
             if (!_club.Finances.CanRecord(transaction)) return false;
             _club.Commercial.Stadium.Expand(additionalSeats, _club.Finances, _career.CurrentDate);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -172,7 +184,7 @@ namespace Tactiqon.Presentation.UI
                 _club.Commercial.Stadium.MaintenanceCost, "Stadium maintenance");
             if (!_club.Finances.CanRecord(transaction)) return false;
             _club.Commercial.Stadium.ApplyMaintenance(_club.Finances, _career.CurrentDate, maintenanceId);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
         public int ClubReputation => _club.Commercial.Reputation.Value;
@@ -206,9 +218,18 @@ namespace Tactiqon.Presentation.UI
             PlayerCareerLeaderboard.GetTopTackles(_world, 10);
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers =>
             PlayerCareerLeaderboard.GetTopRatedPlayers(_world, 10, 10);
-        public IReadOnlyList<Player> TransferTargets => _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
-            .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
-            .ToList().AsReadOnly();
+        public IReadOnlyList<Player> TransferTargets
+        {
+            get
+            {
+                if (_transferTargetsCache != null) return _transferTargetsCache;
+                var ownedIds = new HashSet<string>(_club.Squads.GetAllPlayers()
+                    .Select(player => player.Id), StringComparer.Ordinal);
+                _transferTargetsCache = _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
+                    .Where(player => !ownedIds.Contains(player.Id)).ToList().AsReadOnly();
+                return _transferTargetsCache;
+            }
+        }
         public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
         public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers
             .Where(offer => offer.BuyingClubId == _club.Id || offer.SellingClubId == _club.Id)
@@ -221,8 +242,16 @@ namespace Tactiqon.Presentation.UI
             .Where(player => _club.Squads.TryGetTeam(player.Id, out ClubTeamType team) &&
                 (team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam))
             .OrderBy(player => player.FullName).ToList().AsReadOnly();
-        public IReadOnlyList<Club> LoanDestinations => _world.Clubs.Values
-            .Where(club => club.Id != _club.Id).OrderBy(club => club.Name).ToList().AsReadOnly();
+        public IReadOnlyList<Club> LoanDestinations
+        {
+            get
+            {
+                if (_loanDestinationsCache == null)
+                    _loanDestinationsCache = _world.Clubs.Values
+                        .Where(club => club.Id != _club.Id).OrderBy(club => club.Name).ToList().AsReadOnly();
+                return _loanDestinationsCache;
+            }
+        }
         public string GetPlayerName(string playerId) =>
             _world.Players.TryGetValue(playerId, out Player player) ? player.FullName : playerId;
         public bool IsTransferWindowOpen => TransferWindow.Summer(_career.CurrentDate.Year).IsOpen(_career.CurrentDate) ||
@@ -253,13 +282,23 @@ namespace Tactiqon.Presentation.UI
             Player player = _club.Squads.GetAllPlayers().First(item => item.Id == playerId);
             if (player.DevelopmentProfile.TrainingFocus == focus) return true;
             player.DevelopmentProfile.SetTrainingFocus(focus);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
-        public IReadOnlyList<Player> ScoutingTargets => _world.Players.Values
-            .Where(player => !_club.Squads.GetAllPlayers().Any(owned => owned.Id == player.Id))
-            .OrderBy(player => player.FullName)
-            .ToList().AsReadOnly();
+        public IReadOnlyList<Player> ScoutingTargets
+        {
+            get
+            {
+                if (_scoutingTargetsCache != null) return _scoutingTargetsCache;
+                var ownedIds = new HashSet<string>(_club.Squads.GetAllPlayers()
+                    .Select(player => player.Id), StringComparer.Ordinal);
+                _scoutingTargetsCache = _world.Players.Values
+                    .Where(player => !ownedIds.Contains(player.Id))
+                    .OrderBy(player => player.FullName, StringComparer.OrdinalIgnoreCase)
+                    .ToList().AsReadOnly();
+                return _scoutingTargetsCache;
+            }
+        }
         public IReadOnlyList<ClubStaffMember> Scouts => _club.Staff.Members
             .Where(member => member.Role == StaffRole.Scout).ToList().AsReadOnly();
         public IReadOnlyList<ScoutingReport> ScoutingReports => _club.Scouting.Reports
@@ -281,7 +320,7 @@ namespace Tactiqon.Presentation.UI
             var member = new ClubStaffMember(id, StaffRoleName(role) + " " + (currentCount + 1),
                 role, quality, 2 + currentCount, wage);
             _club.Staff.Hire(member, _club.Finances);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -290,7 +329,7 @@ namespace Tactiqon.Presentation.UI
             ClubStaffMember member = _club.Staff.Members.FirstOrDefault(item => item.Id == staffId);
             if (member == null) return false;
             _club.Staff.Fire(staffId, _club.Finances);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -352,7 +391,7 @@ namespace Tactiqon.Presentation.UI
             var scout = new ClubStaffMember(id, "Nový skaut " + (_club.Staff.Count(StaffRole.Scout) + 1),
                 StaffRole.Scout, quality, 2, 3500 + ((quality - 50) * 100));
             _club.Staff.Hire(scout, _club.Finances);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -369,7 +408,7 @@ namespace Tactiqon.Presentation.UI
             if (!_world.Players.TryGetValue(playerId, out Player player) ||
                 _club.Squads.GetAllPlayers().Any(owned => owned.Id == playerId)) return false;
             _club.Scouting.Scout(player, _club.Staff.Best(StaffRole.Scout), _career.CurrentDate);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -569,7 +608,7 @@ namespace Tactiqon.Presentation.UI
             long fee = TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
             string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate, sellOnPercentage, addOnBonus);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -584,7 +623,7 @@ namespace Tactiqon.Presentation.UI
             ClubTeamType destination = player.Age <= 15 ? ClubTeamType.U15 :
                 player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
             _transferMarket.CompleteTransfer(offerId, destination, _career.CurrentDate);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -604,7 +643,7 @@ namespace Tactiqon.Presentation.UI
             string loanId = "loan_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             _transferMarket.ArrangeLoan(loanId, playerId, borrower.Id, _career.CurrentDate,
                 _career.CurrentDate.AddDays(durationDays), loanFee, destinationTeam);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -624,7 +663,7 @@ namespace Tactiqon.Presentation.UI
                 item.Status == LoanAgreementStatus.Active);
             if (loan == null) return false;
             _transferMarket.RecallLoan(loanId, _career.CurrentDate);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -648,7 +687,7 @@ namespace Tactiqon.Presentation.UI
             LoanAgreement loan = _transferMarket.Loans.First(item => item.Id == loanId);
             _transferMarket.ExtendLoan(loanId, _career.CurrentDate,
                 loan.EndDate.AddDays(additionalDays));
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -660,7 +699,7 @@ namespace Tactiqon.Presentation.UI
             if (offer == null) return false;
             if (accept) _transferMarket.AcceptOffer(offerId);
             else _transferMarket.RejectOffer(offerId);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -672,7 +711,7 @@ namespace Tactiqon.Presentation.UI
                 player.Age < 20 ? ClubTeamType.U19 : ClubTeamType.FirstTeam;
             long wage = Math.Max(1, player.Contract.WeeklyWage);
             _transferMarket.SignFreeAgent(playerId, _club.Id, team, _career.CurrentDate, wage);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
 
@@ -696,7 +735,7 @@ namespace Tactiqon.Presentation.UI
             if (nextWorldRound > 35)
             {
                 CompleteCareerSeason();
-                CareerAdvanced?.Invoke();
+                NotifyCareerAdvanced();
                 return;
             }
 
@@ -713,7 +752,7 @@ namespace Tactiqon.Presentation.UI
                     _career.SeasonNumber * 104729);
                 _lastMatchdayReport = _competitions.PlayRound(nextWorldRound,
                     _career.CurrentDate, automatedSeed);
-                CareerAdvanced?.Invoke();
+                NotifyCareerAdvanced();
                 return;
             }
 
@@ -756,7 +795,7 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.Start();
             _competitions.RegisterDeferredLiveController(_liveMatch);
             if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
         }
 
         private void CompleteCareerSeason()
@@ -807,7 +846,7 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch.IsComplete && _competitions.HasDeferredManagedMatch)
             {
                 _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(_liveMatch.Result);
-                CareerAdvanced?.Invoke();
+                NotifyCareerAdvanced();
             }
         }
 
@@ -817,7 +856,7 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to continue.");
             _liveMatch.ContinueAfterHalfTime();
             RefreshMatchPitchPresentation();
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
         }
 
         public void SetMatchPlaybackSpeed(int multiplier)
@@ -833,7 +872,7 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to manage.");
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
             RefreshMatchPitchPresentation();
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
         }
 
         public void QueueMatchSubstitution(string playerOffId, string playerOnId)
@@ -844,7 +883,7 @@ namespace Tactiqon.Presentation.UI
             RefreshMatchPitchPresentation();
             _queuedSubstitutionOff.Add(playerOffId);
             _queuedSubstitutionOn.Add(playerOnId);
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
         }
 
         public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus)
@@ -856,7 +895,7 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.ChangePlayerInstruction(_managedIsHome,
                 new MatchPlayerInstruction(playerId, role, focus));
             RefreshMatchPitchPresentation();
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
         }
 
         private int FindNextFixtureIndex()
@@ -955,7 +994,7 @@ namespace Tactiqon.Presentation.UI
             if (destination.Value == ClubTeamType.FirstTeam)
                 _club.Finances.SetPlayerWages(_club.Squads.GetAllPlayers()
                     .Sum(item => item.Contract.WeeklyWage));
-            CareerAdvanced?.Invoke();
+            NotifyCareerAdvanced();
             return true;
         }
     }
