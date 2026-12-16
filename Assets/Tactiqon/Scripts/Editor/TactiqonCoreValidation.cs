@@ -980,6 +980,21 @@ namespace Tactiqon.Editor
                     detailedHistory.MatchRecords[0].Contribution.KeyPasses == 5 &&
                     detailedHistory.MatchRecords[0].Contribution.Tackles == 3,
                 "Player career history must retain shots, key passes and tackles at lifetime and match level.");
+
+            Player detailedPlayer = CreateValidationPlayer("detailed_career_stats_save", 24);
+            detailedPlayer.CareerHistory.RecordMatch(1, new PlayerMatchContribution(
+                90, 0, 1, 0, 0, false, 7.6m, 2, 11, 4, 6));
+            Player detailedRestored = PlayerSaveSnapshot.FromJson(
+                PlayerSaveSnapshot.Capture(detailedPlayer).ToJson()).RestorePlayer();
+            Require(detailedRestored.CareerHistory.Shots == 11 &&
+                    detailedRestored.CareerHistory.KeyPasses == 4 &&
+                    detailedRestored.CareerHistory.Tackles == 6 &&
+                    detailedRestored.CareerHistory.MatchRecords[0].Contribution.Shots == 11 &&
+                    detailedRestored.CareerHistory.MatchRecords[0].Contribution.KeyPasses == 4 &&
+                    detailedRestored.CareerHistory.MatchRecords[0].Contribution.Tackles == 6 &&
+                    detailedRestored.CareerHistory.TryGetSeason(1, out PlayerSeasonStatistics detailedSeason) &&
+                    detailedSeason.Shots == 11 && detailedSeason.KeyPasses == 4 && detailedSeason.Tackles == 6,
+                "Detailed match actions must survive full player career save/load at match, season and lifetime levels.");
         }
 
 
