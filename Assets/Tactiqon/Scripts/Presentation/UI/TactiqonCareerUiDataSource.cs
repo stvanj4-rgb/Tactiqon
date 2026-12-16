@@ -132,7 +132,8 @@ namespace Tactiqon.Presentation.UI
         public bool HoldPressConference(PressConferenceApproach approach)
         {
             if (!CanHoldPressConference) return false;
-            _club.Media.HoldConference(_career.CurrentDate, approach, _club.Dynamics);
+            _club.Media.HoldConference(_career.CurrentDate, approach, _club.Dynamics,
+                _club.Commercial.Supporters);
             CareerAdvanced?.Invoke();
             return true;
         }
