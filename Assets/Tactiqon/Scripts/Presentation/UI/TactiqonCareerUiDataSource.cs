@@ -625,7 +625,9 @@ namespace Tactiqon.Presentation.UI
             Club away = GetClub(fixture.AwayClubId);
             _managedIsHome = fixture.HomeClubId == _club.Id;
             MatchFormation formation = MatchFormation.Create433();
-            MatchLineup managedLineup = BuildLineup(_club, formation);
+            int matchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
+                _leagueSeason, fixture, _club.Id);
+            MatchLineup managedLineup = BuildLineup(_club, formation, matchImportance);
             Club opponent = _managedIsHome ? away : home;
             MatchLineup opponentLineup = BuildLineup(opponent, formation);
             MatchLineup homeLineup = _managedIsHome ? managedLineup : opponentLineup;
@@ -685,9 +687,11 @@ namespace Tactiqon.Presentation.UI
             _queuedSubstitutionOn.Clear();
         }
 
-        private static MatchLineup BuildLineup(Club club, MatchFormation formation)
+        private static MatchLineup BuildLineup(Club club, MatchFormation formation,
+            int matchImportance = 50)
         {
-            MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendFirstTeam(club, formation);
+            MatchSquadRecommendation recommendation =
+                MatchSquadAnalyzer.RecommendFirstTeam(club, formation, 9, matchImportance);
             return MatchSquadAnalyzer.CreateLineup(club, recommendation);
         }
 
