@@ -3053,7 +3053,7 @@ namespace Tactiqon.Editor
             Require(strikerScored > strikerWasteful && strikerWasteful > dismissed,
                 "Attacking ratings must reward goals, penalize wasteful shot volume and strongly penalize dismissals.");
             Require(MatchPlayerRatingCalculator.Calculate(striker,
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) == 6.0m,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) == 0m,
                 "An unused substitute must not receive an appearance rating.");
             Require(keeperCleanSheet >= 1m && keeperCleanSheet <= 10m &&
                     defenderCleanSheet >= 1m && defenderCleanSheet <= 10m &&
