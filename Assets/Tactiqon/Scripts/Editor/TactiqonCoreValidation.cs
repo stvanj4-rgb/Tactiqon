@@ -943,8 +943,9 @@ namespace Tactiqon.Editor
                 "Generated player subskills must be deterministic for stable world generation and saves.");
             Require(PlayerRatingCalculator.GetPositionRating(profilePlayer, "Winger") >= 1 &&
                     PlayerRatingCalculator.GetPositionRating(profilePlayer, "Centre Back") >= 1 &&
-                    PlayerRatingCalculator.GetPositionRating(profilePlayer, "Striker") >= 1,
-                "Position-specific ratings must be calculable from detailed subskills.");
+                    PlayerRatingCalculator.GetPositionRating(profilePlayer, "Striker") >= 1 &&
+                    PlayerRatingCalculator.GetPositionRating(profilePlayer, "Goalkeeper") >= 1,
+                "Position-specific ratings, including the goalkeeper physical and stamina weighting, must be calculable from detailed subskills.");
         }
 
         private static void ValidateRecentPlayerForm()
