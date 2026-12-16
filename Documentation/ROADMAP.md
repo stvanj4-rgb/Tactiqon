@@ -130,7 +130,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
 - [x] Run a large seeded balance batch as part of Core Validation and emit its measured outcome distribution.
 - [ ] Review measured distributions and tune the match engine only where the batch exposes a repeatable imbalance.
-- [ ] Build and polish the actual in-game match scene, HUD controls and commentary integration.
+- [ ] Integrate the live match presentation into the final in-game scene and mobile HUD, including match controls and commentary.
 
 
 ## Phase 10 — Expanded matchday experience and analytics
@@ -147,9 +147,9 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add separate home/away player and team debriefs with concise performance summaries.
 - [x] Preserve home/away player roster boundaries in completed match results.
 - [x] Add multi-match balance aggregation for goals, result distribution, shots and passing accuracy.
-- [ ] Connect the presentation driver to the final in-game match scene and mobile HUD.
+- [x] Review and record the first user-confirmed match-balance distribution; defer tuning until repeatable multi-seed imbalance is demonstrated.
 - [x] Add large seeded balance-batch execution to Core Validation and emit the measured distribution.
-- [ ] Review the measured distribution and tune only if repeatable outcome or tactical imbalances are demonstrated.
+- [x] Review the first measured distribution and treat low scoring frequency as a calibration signal, not a validation failure; further tuning awaits repeatable multi-seed evidence.
 
 
 ## Phase 11 — First connected matchday UI
