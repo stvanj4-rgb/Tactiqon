@@ -921,6 +921,24 @@ namespace Tactiqon.Editor
                     profilePlayer.Behavior.RiskTaking == repeatedProfilePlayer.Behavior.RiskTaking &&
                     profilePlayer.PlayingStyle == repeatedProfilePlayer.PlayingStyle,
                 "Player mental and behavioural identity must remain deterministic for stable saves and world generation.");
+            Require(profilePlayer.Attributes.Acceleration >= 1 &&
+                    profilePlayer.Attributes.SprintSpeed >= 1 &&
+                    profilePlayer.Attributes.Finishing >= 1 &&
+                    profilePlayer.Attributes.ThroughBalls >= 1 &&
+                    profilePlayer.Attributes.Tackling >= 1 &&
+                    profilePlayer.Attributes.FatigueResistance >= 1,
+                "Every player must expose the full set of detailed technical and physical subskills.");
+            Require(profilePlayer.Attributes.Acceleration != profilePlayer.Attributes.ReactionSpeed ||
+                    profilePlayer.Attributes.SprintSpeed != profilePlayer.Attributes.Agility,
+                "Generated players should have individual strengths inside their seven parent categories.");
+            Require(profilePlayer.Attributes.Acceleration == repeatedProfilePlayer.Attributes.Acceleration &&
+                    profilePlayer.Attributes.Finishing == repeatedProfilePlayer.Attributes.Finishing &&
+                    profilePlayer.Attributes.ThroughBalls == repeatedProfilePlayer.Attributes.ThroughBalls,
+                "Generated player subskills must be deterministic for stable world generation and saves.");
+            Require(PlayerRatingCalculator.GetPositionRating(profilePlayer, "Winger") >= 1 &&
+                    PlayerRatingCalculator.GetPositionRating(profilePlayer, "Centre Back") >= 1 &&
+                    PlayerRatingCalculator.GetPositionRating(profilePlayer, "Striker") >= 1,
+                "Position-specific ratings must be calculable from detailed subskills.");
         }
 
         private static void ValidateRecentPlayerForm()
@@ -1051,6 +1069,50 @@ namespace Tactiqon.Editor
                 "Player snapshot must preserve player identity.");
             Require(restored.CareerStatus == player.CareerStatus,
                 "Player snapshot must preserve active or retired career status.");
+            Require(restored.Attributes.Acceleration == player.Attributes.Acceleration &&
+                    restored.Attributes.SprintSpeed == player.Attributes.SprintSpeed &&
+                    restored.Attributes.Finishing == player.Attributes.Finishing &&
+                    restored.Attributes.ThroughBalls == player.Attributes.ThroughBalls &&
+                    restored.Attributes.Tackling == player.Attributes.Tackling &&
+                    restored.Attributes.FatigueResistance == player.Attributes.FatigueResistance,
+                "Player save/load must preserve every detailed football subskill exactly.");
+
+            PlayerSaveSnapshot legacyAttributes = PlayerSaveSnapshot.Capture(player);
+            legacyAttributes.Attributes.Acceleration = 0;
+            legacyAttributes.Attributes.SprintSpeed = 0;
+            legacyAttributes.Attributes.Agility = 0;
+            legacyAttributes.Attributes.ReactionSpeed = 0;
+            legacyAttributes.Attributes.Finishing = 0;
+            legacyAttributes.Attributes.LongShots = 0;
+            legacyAttributes.Attributes.Heading = 0;
+            legacyAttributes.Attributes.Volleys = 0;
+            legacyAttributes.Attributes.Penalties = 0;
+            legacyAttributes.Attributes.ShortPassing = 0;
+            legacyAttributes.Attributes.LongPassing = 0;
+            legacyAttributes.Attributes.Crossing = 0;
+            legacyAttributes.Attributes.ThroughBalls = 0;
+            legacyAttributes.Attributes.Dribbling = 0;
+            legacyAttributes.Attributes.FirstTouch = 0;
+            legacyAttributes.Attributes.BallControl = 0;
+            legacyAttributes.Attributes.SkillMoves = 0;
+            legacyAttributes.Attributes.Tackling = 0;
+            legacyAttributes.Attributes.Marking = 0;
+            legacyAttributes.Attributes.Interceptions = 0;
+            legacyAttributes.Attributes.DefensiveDuels = 0;
+            legacyAttributes.Attributes.ShotBlocking = 0;
+            legacyAttributes.Attributes.Strength = 0;
+            legacyAttributes.Attributes.Jumping = 0;
+            legacyAttributes.Attributes.Balance = 0;
+            legacyAttributes.Attributes.AerialStrength = 0;
+            legacyAttributes.Attributes.Endurance = 0;
+            legacyAttributes.Attributes.Recovery = 0;
+            legacyAttributes.Attributes.FatigueResistance = 0;
+            legacyAttributes.Attributes.WorkCapacity = 0;
+            Player legacyAttributePlayer = PlayerSaveSnapshot.FromJson(legacyAttributes.ToJson()).RestorePlayer();
+            Require(legacyAttributePlayer.Attributes.Pace == player.Attributes.Pace &&
+                    legacyAttributePlayer.Attributes.Shooting == player.Attributes.Shooting &&
+                    legacyAttributePlayer.Attributes.Acceleration == legacyAttributePlayer.Attributes.SprintSpeed,
+                "Legacy saves containing only seven category ratings must remain loadable.");
             PlayerSaveSnapshot legacySnapshot = PlayerSaveSnapshot.Capture(player);
             legacySnapshot.Mental = null;
             legacySnapshot.Behaviour = null;
