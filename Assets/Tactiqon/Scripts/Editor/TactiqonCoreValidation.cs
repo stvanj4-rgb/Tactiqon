@@ -1399,7 +1399,12 @@ namespace Tactiqon.Editor
             financeTestClub.Staff.Hire(validationScout, financeTestClub.Finances);
             financeTestClub.Staff.Hire(validationAnalyst, financeTestClub.Finances);
             financeTestClub.Staff.Hire(validationYouthCoach, financeTestClub.Finances);
-            financeTestClub.Scouting.Scout(captain, validationScout, new DateTime(2026, 12, 12));
+            for (int i = 0; i < 12; i++)
+                captain.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, i % 2, i % 3, 0, 0, false,
+                        6.5m + (i % 4) * 0.4m, 0, 4 + i, 2 + i % 3, 1 + i % 4));
+            ScoutingReport savedReport = financeTestClub.Scouting.Scout(captain, validationScout,
+                new DateTime(2026, 12, 12));
             financeTestClub.Commercial.Stadium.SetTicketPrices(28, 54, 16);
             financeTestClub.Commercial.Supporters.SetSupporterBase(24500);
             financeTestClub.Commercial.ProcessMonthlySponsorPayments(
@@ -1443,6 +1448,17 @@ namespace Tactiqon.Editor
                 "The restored player registry and country/league/club links must remain complete.");
 
             Club restoredFinanceClub = restored.Clubs[financeTestClub.Id];
+            ScoutingReport restoredScoutingReport = restoredFinanceClub.Scouting.Reports.Single();
+            Require(restoredScoutingReport.CareerAppearances == savedReport.CareerAppearances &&
+                    restoredScoutingReport.CareerGoals == savedReport.CareerGoals &&
+                    restoredScoutingReport.CareerAssists == savedReport.CareerAssists &&
+                    restoredScoutingReport.CareerShots == savedReport.CareerShots &&
+                    restoredScoutingReport.CareerKeyPasses == savedReport.CareerKeyPasses &&
+                    restoredScoutingReport.CareerTackles == savedReport.CareerTackles &&
+                    restoredScoutingReport.CareerAverageRating == savedReport.CareerAverageRating &&
+                    restoredScoutingReport.RecentFormRating == savedReport.RecentFormRating &&
+                    restoredScoutingReport.RecentFormMatchCount == savedReport.RecentFormMatchCount,
+                "World save/load must preserve the career performance and recent-form snapshot contained in each scouting report.");
             Require(restoredFinanceClub.Finances.Balance == financeTestClub.Finances.Balance &&
                 restoredFinanceClub.Finances.TransferBudget == financeTestClub.Finances.TransferBudget &&
                 restoredFinanceClub.Finances.WeeklyWageBudget == financeTestClub.Finances.WeeklyWageBudget &&
@@ -2166,6 +2182,11 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261220);
             Club club = world.Clubs["valtorra_t1_c01"];
             Player target = club.Squads.GetAllPlayers().First();
+            for (int i = 0; i < 12; i++)
+                target.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, i % 3 == 0 ? 1 : 0, i % 4 == 0 ? 1 : 0,
+                        0, 0, false, 6.0m + (i % 5) * 0.5m, 0,
+                        3 + i, 1 + (i % 2), 2 + i % 4));
             var juniorScout = new ClubStaffMember("junior_scout_validation",
                 "Junior Scout", StaffRole.Scout, 70, 0, 1000);
             var veteranScout = new ClubStaffMember("veteran_scout_validation",
@@ -2184,6 +2205,16 @@ namespace Tactiqon.Editor
             Require(veteranReport.ScoutQuality == juniorReport.ScoutQuality &&
                     veteranReport.ScoutId == veteranScout.Id,
                 "Scouting accuracy must reward experience without changing the scout's recorded quality or identity.");
+            Require(veteranReport.CareerAppearances == target.CareerHistory.MatchesPlayed &&
+                    veteranReport.CareerGoals == target.CareerHistory.Goals &&
+                    veteranReport.CareerAssists == target.CareerHistory.Assists &&
+                    veteranReport.CareerShots == target.CareerHistory.Shots &&
+                    veteranReport.CareerKeyPasses == target.CareerHistory.KeyPasses &&
+                    veteranReport.CareerTackles == target.CareerHistory.Tackles &&
+                    veteranReport.CareerAverageRating == target.CareerHistory.AverageRating &&
+                    veteranReport.RecentFormRating == target.CareerHistory.RecentFormRating &&
+                    veteranReport.RecentFormMatchCount == 5,
+                "Scouting reports must preserve the player's real career production and recent form at the report date.");
 
             DateTime reportDate = veteranReport.ReportDate;
             int freshAbilityWidth = veteranReport.EstimatedAbilityMax - veteranReport.EstimatedAbilityMin;
