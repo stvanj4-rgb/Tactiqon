@@ -60,6 +60,9 @@ namespace Tactiqon.Simulation.Players
                 Change(before.Physical, profile.PhysicalPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Physical),
                 Change(before.Stamina, profile.StaminaPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Stamina));
 
+            // Keep each player's individual subskill strengths while applying the
+            // seasonal movement of its parent category.
+            after = before.ApplyCategoryChanges(after);
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating,
                 profile.TrainingFocus, minutesPlayed);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
