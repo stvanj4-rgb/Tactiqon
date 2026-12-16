@@ -3026,7 +3026,7 @@ namespace Tactiqon.Editor
         private static void ValidatePositionAwareMatchRatings()
         {
             Player goalkeeper = new Player("rating_keeper", "Rating Keeper", 27, "Goalkeeper",
-                PlayerAttributes.CreateBalanced(60));
+                new PlayerAttributes(60, 60, 60, 60, 60, 60, 60));
             Player defender = new Player("rating_defender", "Rating Defender", 27, "CentreBack",
                 PlayerAttributes.CreateBalanced(60));
             Player striker = new Player("rating_striker", "Rating Striker", 27, "Striker",
