@@ -64,6 +64,7 @@ namespace Tactiqon.Editor
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
                 ValidatePlayerLoans();
+                ValidateContingentTransferPayments();
                 ValidatePlayerClubRequests();
                 ValidatePlayerRelationships();
                 ValidateClubLeadershipHierarchy();
@@ -4859,6 +4860,60 @@ namespace Tactiqon.Editor
             Require(rolePromisesProcessed == 1 &&
                     restoredRoleRequest.Status == PlayerClubRequestStatus.Fulfilled,
                 "A higher-role promise must be fulfilled when the player's squad standing improves before its deadline.");
+        }
+
+        private static void ValidateContingentTransferPayments()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261241);
+            Club seller = world.Clubs["valtorra_t1_c01"];
+            Club buyer = world.Clubs["castelia_t1_c01"];
+            Player player = seller.Squad[0];
+            DateTime transferDate = new DateTime(2026, 7, 15);
+            TransferMarket market = TransferMarket.ForWorld(world);
+            TransferOffer offer = market.MakeOffer("validation_addon_offer", player.Id,
+                buyer.Id, 100000, transferDate, 0, 250000);
+            market.AcceptOffer(offer.Id);
+            market.CompleteTransfer(offer.Id, ClubTeamType.FirstTeam, transferDate);
+
+            Require(market.ContingentPayments.Count == 1 &&
+                    market.ContingentPayments[0].BaselineAppearances == player.CareerHistory.MatchesPlayed &&
+                    market.ContingentPayments[0].RequiredAdditionalAppearances == 20,
+                "A completed transfer with an add-on must create a 20-appearance contingent payment based on the player's transfer-date baseline.");
+
+            TransferMarketSaveSnapshot pendingSave = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(market).ToJson());
+            TransferMarket restored = pendingSave.Restore(world);
+            Require(restored.ContingentPayments.Count == 1 &&
+                    restored.ContingentPayments[0].Status == ContingentTransferPaymentStatus.Pending,
+                "Pending contingent transfer payments must survive career save/load.");
+
+            long buyerBalanceBefore = buyer.Finances.Balance;
+            long sellerBalanceBefore = seller.Finances.Balance;
+            int baseline = player.CareerHistory.MatchesPlayed;
+            for (int i = 0; i < 19; i++)
+                player.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.5m));
+            Require(restored.ProcessContingentTransferPayments(transferDate.AddDays(60)) == 0 &&
+                    buyer.Finances.Balance == buyerBalanceBefore &&
+                    seller.Finances.Balance == sellerBalanceBefore,
+                "A contingent add-on must not be paid before its full post-transfer appearance milestone.");
+
+            player.CareerHistory.RecordMatch(1,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            Require(restored.ProcessContingentTransferPayments(transferDate.AddDays(63)) == 1 &&
+                    restored.ContingentPayments.Single().Status == ContingentTransferPaymentStatus.Paid &&
+                    buyer.Finances.Balance == buyerBalanceBefore - 250000 &&
+                    seller.Finances.Balance == sellerBalanceBefore + 250000,
+                "Reaching 20 post-transfer appearances must settle the add-on exactly once between the two clubs.");
+
+            TransferMarketSaveSnapshot paidSave = TransferMarketSaveSnapshot.FromJson(
+                TransferMarketSaveSnapshot.Capture(restored).ToJson());
+            TransferMarket paidRestored = paidSave.Restore(world);
+            Require(paidRestored.ContingentPayments.Single().Status == ContingentTransferPaymentStatus.Paid &&
+                    paidRestored.ProcessContingentTransferPayments(transferDate.AddDays(64)) == 0,
+                "Paid contingent transfer add-ons must remain settled after save/load and never be charged twice.");
+            Require(baseline == market.ContingentPayments.Single().BaselineAppearances,
+                "The contingent payment baseline must remain fixed at the transfer date.");
         }
 
         private static void ValidatePlayerLoans()
