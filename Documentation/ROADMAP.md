@@ -74,7 +74,8 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 **Implementation status:** Core world and competition systems are implemented. The user confirmed Unity Core Validation passed on 2026-12-16, including the 170-fixture match-balance batch (1.67 average goals; 33.5% / 31.2% / 35.3% H/D/A). The measured scoring frequency is recorded as a calibration signal; further tuning requires repeatable evidence across additional seeds. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
 
 ## Phase 6 — Club management depth
-- [x] Add staff, finances, facilities, sponsors and supporters.\n- [x] Add persistent club media reputation, four press-conference approaches, seven-day cooldowns, effects on team morale and management trust, career UI, history and backward-compatible save/load validation.
+- [x] Add staff, finances, facilities, sponsors and supporters.
+- [x] Add persistent club media reputation, four press-conference approaches, seven-day cooldowns, effects on team morale, management trust and supporter sentiment, career UI, history and backward-compatible save/load validation.
 - [x] Add player personalities, morale, contracts, development and injuries.
 - [x] Add long-term world evolution and career progression.
 
