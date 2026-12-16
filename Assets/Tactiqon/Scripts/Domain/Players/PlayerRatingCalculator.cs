@@ -45,58 +45,72 @@ namespace Tactiqon.Domain.Players
 
             if (role.Contains("goalkeeper"))
             {
-                core = physical * .24 + defending * .22 + technique * .18 + passing * .12 +
-                    stamina * .12 + pace * .08 + shooting * .04;
+                core = a.ReactionSpeed * .22 + a.FirstTouch * .18 + a.Marking * .18 +
+                    a.AerialStrength * .12 + a.ShortPassing * .10 + a.LongPassing * .10 +
+                    physical * .06 + stamina * .04;
                 mental = m.Anticipation * .30 + m.Concentration * .25 +
                     m.Composure * .20 + m.Decisions * .15 + m.Teamwork * .10;
             }
             else if (role.Contains("centre back") || role.Contains("center back"))
             {
-                core = defending * .26 + physical * .18 + stamina * .14 + pace * .12 +
-                    passing * .10 + technique * .10 + shooting * .10;
+                core = a.Marking * .18 + a.Tackling * .17 + a.Interceptions * .15 +
+                    a.DefensiveDuels * .13 + a.AerialStrength * .12 + a.Strength * .10 +
+                    a.SprintSpeed * .06 + a.LongPassing * .05 + a.ShotBlocking * .04;
                 mental = m.Anticipation * .20 + m.Concentration * .20 +
                     m.Decisions * .20 + m.Teamwork * .15 + m.Discipline * .15 + m.Composure * .10;
             }
             else if (role.Contains("full back") || role.Contains("wing back"))
             {
-                core = pace * .20 + defending * .18 + stamina * .16 + passing * .14 +
-                    technique * .12 + physical * .12 + shooting * .08;
+                core = a.Acceleration * .13 + a.SprintSpeed * .12 + a.Tackling * .12 +
+                    a.Marking * .10 + a.Crossing * .14 + a.Endurance * .12 +
+                    a.Dribbling * .09 + a.ShortPassing * .08 + a.Balance * .05 +
+                    a.Interceptions * .05;
                 mental = m.WorkRate * .20 + m.Teamwork * .18 + m.Decisions * .16 +
                     m.Anticipation * .16 + m.Concentration * .12 + m.Vision * .10 + m.Discipline * .08;
             }
             else if (role.Contains("defensive midfielder"))
             {
-                core = passing * .19 + defending * .18 + stamina * .15 + technique * .14 +
-                    physical * .12 + pace * .10 + shooting * .12;
+                core = a.ShortPassing * .15 + a.LongPassing * .10 + a.Interceptions * .15 +
+                    a.Tackling * .12 + a.FirstTouch * .10 + a.Endurance * .12 +
+                    a.Strength * .08 + a.ThroughBalls * .07 + a.Marking * .06 +
+                    a.BallControl * .05;
                 mental = m.Decisions * .20 + m.Anticipation * .18 + m.Teamwork * .18 +
                     m.Vision * .16 + m.Concentration * .12 + m.WorkRate * .10 + m.Discipline * .06;
             }
             else if (role.Contains("central midfielder") || role == "midfielder")
             {
-                core = passing * .20 + technique * .18 + stamina * .15 + defending * .12 +
-                    physical * .10 + pace * .10 + shooting * .15;
+                core = a.ShortPassing * .15 + a.ThroughBalls * .12 + a.LongPassing * .08 +
+                    a.FirstTouch * .12 + a.BallControl * .10 + a.Endurance * .12 +
+                    a.Interceptions * .08 + a.Dribbling * .08 + a.LongShots * .08 +
+                    a.Recovery * .07;
                 mental = m.Vision * .22 + m.Decisions * .18 + m.Teamwork * .18 +
                     m.WorkRate * .14 + m.Anticipation * .12 + m.Composure * .08 + m.Concentration * .08;
             }
             else if (role.Contains("attacking midfielder"))
             {
-                core = technique * .20 + passing * .20 + shooting * .18 + pace * .14 +
-                    stamina * .10 + physical * .08 + defending * .10;
+                core = a.ThroughBalls * .16 + a.FirstTouch * .13 + a.BallControl * .12 +
+                    a.Dribbling * .12 + a.Finishing * .10 + a.LongShots * .09 +
+                    a.ShortPassing * .10 + a.SkillMoves * .08 + a.Agility * .06 +
+                    a.Crossing * .04;
                 mental = m.Vision * .25 + m.Decisions * .18 + m.Composure * .16 +
                     m.Teamwork * .14 + m.Anticipation * .12 + m.Adaptability * .08 + m.Determination * .07;
             }
             else if (role.Contains("winger"))
             {
-                core = pace * .22 + technique * .20 + shooting * .18 + passing * .12 +
-                    stamina * .12 + physical * .08 + defending * .08;
+                core = a.Acceleration * .15 + a.SprintSpeed * .13 + a.Dribbling * .14 +
+                    a.SkillMoves * .10 + a.Crossing * .10 + a.Finishing * .10 +
+                    a.FirstTouch * .08 + a.Agility * .08 + a.Endurance * .07 +
+                    a.BallControl * .05;
                 mental = m.Decisions * .18 + m.Vision * .16 + m.Composure * .14 +
                     m.Teamwork * .14 + m.WorkRate * .12 + m.Anticipation * .10 +
                     m.Determination * .08 + m.Adaptability * .08;
             }
             else
             {
-                core = shooting * .25 + pace * .18 + technique * .18 + physical * .15 +
-                    stamina * .10 + passing * .08 + defending * .06;
+                core = a.Finishing * .19 + a.ReactionSpeed * .15 + a.SprintSpeed * .12 +
+                    a.Acceleration * .10 + a.Heading * .10 + a.FirstTouch * .09 +
+                    a.Strength * .08 + a.Volleys * .06 + a.Dribbling * .05 +
+                    a.Penalties * .03 + a.Balance * .03;
                 mental = m.Composure * .22 + m.Decisions * .18 + m.Anticipation * .16 +
                     m.Determination * .14 + m.Teamwork * .10 + m.Concentration * .10 +
                     m.Adaptability * .10;
@@ -105,6 +119,9 @@ namespace Tactiqon.Domain.Players
             return Clamp((int)Math.Round(core * .84 + mental * .16,
                 MidpointRounding.AwayFromZero), 1, 100);
         }
+
+        // Goalkeeper-specific values are represented by the closest shared technical skills
+        // until a dedicated goalkeeper attribute family is introduced.
 
         private static int Clamp(int value, int min, int max) =>
             value < min ? min : value > max ? max : value;
