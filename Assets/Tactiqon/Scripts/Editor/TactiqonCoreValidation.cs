@@ -1330,6 +1330,35 @@ namespace Tactiqon.Editor
                         mixedLineupClub.Squad.Any(first => first.Id == player.Id)) <= 3,
                 "B-team squad recommendations must build valid mixed lineups without exceeding first-team eligibility.");
 
+            var congestedBClub = new Club("congested_b_lineup", "Congested B Lineup", "valtorra",
+                new[]
+                {
+                    CreateValidationPlayer("congested_first_1", 25),
+                    CreateValidationPlayer("congested_first_2", 26),
+                    CreateValidationPlayer("congested_first_3", 27),
+                    CreateValidationPlayer("congested_first_4", 28)
+                }, true);
+            congestedBClub.Squads.AddPlayer(ClubTeamType.BTeam,
+                new Player("congested_b_0", "Congested B Goalkeeper", 18, "Goalkeeper",
+                    new PlayerAttributes(50, 50, 50, 50, 50, 50, 50)));
+            for (int i = 1; i < 8; i++)
+                congestedBClub.Squads.AddPlayer(ClubTeamType.BTeam,
+                    CreateValidationPlayer("congested_b_" + i, 18));
+            DateTime firstTeamMatchDate = new DateTime(2026, 8, 10);
+            for (int i = 0; i < 3; i++)
+                PlayerConditionEngine.ApplyMatch(congestedBClub.Squad[i],
+                    firstTeamMatchDate, 0, 70, 8820 + i);
+            PlayerConditionEngine.ApplyMatch(congestedBClub.Squad[3],
+                firstTeamMatchDate, 90, 85, 8823);
+            MatchSquadRecommendation congestedBRecommendation =
+                MatchSquadAnalyzer.RecommendBTeam(congestedBClub,
+                    MatchFormation.Create433(), 9, new DateTime(2026, 8, 12));
+            Require(congestedBRecommendation.PlayerSuitability.ContainsKey("congested_first_1") &&
+                    congestedBRecommendation.PlayerSuitability.ContainsKey("congested_first_2") &&
+                    congestedBRecommendation.PlayerSuitability.ContainsKey("congested_first_3") &&
+                    !congestedBRecommendation.PlayerSuitability.ContainsKey("congested_first_4"),
+                "B-team eligibility must use actual first-team minutes: unused substitutes remain eligible, while a player who played 90 minutes two days earlier is protected by the three-day cooldown.");
+
             bool mixedLineupFourthRejected = false;
             try
             {
