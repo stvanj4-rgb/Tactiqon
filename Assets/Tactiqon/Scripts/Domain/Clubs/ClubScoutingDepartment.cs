@@ -147,7 +147,9 @@ namespace Tactiqon.Domain.Clubs
                 careerAverageRating < 0m || careerAverageRating > 10m ||
                 recentFormRating < 0m || recentFormRating > 10m ||
                 recentFormMatchCount < 0 || recentFormMatchCount > 5 ||
-                (careerAppearances == 0 && careerAverageRating != 0m))
+                recentFormMatchCount > careerAppearances ||
+                (careerAppearances == 0 && careerAverageRating != 0m) ||
+                (recentFormMatchCount == 0 && recentFormRating != 0m))
                 throw new ArgumentOutOfRangeException(nameof(careerAppearances));
             PlayerId = playerId;
             PlayerName = playerName;
