@@ -132,6 +132,12 @@ namespace Tactiqon.Presentation.UI
             PlayerCareerLeaderboard.GetTopGoalkeepersBySaves(_world, 10);
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopCleanSheets =>
             PlayerCareerLeaderboard.GetTopGoalkeepersByCleanSheets(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopShots =>
+            PlayerCareerLeaderboard.GetTopShots(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopKeyPasses =>
+            PlayerCareerLeaderboard.GetTopKeyPasses(_world, 10);
+        public IReadOnlyList<PlayerCareerRankingEntry> CareerTopTackles =>
+            PlayerCareerLeaderboard.GetTopTackles(_world, 10);
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers =>
             PlayerCareerLeaderboard.GetTopRatedPlayers(_world, 10, 10);
         public IReadOnlyList<Player> TransferTargets => _transferMarket.GetContractedPlayersAvailable(_career.CurrentDate)
