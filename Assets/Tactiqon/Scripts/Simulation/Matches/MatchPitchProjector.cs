@@ -88,8 +88,14 @@ namespace Tactiqon.Simulation.Matches
             AddTeam(players, away, false, awayActive, minute, awayInstructions,
                 awayAttackingPhase, homeAttackingPhase, phaseStrength);
 
+            MatchEvent presentationEvent = visibleEvents.FirstOrDefault(e =>
+                e.Type == MatchEventType.Goal || e.Type == MatchEventType.Shot ||
+                e.Type == MatchEventType.Save || e.Type == MatchEventType.Corner ||
+                e.Type == MatchEventType.KeyPass || e.Type == MatchEventType.Tackle) ?? latest;
+
             return new MatchPitchFrame(minute, new MatchPitchPoint(ballX, ballY), players,
-                null, latest?.Type, latest == null ? (int?)null : latest.Minute);
+                null, presentationEvent?.Type,
+                presentationEvent == null ? (int?)null : presentationEvent.Minute);
         }
 
         private static void AddTeam(List<MatchPitchPlayerState> output, MatchLineup lineup, bool home,
