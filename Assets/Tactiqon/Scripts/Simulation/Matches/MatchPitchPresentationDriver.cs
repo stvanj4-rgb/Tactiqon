@@ -13,7 +13,7 @@ namespace Tactiqon.Simulation.Matches
         [SerializeField] private float playerAnimationSeconds = 0.65f;
         [SerializeField] private float ballAnimationSeconds = 0.35f;
         [SerializeField] private float eventHoldSeconds = 1.1f;
-        [SerializeField, Range(0f, 1f)] private float cameraFollowStrength = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float cameraFollowStrength = 0.82f;
 
         private LiveMatchController _controller;
         private MatchPitchAnimator _animator;
