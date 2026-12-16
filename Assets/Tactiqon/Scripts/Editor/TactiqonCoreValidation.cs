@@ -137,13 +137,24 @@ namespace Tactiqon.Editor
                 MatchResult result = league.PlayFixture(0,
                     new MatchSimulationSettings(12345, 1.0, 1.0));
                 var store = new CareerSaveStore(directory);
+                Player reportNewcomer = CreateValidationPlayer("full_save_report_newcomer", 16);
+                var savedSeasonReport = new ClubSeasonReport(activeClubId, 2, 1, 0,
+                    new List<Player>(), new List<Player>(),
+                    new List<Player> { reportNewcomer },
+                    new List<PlayerSquadExpectationAssessment>
+                    {
+                        new PlayerSquadExpectationAssessment(PlayerSquadRole.Prospect,
+                            0, 0, 0, "Development players are assessed by their development pathway.")
+                    });
                 store.SaveFull(career, world, competitions, "full_slot",
-                    new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc));
+                    new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc),
+                    savedSeasonReport);
                 Require(store.ExistsFull("full_slot"),
                     "A full career save must be discoverable as a resumable save.");
                 career.AdvanceDay();
                 store.SaveFull(career, world, competitions, "full_slot",
-                    new DateTime(2026, 12, 12, 12, 1, 0, DateTimeKind.Utc));
+                    new DateTime(2026, 12, 12, 12, 1, 0, DateTimeKind.Utc),
+                    savedSeasonReport);
                 Require(File.Exists(Path.Combine(directory, "full_slot.json.bak")),
                     "Every successful full career save after the first must retain the previous valid save as a recovery backup.");
                 store.Save(career, "full_slot",
@@ -153,6 +164,12 @@ namespace Tactiqon.Editor
                     "Metadata-only and full career saves must coexist without overwriting each other.");
 
                 CareerSaveEnvelope loaded = store.LoadFull("full_slot");
+                ClubSeasonReport restoredSeasonReport = loaded.RestoreLastClubSeasonReport();
+                Require(restoredSeasonReport != null &&
+                    restoredSeasonReport.ClubId == activeClubId &&
+                    restoredSeasonReport.NewAcademyPlayers.Single().Id == reportNewcomer.Id &&
+                    restoredSeasonReport.PlayersPromoted == 1,
+                    "Full career saves must restore the latest active-club academy season report when continuing a career.");
                 GeneratedFootballWorld restoredWorld = loaded.RestoreWorld();
                 WorldCompetitionManager restoredCompetitions = loaded.RestoreCompetitions(restoredWorld);
                 TransferMarket restoredMarket = loaded.RestoreTransferMarket(restoredWorld);
