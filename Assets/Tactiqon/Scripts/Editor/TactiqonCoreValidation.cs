@@ -41,6 +41,7 @@ namespace Tactiqon.Editor
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
                 ValidateRecentPlayerForm();
+                ValidateUnusedSubstituteCondition();
                 ValidatePlayerCareerLeaderboards();
                 ValidatePlayerSaveSnapshot();
                 ValidateFootballWorldSaveSnapshot();
@@ -899,6 +900,29 @@ namespace Tactiqon.Editor
             noAppearance.RecordMatch(1, new PlayerMatchContribution(0, 0, 0, 0, 0, false, 6.0m));
             Require(noAppearance.RecentFormMatchCount == 0,
                 "Unused substitutes must not affect a player's recent form.");
+        }
+
+
+        private static void ValidateUnusedSubstituteCondition()
+        {
+            Player unused = CreateValidationPlayer("unused_substitute_condition", 24);
+            int initialSharpness = unused.Condition.MatchSharpness;
+            DateTime matchDate = new DateTime(2026, 8, 15);
+            unused.Condition.ApplyMatch(matchDate, 0, 75, 0, false, 0);
+            Require(unused.Condition.LastMatchDate == matchDate &&
+                    unused.Condition.LastAppearanceDate == DateTime.MinValue,
+                "An unused substitute must retain the matchday checkpoint without recording an actual appearance.");
+            Require(unused.Condition.MatchesPlayed == 0 &&
+                    unused.Condition.MinutesPlayed == 0 &&
+                    unused.Condition.MatchSharpness == initialSharpness,
+                "An unused substitute must not gain match sharpness or inflate personal appearances/minutes.");
+            Player substituteAppearance = CreateValidationPlayer("short_substitute_condition", 24);
+            substituteAppearance.Condition.ApplyMatch(matchDate, 30, 75, 0, false, 0);
+            Require(substituteAppearance.Condition.MatchesPlayed == 1 &&
+                    substituteAppearance.Condition.MinutesPlayed == 30 &&
+                    substituteAppearance.Condition.MatchSharpness == 37 &&
+                    substituteAppearance.Condition.LastAppearanceDate == matchDate,
+                "A substitute who actually enters the pitch must receive an appearance, minutes and match-sharpness progress.");
         }
 
 
