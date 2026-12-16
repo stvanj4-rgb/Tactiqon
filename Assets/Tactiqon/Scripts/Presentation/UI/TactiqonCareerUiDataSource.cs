@@ -41,7 +41,8 @@ namespace Tactiqon.Presentation.UI
         private readonly HashSet<string> _queuedSubstitutionOn = new HashSet<string>(StringComparer.Ordinal);
 
         public TactiqonCareerUiDataSource(GeneratedFootballWorld world, string activeClubId,
-            WorldCompetitionManager competitions, CareerState career)
+            WorldCompetitionManager competitions, CareerState career,
+            ClubSeasonReport restoredLastClubSeasonReport = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             if (!_world.TryGetClub(activeClubId, out Club activeClub))
@@ -50,6 +51,7 @@ namespace Tactiqon.Presentation.UI
             _competitions = competitions ?? throw new ArgumentNullException(nameof(competitions));
             _career = career ?? throw new ArgumentNullException(nameof(career));
             _transferMarket = TransferMarket.ForWorld(_world);
+            _lastClubSeasonReport = restoredLastClubSeasonReport;
 
             _leagueDefinition = _world.World.Countries
                 .SelectMany(country => country.Leagues)
