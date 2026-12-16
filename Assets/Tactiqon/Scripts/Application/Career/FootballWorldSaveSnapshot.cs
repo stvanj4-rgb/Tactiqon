@@ -730,7 +730,9 @@ namespace Tactiqon.Application.Career
                         CareerAverageRating < 0m || CareerAverageRating > 10m ||
                         RecentFormRating < 0m || RecentFormRating > 10m ||
                         RecentFormMatchCount < 0 || RecentFormMatchCount > 5 ||
-                        (CareerAppearances == 0 && CareerAverageRating != 0m))
+                        RecentFormMatchCount > CareerAppearances ||
+                        (CareerAppearances == 0 && CareerAverageRating != 0m) ||
+                        (RecentFormMatchCount == 0 && RecentFormRating != 0m))
                         throw new FormatException("Saved scouting report data is invalid.");
 
                     // Scout and analyst identifiers/qualities are historical report data.
