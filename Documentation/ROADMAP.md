@@ -111,6 +111,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Support early recalls and parent-club loan extensions with contract/maximum-duration checks, career UI controls and autosave.
 - [x] Add agent negotiations for free-agent signings and contract renewals, including wage, term, signing bonus, commission and squad-role assessment.
 - [x] Add transfer add-ons triggered by 20 actual post-transfer appearances, with fixed transfer-date baseline, buyer affordability checks, automatic seller/buyer ledger settlement, career UI offer entry and save/load persistence.
+- [x] Settle negotiated sell-on percentages automatically on the player's next permanent transfer, pay the previous selling club from the new buyer's budget, expose the clause in the offer UI and preserve the clause in player transfer history.
 - [x] Preflight both clubs' financial ledgers before permanent transfer or contingent-payment settlement, preventing one-sided charges if the receiving ledger would overflow or reject the transaction.
 - [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
 
