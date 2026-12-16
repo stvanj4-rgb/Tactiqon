@@ -43,6 +43,9 @@ namespace Tactiqon.Presentation.UI
         private IReadOnlyList<Player> _scoutingTargetsCache;
         private IReadOnlyList<Player> _transferTargetsCache;
         private IReadOnlyList<Club> _loanDestinationsCache;
+        private IReadOnlyList<Player> _freeAgentsCache;
+        private readonly Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>> _careerRankingCache =
+            new Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>>(StringComparer.Ordinal);
 
         public TactiqonCareerUiDataSource(GeneratedFootballWorld world, string activeClubId,
             WorldCompetitionManager competitions, CareerState career,
@@ -94,6 +97,8 @@ namespace Tactiqon.Presentation.UI
             _scoutingTargetsCache = null;
             _transferTargetsCache = null;
             _loanDestinationsCache = null;
+            _freeAgentsCache = null;
+            _careerRankingCache.Clear();
             CareerAdvanced?.Invoke();
         }
 
@@ -202,23 +207,33 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers =>
-            PlayerCareerLeaderboard.GetTopScorers(_world, 10);
+            GetCachedCareerRanking("scorers", () => PlayerCareerLeaderboard.GetTopScorers(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists =>
-            PlayerCareerLeaderboard.GetTopAssists(_world, 10);
+            GetCachedCareerRanking("assists", () => PlayerCareerLeaderboard.GetTopAssists(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAppearances =>
-            PlayerCareerLeaderboard.GetTopAppearances(_world, 10);
+            GetCachedCareerRanking("appearances", () => PlayerCareerLeaderboard.GetTopAppearances(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopGoalkeeperSaves =>
-            PlayerCareerLeaderboard.GetTopGoalkeepersBySaves(_world, 10);
+            GetCachedCareerRanking("saves", () => PlayerCareerLeaderboard.GetTopGoalkeepersBySaves(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopCleanSheets =>
-            PlayerCareerLeaderboard.GetTopGoalkeepersByCleanSheets(_world, 10);
+            GetCachedCareerRanking("clean-sheets", () => PlayerCareerLeaderboard.GetTopGoalkeepersByCleanSheets(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopShots =>
-            PlayerCareerLeaderboard.GetTopShots(_world, 10);
+            GetCachedCareerRanking("shots", () => PlayerCareerLeaderboard.GetTopShots(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopKeyPasses =>
-            PlayerCareerLeaderboard.GetTopKeyPasses(_world, 10);
+            GetCachedCareerRanking("key-passes", () => PlayerCareerLeaderboard.GetTopKeyPasses(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopTackles =>
-            PlayerCareerLeaderboard.GetTopTackles(_world, 10);
+            GetCachedCareerRanking("tackles", () => PlayerCareerLeaderboard.GetTopTackles(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopRatedPlayers =>
-            PlayerCareerLeaderboard.GetTopRatedPlayers(_world, 10, 10);
+            GetCachedCareerRanking("ratings", () => PlayerCareerLeaderboard.GetTopRatedPlayers(_world, 10, 10));
+
+        private IReadOnlyList<PlayerCareerRankingEntry> GetCachedCareerRanking(
+            string key, Func<IReadOnlyList<PlayerCareerRankingEntry>> create)
+        {
+            if (_careerRankingCache.TryGetValue(key, out IReadOnlyList<PlayerCareerRankingEntry> cached))
+                return cached;
+            cached = create();
+            _careerRankingCache.Add(key, cached);
+            return cached;
+        }
         public IReadOnlyList<Player> TransferTargets
         {
             get
@@ -231,7 +246,14 @@ namespace Tactiqon.Presentation.UI
                 return _transferTargetsCache;
             }
         }
-        public IReadOnlyList<Player> FreeAgents => _transferMarket.FreeAgents;
+        public IReadOnlyList<Player> FreeAgents
+        {
+            get
+            {
+                if (_freeAgentsCache == null) _freeAgentsCache = _transferMarket.FreeAgents;
+                return _freeAgentsCache;
+            }
+        }
         public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers
             .Where(offer => offer.BuyingClubId == _club.Id || offer.SellingClubId == _club.Id)
             .OrderByDescending(offer => offer.OfferDate).ToList().AsReadOnly();
