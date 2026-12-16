@@ -9,7 +9,15 @@ namespace Tactiqon.Domain.Players
         Technique = 4, Defending = 5, Physical = 6, Stamina = 7,
         Decisions = 8, Anticipation = 9, Composure = 10, Concentration = 11,
         Vision = 12, Teamwork = 13, WorkRate = 14, Leadership = 15,
-        Determination = 16, Discipline = 17, Adaptability = 18
+        Determination = 16, Discipline = 17, Adaptability = 18,
+        Acceleration = 19, SprintSpeed = 20, Agility = 21, ReactionSpeed = 22,
+        Finishing = 23, LongShots = 24, Heading = 25, Volleys = 26, Penalties = 27,
+        ShortPassing = 28, LongPassing = 29, Crossing = 30, ThroughBalls = 31,
+        Dribbling = 32, FirstTouch = 33, BallControl = 34, SkillMoves = 35,
+        Tackling = 36, Marking = 37, Interceptions = 38, DefensiveDuels = 39,
+        ShotBlocking = 40, Strength = 41, Jumping = 42, Balance = 43,
+        AerialStrength = 44, Endurance = 45, Recovery = 46,
+        FatigueResistance = 47, WorkCapacity = 48
     }
 
     /// <summary>Individual long-term development tendencies. Potential is an estimate, not a hard cap.</summary>
