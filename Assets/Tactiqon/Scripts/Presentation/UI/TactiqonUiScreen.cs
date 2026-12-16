@@ -588,18 +588,82 @@ namespace Tactiqon.Presentation.UI
 
         private static void BuildClub(VisualElement page, ITactiqonUiDataSource data)
         {
-            page.Add(TactiqonUiTheme.Heading("Klub", 25));
+            page.Add(TactiqonUiTheme.Heading("Klub a komerce", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Správa stadionu, návštěvnosti, fanoušků a obchodních partnerů."));
+
             var stadium = Card(true);
             stadium.Add(TactiqonUiTheme.Heading(data.StadiumName, 19));
-            stadium.Add(TactiqonUiTheme.MutedLabel("Kapacita " + data.StadiumCapacity.ToString("N0") +
-                " míst • stav " + data.StadiumCondition + " %"));
+            var stadiumMetrics = TactiqonUiTheme.Row();
+            stadiumMetrics.Add(Metric(data.StadiumCapacity.ToString("N0"), "Kapacita míst"));
+            stadiumMetrics.Add(Metric(data.StadiumCondition + " %", "Stav stadionu"));
+            stadium.Add(stadiumMetrics);
+            stadium.Add(TactiqonUiTheme.MutedLabel("Měsíční provoz: " + data.StadiumCapacity.ToString("N0") +
+                " € • údržba nyní: " + data.StadiumMaintenanceCost.ToString("N0") + " €"));
+            stadium.Add(TactiqonUiTheme.Heading("Rozšíření stadionu", 15));
+            var expansionActions = TactiqonUiTheme.Row();
+            AddShortcut(expansionActions, "+1 000 míst • " + data.StadiumExpansionCost(1000).ToString("N0") + " €",
+                () => data.ExpandStadium(1000));
+            AddShortcut(expansionActions, "+5 000 míst • " + data.StadiumExpansionCost(5000).ToString("N0") + " €",
+                () => data.ExpandStadium(5000));
+            stadium.Add(expansionActions);
+            var maintenance = TactiqonUiTheme.ActionButton("Provést údržbu • " +
+                data.StadiumMaintenanceCost.ToString("N0") + " €", () => data.MaintainStadium());
+            maintenance.SetEnabled(data.StadiumCondition < 100 && data.ClubBalance >= data.StadiumMaintenanceCost);
+            stadium.Add(maintenance);
+
+            stadium.Add(TactiqonUiTheme.Heading("Ceny vstupenek", 15));
+            var generalPrice = new IntegerField("Běžná") { value = data.StadiumGeneralTicketPrice };
+            var premiumPrice = new IntegerField("Premium") { value = data.StadiumPremiumTicketPrice };
+            var familyPrice = new IntegerField("Rodinná") { value = data.StadiumFamilyTicketPrice };
+            stadium.Add(generalPrice);
+            stadium.Add(premiumPrice);
+            stadium.Add(familyPrice);
+            stadium.Add(TactiqonUiTheme.ActionButton("Uložit ceny vstupenek", () =>
+                data.SetTicketPrices(generalPrice.value, premiumPrice.value, familyPrice.value), true));
             page.Add(stadium);
+
             var supporters = Card();
-            supporters.Add(TactiqonUiTheme.Heading("Fanoušci", 17));
-            supporters.Add(TactiqonUiTheme.MutedLabel("Základna " + data.SupporterBase.ToString("N0") +
-                " • nálada " + data.SupporterMood + " %"));
+            supporters.Add(TactiqonUiTheme.Heading("Fanoušci a reputace", 17));
+            var supporterMetrics = TactiqonUiTheme.Row();
+            supporterMetrics.Add(Metric(data.SupporterBase.ToString("N0"), "Fanouškovská základna"));
+            supporterMetrics.Add(Metric(data.SupporterMood + " %", "Nálada"));
+            supporters.Add(supporterMetrics);
+            supporters.Add(TactiqonUiTheme.MutedLabel("Věrnost " + data.SupporterLoyalty +
+                " % • očekávání " + data.SupporterExpectations + " %"));
             supporters.Add(TactiqonUiTheme.MutedLabel("Reputace klubu " + data.ClubReputation + " / 100"));
             page.Add(supporters);
+
+            var sponsors = Card();
+            sponsors.Add(TactiqonUiTheme.Heading("Sponzoři", 17));
+            if (data.Sponsorships.Count == 0)
+                sponsors.Add(TactiqonUiTheme.MutedLabel("Klub zatím nemá aktivní ani historické sponzorské smlouvy."));
+            foreach (SponsorshipAgreement agreement in data.Sponsorships.OrderByDescending(item => item.EndDate).Take(8))
+            {
+                var row = TactiqonUiTheme.Row();
+                var details = new VisualElement();
+                details.style.flexGrow = 1;
+                details.Add(TactiqonUiTheme.Heading(agreement.SponsorName, 14));
+                details.Add(TactiqonUiTheme.MutedLabel(agreement.StartDate.ToString("dd.MM.yyyy") +
+                    " – " + agreement.EndDate.ToString("dd.MM.yyyy") +
+                    " • " + (agreement.IsActive(DateTime.Today) ? "aktivní" : "ukončená")));
+                row.Add(details);
+                row.Add(new Label((agreement.AnnualValue / 1000m).ToString("0.#") + " tis. €/rok"));
+                sponsors.Add(row);
+            }
+            page.Add(sponsors);
+
+            var matchdays = Card();
+            matchdays.Add(TactiqonUiTheme.Heading("Domácí zápasy a příjmy", 17));
+            if (data.MatchdayReports.Count == 0)
+                matchdays.Add(TactiqonUiTheme.MutedLabel("Příjmy ze vstupného se objeví po prvním domácím utkání."));
+            foreach (MatchdayFinancialReport report in data.MatchdayReports.Take(6))
+            {
+                matchdays.Add(TactiqonUiTheme.MutedLabel(report.MatchId + " • " +
+                    report.Attendance.ToString("N0") + " diváků • vstupné " +
+                    report.TicketRevenue.ToString("N0") + " € • sponzoři " +
+                    (report.SponsorBonus + report.MonthlySponsorIncome).ToString("N0") + " €"));
+            }
+            page.Add(matchdays);
         }
 
         private static void BuildStatistics(VisualElement page, ITactiqonUiDataSource data,
