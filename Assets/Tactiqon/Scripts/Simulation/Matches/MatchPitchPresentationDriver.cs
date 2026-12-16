@@ -19,6 +19,7 @@ namespace Tactiqon.Simulation.Matches
         private MatchPitchAnimator _animator;
         private MatchEventType? _lastCueEvent;
         private int? _lastCueMinute;
+        private bool _presentationVisible;
 
         public MatchLivePresentationSnapshot LatestSnapshot { get; private set; }
 
@@ -59,7 +60,7 @@ namespace Tactiqon.Simulation.Matches
                         eventHoldSeconds, cameraFollowStrength);
             }
 
-            if (pitchView != null && _animator.Current != null)
+            if (_presentationVisible && pitchView != null && _animator.Current != null)
                 pitchView.Render(_animator.Current);
             if (cameraRig != null)
                 cameraRig.SetFollowPoint(target.Ball);
@@ -72,12 +73,19 @@ namespace Tactiqon.Simulation.Matches
 
         public void SetPresentationVisible(bool visible)
         {
-            if (cameraRig != null) cameraRig.SetPresentationVisible(visible);
+            _presentationVisible = visible;
+            if (cameraRig != null)
+            {
+                cameraRig.enabled = visible;
+                cameraRig.SetPresentationVisible(visible);
+            }
+            if (visible && pitchView != null && _animator != null && _animator.Current != null)
+                pitchView.Render(_animator.Current);
         }
 
         private void Update()
         {
-            if (_animator == null) return;
+            if (!_presentationVisible || _animator == null) return;
             MatchPitchFrame frame = _animator.Advance(Time.deltaTime);
             if (frame == null) return;
             if (pitchView != null) pitchView.Render(frame);
