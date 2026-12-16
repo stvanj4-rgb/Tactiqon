@@ -25,8 +25,20 @@ namespace Tactiqon.Presentation.UI
         string StadiumName { get; }
         int StadiumCapacity { get; }
         int StadiumCondition { get; }
+        int StadiumGeneralTicketPrice { get; }
+        int StadiumPremiumTicketPrice { get; }
+        int StadiumFamilyTicketPrice { get; }
+        long StadiumExpansionCost(int additionalSeats);
+        long StadiumMaintenanceCost { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.SponsorshipAgreement> Sponsorships { get; }
+        IReadOnlyList<Tactiqon.Domain.Clubs.MatchdayFinancialReport> MatchdayReports { get; }
         int SupporterBase { get; }
         int SupporterMood { get; }
+        int SupporterLoyalty { get; }
+        int SupporterExpectations { get; }
+        bool SetTicketPrices(int general, int premium, int family);
+        bool ExpandStadium(int additionalSeats);
+        bool MaintainStadium();
         int ClubReputation { get; }
         int LeaguePosition { get; }
         int LeaguePoints { get; }
@@ -134,8 +146,20 @@ namespace Tactiqon.Presentation.UI
         public string StadiumName => "Stadion není načten";
         public int StadiumCapacity => 0;
         public int StadiumCondition => 0;
+        public int StadiumGeneralTicketPrice => 0;
+        public int StadiumPremiumTicketPrice => 0;
+        public int StadiumFamilyTicketPrice => 0;
+        public long StadiumExpansionCost(int additionalSeats) => 0;
+        public long StadiumMaintenanceCost => 0;
+        public IReadOnlyList<Tactiqon.Domain.Clubs.SponsorshipAgreement> Sponsorships => new List<Tactiqon.Domain.Clubs.SponsorshipAgreement>();
+        public IReadOnlyList<Tactiqon.Domain.Clubs.MatchdayFinancialReport> MatchdayReports => new List<Tactiqon.Domain.Clubs.MatchdayFinancialReport>();
         public int SupporterBase => 0;
         public int SupporterMood => 0;
+        public int SupporterLoyalty => 0;
+        public int SupporterExpectations => 0;
+        public bool SetTicketPrices(int general, int premium, int family) => false;
+        public bool ExpandStadium(int additionalSeats) => false;
+        public bool MaintainStadium() => false;
         public int ClubReputation => 0;
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
