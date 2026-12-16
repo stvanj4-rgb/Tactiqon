@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using UnityEngine;
 using Tactiqon.Application.Career;
 using Tactiqon.Application.Transfers;
@@ -723,6 +724,22 @@ namespace Tactiqon.Presentation.UI
         /// <summary>Simulates the rest of the world round, then starts the managed fixture as a live match.</summary>
         public void PlayNextMatchday()
         {
+            var timer = Stopwatch.StartNew();
+            try
+            {
+                PlayNextMatchdayCore();
+            }
+            finally
+            {
+                timer.Stop();
+                if (timer.ElapsedMilliseconds >= 50)
+                    UnityEngine.Debug.LogWarning("[Tactiqon][Performance] World matchday processing: " +
+                        timer.ElapsedMilliseconds + " ms.");
+            }
+        }
+
+        private void PlayNextMatchdayCore()
+        {
             if (_liveMatch != null && !_liveMatch.IsComplete)
                 throw new InvalidOperationException("Finish the current live match before starting another matchday.");
             if (_liveMatch != null)
@@ -838,6 +855,22 @@ namespace Tactiqon.Presentation.UI
         }
 
         public void AdvanceMatchPlayback(double realSeconds)
+        {
+            var timer = Stopwatch.StartNew();
+            try
+            {
+                AdvanceMatchPlaybackCore(realSeconds);
+            }
+            finally
+            {
+                timer.Stop();
+                if (timer.ElapsedMilliseconds >= 25)
+                    UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Live match update: " +
+                        timer.ElapsedMilliseconds + " ms.");
+            }
+        }
+
+        private void AdvanceMatchPlaybackCore(double realSeconds)
         {
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to advance.");
