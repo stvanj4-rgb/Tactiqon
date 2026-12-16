@@ -51,6 +51,30 @@ namespace Tactiqon.Domain.Players
             IEnumerable<Player> players, int limit = 10) =>
             Rank(players, player => player.CareerHistory.CleanSheets, limit, IsGoalkeeper);
 
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopShots(
+            GeneratedFootballWorld world, int limit = 10) =>
+            GetTopShots(GetWorldPlayers(world), limit);
+
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopShots(
+            IEnumerable<Player> players, int limit = 10) =>
+            Rank(players, player => player.CareerHistory.Shots, limit);
+
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopKeyPasses(
+            GeneratedFootballWorld world, int limit = 10) =>
+            GetTopKeyPasses(GetWorldPlayers(world), limit);
+
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopKeyPasses(
+            IEnumerable<Player> players, int limit = 10) =>
+            Rank(players, player => player.CareerHistory.KeyPasses, limit);
+
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopTackles(
+            GeneratedFootballWorld world, int limit = 10) =>
+            GetTopTackles(GetWorldPlayers(world), limit);
+
+        public static IReadOnlyList<PlayerCareerRankingEntry> GetTopTackles(
+            IEnumerable<Player> players, int limit = 10) =>
+            Rank(players, player => player.CareerHistory.Tackles, limit, IsOutfieldPlayer);
+
         public static IReadOnlyList<PlayerCareerRankingEntry> GetTopRatedPlayers(
             GeneratedFootballWorld world, int limit = 10, int minimumAppearances = 10) =>
             GetTopRatedPlayers(GetWorldPlayers(world), limit, minimumAppearances);
@@ -115,7 +139,10 @@ namespace Tactiqon.Domain.Players
         }
 
         private static bool IsGoalkeeper(Player player) =>
-            string.Equals(player.PrimaryPosition, "Goalkeeper", StringComparison.OrdinalIgnoreCase);
+            string.Equals(player.PrimaryPosition, "Goalkeeper", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(player.PrimaryPosition, "GK", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsOutfieldPlayer(Player player) => !IsGoalkeeper(player);
 
         private static void ValidateLimit(int limit)
         {
