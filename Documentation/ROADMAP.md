@@ -40,6 +40,8 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - Implement match state, events and player performance.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
+- [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
+- [x] Expand balance reporting with home/away scoring, goal difference, both-teams-scoring, scoreless and high-scoring rates, shot accuracy and passing efficiency.
 - Test simulation independently of graphics.
 
 ## Phase 4 — Match presentation and interface
@@ -113,7 +115,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add a runtime-generated 2D pitch, normalized player/ball projection, interpolation and camera modes.
 - [x] Apply individual player instruction changes to the authoritative live simulation and record them in the event timeline.
 - [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
-- [ ] Run large seeded balance batches and tune the match engine from measured distributions.
+- [x] Run a large seeded balance batch as part of Core Validation and emit its measured outcome distribution.
+- [ ] Review measured distributions and tune the match engine only where the batch exposes a repeatable imbalance.
 - [ ] Build and polish the actual in-game match scene, HUD controls and commentary integration.
 
 
