@@ -49,7 +49,10 @@ namespace Tactiqon.Application.Seasons
         /// </summary>
         public static int CalculateIndividualTrainingLoad(Player player, int baseTrainingLoad)
         {
-            return CalculateIndividualTrainingLoad(player, baseTrainingLoad, DateTime.MaxValue);
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (baseTrainingLoad < 0 || baseTrainingLoad > 100)
+                throw new ArgumentOutOfRangeException(nameof(baseTrainingLoad));
+            return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad, 0);
         }
 
         /// <summary>
@@ -63,8 +66,6 @@ namespace Tactiqon.Application.Seasons
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (baseTrainingLoad < 0 || baseTrainingLoad > 100)
                 throw new ArgumentOutOfRangeException(nameof(baseTrainingLoad));
-            if (date == DateTime.MaxValue)
-                return CalculateReadinessAdjustedTrainingLoad(player, baseTrainingLoad, 0);
             if (player.Condition.LastAppearanceDate != DateTime.MinValue &&
                 date.Date < player.Condition.LastAppearanceDate.Date)
                 throw new ArgumentOutOfRangeException(nameof(date),
