@@ -4296,6 +4296,22 @@ namespace Tactiqon.Editor
             Require(atomicFinance.Balance == 500 && atomicFinance.Transactions.Count == 1,
                 "A transaction ID from a rejected expense must remain available for a valid retry.");
 
+            var stadiumExpansionFinance = new ClubFinances(2000000, 0, 100000);
+            var managedStadium = new ClubStadium("Career Date Stadium", 12000, 70);
+            DateTime expansionDate = new DateTime(2026, 10, 4);
+            long expansionCost = managedStadium.EstimateExpansionCost(1000);
+            managedStadium.Expand(1000, stadiumExpansionFinance, expansionDate);
+            Require(managedStadium.Capacity == 13000 &&
+                    stadiumExpansionFinance.Transactions.Single().Date == expansionDate &&
+                    stadiumExpansionFinance.Balance == 2000000 - expansionCost,
+                "A career-managed stadium expansion must use the career date and charge the exact quoted cost.");
+            var unaffordableStadium = new ClubStadium("Unaffordable Stadium", 12000, 70);
+            bool expansionRejected = false;
+            try { unaffordableStadium.Expand(1000, new ClubFinances(100, 0, 100), expansionDate); }
+            catch (InvalidOperationException) { expansionRejected = true; }
+            Require(expansionRejected && unaffordableStadium.Capacity == 12000,
+                "An unaffordable stadium expansion must not change capacity.");
+
             GeneratedFootballWorld sponsorWorld = FootballWorldGenerator.Generate(20261218);
             Club sponsorClub = sponsorWorld.Clubs["valtorra_t1_c01"];
             var monthlySponsor = new SponsorshipAgreement("monthly_independent_validation",
