@@ -110,7 +110,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add temporary player loans with fee and wage affordability checks, contract-bound terms, squad registration, automatic returns and save persistence.
 - [x] Support early recalls and parent-club loan extensions with contract/maximum-duration checks, career UI controls and autosave.
 - [x] Add agent negotiations for free-agent signings and contract renewals, including wage, term, signing bonus, commission and squad-role assessment.
-- [ ] Add contingent payment triggers.
+- [x] Add transfer add-ons triggered by 20 actual post-transfer appearances, with fixed transfer-date baseline, buyer affordability checks, automatic seller/buyer ledger settlement, career UI offer entry and save/load persistence.
 - [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
 
 
