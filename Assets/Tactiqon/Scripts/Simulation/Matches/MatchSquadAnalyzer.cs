@@ -8,11 +8,14 @@ namespace Tactiqon.Simulation.Matches
 {
     public static class MatchSquadAnalyzer
     {
-        public static MatchSquadRecommendation RecommendFirstTeam(Club club, MatchFormation formation, int benchSize = 9)
+        public static MatchSquadRecommendation RecommendFirstTeam(Club club,
+            MatchFormation formation, int benchSize = 9, int matchImportance = 50)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
+            ValidateMatchImportance(matchImportance);
             return Recommend(club, ClubTeamType.FirstTeam,
-                club.Squads.GetPlayers(ClubTeamType.FirstTeam), formation, benchSize, 0);
+                club.Squads.GetPlayers(ClubTeamType.FirstTeam), formation, benchSize, 0,
+                matchImportance);
         }
 
         public static MatchSquadRecommendation RecommendBTeam(Club club, MatchFormation formation,
@@ -29,7 +32,7 @@ namespace Tactiqon.Simulation.Matches
                     player.Condition.LastAppearanceDate == DateTime.MinValue ||
                     player.Condition.LastAppearanceDate.Date <= earliestFirstTeamReturn.Value))
                 .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
-            return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize, 3);
+            return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize, 3, 50);
         }
 
         public static MatchLineup CreateLineup(Club club, MatchSquadRecommendation recommendation)
@@ -41,14 +44,17 @@ namespace Tactiqon.Simulation.Matches
         }
 
         private static MatchSquadRecommendation Recommend(Club club, ClubTeamType team,
-            IEnumerable<Player> candidates, MatchFormation formation, int benchSize, int maxFirstTeamPlayers)
+            IEnumerable<Player> candidates, MatchFormation formation, int benchSize,
+            int maxFirstTeamPlayers, int matchImportance)
         {
             if (formation == null) throw new ArgumentNullException(nameof(formation));
             if (benchSize < 0 || benchSize > 9) throw new ArgumentOutOfRangeException(nameof(benchSize));
+            ValidateMatchImportance(matchImportance);
             List<Player> available = candidates.Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
             if (available.Count < 11)
                 throw new InvalidOperationException("At least eleven fit players are required for this team.");
-            var scores = available.ToDictionary(player => player.Id, OverallSuitability);
+            var scores = available.ToDictionary(player => player.Id,
+                player => OverallSuitability(player, matchImportance));
             var selected = new List<Player>();
 
             bool CanSelect(Player player, IEnumerable<Player> current)
@@ -108,9 +114,25 @@ namespace Tactiqon.Simulation.Matches
             }
         }
 
-        private static int OverallSuitability(Player p) =>
-            p.OverallRating + p.Condition.Fitness / 10 +
-            p.Condition.MatchSharpness / 20 + (p.Condition.Morale - 50) / 25;
+        private static int OverallSuitability(Player player, int matchImportance)
+        {
+            // Rotation matters more in routine fixtures. In decisive matches the
+            // player's actual quality dominates, while fitness and sharpness still
+            // contribute enough to avoid selecting an unready player unnecessarily.
+            int readinessWeight = 100 - matchImportance * 65 / 100; // 100% down to 35%.
+            int fitnessContribution =
+                (player.Condition.Fitness * readinessWeight + 500) / 1000;
+            int sharpnessContribution =
+                (player.Condition.MatchSharpness * readinessWeight + 1000) / 2000;
+            return player.OverallRating + fitnessContribution +
+                sharpnessContribution + (player.Condition.Morale - 50) / 25;
+        }
+
+        private static void ValidateMatchImportance(int matchImportance)
+        {
+            if (matchImportance < 0 || matchImportance > 100)
+                throw new ArgumentOutOfRangeException(nameof(matchImportance));
+        }
         private static bool IsGoalkeeper(Player p) => p.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0;
         private static bool IsDefender(Player p) => p.PrimaryPosition.IndexOf("Back", StringComparison.OrdinalIgnoreCase) >= 0;
         private static bool IsMidfielder(Player p) => p.PrimaryPosition.IndexOf("Midfielder", StringComparison.OrdinalIgnoreCase) >= 0;
