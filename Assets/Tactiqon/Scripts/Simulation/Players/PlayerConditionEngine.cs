@@ -25,7 +25,10 @@ namespace Tactiqon.Simulation.Players
             int agePenalty = Math.Max(0, player.Age - 29) / 2;
             int fitnessCost = minutesPlayed == 0 ? 0 :
                 Math.Max(1, minutesPlayed * matchIntensity / 180 - staminaProtection + agePenalty);
-            int injuryRisk = CalculateInjuryRiskPercent(player, minutesPlayed, matchIntensity);
+            int daysSinceLastAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
+                ? int.MaxValue : Math.Max(0, (matchDate.Date - player.Condition.LastAppearanceDate.Date).Days);
+            int injuryRisk = CalculateInjuryRiskPercent(player, minutesPlayed, matchIntensity,
+                daysSinceLastAppearance);
             var random = new Random(StableSeed(seed, player.Id, matchDate));
             bool injured = injuryRisk > 0 && random.Next(1000) < injuryRisk * 10;
             int injuryDays = injured ? random.Next(3, 29) : 0;
@@ -40,11 +43,20 @@ namespace Tactiqon.Simulation.Players
         /// </summary>
         public static int CalculateInjuryRiskPercent(Player player, int minutesPlayed, int matchIntensity)
         {
+            return CalculateInjuryRiskPercent(player, minutesPlayed, matchIntensity, int.MaxValue);
+        }
+
+        /// <summary>Includes recovery time since the player's previous actual appearance.</summary>
+        public static int CalculateInjuryRiskPercent(Player player, int minutesPlayed,
+            int matchIntensity, int daysSinceLastAppearance)
+        {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (minutesPlayed < 0 || minutesPlayed > 130)
                 throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
             if (matchIntensity < 1 || matchIntensity > 100)
                 throw new ArgumentOutOfRangeException(nameof(matchIntensity));
+            if (daysSinceLastAppearance < 0)
+                throw new ArgumentOutOfRangeException(nameof(daysSinceLastAppearance));
             if (minutesPlayed == 0) return 0;
 
             int fitness = player.Condition.Fitness;
@@ -54,12 +66,14 @@ namespace Tactiqon.Simulation.Players
             int minutesExposure = minutesPlayed >= 100 ? 4 : minutesPlayed >= 80 ? 2 :
                 minutesPlayed >= 60 ? 1 : 0;
             int intensityExposure = Math.Max(0, (matchIntensity - 55) / 8);
+            int shortRestExposure = daysSinceLastAppearance <= 2 ? 5 :
+                daysSinceLastAppearance == 3 ? 3 : daysSinceLastAppearance == 4 ? 1 : 0;
             int workRateExposure = Math.Max(0, player.MentalAttributes.WorkRate - 65) / 20;
             int staminaProtection = Math.Max(0, player.Attributes.Stamina - 45) / 12;
             int physicalProtection = Math.Max(0, player.Attributes.Physical - 50) / 15;
 
             int risk = intensityExposure + fatigueExposure + lowFitnessPenalty +
-                agePenalty + minutesExposure + workRateExposure -
+                agePenalty + minutesExposure + shortRestExposure + workRateExposure -
                 staminaProtection - physicalProtection;
             return Math.Max(0, Math.Min(20, risk));
         }
