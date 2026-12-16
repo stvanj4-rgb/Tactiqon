@@ -3231,7 +3231,81 @@ namespace Tactiqon.Editor
         /// </summary>
         private static void ValidateLargeBatchMatchBalance()
         {
-            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261216);
+            // Three independently generated worlds distinguish persistent balance signals
+            // from a single seed's noise. The analyzer remains observational: it never tunes
+            // or mutates simulation outcomes.
+            int[] seeds = { 20261216, 20261217, 20261218 };
+            var allResults = new List<MatchDayResult>();
+            var perSeedReports = new List<MatchSimulationBalanceReport>();
+
+            foreach (int seed in seeds)
+            {
+                List<MatchDayResult> seedResults = BuildMatchBalanceBatch(seed);
+                Require(seedResults.Count >= 100,
+                    "Every independent match-balance seed must contain at least 100 fixtures.");
+
+                MatchSimulationBalanceReport seedReport =
+                    MatchSimulationBalanceAnalyzer.Analyze(seedResults);
+                perSeedReports.Add(seedReport);
+                allResults.AddRange(seedResults);
+
+                Debug.Log("[Tactiqon] Match balance seed " + seed + ": " +
+                    seedReport.MatchesAnalyzed + " fixtures; avg goals " +
+                    seedReport.AverageTotalGoals.ToString("0.00") +
+                    "; H/D/A " + seedReport.HomeWinRate.ToString("0.0") + "/" +
+                    seedReport.DrawRate.ToString("0.0") + "/" +
+                    seedReport.AwayWinRate.ToString("0.0") + "%; both score " +
+                    seedReport.BothTeamsScoredRate.ToString("0.0") + "%; 5+ goals " +
+                    seedReport.FivePlusGoalMatchRate.ToString("0.0") + "%.");
+            }
+
+            MatchSimulationBalanceReport report =
+                MatchSimulationBalanceAnalyzer.Analyze(allResults);
+            decimal outcomeRateTotal = report.HomeWinRate + report.DrawRate + report.AwayWinRate;
+            Require(report.MatchesAnalyzed == allResults.Count &&
+                    Math.Abs(outcomeRateTotal - 100m) < 0.000001m,
+                "Multi-seed match outcome percentages must account for every completed fixture exactly once.");
+            Require(report.AverageTotalGoals >= 0m &&
+                    report.AverageHomeGoals >= 0m && report.AverageAwayGoals >= 0m &&
+                    Math.Abs(report.AverageHomeGoals + report.AverageAwayGoals -
+                        report.AverageTotalGoals) < 0.000001m &&
+                    Math.Abs(report.AverageGoalDifference -
+                        (report.AverageHomeGoals - report.AverageAwayGoals)) < 0.000001m,
+                "Multi-seed goal averages must reconcile between home, away and total scoring.");
+            Require(report.AverageShots >= report.AverageShotsOnTarget &&
+                    report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
+                    report.AveragePassAccuracy >= 0m && report.AveragePassAccuracy <= 100m,
+                "Multi-seed shot and passing efficiency metrics must remain within valid statistical bounds.");
+            Require(report.BothTeamsScoredRate >= 0m && report.BothTeamsScoredRate <= 100m &&
+                    report.ScorelessMatchRate >= 0m && report.ScorelessMatchRate <= 100m &&
+                    report.FivePlusGoalMatchRate >= 0m && report.FivePlusGoalMatchRate <= 100m,
+                "Multi-seed scoring-distribution rates must remain bounded percentages.");
+
+            decimal lowestGoals = perSeedReports.Min(item => item.AverageTotalGoals);
+            decimal highestGoals = perSeedReports.Max(item => item.AverageTotalGoals);
+            Debug.Log("[Tactiqon] Match balance multi-seed spread: " +
+                perSeedReports.Count + " independent worlds; average-goal range " +
+                lowestGoals.ToString("0.00") + "-" + highestGoals.ToString("0.00") +
+                "; spread " + (highestGoals - lowestGoals).ToString("0.00") +
+                ". Only repeatable cross-seed signals should trigger simulation tuning.");
+
+            Debug.Log("[Tactiqon] Match balance combined: " + report.MatchesAnalyzed +
+                " fixtures; avg goals " + report.AverageTotalGoals.ToString("0.00") +
+                " (home " + report.AverageHomeGoals.ToString("0.00") +
+                ", away " + report.AverageAwayGoals.ToString("0.00") +
+                "); outcomes H/D/A " + report.HomeWinRate.ToString("0.0") + "/" +
+                report.DrawRate.ToString("0.0") + "/" + report.AwayWinRate.ToString("0.0") +
+                "%; home goal diff " + report.AverageGoalDifference.ToString("+0.00;-0.00;0.00") +
+                "; both score " + report.BothTeamsScoredRate.ToString("0.0") +
+                "%; 5+ goals " + report.FivePlusGoalMatchRate.ToString("0.0") +
+                "%; shots " + report.AverageShots.ToString("0.0") +
+                ", on target " + report.ShotOnTargetRate.ToString("0.0") +
+                "%; pass accuracy " + report.AveragePassAccuracy.ToString("0.0") + "%.");
+        }
+
+        private static List<MatchDayResult> BuildMatchBalanceBatch(int worldSeed)
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(worldSeed);
             List<MatchFormation> formations = new List<MatchFormation>
             {
                 MatchFormation.Create433(),
@@ -3270,7 +3344,7 @@ namespace Tactiqon.Editor
                     Club home = eligibleClubs[clubIndex];
                     Club away = eligibleClubs[clubIndex + 1];
                     Require(sampledClubIds.Add(home.Id) && sampledClubIds.Add(away.Id),
-                        "A generated club must appear only once in the large-batch match sample.");
+                        "A generated club must appear only once in each independent match-balance sample.");
                     MatchFormation homeFormation = formations[matchIndex % formations.Count];
                     MatchFormation awayFormation = formations[(matchIndex + 3) % formations.Count];
                     MatchSquadRecommendation homeRecommendation =
@@ -3286,8 +3360,9 @@ namespace Tactiqon.Editor
                     MatchTactics homeTactics = aggressiveHome ? aggressive : conservative;
                     MatchTactics awayTactics = aggressiveHome ? conservative : aggressive;
                     DateTime matchDate = new DateTime(2026, 8, 1).AddDays(matchIndex);
-                    var settings = new MatchDaySettings(20261216 + matchIndex, 1,
-                        matchDate, 65, "balance_batch_" + matchIndex);
+                    string matchId = "balance_batch_" + worldSeed + "_" + matchIndex;
+                    var settings = new MatchDaySettings(unchecked(worldSeed + matchIndex),
+                        1, matchDate, 65, matchId);
                     results.Add(simulator.Simulate(home, away, homeLineup, awayLineup,
                         homeTactics, awayTactics, settings));
                     matchIndex++;
@@ -3295,41 +3370,8 @@ namespace Tactiqon.Editor
             }
 
             Require(results.Count >= 100 && sampledClubIds.Count == results.Count * 2,
-                "The seeded match-balance batch must contain at least 100 fixtures, with every sampled club appearing exactly once.");
-
-            MatchSimulationBalanceReport report = MatchSimulationBalanceAnalyzer.Analyze(results);
-            decimal outcomeRateTotal = report.HomeWinRate + report.DrawRate + report.AwayWinRate;
-            Require(report.MatchesAnalyzed == results.Count &&
-                    Math.Abs(outcomeRateTotal - 100m) < 0.000001m,
-                "Large-batch match outcome percentages must account for every completed fixture exactly once.");
-            Require(report.AverageTotalGoals >= 0m &&
-                    report.AverageHomeGoals >= 0m && report.AverageAwayGoals >= 0m &&
-                    Math.Abs(report.AverageHomeGoals + report.AverageAwayGoals -
-                        report.AverageTotalGoals) < 0.000001m &&
-                    Math.Abs(report.AverageGoalDifference -
-                        (report.AverageHomeGoals - report.AverageAwayGoals)) < 0.000001m,
-                "Large-batch goal averages must reconcile between home, away and total scoring.");
-            Require(report.AverageShots >= report.AverageShotsOnTarget &&
-                    report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
-                    report.AveragePassAccuracy >= 0m && report.AveragePassAccuracy <= 100m,
-                "Large-batch shot and passing efficiency metrics must remain within valid statistical bounds.");
-            Require(report.BothTeamsScoredRate >= 0m && report.BothTeamsScoredRate <= 100m &&
-                    report.ScorelessMatchRate >= 0m && report.ScorelessMatchRate <= 100m &&
-                    report.FivePlusGoalMatchRate >= 0m && report.FivePlusGoalMatchRate <= 100m,
-                "Large-batch scoring-distribution rates must remain bounded percentages.");
-
-            Debug.Log("[Tactiqon] Match balance batch: " + report.MatchesAnalyzed +
-                " fixtures; avg goals " + report.AverageTotalGoals.ToString("0.00") +
-                " (home " + report.AverageHomeGoals.ToString("0.00") +
-                ", away " + report.AverageAwayGoals.ToString("0.00") +
-                "); outcomes H/D/A " + report.HomeWinRate.ToString("0.0") + "/" +
-                report.DrawRate.ToString("0.0") + "/" + report.AwayWinRate.ToString("0.0") +
-                "%; home goal diff " + report.AverageGoalDifference.ToString("+0.00;-0.00;0.00") +
-                "; both score " + report.BothTeamsScoredRate.ToString("0.0") +
-                "%; 5+ goals " + report.FivePlusGoalMatchRate.ToString("0.0") +
-                "%; shots " + report.AverageShots.ToString("0.0") +
-                ", on target " + report.ShotOnTargetRate.ToString("0.0") +
-                "%; pass accuracy " + report.AveragePassAccuracy.ToString("0.0") + "%.");
+                "Each seeded match-balance batch must contain at least 100 fixtures, with every sampled club appearing exactly once.");
+            return results;
         }
 
         private static void ValidateMatchManagementSystems()
