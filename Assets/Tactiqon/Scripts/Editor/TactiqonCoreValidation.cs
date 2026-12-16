@@ -2878,6 +2878,7 @@ namespace Tactiqon.Editor
             };
             var simulator = new MatchDaySimulator();
             var results = new List<MatchDayResult>();
+            var sampledClubIds = new HashSet<string>(StringComparer.Ordinal);
             int matchIndex = 0;
 
             foreach (var division in world.Clubs.Values
@@ -2903,6 +2904,8 @@ namespace Tactiqon.Editor
                 {
                     Club home = eligibleClubs[clubIndex];
                     Club away = eligibleClubs[clubIndex + 1];
+                    Require(sampledClubIds.Add(home.Id) && sampledClubIds.Add(away.Id),
+                        "A generated club must appear only once in the large-batch match sample.");
                     MatchFormation homeFormation = formations[matchIndex % formations.Count];
                     MatchFormation awayFormation = formations[(matchIndex + 3) % formations.Count];
                     MatchSquadRecommendation homeRecommendation =
@@ -2926,8 +2929,8 @@ namespace Tactiqon.Editor
                 }
             }
 
-            Require(results.Count >= 100,
-                "The seeded match-balance batch must contain at least 100 distinct-club fixtures across the generated league pyramid.");
+            Require(results.Count >= 100 && sampledClubIds.Count == results.Count * 2,
+                "The seeded match-balance batch must contain at least 100 fixtures, with every sampled club appearing exactly once.");
 
             MatchSimulationBalanceReport report = MatchSimulationBalanceAnalyzer.Analyze(results);
             decimal outcomeRateTotal = report.HomeWinRate + report.DrawRate + report.AwayWinRate;
@@ -2956,7 +2959,8 @@ namespace Tactiqon.Editor
                 ", away " + report.AverageAwayGoals.ToString("0.00") +
                 "); outcomes H/D/A " + report.HomeWinRate.ToString("0.0") + "/" +
                 report.DrawRate.ToString("0.0") + "/" + report.AwayWinRate.ToString("0.0") +
-                "%; both score " + report.BothTeamsScoredRate.ToString("0.0") +
+                "%; home goal diff " + report.AverageGoalDifference.ToString("+0.00;-0.00;0.00") +
+                "; both score " + report.BothTeamsScoredRate.ToString("0.0") +
                 "%; 5+ goals " + report.FivePlusGoalMatchRate.ToString("0.0") +
                 "%; shots " + report.AverageShots.ToString("0.0") +
                 ", on target " + report.ShotOnTargetRate.ToString("0.0") +
