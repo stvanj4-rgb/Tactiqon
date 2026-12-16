@@ -48,6 +48,10 @@ namespace Tactiqon.Presentation.UI
             CreateMatchPitchPresentation();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
+            _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            _panelSettings.referenceResolution = new Vector2(1080f, 1920f);
+            _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            _panelSettings.match = 0.5f;
 
             // Keep the theme in the root Assets/Resources folder so Unity includes it
             // in both editor play mode and player builds.
@@ -162,13 +166,17 @@ namespace Tactiqon.Presentation.UI
             _saveButton.style.color = Color.white;
             header.Add(_saveButton);
             _seasonLabel = new Label("Bez aktivní kariéry");
-            _seasonLabel.style.fontSize = 10;
+            _seasonLabel.style.fontSize = 11;
+            _seasonLabel.style.flexShrink = 1;
+            _seasonLabel.style.unityTextAlign = TextAnchor.MiddleRight;
             _seasonLabel.style.color = TactiqonUiTheme.Muted;
             header.Add(_seasonLabel);
             _root.Add(header);
 
             var pageScroll = new ScrollView(ScrollViewMode.Vertical);
             pageScroll.style.flexGrow = 1;
+            pageScroll.style.minHeight = 0;
+            pageScroll.contentContainer.style.paddingBottom = 18;
             pageScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _pageHost = pageScroll;
             _root.Add(_pageHost);
@@ -177,7 +185,8 @@ namespace Tactiqon.Presentation.UI
             nav.style.flexDirection = FlexDirection.Row;
             nav.style.justifyContent = Justify.SpaceAround;
             nav.style.alignItems = Align.Stretch;
-            nav.style.paddingTop = 7;
+            nav.style.paddingTop = 8;
+            nav.style.flexShrink = 0;
             nav.style.paddingBottom = 8;
             nav.style.paddingLeft = 4;
             nav.style.paddingRight = 4;
@@ -290,12 +299,15 @@ namespace Tactiqon.Presentation.UI
         {
             var button = new Button(() => ShowScreen(screen)) { text = title };
             button.style.flexGrow = 1;
-            button.style.minHeight = 52;
+            button.style.minHeight = 58;
+            button.style.flexBasis = 0;
+            button.style.flexShrink = 1;
             button.style.marginLeft = 2;
             button.style.marginRight = 2;
             button.style.paddingLeft = 3;
             button.style.paddingRight = 3;
-            button.style.fontSize = 11;
+            button.style.fontSize = 12;
+            button.style.whiteSpace = WhiteSpace.Normal;
             button.style.color = TactiqonUiTheme.Text;
             button.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
             button.style.borderTopLeftRadius = 10;
