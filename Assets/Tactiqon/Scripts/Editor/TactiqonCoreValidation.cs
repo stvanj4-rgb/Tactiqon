@@ -4914,6 +4914,28 @@ namespace Tactiqon.Editor
                 "Paid contingent transfer add-ons must remain settled after save/load and never be charged twice.");
             Require(baseline == market.ContingentPayments.Single().BaselineAppearances,
                 "The contingent payment baseline must remain fixed at the transfer date.");
+
+            GeneratedFootballWorld overflowWorld = FootballWorldGenerator.Generate(20261242);
+            Club overflowSeller = overflowWorld.Clubs["valtorra_t1_c01"];
+            Club overflowBuyer = overflowWorld.Clubs["castelia_t1_c01"];
+            Player overflowPlayer = overflowSeller.Squad[0];
+            TransferMarket overflowMarket = TransferMarket.ForWorld(overflowWorld);
+            TransferOffer overflowOffer = overflowMarket.MakeOffer("validation_addon_overflow",
+                overflowPlayer.Id, overflowBuyer.Id, 100000, transferDate, 0, 250000);
+            overflowMarket.AcceptOffer(overflowOffer.Id);
+            overflowMarket.CompleteTransfer(overflowOffer.Id, ClubTeamType.FirstTeam, transferDate);
+            overflowSeller.Finances.Record(new FinancialTransaction("validation_fill_balance",
+                transferDate, FinancialTransactionType.OtherIncome,
+                long.MaxValue - overflowSeller.Finances.Balance, "Validation balance ceiling"));
+            long overflowBuyerBalance = overflowBuyer.Finances.Balance;
+            for (int i = 0; i < 20; i++)
+                overflowPlayer.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.5m));
+            Require(overflowMarket.ProcessContingentTransferPayments(transferDate.AddDays(60)) == 0 &&
+                    overflowBuyer.Finances.Balance == overflowBuyerBalance &&
+                    overflowSeller.Finances.Balance == long.MaxValue &&
+                    overflowMarket.ContingentPayments.Single().Status == ContingentTransferPaymentStatus.Pending,
+                "A contingent payment must remain pending without charging the buyer when the seller ledger cannot safely accept the matching income.");
         }
 
         private static void ValidatePlayerLoans()
