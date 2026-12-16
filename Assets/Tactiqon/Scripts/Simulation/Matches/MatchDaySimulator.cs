@@ -374,18 +374,13 @@ namespace Tactiqon.Simulation.Matches
                     {
                         Player goalkeeper = defending.PickGoalkeeper();
                         double keeperQuality = goalkeeper == null ? 35 :
-                            goalkeeper.Attributes.Defending * 0.35 +
-                            goalkeeper.Attributes.Physical * 0.20 +
-                            goalkeeper.Attributes.Technique * 0.20 +
-                            goalkeeper.Attributes.Pace * 0.10 +
-                            goalkeeper.Attributes.Stamina * 0.15 +
+                            defending.GetGoalkeeperQuality(goalkeeper) +
                             (goalkeeper.MentalAttributes.Anticipation - 50) * 0.04 +
                             (goalkeeper.MentalAttributes.Concentration - 50) * 0.035 +
                             (goalkeeper.MentalAttributes.Composure - 50) * 0.025 +
                             (goalkeeper.MentalAttributes.Decisions - 50) * 0.02;
                         double shooterQuality = shooter == null ? attacking.AverageAttack :
-                            MatchPlayerSkillCalculator.GetShooting(shooter.Attributes, shooter.PrimaryPosition) * 0.72 +
-                            shooter.Attributes.Technique * 0.13 +
+                            attacking.GetShootingQuality(shooter) +
                             shooter.MentalAttributes.Composure * 0.10 +
                             shooter.MentalAttributes.Decisions * 0.05;
                         double scoringChance = Clamp(0.24 +
@@ -511,10 +506,7 @@ namespace Tactiqon.Simulation.Matches
                 if (onTarget)
                 {
                     Player goalkeeper = defending.PickGoalkeeper();
-                    double keeperQuality = goalkeeper == null ? 35 :
-                        goalkeeper.Attributes.Defending * 0.35 + goalkeeper.Attributes.Physical * 0.20 +
-                        goalkeeper.Attributes.Technique * 0.20 + goalkeeper.Attributes.Pace * 0.10 +
-                        goalkeeper.Attributes.Stamina * 0.15;
+                    double keeperQuality = goalkeeper == null ? 35 : defending.GetGoalkeeperQuality(goalkeeper);
                     double scoringChance = Clamp(0.55 +
                         (attacking.AverageAttack - defending.AverageDefence) / 200.0 -
                         keeperQuality / 300.0, 0.08, 0.62);
@@ -838,6 +830,17 @@ namespace Tactiqon.Simulation.Matches
                 ?? Active.OrderByDescending(player => _simulationVersion >= 2
                     ? MatchPlayerSkillCalculator.GetGoalkeeper(player.Attributes)
                     : player.Attributes.Defending + player.Attributes.Physical).FirstOrDefault();
+            public double GetGoalkeeperQuality(Player player) =>
+                _simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetGoalkeeper(player.Attributes)
+                    : player.Attributes.Defending * 0.35 + player.Attributes.Physical * 0.20 +
+                      player.Attributes.Technique * 0.20 + player.Attributes.Pace * 0.10 +
+                      player.Attributes.Stamina * 0.15;
+            public double GetShootingQuality(Player player) =>
+                _simulationVersion >= 2
+                    ? MatchPlayerSkillCalculator.GetShooting(player.Attributes, player.PrimaryPosition) * 0.72 +
+                      player.Attributes.Technique * 0.13
+                    : player.Attributes.Shooting * 0.58 + player.Attributes.Technique * 0.27;
             public Player PickCreator(Random random)
             {
                 Func<Player, double> score = player =>
@@ -899,7 +902,8 @@ namespace Tactiqon.Simulation.Matches
             public Player PickAssister(Player shooter, Random random)
             {
                 Func<Player, double> score = player =>
-                    (player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25 +
+                    ((_simulationVersion >= 2 ? MatchPlayerSkillCalculator.GetPassing(player.Attributes, player.PrimaryPosition) * 0.80
+                        : player.Attributes.Passing * 0.55 + player.Attributes.Technique * 0.25) +
                     player.MentalAttributes.Vision * 0.10 +
                     player.MentalAttributes.Teamwork * 0.06 +
                     player.MentalAttributes.Decisions * 0.04 +
