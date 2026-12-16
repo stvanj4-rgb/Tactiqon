@@ -135,7 +135,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Preserve home/away player roster boundaries in completed match results.
 - [x] Add multi-match balance aggregation for goals, result distribution, shots and passing accuracy.
 - [ ] Connect the presentation driver to the final in-game match scene and mobile HUD.
-- [x] Add large seeded balance-batch execution to Core Validation and emit the measured distribution.\n- [ ] Review the measured distribution and tune only if repeatable outcome or tactical imbalances are demonstrated.
+- [x] Add large seeded balance-batch execution to Core Validation and emit the measured distribution.
+- [ ] Review the measured distribution and tune only if repeatable outcome or tactical imbalances are demonstrated.
 
 
 ## Phase 11 — First connected matchday UI
