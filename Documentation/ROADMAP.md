@@ -35,6 +35,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 
 ## Phase 3 — Match simulation
 - [x] Track recency-weighted form from each player's last five actual appearances and use it as a modest squad-selection tie-breaker.
+- [x] Keep unused substitutes out of appearance, minutes and match-sharpness progression while retaining their matchday chronology checkpoint.
 - Implement match state, events and player performance.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
