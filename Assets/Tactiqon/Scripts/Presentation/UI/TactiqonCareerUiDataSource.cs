@@ -45,6 +45,13 @@ namespace Tactiqon.Presentation.UI
         private IReadOnlyList<Club> _loanDestinationsCache;
         private IReadOnlyList<Player> _freeAgentsCache;
         private Dictionary<string, string> _playerClubNameCache;
+        private IReadOnlyList<FinancialTransaction> _recentTransactionsCache;
+        private IReadOnlyList<TransferOffer> _transferOffersCache;
+        private IReadOnlyList<LoanAgreement> _loanAgreementsCache;
+        private IReadOnlyList<Player> _loanCandidatesCache;
+        private IReadOnlyList<ClubStaffMember> _scoutsCache;
+        private IReadOnlyList<ScoutingReport> _scoutingReportsCache;
+        private IReadOnlyList<ClubStaffMember> _staffMembersCache;
         private readonly Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>> _careerRankingCache =
             new Dictionary<string, IReadOnlyList<PlayerCareerRankingEntry>>(StringComparer.Ordinal);
 
@@ -100,6 +107,13 @@ namespace Tactiqon.Presentation.UI
             _loanDestinationsCache = null;
             _freeAgentsCache = null;
             _playerClubNameCache = null;
+            _recentTransactionsCache = null;
+            _transferOffersCache = null;
+            _loanAgreementsCache = null;
+            _loanCandidatesCache = null;
+            _scoutsCache = null;
+            _scoutingReportsCache = null;
+            _staffMembersCache = null;
             _careerRankingCache.Clear();
             CareerAdvanced?.Invoke();
         }
@@ -122,8 +136,16 @@ namespace Tactiqon.Presentation.UI
         public long TransferBudget => _club.Finances.TransferBudget;
         public long WeeklyWageBudget => _club.Finances.WeeklyWageBudget;
         public long WeeklyWageTotal => _club.Finances.WeeklyWageTotal;
-        public IReadOnlyList<Tactiqon.Domain.Clubs.FinancialTransaction> RecentTransactions =>
-            _club.Finances.Transactions.OrderByDescending(item => item.Date).Take(8).ToList().AsReadOnly();
+        public IReadOnlyList<FinancialTransaction> RecentTransactions
+        {
+            get
+            {
+                if (_recentTransactionsCache == null)
+                    _recentTransactionsCache = _club.Finances.Transactions
+                        .OrderByDescending(item => item.Date).Take(8).ToList().AsReadOnly();
+                return _recentTransactionsCache;
+            }
+        }
         public string StadiumName => _club.Commercial.Stadium.Name;
         public int StadiumCapacity => _club.Commercial.Stadium.Capacity;
         public int StadiumCondition => _club.Commercial.Stadium.Condition;
@@ -256,17 +278,41 @@ namespace Tactiqon.Presentation.UI
                 return _freeAgentsCache;
             }
         }
-        public IReadOnlyList<TransferOffer> TransferOffers => _transferMarket.Offers
-            .Where(offer => offer.BuyingClubId == _club.Id || offer.SellingClubId == _club.Id)
-            .OrderByDescending(offer => offer.OfferDate).ToList().AsReadOnly();
-        public IReadOnlyList<LoanAgreement> LoanAgreements => _transferMarket.Loans
-            .Where(loan => loan.ParentClubId == _club.Id || loan.BorrowingClubId == _club.Id)
-            .OrderByDescending(loan => loan.Status).ThenBy(loan => loan.EndDate)
-            .ToList().AsReadOnly();
-        public IReadOnlyList<Player> LoanCandidates => _club.Squads.GetAllPlayers()
-            .Where(player => _club.Squads.TryGetTeam(player.Id, out ClubTeamType team) &&
-                (team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam))
-            .OrderBy(player => player.FullName).ToList().AsReadOnly();
+        public IReadOnlyList<TransferOffer> TransferOffers
+        {
+            get
+            {
+                if (_transferOffersCache == null)
+                    _transferOffersCache = _transferMarket.Offers
+                        .Where(offer => offer.BuyingClubId == _club.Id || offer.SellingClubId == _club.Id)
+                        .OrderByDescending(offer => offer.OfferDate).ToList().AsReadOnly();
+                return _transferOffersCache;
+            }
+        }
+        public IReadOnlyList<LoanAgreement> LoanAgreements
+        {
+            get
+            {
+                if (_loanAgreementsCache == null)
+                    _loanAgreementsCache = _transferMarket.Loans
+                        .Where(loan => loan.ParentClubId == _club.Id || loan.BorrowingClubId == _club.Id)
+                        .OrderByDescending(loan => loan.Status).ThenBy(loan => loan.EndDate)
+                        .ToList().AsReadOnly();
+                return _loanAgreementsCache;
+            }
+        }
+        public IReadOnlyList<Player> LoanCandidates
+        {
+            get
+            {
+                if (_loanCandidatesCache == null)
+                    _loanCandidatesCache = _club.Squads.GetAllPlayers()
+                        .Where(player => _club.Squads.TryGetTeam(player.Id, out ClubTeamType team) &&
+                            (team == ClubTeamType.FirstTeam || team == ClubTeamType.BTeam))
+                        .OrderBy(player => player.FullName).ToList().AsReadOnly();
+                return _loanCandidatesCache;
+            }
+        }
         public IReadOnlyList<Club> LoanDestinations
         {
             get
@@ -324,13 +370,38 @@ namespace Tactiqon.Presentation.UI
                 return _scoutingTargetsCache;
             }
         }
-        public IReadOnlyList<ClubStaffMember> Scouts => _club.Staff.Members
-            .Where(member => member.Role == StaffRole.Scout).ToList().AsReadOnly();
-        public IReadOnlyList<ScoutingReport> ScoutingReports => _club.Scouting.Reports
-            .OrderByDescending(report => report.ReportDate).ToList().AsReadOnly();
+        public IReadOnlyList<ClubStaffMember> Scouts
+        {
+            get
+            {
+                if (_scoutsCache == null)
+                    _scoutsCache = _club.Staff.Members
+                        .Where(member => member.Role == StaffRole.Scout).ToList().AsReadOnly();
+                return _scoutsCache;
+            }
+        }
+        public IReadOnlyList<ScoutingReport> ScoutingReports
+        {
+            get
+            {
+                if (_scoutingReportsCache == null)
+                    _scoutingReportsCache = _club.Scouting.Reports
+                        .OrderByDescending(report => report.ReportDate).ToList().AsReadOnly();
+                return _scoutingReportsCache;
+            }
+        }
 
-        public IReadOnlyList<ClubStaffMember> StaffMembers => _club.Staff.Members
-            .OrderBy(member => member.Role).ThenByDescending(member => member.Quality).ToList().AsReadOnly();
+        public IReadOnlyList<ClubStaffMember> StaffMembers
+        {
+            get
+            {
+                if (_staffMembersCache == null)
+                    _staffMembersCache = _club.Staff.Members
+                        .OrderBy(member => member.Role).ThenByDescending(member => member.Quality)
+                        .ToList().AsReadOnly();
+                return _staffMembersCache;
+            }
+        }
 
         public bool HireStaff(StaffRole role)
         {
