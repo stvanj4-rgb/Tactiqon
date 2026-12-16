@@ -3256,7 +3256,9 @@ namespace Tactiqon.Editor
                     seedReport.DrawRate.ToString("0.0") + "/" +
                     seedReport.AwayWinRate.ToString("0.0") + "%; both score " +
                     seedReport.BothTeamsScoredRate.ToString("0.0") + "%; 5+ goals " +
-                    seedReport.FivePlusGoalMatchRate.ToString("0.0") + "%.");
+                    seedReport.FivePlusGoalMatchRate.ToString("0.0") + "%; shots " +
+                    seedReport.AverageShots.ToString("0.0") + "; on target " +
+                    seedReport.ShotOnTargetRate.ToString("0.0") + "%.");
             }
 
             MatchSimulationBalanceReport report =
@@ -3276,6 +3278,9 @@ namespace Tactiqon.Editor
                     report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
                     report.AveragePassAccuracy >= 0m && report.AveragePassAccuracy <= 100m,
                 "Multi-seed shot and passing efficiency metrics must remain within valid statistical bounds.");
+            Require(report.AverageTotalGoals >= 1.90m && report.AverageTotalGoals <= 2.50m &&
+                    report.AverageShots >= 15.5m && report.AverageShots <= 21.0m,
+                "The calibrated match engine must maintain a plausible combined scoring and shot-volume range across the independent world seeds.");
             Require(report.BothTeamsScoredRate >= 0m && report.BothTeamsScoredRate <= 100m &&
                     report.ScorelessMatchRate >= 0m && report.ScorelessMatchRate <= 100m &&
                     report.FivePlusGoalMatchRate >= 0m && report.FivePlusGoalMatchRate <= 100m,
@@ -3300,7 +3305,11 @@ namespace Tactiqon.Editor
                 "%; 5+ goals " + report.FivePlusGoalMatchRate.ToString("0.0") +
                 "%; shots " + report.AverageShots.ToString("0.0") +
                 ", on target " + report.ShotOnTargetRate.ToString("0.0") +
-                "%; pass accuracy " + report.AveragePassAccuracy.ToString("0.0") + "%.");
+                "%; pass accuracy " + report.AveragePassAccuracy.ToString("0.0") +
+                "%; goals/shot " + (report.AverageShots <= 0m ? 0m :
+                    100m * report.AverageTotalGoals / report.AverageShots).ToString("0.0") +
+                "%; goals/on-target " + (report.AverageShotsOnTarget <= 0m ? 0m :
+                    100m * report.AverageTotalGoals / report.AverageShotsOnTarget).ToString("0.0") + "%.");
         }
 
         private static List<MatchDayResult> BuildMatchBalanceBatch(int worldSeed)
