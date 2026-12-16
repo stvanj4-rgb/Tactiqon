@@ -1544,7 +1544,8 @@ namespace Tactiqon.Editor
             // Career UI promotion must use the same squad rules and prefer the B-team
             // as a development bridge when it is available.
             Club academyBridgeClub = progressionWorld.Clubs.Values
-                .Where(club => !club.Squads.IsBTeamUnlocked)
+                .Where(club => !club.Squads.IsBTeamUnlocked &&
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count < 25)
                 .OrderBy(club => club.Id, StringComparer.Ordinal).First();
             academyBridgeClub.Squads.CreateBTeam();
             BTeamSquadGenerator.EnsureManagedSquad(progressionWorld, academyBridgeClub,
@@ -1567,7 +1568,9 @@ namespace Tactiqon.Editor
                 "A U19 prospect must be promoted into an available B-team before the first team.");
 
             Club directPromotionClub = progressionWorld.Clubs.Values
-                .Where(club => club.Id != academyBridgeClub.Id && !club.Squads.IsBTeamUnlocked)
+                .Where(club => club.Id != academyBridgeClub.Id && !club.Squads.IsBTeamUnlocked &&
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count < 25 &&
+                    club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count < 28)
                 .OrderBy(club => club.Id, StringComparer.Ordinal).First();
             Player directYouth = CreateValidationPlayer("academy_direct_youth", 17);
             Player u15Youth = CreateValidationPlayer("academy_u15_ui_youth", 15);
@@ -1590,7 +1593,9 @@ namespace Tactiqon.Editor
 
             Club fallbackPromotionClub = progressionWorld.Clubs.Values
                 .Where(club => club.Id != academyBridgeClub.Id &&
-                    club.Id != directPromotionClub.Id && !club.Squads.IsBTeamUnlocked)
+                    club.Id != directPromotionClub.Id && !club.Squads.IsBTeamUnlocked &&
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count < 25 &&
+                    club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count < 28)
                 .OrderBy(club => club.Id, StringComparer.Ordinal).First();
             fallbackPromotionClub.Squads.CreateBTeam();
             for (int index = 0; index < 25; index++)
