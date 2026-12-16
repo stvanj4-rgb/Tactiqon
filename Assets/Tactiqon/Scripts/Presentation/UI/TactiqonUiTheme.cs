@@ -49,7 +49,8 @@ namespace Tactiqon.Presentation.UI
             element.style.paddingRight = 14;
             element.style.paddingTop = 13;
             element.style.paddingBottom = 13;
-            element.style.marginBottom = 12;\n            element.style.minWidth = 0;
+            element.style.marginBottom = 12;
+            element.style.minWidth = 0;
         }
 
         public static Label Heading(string value, int size = 20)
@@ -73,7 +74,8 @@ namespace Tactiqon.Presentation.UI
         public static Button ActionButton(string value, System.Action action, bool primary = false)
         {
             var button = new Button(action) { text = value };
-            button.style.minHeight = 52;\n            button.style.flexShrink = 0;
+            button.style.minHeight = 52;
+            button.style.flexShrink = 0;
             button.style.paddingLeft = 14;
             button.style.paddingRight = 14;
             button.style.marginRight = 6;
@@ -98,7 +100,9 @@ namespace Tactiqon.Presentation.UI
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
-            row.style.flexWrap = Wrap.Wrap;\n            row.style.minWidth = 0;\n            row.style.marginBottom = 4;
+            row.style.flexWrap = Wrap.Wrap;
+            row.style.minWidth = 0;
+            row.style.marginBottom = 4;
             return row;
         }
     }
