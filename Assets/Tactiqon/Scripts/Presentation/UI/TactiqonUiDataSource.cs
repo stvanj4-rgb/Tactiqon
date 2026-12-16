@@ -56,7 +56,7 @@ namespace Tactiqon.Presentation.UI
         bool IsTransferWindowOpen { get; }
         string TransferWindowStatus { get; }
         string GetPlayerClubName(string playerId);
-        bool MakeTransferOffer(string playerId, long addOnBonus = 0);
+        bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0);
         bool SignFreeAgent(string playerId);
         bool CompleteAcceptedTransfer(string offerId);
         bool RespondToTransferOffer(string offerId, bool accept);
@@ -165,7 +165,7 @@ namespace Tactiqon.Presentation.UI
         public bool IsTransferWindowOpen => false;
         public string TransferWindowStatus => "Kariéra zatím není načtena";
         public string GetPlayerClubName(string playerId) => string.Empty;
-        public bool MakeTransferOffer(string playerId, long addOnBonus = 0) => false;
+        public bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0) => false;
         public bool SignFreeAgent(string playerId) => false;
         public bool CompleteAcceptedTransfer(string offerId) => false;
         public bool RespondToTransferOffer(string offerId, bool accept) => false;
