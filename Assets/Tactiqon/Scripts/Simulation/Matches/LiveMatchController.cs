@@ -73,6 +73,10 @@ namespace Tactiqon.Simulation.Matches
         public void Start()
         {
             if (State != MatchPlaybackState.Ready) throw new InvalidOperationException("Match can only be started once.");
+            // Revalidate both selected squads at the last possible moment so a
+            // stale lineup cannot send an injured, rehabbing or retired player out.
+            _homeLineup.ValidateCurrentAvailability();
+            _awayLineup.ValidateCurrentAvailability();
             _liveSession = _simulator.BeginLiveSession(_home, _away, _homeLineup, _awayLineup,
                 _startingHomeTactics, _startingAwayTactics, _settings);
             foreach (PlannedSubstitution plan in _homeSubs)
