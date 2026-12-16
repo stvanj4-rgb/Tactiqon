@@ -792,7 +792,10 @@ namespace Tactiqon.Editor
                     restoredYouth.CareerHistory.AverageRating == trackedYouth.CareerHistory.AverageRating &&
                     restoredYouth.CareerHistory.MatchRecords.Count == trackedYouth.CareerHistory.MatchRecords.Count &&
                     restoredYouth.CareerHistory.MatchRecords[0].Contribution.Rating ==
-                        trackedYouth.CareerHistory.MatchRecords[0].Contribution.Rating,
+                        trackedYouth.CareerHistory.MatchRecords[0].Contribution.Rating &&
+                    restoredYouth.CareerHistory.Shots == trackedYouth.CareerHistory.Shots &&
+                    restoredYouth.CareerHistory.KeyPasses == trackedYouth.CareerHistory.KeyPasses &&
+                    restoredYouth.CareerHistory.Tackles == trackedYouth.CareerHistory.Tackles,
                 "Individual academy statistics must survive player save/load.");
 
             foreach (LeagueSeason league in manager.AcademyCompetitions.Leagues.Values)
@@ -967,6 +970,16 @@ namespace Tactiqon.Editor
             noAppearance.RecordMatch(1, new PlayerMatchContribution(0, 0, 0, 0, 0, false, 6.0m));
             Require(noAppearance.RecentFormMatchCount == 0,
                 "Unused substitutes must not affect a player's recent form.");
+
+            var detailedHistory = new PlayerCareerHistory();
+            detailedHistory.RecordMatch(1, new PlayerMatchContribution(
+                87, 1, 2, 1, 0, false, 8.4m, 4, 6, 5, 3));
+            Require(detailedHistory.Shots == 6 && detailedHistory.KeyPasses == 5 &&
+                    detailedHistory.Tackles == 3 &&
+                    detailedHistory.MatchRecords[0].Contribution.Shots == 6 &&
+                    detailedHistory.MatchRecords[0].Contribution.KeyPasses == 5 &&
+                    detailedHistory.MatchRecords[0].Contribution.Tackles == 3,
+                "Player career history must retain shots, key passes and tackles at lifetime and match level.");
         }
 
 
