@@ -74,6 +74,7 @@ namespace Tactiqon.Editor
                 ValidateClubTransferRelationships();
                 ValidateAiTransferInterest();
                 ValidateClubCommercialOperations();
+                ValidateClubMediaRelations();
                 ValidateStaffSeasonalDevelopment();
                 ValidateMatchStaffImpact();
                 ValidateClubFinancialForecast();
@@ -4276,6 +4277,58 @@ namespace Tactiqon.Editor
             ClubSeasonProcessor.Process(seasonClub, 1, 20261221);
             Require(seasonClub.Staff.Members.Single(item => item.Id == seasonCoach.Id).ExperienceYears == 1,
                 "Completing a club season must automatically advance the employed staff careers.");
+        }
+
+        private static void ValidateClubMediaRelations()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(73132);
+            Club club = world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal).First();
+            DateTime firstDate = new DateTime(2026, 8, 1);
+            int moraleBefore = club.Dynamics.TeamMorale;
+            int trustBefore = club.Dynamics.ManagementTrust;
+
+            Require(club.Media.CanHoldConference(firstDate),
+                "A new club must be able to hold its first press conference.");
+            PressConferenceRecord first = club.Media.HoldConference(firstDate,
+                PressConferenceApproach.BackTheSquad, club.Dynamics);
+            Require(first.ReputationAfter == first.ReputationBefore + 2 &&
+                    first.TeamMoraleAfter == Math.Min(100, moraleBefore + 3) &&
+                    first.ManagementTrustAfter == Math.Min(100, trustBefore + 2) &&
+                    club.Media.History.Count == 1,
+                "Backing the squad at a press conference must improve media standing, team morale and management trust.");
+
+            Require(!club.Media.CanHoldConference(firstDate.AddDays(6)),
+                "Press conferences must observe a seven-day career cooldown.");
+            bool cooldownRejected = false;
+            try
+            {
+                club.Media.HoldConference(firstDate.AddDays(6),
+                    PressConferenceApproach.DemandReaction, club.Dynamics);
+            }
+            catch (InvalidOperationException) { cooldownRejected = true; }
+            Require(cooldownRejected && club.Media.History.Count == 1 &&
+                    club.Media.Reputation == first.ReputationAfter,
+                "A press conference during cooldown must not mutate club or media state.");
+
+            Require(club.Media.CanHoldConference(firstDate.AddDays(7)),
+                "A club must be able to hold another press conference after seven days.");
+            club.Media.HoldConference(firstDate.AddDays(7),
+                PressConferenceApproach.PraiseSupporters, club.Dynamics);
+            Require(club.Media.History.Count == 2 &&
+                    club.Media.History[1].Date == firstDate.AddDays(7) &&
+                    club.Media.Reputation == 54,
+                "Press conference history must preserve dated follow-up statements and their media reputation effects.");
+
+            FootballWorldSaveSnapshot snapshot = FootballWorldSaveSnapshot.Capture(world);
+            GeneratedFootballWorld restored = FootballWorldSaveSnapshot.FromJson(snapshot.ToJson()).RestoreWorld();
+            Club restoredClub = restored.Clubs[club.Id];
+            Require(restoredClub.Media.Reputation == club.Media.Reputation &&
+                    restoredClub.Media.History.Count == 2 &&
+                    restoredClub.Media.History[0].Approach == PressConferenceApproach.BackTheSquad &&
+                    restoredClub.Media.History[1].Approach == PressConferenceApproach.PraiseSupporters &&
+                    restoredClub.Media.History[1].Date == firstDate.AddDays(7) &&
+                    restoredClub.Media.History[1].ManagementTrustAfter == club.Media.History[1].ManagementTrustAfter,
+                "Club media reputation and complete press-conference history must survive full career save/load.");
         }
 
         private static void ValidateClubCommercialOperations()
