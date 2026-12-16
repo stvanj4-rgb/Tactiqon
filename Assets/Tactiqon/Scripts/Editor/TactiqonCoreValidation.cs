@@ -663,6 +663,8 @@ namespace Tactiqon.Editor
             CareerSaveEnvelope rolloverSave = CareerSaveEnvelope.FromJson(
                 CareerSaveEnvelope.Capture(transitionedCareer, world, nextSeason,
                     new DateTime(2027, 7, 1, 12, 0, 0, DateTimeKind.Utc)).ToJson());
+            Require(rolloverSave.RestoreLastClubSeasonReport() == null,
+                "A full career save without an optional club season report must round-trip as no report.");
             GeneratedFootballWorld rolloverWorld = rolloverSave.RestoreWorld();
             CareerState rolloverCareer = rolloverSave.RestoreCareerState();
             WorldCompetitionManager rolloverCompetitions = rolloverSave.RestoreCompetitions(rolloverWorld);
