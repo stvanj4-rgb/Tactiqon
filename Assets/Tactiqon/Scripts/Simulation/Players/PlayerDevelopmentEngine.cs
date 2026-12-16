@@ -52,20 +52,13 @@ namespace Tactiqon.Simulation.Players
                 : 0;
 
             PlayerAttributes after = new PlayerAttributes(
-                Change(before.Pace, profile.PacePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Pace") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Pace"), declineFactor, declining, age, "Pace", formDevelopmentModifier),
-                Change(before.Shooting, profile.ShootingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Shooting") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Shooting"), declineFactor, declining, age, "Shooting", formDevelopmentModifier),
-                Change(before.Passing, profile.PassingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Passing") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Passing"), declineFactor, declining, age, "Passing", formDevelopmentModifier),
-                Change(before.Technique, profile.TechniquePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Technique") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Technique"), declineFactor, declining, age, "Technique", formDevelopmentModifier),
-                Change(before.Defending, profile.DefendingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Defending") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Defending"), declineFactor, declining, age, "Defending", formDevelopmentModifier),
-                Change(before.Physical, profile.PhysicalPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Physical") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier),
-                Change(before.Stamina, profile.StaminaPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Stamina") +
-                    IndividualTrainingBonus(profile.TrainingFocus, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier));
+                Change(before.Pace, profile.PacePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Pace"), declineFactor, declining, age, "Pace", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Pace),
+                Change(before.Shooting, profile.ShootingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Shooting"), declineFactor, declining, age, "Shooting", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Shooting),
+                Change(before.Passing, profile.PassingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Passing"), declineFactor, declining, age, "Passing", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Passing),
+                Change(before.Technique, profile.TechniquePotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Technique"), declineFactor, declining, age, "Technique", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Technique),
+                Change(before.Defending, profile.DefendingPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Defending"), declineFactor, declining, age, "Defending", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Defending),
+                Change(before.Physical, profile.PhysicalPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Physical"), declineFactor, declining, age, "Physical", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Physical),
+                Change(before.Stamina, profile.StaminaPotential, growthFactor + PositionalTrainingBonus(player.PrimaryPosition, "Stamina"), declineFactor, declining, age, "Stamina", formDevelopmentModifier, profile.TrainingFocus == PlayerTrainingFocus.Stamina));
 
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating,
                 profile.TrainingFocus, minutesPlayed);
@@ -106,24 +99,9 @@ namespace Tactiqon.Simulation.Players
             return 0;
         }
 
-        private static int IndividualTrainingBonus(PlayerTrainingFocus focus, string attribute)
-        {
-            // Focus creates a meaningful priority without blocking growth elsewhere.
-            switch (focus)
-            {
-                case PlayerTrainingFocus.Pace: return attribute == "Pace" ? 25 : 0;
-                case PlayerTrainingFocus.Shooting: return attribute == "Shooting" ? 25 : 0;
-                case PlayerTrainingFocus.Passing: return attribute == "Passing" ? 25 : 0;
-                case PlayerTrainingFocus.Technique: return attribute == "Technique" ? 25 : 0;
-                case PlayerTrainingFocus.Defending: return attribute == "Defending" ? 25 : 0;
-                case PlayerTrainingFocus.Physical: return attribute == "Physical" ? 25 : 0;
-                case PlayerTrainingFocus.Stamina: return attribute == "Stamina" ? 25 : 0;
-                default: return 0;
-            }
-        }
-
         private static int Change(int current, int estimatedPotential, int growthFactor,
-            int declineFactor, bool declining, int age, string attribute, int formDevelopmentModifier)
+            int declineFactor, bool declining, int age, string attribute, int formDevelopmentModifier,
+            bool individualFocus)
         {
             if (declining)
             {
@@ -150,6 +128,15 @@ namespace Tactiqon.Simulation.Players
             // training and match exposure than it does for a younger prospect.
             if (age >= 25 && age < 30 && growthFactor < 90)
                 increase = Math.Max(0, increase - 1);
+
+            // A selected individual focus must create a visible priority, not merely
+            // add points to a threshold that may already have been crossed by every
+            // attribute. Grant one additional growth point to the focused skill when
+            // the player has a realistic development opportunity; all other skills
+            // keep their normal growth calculation unchanged.
+            if (individualFocus && distance > 0 && growthFactor >= 45 && age < 30)
+                increase++;
+
             return Math.Min(100, current + increase);
         }
     }
