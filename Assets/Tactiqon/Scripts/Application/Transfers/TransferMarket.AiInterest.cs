@@ -68,13 +68,16 @@ namespace Tactiqon.Application.Transfers
                 if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
 
                 double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
+                double performanceFit = CalculateAiPerformanceFit(player);
+                // Recent form and proven role-specific production help AI clubs distinguish
+                // reliable performers from players with similar raw ability.
                 // Unhappy, underused players are more realistic targets, while ability
                 // and positional need remain the main drivers of recruitment decisions.
                 double releaseApprovalBonus = HasApprovedTransferRequest(player.Id, date) ? 12.0 : 0.0;
                 // A proactive representative can increase a player's visibility to recruiters.
                 PlayerAgentProfile agent = PlayerAgentProfile.CreateFor(player);
                 double agentExposure = (agent.PlayerAdvocacy - 50) * 0.08;
-                double score = recruitmentFit + desire.InterestScore * 0.12 +
+                double score = recruitmentFit + performanceFit + desire.InterestScore * 0.12 +
                     releaseApprovalBonus + agentExposure;
                 if (score >= 10.0) candidates.Add(Tuple.Create(buyer, score));
             }
@@ -190,6 +193,62 @@ namespace Tactiqon.Application.Transfers
                 ageFit * 12.0 + depthFit * 8.0 + ambitionFit - loyaltyPenalty +
                 professionalismFit + adaptabilityFit;
         }
+
+        /// <summary>
+        /// Scores a player's proven performance for AI recruitment. Career output is
+        /// interpreted by position, while recent form can influence every role.
+        /// The bounded result is deliberately secondary to squad need and ability.
+        /// </summary>
+        public static double CalculateAiPerformanceFit(Player player)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            PlayerCareerHistory history = player.CareerHistory;
+            double score = 0.0;
+            if (history.MatchesPlayed >= 10)
+                score += ClampPerformance((double)(history.AverageRating - 7m) * 2.0, -4.0, 4.0);
+            if (history.RecentFormMatchCount >= 3)
+                score += ClampPerformance((double)(history.RecentFormRating - 7m) * 1.5, -4.0, 4.0);
+
+            if (history.MatchesPlayed >= 5)
+            {
+                double appearances = history.MatchesPlayed;
+                string position = (player.PrimaryPosition ?? string.Empty)
+                    .Replace(" ", string.Empty).Replace("_", string.Empty)
+                    .Replace("-", string.Empty).ToLowerInvariant();
+                if (position.Contains("goalkeeper") || position == "gk")
+                {
+                    double savesPerAppearance = history.Saves / appearances;
+                    double cleanSheetRate = history.CleanSheets / appearances;
+                    score += ClampPerformance((savesPerAppearance - 2.0) * 0.7, -2.0, 2.0);
+                    score += ClampPerformance((cleanSheetRate - 0.25) * 6.0, -1.5, 1.5);
+                }
+                else if (position.Contains("striker") || position.Contains("forward") ||
+                    position.Contains("winger"))
+                {
+                    double contributionsPerAppearance =
+                        (history.Goals + history.Assists) / appearances;
+                    score += ClampPerformance((contributionsPerAppearance - 0.25) * 6.0,
+                        -2.0, 3.0);
+                }
+                else if (position.Contains("midfielder"))
+                {
+                    double keyPassesPerAppearance = history.KeyPasses / appearances;
+                    score += ClampPerformance((keyPassesPerAppearance - 0.35) * 4.0,
+                        -2.0, 3.0);
+                }
+                else if (position.Contains("defender") || position.Contains("back"))
+                {
+                    double tacklesPerAppearance = history.Tackles / appearances;
+                    score += ClampPerformance((tacklesPerAppearance - 1.5) * 1.2,
+                        -2.0, 2.5);
+                }
+            }
+
+            return ClampPerformance(score, -8.0, 8.0);
+        }
+
+        private static double ClampPerformance(double value, double minimum, double maximum) =>
+            Math.Max(minimum, Math.Min(maximum, value));
 
         private static int StableHash(string value)
         {
