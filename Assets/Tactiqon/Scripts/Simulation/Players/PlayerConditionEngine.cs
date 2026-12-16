@@ -121,8 +121,11 @@ namespace Tactiqon.Simulation.Players
                 daysSinceLastAppearance = (recoveryDate.Value.Date -
                     player.Condition.LastAppearanceDate.Date).Days;
             }
-            int matchRecoveryBonus = daysSinceLastAppearance <= 2 ? 4 :
-                daysSinceLastAppearance == 3 ? 2 :
+            // Two full recovery days between professional fixtures should offset
+            // the fatigue from a standard 90-minute appearance. Keep a smaller
+            // benefit on the third and fourth days so recovery tapers naturally.
+            int matchRecoveryBonus = daysSinceLastAppearance <= 2 ? 6 :
+                daysSinceLastAppearance == 3 ? 3 :
                 daysSinceLastAppearance == 4 ? 1 : 0;
             int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 +
                 fitnessRecoveryBonus + staminaRecoveryBonus + matchRecoveryBonus - ageRecoveryPenalty);
