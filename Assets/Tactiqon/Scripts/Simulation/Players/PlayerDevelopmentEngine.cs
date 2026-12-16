@@ -63,6 +63,7 @@ namespace Tactiqon.Simulation.Players
             // Keep each player's individual subskill strengths while applying the
             // seasonal movement of its parent category.
             after = before.ApplyCategoryChanges(after);
+            after = after.ApplyFocusedSkill(profile.TrainingFocus, before, profile);
             player.ApplySeasonDevelopment(after, trainingQuality, appearances, averageRating,
                 profile.TrainingFocus, minutesPlayed);
             return new PlayerDevelopmentReport(player.Id, age, player.Age, before, after,
