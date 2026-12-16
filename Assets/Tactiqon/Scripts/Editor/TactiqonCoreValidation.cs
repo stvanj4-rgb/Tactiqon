@@ -2501,6 +2501,7 @@ namespace Tactiqon.Editor
 
             Player frequentFixturePlayer = CreateValidationPlayer("frequent_fixture_player", 24);
             DateTime frequentFixtureDate = new DateTime(2026, 9, 1);
+            bool remainedAvailableForEveryFixture = true;
             for (int matchIndex = 0; matchIndex < 18; matchIndex++)
             {
                 if (matchIndex > 0)
@@ -2516,14 +2517,21 @@ namespace Tactiqon.Editor
                     frequentFixtureDate = frequentFixtureDate.AddDays(3);
                 }
 
+                // Availability is assessed immediately before kickoff. The final
+                // appearance must not be required to leave the player at 90+ fitness:
+                // that match itself legitimately consumes fitness.
+                if (frequentFixturePlayer.Condition.Fitness < 90 ||
+                    !frequentFixturePlayer.Condition.IsMatchFit)
+                    remainedAvailableForEveryFixture = false;
+
                 int matchCost = PlayerConditionEngine.CalculateMatchFitnessCost(
                     frequentFixturePlayer, 90, 85);
                 frequentFixturePlayer.Condition.ApplyMatch(frequentFixtureDate, 90, 85,
                     matchCost, false, 0);
             }
-            Require(frequentFixturePlayer.Condition.Fitness >= 90 &&
+            Require(remainedAvailableForEveryFixture &&
                     frequentFixturePlayer.Condition.IsMatchFit,
-                "A fit professional player must remain match-available through 18 full 90-minute appearances spaced three days apart.");
+                "A fit professional player must remain match-available before all 18 full 90-minute appearances spaced three days apart.");
             bool invalidDailyLoadRejected = false;
             try { ClubDailyProcessor.CalculateIndividualTrainingLoad(fitPlayer, 101); }
             catch (ArgumentOutOfRangeException) { invalidDailyLoadRejected = true; }
