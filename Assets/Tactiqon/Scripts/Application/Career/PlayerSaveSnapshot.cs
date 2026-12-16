@@ -138,7 +138,8 @@ namespace Tactiqon.Application.Career
                 history.RestoreSeason(season.SeasonNumber, season.MatchesPlayed,
                     season.MinutesPlayed, season.Goals, season.Assists, season.YellowCards,
                     season.RedCards, season.Saves, season.CleanSheets,
-                    decimal.Parse(season.TotalRating, CultureInfo.InvariantCulture));
+                    decimal.Parse(season.TotalRating, CultureInfo.InvariantCulture),
+                    season.Shots, season.KeyPasses, season.Tackles);
 
             if (MatchRecords != null)
             {
@@ -201,7 +202,7 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Player snapshot contains invalid season rating data.");
                 if (season.MatchesPlayed < 0 || season.MinutesPlayed < 0 || season.Goals < 0 ||
                     season.Assists < 0 || season.YellowCards < 0 || season.RedCards < 0 ||
-                    season.Saves < 0 || season.CleanSheets < 0 ||
+                    season.Saves < 0 || season.Shots < 0 || season.KeyPasses < 0 || season.Tackles < 0 || season.CleanSheets < 0 ||
                     season.CleanSheets > season.MatchesPlayed)
                     throw new FormatException("Player snapshot contains invalid season statistics.");
             }
@@ -563,14 +564,15 @@ namespace Tactiqon.Application.Career
         public sealed class SeasonData
         {
             public int SeasonNumber, MatchesPlayed, MinutesPlayed, Goals, Assists;
-            public int YellowCards, RedCards, Saves, CleanSheets;
+            public int YellowCards, RedCards, Saves, CleanSheets, Shots, KeyPasses, Tackles;
             public string TotalRating;
             public static SeasonData Capture(PlayerSeasonStatistics value) => new SeasonData
             {
                 SeasonNumber = value.SeasonNumber, MatchesPlayed = value.MatchesPlayed,
                 MinutesPlayed = value.MinutesPlayed, Goals = value.Goals, Assists = value.Assists,
                 YellowCards = value.YellowCards, RedCards = value.RedCards, Saves = value.Saves,
-                CleanSheets = value.CleanSheets,
+                CleanSheets = value.CleanSheets, Shots = value.Shots,
+                KeyPasses = value.KeyPasses, Tackles = value.Tackles,
                 TotalRating = value.TotalRating.ToString(CultureInfo.InvariantCulture)
             };
         }
@@ -580,7 +582,7 @@ namespace Tactiqon.Application.Career
         public sealed class MatchData
         {
             public int SeasonNumber, MinutesPlayed, Goals, Assists;
-            public int YellowCards, RedCards, Saves;
+            public int YellowCards, RedCards, Saves, Shots, KeyPasses, Tackles;
             public bool CleanSheet;
             public string Rating;
 
@@ -595,7 +597,8 @@ namespace Tactiqon.Application.Career
                     Assists = contribution.Assists,
                     YellowCards = contribution.YellowCards,
                     RedCards = contribution.RedCards,
-                    Saves = contribution.Saves,
+                    Saves = contribution.Saves, Shots = contribution.Shots,
+                    KeyPasses = contribution.KeyPasses, Tackles = contribution.Tackles,
                     CleanSheet = contribution.CleanSheet,
                     Rating = contribution.Rating.ToString(CultureInfo.InvariantCulture)
                 };
@@ -606,7 +609,7 @@ namespace Tactiqon.Application.Career
                 decimal rating;
                 if (MinutesPlayed < 1 || MinutesPlayed > 130 || Goals < 0 || Assists < 0 ||
                     YellowCards < 0 || YellowCards > 2 || RedCards < 0 || RedCards > 1 ||
-                    Saves < 0 || !decimal.TryParse(Rating, NumberStyles.Number,
+                    Saves < 0 || Shots < 0 || KeyPasses < 0 || Tackles < 0 || !decimal.TryParse(Rating, NumberStyles.Number,
                         CultureInfo.InvariantCulture, out rating) || rating < 1m || rating > 10m)
                     throw new FormatException("Player snapshot contains an invalid match record.");
             }
@@ -616,7 +619,7 @@ namespace Tactiqon.Application.Career
                 Validate();
                 return new PlayerMatchContribution(MinutesPlayed, Goals, Assists,
                     YellowCards, RedCards, CleanSheet,
-                    decimal.Parse(Rating, CultureInfo.InvariantCulture), Saves);
+                    decimal.Parse(Rating, CultureInfo.InvariantCulture), Saves, Shots, KeyPasses, Tackles);
             }
         }
 
