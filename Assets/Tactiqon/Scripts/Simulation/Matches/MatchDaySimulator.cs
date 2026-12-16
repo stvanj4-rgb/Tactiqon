@@ -647,7 +647,7 @@ namespace Tactiqon.Simulation.Matches
             private int _tacticalLoadTotal, _tacticalLoadMinutes;
             public int AverageTacticalLoad => _tacticalLoadMinutes == 0 ? 50 : _tacticalLoadTotal / _tacticalLoadMinutes;
             public double AverageAttack => Active.Count == 0 ? 0 :
-                Active.Average(player => (((_simulationVersion >= 2
+                Active.Average(player => ((_simulationVersion >= 2
                     ? MatchPlayerSkillCalculator.GetAttacking(player.Attributes, RoleFor(player).ToString())
                     : (player.Attributes.Shooting + player.Attributes.Technique + player.Attributes.Pace) / 3.0)
                     + (player.MentalAttributes.Composure - 50) * 0.025
@@ -659,7 +659,7 @@ namespace Tactiqon.Simulation.Matches
                     * (1.0 - FatiguePenalty(player) / 100.0) * GetPlayerMoralePerformanceMultiplier(player.Condition.Morale))
                     * (1.0 + (Lineup.Formation.Forwards - 3) * 0.012) + _staffImpact.AttackBonus;
             public double AverageDefence => Active.Count == 0 ? 0 :
-                Active.Average(player => (((_simulationVersion >= 2
+                Active.Average(player => ((_simulationVersion >= 2
                     ? MatchPlayerSkillCalculator.GetDefending(player.Attributes, RoleFor(player).ToString())
                     : (player.Attributes.Defending + player.Attributes.Physical + player.Attributes.Stamina) / 3.0)
                     + (player.MentalAttributes.Anticipation - 50) * 0.035
