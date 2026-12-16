@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 using Tactiqon.Application.Competitions;
+using Tactiqon.Application.Seasons;
 using Tactiqon.Application.Transfers;
 using Tactiqon.Domain;
 
@@ -17,9 +18,12 @@ namespace Tactiqon.Application.Career
         public FootballWorldSaveSnapshot World;
         public WorldCompetitionSaveSnapshot Competitions;
         public TransferMarketSaveSnapshot Transfers;
+        // Optional in schema v1: older saves have no academy season review.
+        public ClubSeasonReportSaveSnapshot LastClubSeasonReport;
 
         public static CareerSaveEnvelope Capture(CareerState career, GeneratedFootballWorld world,
-            WorldCompetitionManager competitions, DateTime savedAtUtc)
+            WorldCompetitionManager competitions, DateTime savedAtUtc,
+            ClubSeasonReport lastClubSeasonReport = null)
         {
             if (career == null) throw new ArgumentNullException(nameof(career));
             if (world == null) throw new ArgumentNullException(nameof(world));
@@ -34,7 +38,9 @@ namespace Tactiqon.Application.Career
                 Career = CareerSaveMetadata.Capture(career, savedAtUtc),
                 World = FootballWorldSaveSnapshot.Capture(world),
                 Competitions = WorldCompetitionSaveSnapshot.Capture(competitions),
-                Transfers = TransferMarketSaveSnapshot.Capture(TransferMarket.ForWorld(world))
+                Transfers = TransferMarketSaveSnapshot.Capture(TransferMarket.ForWorld(world)),
+                LastClubSeasonReport = lastClubSeasonReport == null
+                    ? null : ClubSeasonReportSaveSnapshot.Capture(lastClubSeasonReport)
             };
             envelope.Validate();
             return envelope;
@@ -71,6 +77,9 @@ namespace Tactiqon.Application.Career
             World.Validate();
             Competitions.Validate();
             Transfers.Validate(World);
+            LastClubSeasonReport?.Validate();
+            if (LastClubSeasonReport != null && LastClubSeasonReport.ClubId != Career.ActiveClubId)
+                throw new FormatException("Saved club season report does not belong to the active career club.");
             if (Career.SeasonNumber != Competitions.SeasonNumber)
                 throw new FormatException("Career metadata and competition snapshot use different seasons.");
             if (!World.Clubs.Any(club => club.Id == Career.ActiveClubId))
@@ -99,6 +108,12 @@ namespace Tactiqon.Application.Career
         {
             Validate();
             return Competitions.Restore(restoredWorld);
+        }
+
+        public ClubSeasonReport RestoreLastClubSeasonReport()
+        {
+            Validate();
+            return LastClubSeasonReport?.Restore();
         }
 
         public TransferMarket RestoreTransferMarket(GeneratedFootballWorld restoredWorld)
