@@ -12,7 +12,7 @@ namespace Tactiqon.Presentation.UI
 {
     internal enum TactiqonScreen
     {
-        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Staff, Finances, Competitions, Statistics, Club, Settings, Departments
+        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Staff, Finances, Competitions, Statistics, Club, Press, Settings, Departments
     }
 
     internal static class TactiqonUiScreenBuilder
@@ -36,6 +36,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildStatistics(page, data, navigate); break;
                 case TactiqonScreen.Club: BuildClub(page, data, navigate); break;
+                case TactiqonScreen.Press: BuildPress(page, data, navigate); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
                 case TactiqonScreen.Departments: BuildDepartments(page, navigate); break;
             }
@@ -2008,6 +2009,88 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        private static void BuildPress(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Média a tiskové konference", 25));
+            page.Add(TactiqonUiTheme.MutedLabel("Komunikuj za klub. Tvoje veřejná vyjádření ovlivňují důvěru vedení, morálku týmu a vztah s médii."));
+
+            var standing = Card(true);
+            standing.Add(TactiqonUiTheme.Heading("Vztahy s médii", 18));
+            standing.Add(Metric(data.MediaReputation.ToString() + " / 100", "Mediální reputace"));
+            standing.Add(TactiqonUiTheme.MutedLabel(data.CanHoldPressConference
+                ? "Můžeš uspořádat tiskovou konferenci."
+                : "Další tiskovou konferenci můžeš uspořádat po uplynutí sedmi kariérních dní."));
+            page.Add(standing);
+
+            var actions = Card();
+            actions.Add(TactiqonUiTheme.Heading("Vyber přístup k médiím", 17));
+            AddPressAction(actions, data, navigate, "Podpořit hráče",
+                "Veřejně se postav za tým. Výrazně posílíš morálku a důvěru vedení.",
+                PressConferenceApproach.BackTheSquad);
+            AddPressAction(actions, data, navigate, "Vyžadovat reakci",
+                "Nastav vyšší nároky. Důvěra vedení mírně vzroste, ale morálka může klesnout.",
+                PressConferenceApproach.DemandReaction);
+            AddPressAction(actions, data, navigate, "Ocenit fanoušky",
+                "Poděkuj fanouškům a posil vztahy s médii i kabinou.",
+                PressConferenceApproach.PraiseSupporters);
+            AddPressAction(actions, data, navigate, "Snížit tlak",
+                "Sejmi část očekávání z týmu a ukaž vedení klidný přístup.",
+                PressConferenceApproach.ReducePressure);
+            page.Add(actions);
+
+            var history = Card();
+            history.Add(TactiqonUiTheme.Heading("Historie tiskových konferencí", 17));
+            if (data.PressConferenceHistory.Count == 0)
+                history.Add(TactiqonUiTheme.MutedLabel("Zatím jsi za klub nevystoupil před médii."));
+            else
+                foreach (PressConferenceRecord record in data.PressConferenceHistory)
+                {
+                    history.Add(TactiqonUiTheme.Heading(record.Date.ToString("d.M.yyyy") + " • " +
+                        PressApproachName(record.Approach), 14));
+                    history.Add(TactiqonUiTheme.MutedLabel("Mediální reputace " +
+                        Signed(record.ReputationAfter - record.ReputationBefore) +
+                        " • morálka " + Signed(record.TeamMoraleAfter - record.TeamMoraleBefore) +
+                        " • důvěra vedení " + Signed(record.ManagementTrustAfter - record.ManagementTrustBefore)));
+                }
+            page.Add(history);
+            page.Add(TactiqonUiTheme.ActionButton("Zpět do oddělení", () => navigate(TactiqonScreen.Departments)));
+        }
+
+        private static void AddPressAction(VisualElement parent, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate, string title, string description,
+            PressConferenceApproach approach)
+        {
+            var row = TactiqonUiTheme.Row();
+            row.style.alignItems = Align.Center;
+            var details = new VisualElement();
+            details.style.flexGrow = 1;
+            details.Add(TactiqonUiTheme.Heading(title, 14));
+            details.Add(TactiqonUiTheme.MutedLabel(description));
+            row.Add(details);
+            var button = TactiqonUiTheme.ActionButton("Vystoupit", () =>
+            {
+                if (data.HoldPressConference(approach)) navigate(TactiqonScreen.Press);
+            });
+            button.SetEnabled(data.CanHoldPressConference);
+            row.Add(button);
+            parent.Add(row);
+        }
+
+        private static string PressApproachName(PressConferenceApproach approach)
+        {
+            switch (approach)
+            {
+                case PressConferenceApproach.BackTheSquad: return "Podpora hráčů";
+                case PressConferenceApproach.DemandReaction: return "Požadavek na reakci";
+                case PressConferenceApproach.PraiseSupporters: return "Poděkování fanouškům";
+                case PressConferenceApproach.ReducePressure: return "Snížení tlaku";
+                default: return approach.ToString();
+            }
+        }
+
+        private static string Signed(int value) => value > 0 ? "+" + value : value.ToString();
+
         private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 25));
@@ -2017,6 +2100,7 @@ namespace Tactiqon.Presentation.UI
             club.Add(TactiqonUiTheme.Heading("Klub a zázemí", 17));
             AddShortcut(club, "Přehled klubu", () => navigate(TactiqonScreen.Club));
             AddShortcut(club, "Finance", () => navigate(TactiqonScreen.Finances));
+            AddShortcut(club, "Média a tiskové konference", () => navigate(TactiqonScreen.Press));
             page.Add(club);
 
             var squad = Card();
