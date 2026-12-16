@@ -223,9 +223,14 @@ namespace Tactiqon.Presentation.UI
             get
             {
                 IReadOnlyList<LeagueTableEntry> standings = _leagueSeason.Table.Standings;
-                if (standings.All(entry => entry.Played == 0)) return 0;
-                int index = standings.ToList().FindIndex(entry => entry.ClubId == _club.Id);
-                return index < 0 ? 0 : index + 1;
+                bool hasPlayedMatches = false;
+                for (int i = 0; i < standings.Count; i++)
+                {
+                    if (standings[i].Played > 0) hasPlayedMatches = true;
+                    if (standings[i].ClubId == _club.Id)
+                        return hasPlayedMatches ? i + 1 : 0;
+                }
+                return 0;
             }
         }
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
