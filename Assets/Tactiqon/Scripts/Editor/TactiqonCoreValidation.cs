@@ -40,6 +40,7 @@ namespace Tactiqon.Editor
                 ValidateLeagueTablePoints();
                 ValidateSeasonSimulationAndTable();
                 ValidatePlayerCareerStatistics();
+                ValidateRecentPlayerForm();
                 ValidatePlayerCareerLeaderboards();
                 ValidatePlayerSaveSnapshot();
                 ValidateFootballWorldSaveSnapshot();
@@ -872,6 +873,34 @@ namespace Tactiqon.Editor
                     profilePlayer.PlayingStyle == repeatedProfilePlayer.PlayingStyle,
                 "Player mental and behavioural identity must remain deterministic for stable saves and world generation.");
         }
+
+        private static void ValidateRecentPlayerForm()
+        {
+            var history = new PlayerCareerHistory();
+            Require(history.RecentFormMatchCount == 0 && history.RecentFormRating == 0m,
+                "A player without appearances must have no fabricated recent form.");
+            history.RecordMatch(1, new PlayerMatchContribution(90, 0, 0, 0, 0, false, 5.0m));
+            history.RecordMatch(1, new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.0m));
+            history.RecordMatch(1, new PlayerMatchContribution(90, 1, 0, 0, 0, false, 7.0m));
+            history.RecordMatch(1, new PlayerMatchContribution(90, 0, 1, 0, 0, false, 8.0m));
+            history.RecordMatch(1, new PlayerMatchContribution(90, 1, 1, 0, 0, false, 9.0m));
+            decimal expectedWeighted = (5.0m * 1 + 6.0m * 2 + 7.0m * 3 +
+                8.0m * 4 + 9.0m * 5) / 15m;
+            Require(history.RecentFormMatchCount == 5 &&
+                    history.RecentFormRating == decimal.Round(expectedWeighted, 2,
+                        MidpointRounding.AwayFromZero),
+                "Recent form must use the last five actual appearances and weight newer ratings more heavily.");
+            history.RecordMatch(1, new PlayerMatchContribution(90, 0, 0, 0, 0, false, 4.0m));
+            Require(history.RecentFormMatchCount == 5 &&
+                    history.RecentFormRating < decimal.Round(expectedWeighted, 2,
+                        MidpointRounding.AwayFromZero),
+                "A new poor performance must replace the oldest rating in the five-match form window.");
+            var noAppearance = new PlayerCareerHistory();
+            noAppearance.RecordMatch(1, new PlayerMatchContribution(0, 0, 0, 0, 0, false, 6.0m));
+            Require(noAppearance.RecentFormMatchCount == 0,
+                "Unused substitutes must not affect a player's recent form.");
+        }
+
 
         private static void ValidatePlayerCareerLeaderboards()
         {
