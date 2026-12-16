@@ -2166,7 +2166,7 @@ namespace Tactiqon.Presentation.UI
         {
             var item = new VisualElement();
             item.style.flexGrow = 1;
-            item.style.minWidth = 82;
+            TactiqonUiTheme.StyleMetric(item);
             var number = TactiqonUiTheme.Heading(value, 17);
             number.style.color = TactiqonUiTheme.Orange;
             item.Add(number);
@@ -2183,7 +2183,7 @@ namespace Tactiqon.Presentation.UI
             name.style.flexGrow = 1;
             name.style.color = TactiqonUiTheme.Text;
             var score = new Label(value.ToString());
-            score.style.color = TactiqonUiTheme.Orange;
+            score.style.color = TactiqonUiTheme.RatingColor(value);
             score.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
             heading.Add(name);
             heading.Add(score);
@@ -2234,8 +2234,12 @@ namespace Tactiqon.Presentation.UI
             left.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
             row.Add(left);
             var right = new VisualElement();
-            right.Add(TactiqonUiTheme.Heading(Overall(player).ToString() + " OVR", 15));
-            right.Add(TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %"));
+            var overall = TactiqonUiTheme.Heading(Overall(player).ToString() + " OVR", 16);
+            overall.style.color = TactiqonUiTheme.RatingColor(Overall(player));
+            right.Add(overall);
+            var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
+            condition.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
+            right.Add(condition);
             row.Add(right);
             parent.Add(row);
         }
