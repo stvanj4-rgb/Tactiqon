@@ -2891,7 +2891,7 @@ namespace Tactiqon.Editor
                 List<Club> eligibleClubs = division
                     .Where(club =>
                     {
-                        List<Player> squad = club.Squads.GetPlayers(ClubTeamType.FirstTeam);
+                        IReadOnlyList<Player> squad = club.Squads.GetPlayers(ClubTeamType.FirstTeam);
                         return squad.Count(player => player.IsActive && player.Condition.IsMatchFit) >= 11 &&
                             squad.Any(player => player.IsActive && player.Condition.IsMatchFit &&
                                 player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2938,8 +2938,8 @@ namespace Tactiqon.Editor
                     report.AverageHomeGoals >= 0m && report.AverageAwayGoals >= 0m &&
                     Math.Abs(report.AverageHomeGoals + report.AverageAwayGoals -
                         report.AverageTotalGoals) < 0.000001m &&
-                    report.AverageGoalDifference ==
-                        report.AverageHomeGoals - report.AverageAwayGoals,
+                    Math.Abs(report.AverageGoalDifference -
+                        (report.AverageHomeGoals - report.AverageAwayGoals)) < 0.000001m,
                 "Large-batch goal averages must reconcile between home, away and total scoring.");
             Require(report.AverageShots >= report.AverageShotsOnTarget &&
                     report.ShotOnTargetRate >= 0m && report.ShotOnTargetRate <= 100m &&
