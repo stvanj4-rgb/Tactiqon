@@ -114,7 +114,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add transfer add-ons triggered by 20 actual post-transfer appearances, with fixed transfer-date baseline, buyer affordability checks, automatic seller/buyer ledger settlement, career UI offer entry and save/load persistence.
 - [x] Settle negotiated sell-on percentages automatically on the player's next permanent transfer, pay the previous selling club from the new buyer's budget, expose the clause in the offer UI and preserve the clause in player transfer history.
 - [x] Preflight both clubs' financial ledgers before permanent transfer or contingent-payment settlement, preventing one-sided charges if the receiving ledger would overflow or reject the transaction.
-- [ ] Build Unity stadium, supporters, sponsor and commercial dashboard screens.
+- [x] Build a career-connected Unity commercial dashboard for stadium expansion/maintenance, ticket pricing, supporter sentiment, sponsorship agreements and matchday income; actions autosave and use the active career date.
 
 
 ## Phase 9 — Authoritative live match engine
