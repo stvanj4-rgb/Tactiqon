@@ -2892,6 +2892,33 @@ namespace Tactiqon.Editor
             Require(invalidMatchImportanceRejected,
                 "Squad recommendation must reject match importance outside the 0-100 range.");
 
+            Player promisingYouth = Enumerable.Range(0, 500)
+                .Select(index => CreateValidationPlayer("selection_youth_" + index, 18))
+                .OrderByDescending(player =>
+                    player.PotentialOverallRating - player.OverallRating)
+                .First();
+            int youthPotentialGap =
+                promisingYouth.PotentialOverallRating - promisingYouth.OverallRating;
+            int youthDevelopmentBonus =
+                MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(promisingYouth, 0);
+            int decisiveYouthBonus =
+                MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(promisingYouth, 100);
+            Require(youthPotentialGap >= 15 && youthDevelopmentBonus == 3 &&
+                    decisiveYouthBonus == 0,
+                "Routine squad selection must give a modest development opportunity to a high-potential, lightly-used young player, but remove that bonus in decisive fixtures.");
+
+            Player experiencedYouth = CreateValidationPlayer(promisingYouth.Id, 18);
+            for (int appearance = 0; appearance < 6; appearance++)
+                experiencedYouth.CareerHistory.RecordMatch(1,
+                    new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.0m));
+            Require(MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(
+                        experiencedYouth, 0) == youthDevelopmentBonus - 1,
+                "A promising young player who has already received regular match experience must receive a smaller development-opportunity tie-breaker.");
+
+            Player olderProspect = CreateValidationPlayer("selection_older_prospect", 23);
+            Require(MatchSquadAnalyzer.GetDevelopmentOpportunityBonus(olderProspect, 0) == 0,
+                "The youth-development selection bonus must not apply beyond age 22.");
+
             var importanceLeague = new LeagueSeason("importance_context_validation",
                 new[] { "importance_a", "importance_b", "importance_c", "importance_d",
                     "importance_e", "importance_f", "importance_g", "importance_h" });
