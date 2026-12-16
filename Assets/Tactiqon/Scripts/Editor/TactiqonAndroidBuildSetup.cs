@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -16,6 +17,11 @@ namespace Tactiqon.Editor
 
         [MenuItem("Tactiqon/Validate Build Configuration")]
         private static void ValidateBuildConfiguration()
+        {
+            ValidateBuildConfigurationInternal();
+        }
+
+        private static bool ValidateBuildConfigurationInternal()
         {
             bool valid = true;
             EditorBuildSettingsScene bootScene = EditorBuildSettings.scenes
@@ -42,6 +48,7 @@ namespace Tactiqon.Editor
 
             if (valid)
                 Debug.Log("[Tactiqon] Build configuration check passed: boot scene, runtime UI theme and Input System package are present. Android SDK/NDK/JDK still need to be installed in Unity Hub.");
+            return valid;
         }
 
         [MenuItem("Tactiqon/Prepare Android Build Settings")]
@@ -68,6 +75,11 @@ namespace Tactiqon.Editor
         private static void BuildAndroidDevelopmentApk()
         {
             PrepareAndroidBuildSettings();
+            if (!ValidateBuildConfigurationInternal())
+            {
+                Debug.LogError("[Tactiqon] APK build stopped because the project build configuration is incomplete.");
+                return;
+            }
 
             string projectRoot = Directory.GetParent(Application.dataPath)?.FullName ?? Application.dataPath;
             string outputPath = EditorUtility.SaveFilePanel(
@@ -122,8 +134,17 @@ namespace Tactiqon.Editor
         private static void EnsureBootSceneIncluded()
         {
             EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0];
-            if (scenes.Any(scene => scene != null && scene.path == BootScenePath))
+            int existingIndex = Array.FindIndex(scenes,
+                scene => scene != null && scene.path == BootScenePath);
+            if (existingIndex >= 0)
+            {
+                if (!scenes[existingIndex].enabled)
+                {
+                    scenes[existingIndex].enabled = true;
+                    EditorBuildSettings.scenes = scenes;
+                }
                 return;
+            }
 
             var updated = scenes.ToList();
             updated.Insert(0, new EditorBuildSettingsScene(BootScenePath, true));
