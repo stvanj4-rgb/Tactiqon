@@ -52,6 +52,16 @@ namespace Tactiqon.Application.Career
             return snapshot;
         }
 
+        // Unity JsonUtility may materialize an empty object for an absent optional
+        // reference field. Treat only a completely uninitialized DTO as "no report".
+        public bool IsUninitialized() =>
+            string.IsNullOrWhiteSpace(ClubId) && PlayersDeveloped == 0 &&
+            PlayersPromoted == 0 && PlayersReleased == 0 &&
+            (RetiredPlayers == null || RetiredPlayers.Length == 0) &&
+            (ReleasedPlayers == null || ReleasedPlayers.Length == 0) &&
+            (NewAcademyPlayers == null || NewAcademyPlayers.Length == 0) &&
+            (PlayerExpectations == null || PlayerExpectations.Length == 0);
+
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(ClubId) || PlayersDeveloped < 0 ||
