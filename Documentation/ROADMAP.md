@@ -58,6 +58,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Add historical player statistics, career leaderboards and club season records.
 - [x] Connect world-wide lifetime player leaderboards to profiles with season-by-season statistics and permanent transfer history.
 - [x] Expand player profiles with mental skills, personality, on-pitch tendencies and position-aware estimated OVR potential.
+- [x] Split the seven core football categories into 30 individual subskills, generate deterministic player-specific strengths, use position-weighted subskills for OVR, display them in player profiles and preserve them in backward-compatible career saves.
 - [x] Add two independent B-team divisions per country with dynamic capacity and promotion/relegation.
 - [x] Add complete 35-week orchestration for senior leagues, academies, B-team leagues, domestic cups and Champions League.
 - [x] Validate season closure prerequisites and promotion/relegation before mutating league membership.
