@@ -915,7 +915,7 @@ namespace Tactiqon.Presentation.UI
                 match.Add(TactiqonUiTheme.MutedLabel("Odehráno zápasů v tomto světovém kole: " +
                     data.LastMatchdayMatchCount));
 
-                if (data.LivePitchFrame != null)
+                if (data.LivePitchFrame != null && data.MatchPitchTexture != null)
                 {
                     var pitchCard = Card(true);
                     pitchCard.Add(TactiqonUiTheme.MutedLabel("ŽIVÝ ANIMOVANÝ PŘENOS • 2D HŘIŠTĚ"));
