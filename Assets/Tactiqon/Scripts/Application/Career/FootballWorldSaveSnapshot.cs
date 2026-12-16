@@ -681,6 +681,9 @@ namespace Tactiqon.Application.Career
                 public int EstimatedAbilityMin, EstimatedAbilityMax;
                 public int EstimatedDevelopmentMin, EstimatedDevelopmentMax;
                 public int ScoutQuality, AnalystQuality, ScoutObservedAbility, ScoutObservedPotential;
+                public int CareerAppearances, CareerGoals, CareerAssists, CareerShots;
+                public int CareerKeyPasses, CareerTackles, RecentFormMatchCount;
+                public decimal CareerAverageRating, RecentFormRating;
 
                 public static ScoutingReportData Capture(ScoutingReport report) => new ScoutingReportData
                 {
@@ -694,7 +697,16 @@ namespace Tactiqon.Application.Career
                     EstimatedDevelopmentMax = report.EstimatedDevelopmentMax,
                     ScoutQuality = report.ScoutQuality, AnalystQuality = report.AnalystQuality,
                     ScoutObservedAbility = report.ScoutObservedAbility,
-                    ScoutObservedPotential = report.ScoutObservedPotential
+                    ScoutObservedPotential = report.ScoutObservedPotential,
+                    CareerAppearances = report.CareerAppearances,
+                    CareerGoals = report.CareerGoals,
+                    CareerAssists = report.CareerAssists,
+                    CareerShots = report.CareerShots,
+                    CareerKeyPasses = report.CareerKeyPasses,
+                    CareerTackles = report.CareerTackles,
+                    CareerAverageRating = report.CareerAverageRating,
+                    RecentFormRating = report.RecentFormRating,
+                    RecentFormMatchCount = report.RecentFormMatchCount
                 };
 
                 public void Validate(HashSet<string> knownPlayerIds)
@@ -712,7 +724,13 @@ namespace Tactiqon.Application.Career
                         ScoutQuality < 1 || ScoutQuality > 100 || AnalystQuality < 0 ||
                         AnalystQuality > 100 || ScoutObservedAbility < 1 ||
                         ScoutObservedAbility > 100 || ScoutObservedPotential < 1 ||
-                        ScoutObservedPotential > 100)
+                        ScoutObservedPotential > 100 ||
+                        CareerAppearances < 0 || CareerGoals < 0 || CareerAssists < 0 ||
+                        CareerShots < 0 || CareerKeyPasses < 0 || CareerTackles < 0 ||
+                        CareerAverageRating < 0m || CareerAverageRating > 10m ||
+                        RecentFormRating < 0m || RecentFormRating > 10m ||
+                        RecentFormMatchCount < 0 || RecentFormMatchCount > 5 ||
+                        (CareerAppearances == 0 && CareerAverageRating != 0m))
                         throw new FormatException("Saved scouting report data is invalid.");
 
                     // Scout and analyst identifiers/qualities are historical report data.
@@ -726,7 +744,9 @@ namespace Tactiqon.Application.Career
                     return new ScoutingReport(PlayerId, PlayerName, Position, date,
                         EstimatedAbilityMin, EstimatedAbilityMax, EstimatedDevelopmentMin,
                         EstimatedDevelopmentMax, ScoutId, ScoutQuality, AnalystQuality,
-                        ScoutObservedAbility, ScoutObservedPotential);
+                        ScoutObservedAbility, ScoutObservedPotential, CareerAppearances,
+                        CareerGoals, CareerAssists, CareerShots, CareerKeyPasses, CareerTackles,
+                        CareerAverageRating, RecentFormRating, RecentFormMatchCount);
                 }
             }
 
