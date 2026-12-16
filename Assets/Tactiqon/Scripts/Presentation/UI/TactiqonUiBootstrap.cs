@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -24,6 +25,7 @@ namespace Tactiqon.Presentation.UI
         private VisualElement _pageHost;
         private VisualElement _root;
         private VisualElement _navigation;
+        private readonly Dictionary<TactiqonScreen, Button> _navigationButtons = new Dictionary<TactiqonScreen, Button>();
         private GeneratedFootballWorld _world;
         private Button _saveButton;
         private Label _seasonLabel;
@@ -389,12 +391,46 @@ namespace Tactiqon.Presentation.UI
             button.style.borderBottomWidth = 0;
             button.style.borderLeftWidth = 0;
             button.style.borderRightWidth = 0;
+            _navigationButtons[screen] = button;
             parent.Add(button);
+        }
+
+        private void UpdateNavigationState(TactiqonScreen screen)
+        {
+            TactiqonScreen selected = screen;
+            switch (screen)
+            {
+                case TactiqonScreen.PlayerDetail:
+                case TactiqonScreen.Tactics:
+                case TactiqonScreen.Academy:
+                case TactiqonScreen.Staff:
+                    selected = TactiqonScreen.Squad;
+                    break;
+                case TactiqonScreen.Scouting:
+                case TactiqonScreen.Finances:
+                case TactiqonScreen.Competitions:
+                case TactiqonScreen.Statistics:
+                case TactiqonScreen.Club:
+                case TactiqonScreen.Press:
+                case TactiqonScreen.Settings:
+                case TactiqonScreen.Departments:
+                    selected = TactiqonScreen.Departments;
+                    break;
+            }
+
+            foreach (KeyValuePair<TactiqonScreen, Button> item in _navigationButtons)
+            {
+                bool active = item.Key == selected;
+                item.Value.style.backgroundColor = active ? TactiqonUiTheme.Orange : TactiqonUiTheme.SurfaceRaised;
+                item.Value.style.color = TactiqonUiTheme.Text;
+                item.Value.style.opacity = active ? 1f : 0.82f;
+            }
         }
 
         private void ShowScreen(TactiqonScreen screen)
         {
             _currentScreen = screen;
+            UpdateNavigationState(screen);
             if (_seasonLabel != null)
                 _seasonLabel.text = _dataSource.SeasonLabel;
 
