@@ -30,7 +30,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Complete a coordinated season transition: player development, ageing, retirement, promotion/relegation, next-season schedules and career date.
 - [x] Save and resume the full career, including competition state, transfer activity and an in-progress live match.
 - [x] Autosave after calendar actions, club management/transfer/academy actions, live tactical decisions, half-time and managed match full-time.
-- [x] Confirm the core career/world flow with local Unity Core Validation (user-confirmed pass, 2026-12-15).
+- [x] Confirm the core career/world flow with local Unity Core Validation (user-confirmed pass, 2026-12-16).
 - [ ] Complete the end-to-end Android playtest, including career creation, match control, save/resume and season progression.
 
 ## Phase 3 — Match simulation
@@ -47,6 +47,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
+- [x] Run and record the first user-confirmed 170-fixture balance sample (2026-12-16): 1.67 average total goals, 0.82 home / 0.85 away, 33.5% / 31.2% / 35.3% H/D/A, 27.6% both-teams-scoring, 0.0% 5+ goals, 14.8 shots, 43.9% shots on target and 70.2% pass accuracy; treat scoring frequency as a calibration signal, not a validation failure.
 - [x] Expand balance reporting with home/away scoring, goal difference, both-teams-scoring, scoreless and high-scoring rates, shot accuracy and passing efficiency.
 - [x] Test simulation independently of graphics.
 
