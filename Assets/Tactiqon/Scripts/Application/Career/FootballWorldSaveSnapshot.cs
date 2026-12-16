@@ -536,6 +536,7 @@ namespace Tactiqon.Application.Career
             public string Date;
             public int Approach, ReputationBefore, ReputationAfter;
             public int TeamMoraleBefore, TeamMoraleAfter;
+            public int SupporterMoodBefore, SupporterMoodAfter;
             public int ManagementTrustBefore, ManagementTrustAfter;
 
             public static PressConferenceData Capture(PressConferenceRecord record) =>
@@ -548,7 +549,9 @@ namespace Tactiqon.Application.Career
                     TeamMoraleBefore = record.TeamMoraleBefore,
                     TeamMoraleAfter = record.TeamMoraleAfter,
                     ManagementTrustBefore = record.ManagementTrustBefore,
-                    ManagementTrustAfter = record.ManagementTrustAfter
+                    ManagementTrustAfter = record.ManagementTrustAfter,
+                    SupporterMoodBefore = record.SupporterMoodBefore,
+                    SupporterMoodAfter = record.SupporterMoodAfter
                 };
 
             public PressConferenceRecord Restore()
@@ -559,7 +562,8 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Saved press-conference date is invalid.");
                 return new PressConferenceRecord(date, (PressConferenceApproach)Approach,
                     ReputationBefore, ReputationAfter, TeamMoraleBefore, TeamMoraleAfter,
-                    ManagementTrustBefore, ManagementTrustAfter);
+                    ManagementTrustBefore, ManagementTrustAfter,
+                    SupporterMoodBefore, SupporterMoodAfter);
             }
         }
 
