@@ -1068,6 +1068,33 @@ namespace Tactiqon.Editor
             Require(topRated.Player.Id == "leaderboard_goalkeeper" && topRated.Player.CareerHistory.MatchesPlayed == 2,
                 "Average-rating leaderboards must enforce their minimum appearance sample.");
 
+            Player creator = new Player("leaderboard_creator", "Validation Creator", 25, "CentralMidfielder",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            Player defender = new Player("leaderboard_defender", "Validation Defender", 27, "CentreBack",
+                new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+            scorer.CareerHistory.RecordMatch(3,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 7.1m, 0, 8, 1, 0));
+            creator.CareerHistory.RecordMatch(3,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 8.2m, 0, 2, 12, 1));
+            defender.CareerHistory.RecordMatch(3,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 8.0m, 0, 0, 2, 14));
+            goalkeeper.CareerHistory.RecordMatch(3,
+                new PlayerMatchContribution(90, 0, 0, 0, 0, false, 6.8m, 0, 0, 0, 30));
+
+            PlayerCareerRankingEntry topShots = PlayerCareerLeaderboard.GetTopShots(
+                new[] { scorer, creator, defender, goalkeeper }, 1).Single();
+            PlayerCareerRankingEntry topCreator = PlayerCareerLeaderboard.GetTopKeyPasses(
+                new[] { scorer, creator, defender, goalkeeper }, 1).Single();
+            PlayerCareerRankingEntry topDefender = PlayerCareerLeaderboard.GetTopTackles(
+                new[] { scorer, creator, defender, goalkeeper }, 1).Single();
+            Require(topShots.Player.Id == "leaderboard_scorer" && topShots.Value == 8,
+                "Career shot rankings must aggregate total shots across seasons.");
+            Require(topCreator.Player.Id == "leaderboard_creator" && topCreator.Value == 12,
+                "Career chance-creation rankings must rank players by lifetime key passes.");
+            Require(topDefender.Player.Id == "leaderboard_defender" && topDefender.Value == 14,
+                "Defensive tackle rankings must exclude goalkeepers and rank outfield players by lifetime tackles.");
+
+
             bool invalidLimitRejected = false;
             try { PlayerCareerLeaderboard.GetTopScorers(new[] { scorer }, 0); }
             catch (ArgumentOutOfRangeException) { invalidLimitRejected = true; }
