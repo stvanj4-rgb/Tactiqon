@@ -232,7 +232,8 @@ namespace Tactiqon.Presentation.UI
                 _competitions = envelope.RestoreCompetitions(_world);
                 envelope.RestoreTransferMarket(_world);
                 var careerDataSource = new TactiqonCareerUiDataSource(
-                    _world, _career.ActiveClubId, _competitions, _career);
+                    _world, _career.ActiveClubId, _competitions, _career,
+                    envelope.RestoreLastClubSeasonReport());
                 AttachCareerDataSource(careerDataSource);
                 _dataSource.AttachMatchPitchPresentation(_matchPitchDriver, _matchPitchTexture);
                 _navigation.style.display = DisplayStyle.Flex;
@@ -265,7 +266,8 @@ namespace Tactiqon.Presentation.UI
                 return;
             try
             {
-                _saveStore.SaveFull(_career, _world, _competitions, AutosaveSlot, DateTime.UtcNow);
+                _saveStore.SaveFull(_career, _world, _competitions, AutosaveSlot, DateTime.UtcNow,
+                    (_dataSource as TactiqonCareerUiDataSource)?.LastClubSeasonReport);
                 Debug.Log("[Tactiqon] Career autosaved.");
             }
             catch (Exception exception)
