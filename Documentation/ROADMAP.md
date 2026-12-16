@@ -8,8 +8,8 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Create a private GitHub repository.
 - [x] Add Unity repository hygiene and initial documentation.
 - [ ] Open the project in the selected Unity editor and validate import (local confirmation still needed).
-- [ ] Confirm Android build tooling on the development machine.
-- [ ] Establish a repeatable local build process.
+- [ ] Confirm Android Build Support, SDK, NDK and OpenJDK on the development machine.
+- [x] Add a minimal Tactiqon boot scene, register it in EditorBuildSettings, and provide editor commands for build-configuration checks, Android player setup and development APK generation; a successful local APK build is still pending.
 
 ## Phase 1 — Core domain and career
 - [x] Add initial player, club and league-table domain models.
