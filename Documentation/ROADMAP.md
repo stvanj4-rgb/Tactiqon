@@ -131,7 +131,9 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
 - [x] Run a large seeded balance batch as part of Core Validation and emit its measured outcome distribution.
 - [x] Expand match-balance validation to three independently generated world seeds (at least 300 fixtures total), report each seed separately and aggregate the distribution.
-- [ ] Review the measured multi-seed distributions and tune only if a repeatable imbalance is present (awaiting the next user-run Core Validation output).
+- [x] Review the measured multi-seed distributions: all three seeds consistently showed low scoring (1.61–1.67 goals per match) despite balanced home/away outcomes.
+- [x] Apply a conservative simulation-v2 calibration to chance creation and on-target conversion while preserving player, goalkeeper and tactical modifiers.
+- [ ] Re-run the three-seed balance batch and confirm scoring/shot-volume calibration with user-run Core Validation.
 - [x] Integrate the live match presentation into the runtime in-game scene and mobile HUD: render-texture pitch, live score/clock, event commentary, timeline, statistics, playback controls and manager decisions.
 
 
