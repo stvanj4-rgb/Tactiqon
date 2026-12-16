@@ -35,7 +35,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
                 case TactiqonScreen.Competitions: BuildCompetitions(page, data); break;
                 case TactiqonScreen.Statistics: BuildStatistics(page, data, navigate); break;
-                case TactiqonScreen.Club: BuildClub(page, data); break;
+                case TactiqonScreen.Club: BuildClub(page, data, navigate); break;
                 case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
                 case TactiqonScreen.Departments: BuildDepartments(page, navigate); break;
             }
@@ -586,7 +586,7 @@ namespace Tactiqon.Presentation.UI
             page.Add(transactions);
         }
 
-        private static void BuildClub(VisualElement page, ITactiqonUiDataSource data)
+        private static void BuildClub(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Klub a komerce", 25));
             page.Add(TactiqonUiTheme.MutedLabel("Správa stadionu, návštěvnosti, fanoušků a obchodních partnerů."));
@@ -602,12 +602,15 @@ namespace Tactiqon.Presentation.UI
             stadium.Add(TactiqonUiTheme.Heading("Rozšíření stadionu", 15));
             var expansionActions = TactiqonUiTheme.Row();
             AddShortcut(expansionActions, "+1 000 míst • " + data.StadiumExpansionCost(1000).ToString("N0") + " €",
-                () => data.ExpandStadium(1000));
+                () => { if (data.ExpandStadium(1000)) navigate(TactiqonScreen.Club); });
             AddShortcut(expansionActions, "+5 000 míst • " + data.StadiumExpansionCost(5000).ToString("N0") + " €",
-                () => data.ExpandStadium(5000));
+                () => { if (data.ExpandStadium(5000)) navigate(TactiqonScreen.Club); });
             stadium.Add(expansionActions);
             var maintenance = TactiqonUiTheme.ActionButton("Provést údržbu • " +
-                data.StadiumMaintenanceCost.ToString("N0") + " €", () => data.MaintainStadium());
+                data.StadiumMaintenanceCost.ToString("N0") + " €", () =>
+                {
+                    if (data.MaintainStadium()) navigate(TactiqonScreen.Club);
+                });
             maintenance.SetEnabled(data.StadiumCondition < 100 && data.ClubBalance >= data.StadiumMaintenanceCost);
             stadium.Add(maintenance);
 
@@ -619,7 +622,10 @@ namespace Tactiqon.Presentation.UI
             stadium.Add(premiumPrice);
             stadium.Add(familyPrice);
             stadium.Add(TactiqonUiTheme.ActionButton("Uložit ceny vstupenek", () =>
-                data.SetTicketPrices(generalPrice.value, premiumPrice.value, familyPrice.value), true));
+                {
+                    if (data.SetTicketPrices(generalPrice.value, premiumPrice.value, familyPrice.value))
+                        navigate(TactiqonScreen.Club);
+                }, true));
             page.Add(stadium);
 
             var supporters = Card();
@@ -645,7 +651,7 @@ namespace Tactiqon.Presentation.UI
                 details.Add(TactiqonUiTheme.Heading(agreement.SponsorName, 14));
                 details.Add(TactiqonUiTheme.MutedLabel(agreement.StartDate.ToString("dd.MM.yyyy") +
                     " – " + agreement.EndDate.ToString("dd.MM.yyyy") +
-                    " • " + (agreement.IsActive(DateTime.Today) ? "aktivní" : "ukončená")));
+                    " • " + (data.IsSponsorshipActive(agreement.Id) ? "aktivní" : "ukončená")));
                 row.Add(details);
                 row.Add(new Label((agreement.AnnualValue / 1000m).ToString("0.#") + " tis. €/rok"));
                 sponsors.Add(row);
