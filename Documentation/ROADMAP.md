@@ -130,8 +130,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Apply individual player instruction changes to the authoritative live simulation and record them in the event timeline.
 - [x] Add reusable multi-match balance aggregation for goals, results, shots and passing accuracy.
 - [x] Run a large seeded balance batch as part of Core Validation and emit its measured outcome distribution.
-- [ ] Review measured distributions and tune the match engine only where the batch exposes a repeatable imbalance.
-- [ ] Integrate the live match presentation into the final in-game scene and mobile HUD, including match controls and commentary.
+- [x] Expand match-balance validation to three independently generated world seeds (at least 300 fixtures total), report each seed separately and aggregate the distribution; tune only after the user reviews repeatable cross-seed evidence.
+- [x] Integrate the live match presentation into the runtime in-game scene and mobile HUD: render-texture pitch, live score/clock, event commentary, timeline, statistics, playback controls and manager decisions.
 
 
 ## Phase 10 — Expanded matchday experience and analytics
@@ -168,10 +168,12 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Add automatic live playback with pause/resume, live score/clock, pitch marker and event timeline updates, and half-time/full-time stops.
 - [x] Refresh live shots, shots on target, possession, passing accuracy and recent momentum throughout automatic playback.
 - [x] Connect the animated camera-driven pitch scene to the live match hub with a render-texture feed and full-pitch, ball-follow and tactical camera modes.
+- [x] Add live event commentary to the mobile match HUD and keep it synchronized with the authoritative event timeline.
+- [x] Add event-specific temporary camera focus and zoom cues without changing authoritative match simulation outcomes.
 - [x] Add event-specific pitch highlights for goals, shots, saves, corners, key passes and tackles.
 - [x] Shape attacking support and defensive compactness from recent attacking events, with a short decay so the pitch returns to its base formation.
 - [x] Validate that live role/focus changes alter the projected tactical player position.
-- [ ] Add advanced match presentation controls and richer event-specific player/goal-area sequences.
+- [x] Add event-aware match presentation: event-specific ball highlights and temporary camera focus/zoom for goals, shots, saves, corners, key passes and tackles, while preserving manual camera modes.
 
 
 ## Phase 12 — Academy competition foundations
