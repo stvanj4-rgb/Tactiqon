@@ -124,8 +124,17 @@ namespace Tactiqon.Simulation.Matches
                 (player.Condition.Fitness * readinessWeight + 500) / 1000;
             int sharpnessContribution =
                 (player.Condition.MatchSharpness * readinessWeight + 1000) / 2000;
+            int formContribution = 0;
+            if (player.RecentFormMatchCount > 0)
+            {
+                // Form is a modest tie-breaker, not a replacement for underlying ability.
+                // The latest five actual appearances matter, with newer ratings weighted more.
+                formContribution = Math.Max(-3, Math.Min(3,
+                    (int)Math.Round((double)(player.RecentFormRating - 6.5m) * 1.5,
+                        MidpointRounding.AwayFromZero)));
+            }
             return player.OverallRating + fitnessContribution +
-                sharpnessContribution + (player.Condition.Morale - 50) / 25;
+                sharpnessContribution + formContribution + (player.Condition.Morale - 50) / 25;
         }
 
         private static void ValidateMatchImportance(int matchImportance)
