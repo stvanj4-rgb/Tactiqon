@@ -26,15 +26,17 @@ The user-confirmed Core Validation passed on 2026-12-16 after the final three-se
 
 ### 1. Startup scene and build configuration
 
-The repository contains no committed `.unity` scene, no `.prefab`, and no `ProjectSettings/EditorBuildSettings.asset`. The UI bootstrap is created through `RuntimeInitializeOnLoadMethod(AfterSceneLoad)`, which is useful for editor/runtime startup, but the project still needs an explicit startup scene included in the player build and a checked build profile.
+The repository now contains `Assets/Tactiqon/Scenes/TactiqonBoot.unity` and `ProjectSettings/EditorBuildSettings.asset`, with the boot scene enabled as the first build scene. The scene intentionally contains only a root object: `TactiqonUiBootstrap` creates the runtime UI after scene load. An Editor helper also validates the scene/theme/Input System and can apply Android player defaults.
 
-**Required action:** create and commit a minimal boot scene and configure it as the first Android build scene. Then open the project in the selected Unity 6.7 editor and confirm import/compilation.
+**Remaining action:** open the project in Unity 6000.7.0f1, confirm the scene imports without errors, run Core Validation and verify the Android build profile/toolchain locally.
 
 ### 2. Android build and device smoke test
 
 No Android build can be confirmed from repository inspection. Android Build Support, SDK/NDK/JDK availability, package identifier, orientation, permissions and device compatibility are machine/editor settings that need local verification.
 
-**Required action:** produce a development APK and test a complete short flow on a real Android device.
+**Available workflow:** use `Tactiqon/Prepare Android Build Settings` or `Tactiqon/Build Android Development APK...` in the Unity Editor. The helper configures a portrait ARM64 IL2CPP APK with application ID `com.tactiqon.game`.
+
+**Remaining action:** install Android Build Support, SDK, NDK and OpenJDK in Unity Hub if needed, build the APK locally, install it and test a complete short flow on a real Android device.
 
 ### 3. Settings screen is still a placeholder
 
@@ -57,11 +59,10 @@ The match hub has a runtime-generated animated 2D pitch, camera modes, event hig
 
 ## Recommended final delivery order
 
-1. Add the boot scene and Android build-scene/profile configuration.
-2. Open with Unity 6000.7.0f1; resolve any import/compiler issues.
-3. Run Core Validation once in that exact local project state.
-4. Build a development APK.
-5. Test: new career → select club → inspect squad → play/manage a match → reach full-time → save → close/reopen → continue career → advance calendar → confirm the next scheduled round and saved state.
+1. Open with Unity 6000.7.0f1; resolve any import/compiler issues.
+2. Run `Tactiqon/Validate Build Configuration` and then `Tactiqon/Run Core Validation`.
+3. Install/confirm Android Build Support and run `Tactiqon/Build Android Development APK...`.
+4. Install the APK and test: new career → select club → inspect squad → play/manage a match → reach full-time → save → close/reopen → continue career → advance calendar → confirm the next scheduled round and saved state.
 6. Only after the above passes, complete settings and final visual polish.
 
 ## Audit limitations
