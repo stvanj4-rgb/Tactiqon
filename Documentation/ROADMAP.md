@@ -42,7 +42,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
 - [x] Expand balance reporting with home/away scoring, goal difference, both-teams-scoring, scoreless and high-scoring rates, shot accuracy and passing efficiency.
-- Test simulation independently of graphics.
+- [x] Test simulation independently of graphics.
 
 ## Phase 4 — Match presentation and interface
 - Add the first simple 2D match visualization.
@@ -62,7 +62,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Preserve world, competition, match and player history in versioned save snapshots.
 - [x] Advance player development, ageing and retirement across club squads and the free-agent pool.
 
-**Implementation status:** Core world and competition systems are implemented and the user has confirmed that Unity Core Validation passes. Final Unity import/build and Android playtesting still require local confirmation; large-batch match-balance and final presentation work remain.
+**Implementation status:** Core world and competition systems are implemented and the user has confirmed that Unity Core Validation passes for the previous validated revision. A 100+ fixture match-balance harness is now implemented but awaits its first local Core Validation run and measured review. Final Unity import/build and Android playtesting still require local confirmation; final match presentation remains.
 
 ## Phase 6 — Club management depth
 - Add staff, finances, facilities, sponsors, supporters and media.
@@ -135,7 +135,7 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Preserve home/away player roster boundaries in completed match results.
 - [x] Add multi-match balance aggregation for goals, result distribution, shots and passing accuracy.
 - [ ] Connect the presentation driver to the final in-game match scene and mobile HUD.
-- [ ] Run large seeded balance batches and tune realistic outcome distributions.
+- [x] Add large seeded balance-batch execution to Core Validation and emit the measured distribution.\n- [ ] Review the measured distribution and tune only if repeatable outcome or tactical imbalances are demonstrated.
 
 
 ## Phase 11 — First connected matchday UI
