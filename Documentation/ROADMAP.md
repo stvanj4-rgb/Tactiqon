@@ -39,7 +39,7 @@ The roadmap is intentionally staged. A feature is not considered complete merely
 - [x] Give high-potential, lightly-used U23 players a modest development-opportunity selection tie-breaker in routine fixtures, automatically removed for decisive matches.
 - [x] Revalidate every selected starter and substitute immediately before live kickoff, rejecting players who became injured or entered rehabilitation after lineup creation.
 - [x] Persist the active club's latest academy season report in full career saves and restore it when continuing a career.
-- Implement match state, events and player performance.
+- [x] Calculate position-aware player match ratings from goals, assists, key passes, tackles, saves, clean sheets, goals conceded, cards and shot efficiency.
 - Add substitutions and in-match tactical changes.
 - Calculate match statistics and player ratings.
 - [x] Add a deterministic 100+ fixture balance batch across generated league peers, varying formations and mirrored tactical approaches.
