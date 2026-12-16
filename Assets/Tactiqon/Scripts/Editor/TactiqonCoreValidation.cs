@@ -57,6 +57,7 @@ namespace Tactiqon.Editor
                 ValidateCareerCalendarProgression();
                 ValidateUnpaidPayrollPersistence();
                 ValidateDetailedMatchdaySimulation();
+                ValidateLineupAvailabilityAtKickoff();
                 ValidateLargeBatchMatchBalance();
                 ValidateMatchManagementSystems();
                 ValidateTransfersAndClubOperations();
@@ -2673,6 +2674,49 @@ namespace Tactiqon.Editor
             Require(restoredClub.Finances.SettleOutstandingPayrollObligations(dueDate.AddDays(2)) == 0 &&
                 restoredClub.Finances.Transactions.Count(item => item.Id == obligationId) == 1,
                 "A settled payroll obligation must never be charged a second time.");
+        }
+
+        private static void ValidateLineupAvailabilityAtKickoff()
+        {
+            void VerifyRejected(string suffix, bool rehabilitation)
+            {
+                List<Player> homePlayers = Enumerable.Range(0, 11)
+                    .Select(index => CreateValidationPlayer("kickoff_home_" + suffix + "_" + index, 24))
+                    .ToList();
+                List<Player> awayPlayers = Enumerable.Range(0, 11)
+                    .Select(index => CreateValidationPlayer("kickoff_away_" + suffix + "_" + index, 24))
+                    .ToList();
+                var home = new Club("kickoff_home_club_" + suffix, "Kickoff Home " + suffix,
+                    "valtorra", homePlayers);
+                var away = new Club("kickoff_away_club_" + suffix, "Kickoff Away " + suffix,
+                    "valtorra", awayPlayers);
+                var homeLineup = new MatchLineup(home, ClubTeamType.FirstTeam,
+                    homePlayers.Select(player => player.Id));
+                var awayLineup = new MatchLineup(away, ClubTeamType.FirstTeam,
+                    awayPlayers.Select(player => player.Id));
+
+                DateTime unavailableDate = new DateTime(2026, 8, 1);
+                Player unavailable = homeLineup.StartingEleven[0];
+                unavailable.Condition.ApplyMatch(unavailableDate, 0, 50, 0, true,
+                    rehabilitation ? 1 : 5);
+                if (rehabilitation)
+                    PlayerConditionEngine.RecoverDay(unavailable, 10, 75);
+
+                var controller = new LiveMatchController(home, away, homeLineup, awayLineup,
+                    MatchTacticsPresets.Balanced(), MatchTacticsPresets.Balanced(),
+                    new MatchDaySettings(20261216, 1, new DateTime(2026, 8, 2), 60));
+                bool rejected = false;
+                try { controller.Start(); }
+                catch (InvalidOperationException) { rejected = true; }
+
+                Require(rejected && controller.State == MatchPlaybackState.Ready,
+                    rehabilitation
+                        ? "A player who enters rehabilitation after lineup creation must be rejected before kickoff."
+                        : "A player who becomes injured after lineup creation must be rejected before kickoff.");
+            }
+
+            VerifyRejected("injury", false);
+            VerifyRejected("rehab", true);
         }
 
         private static void ValidateDetailedMatchdaySimulation()
