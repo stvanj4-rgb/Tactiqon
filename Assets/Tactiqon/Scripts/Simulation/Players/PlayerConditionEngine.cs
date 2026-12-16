@@ -21,10 +21,7 @@ namespace Tactiqon.Simulation.Players
                 throw new InvalidOperationException("A player in rehabilitation cannot be assigned match minutes until return-to-play is complete.");
 
             int before = player.Condition.Fitness;
-            int staminaProtection = player.Attributes.Stamina / 12;
-            int agePenalty = Math.Max(0, player.Age - 29) / 2;
-            int fitnessCost = minutesPlayed == 0 ? 0 :
-                Math.Max(1, minutesPlayed * matchIntensity / 180 - staminaProtection + agePenalty);
+            int fitnessCost = CalculateMatchFitnessCost(player, minutesPlayed, matchIntensity);
             int daysSinceLastAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
                 ? int.MaxValue : Math.Max(0, (matchDate.Date - player.Condition.LastAppearanceDate.Date).Days);
             int injuryRisk = CalculateInjuryRiskPercent(player, minutesPlayed, matchIntensity,
@@ -35,6 +32,27 @@ namespace Tactiqon.Simulation.Players
             player.Condition.ApplyMatch(matchDate, minutesPlayed, matchIntensity, fitnessCost, injured, injuryDays);
             return new PlayerMatchLoadReport(player.Id, before, player.Condition.Fitness,
                 injuryRisk, injured, injuryDays);
+        }
+
+        /// <summary>
+        /// Calculates the fitness cost of match minutes. The scale is deliberately
+        /// balanced for professional fixture congestion: a fit senior player should
+        /// normally recover most or all of a 90-minute match across two intervening days.
+        /// </summary>
+        public static int CalculateMatchFitnessCost(Player player, int minutesPlayed,
+            int matchIntensity)
+        {
+            if (player == null) throw new ArgumentNullException(nameof(player));
+            if (minutesPlayed < 0 || minutesPlayed > 130)
+                throw new ArgumentOutOfRangeException(nameof(minutesPlayed));
+            if (matchIntensity < 1 || matchIntensity > 100)
+                throw new ArgumentOutOfRangeException(nameof(matchIntensity));
+            if (minutesPlayed == 0) return 0;
+
+            int staminaProtection = player.Attributes.Stamina / 12;
+            int agePenalty = Math.Max(0, player.Age - 29) / 2;
+            return Math.Max(1, minutesPlayed * matchIntensity / 360 -
+                staminaProtection + agePenalty);
         }
 
         /// <summary>
@@ -90,8 +108,14 @@ namespace Tactiqon.Simulation.Players
 
             int ageRecoveryPenalty = Math.Max(0, player.Age - 30) / 10;
             int staminaRecoveryBonus = player.Attributes.Stamina / 50;
+            int daysSinceLastAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
+                ? int.MaxValue
+                : Math.Max(0, (DateTime.Today.Date - player.Condition.LastAppearanceDate.Date).Days);
+            int matchRecoveryBonus = daysSinceLastAppearance <= 2 ? 4 :
+                daysSinceLastAppearance == 3 ? 2 :
+                daysSinceLastAppearance == 4 ? 1 : 0;
             int recovery = Math.Max(1, (100 - trainingLoad) / 12 + medicalQuality / 25 +
-                fitnessRecoveryBonus + staminaRecoveryBonus - ageRecoveryPenalty);
+                fitnessRecoveryBonus + staminaRecoveryBonus + matchRecoveryBonus - ageRecoveryPenalty);
             int sharpnessLoss = trainingLoad < 20 ? 2 : 1;
             int rehabilitationDiscipline = Math.Max(0, player.MentalAttributes.Discipline - 50) / 25;
             int injuryRecovery = Math.Max(1, (medicalQuality >= 75 ? 2 : 1) +
