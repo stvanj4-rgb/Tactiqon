@@ -4312,6 +4312,41 @@ namespace Tactiqon.Editor
             Require(expansionRejected && unaffordableStadium.Capacity == 12000,
                 "An unaffordable stadium expansion must not change capacity.");
 
+            GeneratedFootballWorld commercialUiWorld = FootballWorldGenerator.Generate(20261220);
+            Club commercialUiClub = commercialUiWorld.Clubs["valtorra_t1_c01"];
+            var commercialCareer = new CareerState("commercial_ui_validation", commercialUiClub.Id,
+                new DateTime(2026, 8, 15));
+            var commercialCompetitions = new WorldCompetitionManager(commercialUiWorld, commercialCareer.SeasonNumber);
+            var commercialDataSource = new TactiqonCareerUiDataSource(commercialUiWorld,
+                commercialUiClub.Id, commercialCompetitions, commercialCareer);
+            int commercialAutosaves = 0;
+            commercialDataSource.CareerAdvanced += () => commercialAutosaves++;
+            int originalCapacity = commercialUiClub.Commercial.Stadium.Capacity;
+            long originalBalance = commercialUiClub.Finances.Balance;
+            Require(commercialDataSource.SetTicketPrices(24, 48, 15) &&
+                    commercialUiClub.Commercial.Stadium.GeneralTicketPrice == 24 &&
+                    commercialUiClub.Commercial.Stadium.PremiumTicketPrice == 48 &&
+                    commercialUiClub.Commercial.Stadium.FamilyTicketPrice == 15,
+                "The career UI data source must apply valid ticket pricing to the live club.");
+            Require(!commercialDataSource.SetTicketPrices(50, 40, 10) &&
+                    commercialUiClub.Commercial.Stadium.GeneralTicketPrice == 24,
+                "Invalid ticket prices must be rejected without changing the live stadium.");
+            Require(commercialDataSource.ExpandStadium(1000) &&
+                    commercialUiClub.Commercial.Stadium.Capacity == originalCapacity + 1000 &&
+                    commercialUiClub.Finances.Balance < originalBalance &&
+                    commercialUiClub.Finances.Transactions.Last().Date == commercialCareer.CurrentDate,
+                "Career UI stadium expansion must charge the club and use the in-game career date.");
+            Require(commercialDataSource.MaintainStadium() &&
+                    commercialUiClub.Commercial.Stadium.Condition > 85 &&
+                    commercialUiClub.Finances.Transactions.Last().Date == commercialCareer.CurrentDate,
+                "Career UI stadium maintenance must improve condition and use the in-game career date.");
+            var uiSponsor = new SponsorshipAgreement("commercial_ui_sponsor", "Career UI Sponsor",
+                commercialCareer.CurrentDate.AddDays(-1), commercialCareer.CurrentDate.AddDays(30), 120000);
+            commercialUiClub.Commercial.AddSponsor(uiSponsor);
+            Require(commercialDataSource.Sponsorships.Any(item => item.Id == uiSponsor.Id) &&
+                    commercialDataSource.IsSponsorshipActive(uiSponsor.Id) && commercialAutosaves == 3,
+                "The commercial dashboard must expose active sponsor agreements and autosave all three management actions.");
+
             GeneratedFootballWorld sponsorWorld = FootballWorldGenerator.Generate(20261218);
             Club sponsorClub = sponsorWorld.Clubs["valtorra_t1_c01"];
             var monthlySponsor = new SponsorshipAgreement("monthly_independent_validation",
