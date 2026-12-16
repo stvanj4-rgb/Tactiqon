@@ -40,3 +40,22 @@ ScrollView {
 Label {
     white-space: normal;
 }
+
+/* Clearer semantic hierarchy for mobile career management. */
+ProgressBar {
+    height: 8px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+TextField:focus, IntegerField:focus, FloatField:focus, DropdownField:focus {
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgb(255, 138, 31);
+    border-right-color: rgb(255, 138, 31);
+    border-top-color: rgb(255, 138, 31);
+    border-bottom-color: rgb(255, 138, 31);
+}
