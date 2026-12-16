@@ -32,7 +32,9 @@ namespace Tactiqon.Application.Career
                 Loans = market.Loans.OrderBy(loan => loan.Id, StringComparer.Ordinal)
                     .Select(LoanData.Capture).ToArray(),
                 PlayerRequests = market.PlayerRequests.OrderBy(request => request.Id, StringComparer.Ordinal)
-                    .Select(PlayerRequestData.Capture).ToArray()
+                    .Select(PlayerRequestData.Capture).ToArray(),
+                ContingentPayments = market.ContingentPayments.OrderBy(payment => payment.Id, StringComparer.Ordinal)
+                    .Select(ContingentPaymentData.Capture).ToArray()
             };
             snapshot.Validate();
             return snapshot;
