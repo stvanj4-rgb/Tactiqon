@@ -28,6 +28,7 @@ namespace Tactiqon.Editor
         {
             try
             {
+                ValidateBootSceneConfiguration();
                 ValidateCareerSaveMetadata();
                 ValidateCareerSaveStore();
                 ValidateFullCareerSaveStore();
@@ -89,6 +90,25 @@ namespace Tactiqon.Editor
             }
         }
 
+
+        private static void ValidateBootSceneConfiguration()
+        {
+            const string bootScenePath = "Assets/Tactiqon/Scenes/TactiqonBoot.unity";
+            bool sceneEnabled = EditorBuildSettings.scenes.Any(scene =>
+                scene != null && scene.enabled && scene.path == bootScenePath);
+            Require(sceneEnabled,
+                "The Tactiqon boot scene must be enabled in EditorBuildSettings before building a player.");
+
+            SceneAsset bootScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(bootScenePath);
+            Require(bootScene != null,
+                "The Tactiqon boot scene asset must import successfully.");
+
+            UnityEngine.UIElements.ThemeStyleSheet runtimeTheme =
+                AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(
+                    "Assets/Resources/TactiqonRuntimeTheme.tss");
+            Require(runtimeTheme != null,
+                "The runtime UI theme must be available in Resources for player builds.");
+        }
 
         private static void ValidateClubSeasonReportSaveSnapshot()
         {
