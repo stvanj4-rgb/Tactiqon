@@ -109,3 +109,47 @@ TextField, IntegerField, FloatField, DropdownField {
     border-bottom-left-radius: 9px;
     border-bottom-right-radius: 9px;
 }
+
+/* Shared interaction language across screens: clear hover, pressed and focus states. */
+Button:hover {
+    background-color: rgb(36, 62, 88);
+}
+Button:active {
+    background-color: rgb(255, 138, 31);
+    opacity: 0.92;
+}
+Button:disabled {
+    opacity: 0.58;
+}
+Foldout {
+    color: rgb(244, 247, 251);
+    background-color: rgb(16, 34, 56);
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    margin-bottom: 8px;
+}
+.unity-foldout__toggle {
+    min-height: 46px;
+    padding-left: 10px;
+    padding-right: 10px;
+    -unity-font-style: bold;
+    font-size: 14px;
+}
+.unity-foldout__content {
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: 10px;
+}
+Toggle {
+    min-height: 42px;
+    color: rgb(244, 247, 251);
+}
+Slider {
+    min-height: 38px;
+}
+.unity-base-field__label {
+    color: rgb(145, 164, 184);
+    font-size: 12px;
+}
