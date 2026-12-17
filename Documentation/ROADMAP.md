@@ -210,8 +210,8 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 
 The first Android APK installed and launched, but the user reported that the interface and controls were too difficult to use for meaningful testing. Treat the following as the active finishing backlog; do not mark an item complete until its implementation and relevant validation are both confirmed.
 
-- [ ] Finish the in-match squad panel: show the actual active XI, unused substitutes and players who have left the pitch, with OVR, pre-match fitness, minutes played and a provisional live match rating.
-- [ ] Improve the substitution workflow beyond the existing basic two-dropdown control: clearer player comparison, pending-change feedback, remaining substitution allowance and stoppage-window constraints.
+- [x] Finish the in-match squad panel: show every managed match player as active, unused substitute, pending substitution or already substituted, with OVR, pre-match fitness, minutes played and provisional live rating.
+- [x] Improve the substitution workflow with outgoing/incoming player comparisons, pending-change feedback, remaining allowance and visible stoppage-window constraints; enforce the five-substitution and three-stoppage limits in the match controller.
 - [ ] Expand each country's first-name and surname pools substantially; avoid excessive numbered duplicate-name suffixes in generated worlds.
 - [ ] Expand the club-name generator's limited root/suffix vocabulary so 340 clubs have more distinctive, believable names.
 - [ ] Revisit transfer valuations and club economics. The user reported that top players were valued at roughly 10 million and wants a more realistic football-market scale; audit valuation formulas, wages, budgets and AI offers together before tuning.
