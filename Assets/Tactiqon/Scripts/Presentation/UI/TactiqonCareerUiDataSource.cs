@@ -1106,6 +1106,30 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        private void PrepareNextMatchdayWithTiming()
+        {
+            var timer = Stopwatch.StartNew();
+            _calendarProcessor.PrepareNextMatchday(_world, _career, 55, 80);
+            timer.Stop();
+            if (timer.ElapsedMilliseconds >= 50)
+                UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Calendar recovery, payroll and AI market: " +
+                    timer.ElapsedMilliseconds + " ms.");
+        }
+
+        private WorldCompetitionReport PlayWorldRoundWithTiming(int round, DateTime matchDate,
+            int seed, string managedClubId = null, MatchLineup managedLineup = null,
+            MatchTactics managedTactics = null, bool deferManagedMatch = false)
+        {
+            var timer = Stopwatch.StartNew();
+            WorldCompetitionReport report = _competitions.PlayRound(round, matchDate, seed,
+                managedClubId, managedLineup, managedTactics, deferManagedMatch);
+            timer.Stop();
+            if (timer.ElapsedMilliseconds >= 50)
+                UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Competition round simulation: " +
+                    timer.ElapsedMilliseconds + " ms.");
+            return report;
+        }
+
         private void PlayNextMatchdayCore()
         {
             if (_liveMatch != null && !_liveMatch.IsComplete)
@@ -1132,10 +1156,10 @@ namespace Tactiqon.Presentation.UI
             {
                 if (!_competitions.HasScheduledRound(nextWorldRound))
                     throw new InvalidOperationException("There are no remaining scheduled world competition fixtures.");
-                _calendarProcessor.PrepareNextMatchday(_world, _career, 55, 80);
+                PrepareNextMatchdayWithTiming();
                 int automatedSeed = unchecked(20261212 + nextWorldRound * 7919 +
                     _career.SeasonNumber * 104729);
-                _lastMatchdayReport = _competitions.PlayRound(nextWorldRound,
+                _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
                     _career.CurrentDate, automatedSeed);
                 NotifyCareerAdvanced();
                 return;
@@ -1143,7 +1167,7 @@ namespace Tactiqon.Presentation.UI
 
             // Advance the world calendar only when the previous managed matchday has finished.
             // The first matchday processes the career start date without skipping a week.
-            _calendarProcessor.PrepareNextMatchday(_world, _career, 55, 80);
+            PrepareNextMatchdayWithTiming();
 
             LeagueFixture fixture = _leagueSeason.Fixtures[fixtureIndex];
             Club home = GetClub(fixture.HomeClubId);
@@ -1169,7 +1193,7 @@ namespace Tactiqon.Presentation.UI
                 defensiveLine: 48, mentality: 50);
 
             int seed = unchecked(20261212 + fixture.Round * 7919 + _career.SeasonNumber * 104729);
-            _lastMatchdayReport = _competitions.PlayRound(fixture.Round, _career.CurrentDate,
+            _lastMatchdayReport = PlayWorldRoundWithTiming(fixture.Round, _career.CurrentDate,
                 seed, _club.Id, managedLineup, managedTactics, deferManagedMatch: true);
             _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
             _managedLineup = managedLineup;
