@@ -43,6 +43,12 @@ namespace Tactiqon.Application.Competitions
             public MatchDaySettings Settings;
             public double WeatherFactor;
             public double MatchImportance;
+            public bool IsOptionalTeamMatch;
+            public int OptionalTeamType;
+            public MatchLineup HomeLineup;
+            public MatchLineup AwayLineup;
+            public MatchTactics HomeTactics;
+            public MatchTactics AwayTactics;
         }
 
         public int SeasonNumber => _seasonNumber;
@@ -62,6 +68,14 @@ namespace Tactiqon.Application.Competitions
         internal int DeferredFixtureIndex => _deferredManagedRound == null ? -1 : _deferredManagedRound.FixtureIndex;
         internal double DeferredWeatherFactor => _deferredManagedRound == null ? 0 : _deferredManagedRound.WeatherFactor;
         internal double DeferredMatchImportance => _deferredManagedRound == null ? 0 : _deferredManagedRound.MatchImportance;
+        internal int DeferredMatchKind => _deferredManagedRound == null ? 0 :
+            (_deferredManagedRound.IsOptionalTeamMatch
+                ? (_deferredManagedRound.OptionalTeamType == (int)ClubTeamType.BTeam ? 1 : 2) : 0);
+        internal int DeferredTeamType => _deferredManagedRound == null ? 0 : _deferredManagedRound.OptionalTeamType;
+        public MatchLineup DeferredHomeLineup => _deferredManagedRound?.HomeLineup;
+        public MatchLineup DeferredAwayLineup => _deferredManagedRound?.AwayLineup;
+        public MatchTactics DeferredHomeTactics => _deferredManagedRound?.HomeTactics;
+        public MatchTactics DeferredAwayTactics => _deferredManagedRound?.AwayTactics;
 
         public void RegisterDeferredLiveController(LiveMatchController controller)
         {
@@ -80,13 +94,28 @@ namespace Tactiqon.Application.Competitions
             int fixtureIndex, double weatherFactor, double matchImportance,
             LiveMatchControllerSaveSnapshot liveMatch)
         {
+            RestoreDeferredManagedRound(round, matchDate, leagueId, fixtureIndex,
+                weatherFactor, matchImportance, 0, (int)ClubTeamType.FirstTeam, liveMatch);
+        }
+
+        internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
+            int fixtureIndex, double weatherFactor, double matchImportance, int matchKind,
+            int teamType, LiveMatchControllerSaveSnapshot liveMatch)
+        {
+            LeagueSeason league;
+            bool optional = matchKind != 0;
+            if (matchKind == 0) _leagues.TryGetValue(leagueId, out league);
+            else if (matchKind == 1) _bTeamCompetitions.Leagues.TryGetValue(leagueId, out league);
+            else if (matchKind == 2) _academyCompetitions.Leagues.TryGetValue(leagueId, out league);
+            else throw new FormatException("Saved deferred match competition type is invalid.");
             if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
                 round < 1 || round > 35 || string.IsNullOrWhiteSpace(leagueId) ||
-                !_leagues.TryGetValue(leagueId, out LeagueSeason league) ||
-                fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count ||
+                league == null || fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count ||
                 double.IsNaN(weatherFactor) || double.IsInfinity(weatherFactor) || weatherFactor <= 0 ||
                 double.IsNaN(matchImportance) || double.IsInfinity(matchImportance) || matchImportance <= 0 ||
-                liveMatch == null)
+                liveMatch == null ||
+                (optional && teamType != (int)ClubTeamType.BTeam &&
+                    teamType != (int)ClubTeamType.U15 && teamType != (int)ClubTeamType.U19))
                 throw new FormatException("Saved deferred managed fixture metadata is invalid.");
             LeagueFixture fixture = league.Fixtures[fixtureIndex];
             if (fixture.Round != round || league.IsFixturePlayed(fixtureIndex))
@@ -101,21 +130,32 @@ namespace Tactiqon.Application.Competitions
                 System.Globalization.DateTimeStyles.RoundtripKind);
             if (liveMatchDate.Date != matchDate.Date)
                 throw new FormatException("Saved live match and deferred world round use different dates.");
-            if (settings.MatchId != leagueId + "_season_" + _seasonNumber +
-                "_round_" + round + "_fixture_" + fixtureIndex)
+            string expectedId = leagueId + "_season_" + _seasonNumber +
+                "_round_" + round + "_fixture_" + fixtureIndex +
+                (optional ? "_team_" + teamType : string.Empty);
+            if (settings.MatchId != expectedId ||
+                (optional && (liveMatch.HomeTeam != teamType || liveMatch.AwayTeam != teamType)))
                 throw new FormatException("Saved live controller does not match the deferred fixture identity.");
             var results = new List<MatchDayResult>();
-            foreach (LeagueSeason item in _leagues.Values)
-            foreach (KeyValuePair<int, MatchDayResult> result in item.DetailedResults)
-                if (item.Fixtures[result.Key].Round == round) results.Add(result.Value);
+            if (!optional)
+            {
+                foreach (LeagueSeason item in _leagues.Values)
+                foreach (KeyValuePair<int, MatchDayResult> result in item.DetailedResults)
+                    if (item.Fixtures[result.Key].Round == round) results.Add(result.Value);
+            }
             _deferredManagedRound = new DeferredManagedRound
             {
                 Round = round, MatchDate = matchDate.Date, Results = results,
                 LeagueResults = new List<MatchDayResult>(results),
                 League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
-                Settings = settings, WeatherFactor = weatherFactor, MatchImportance = matchImportance
+                Settings = settings, WeatherFactor = weatherFactor, MatchImportance = matchImportance,
+                IsOptionalTeamMatch = optional, OptionalTeamType = teamType
             };
             _deferredLiveController = liveMatch.Restore(_world);
+            _deferredManagedRound.HomeLineup = _deferredLiveController.HomeLineup;
+            _deferredManagedRound.AwayLineup = _deferredLiveController.AwayLineup;
+            _deferredManagedRound.HomeTactics = _deferredLiveController.HomeTactics;
+            _deferredManagedRound.AwayTactics = _deferredLiveController.AwayTactics;
         }
         internal IReadOnlyCollection<int> PlayedWorldRounds => _playedWorldRounds;
 
@@ -381,6 +421,89 @@ namespace Tactiqon.Application.Competitions
 
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
 
+        /// <summary>
+        /// Starts an optional live B-team or academy fixture without advancing the senior
+        /// world calendar. Its result is committed to the selected youth league at full-time.
+        /// </summary>
+        public void PrepareOptionalManagedMatch(string leagueId, int fixtureIndex,
+            ClubTeamType team, DateTime matchDate, int seed)
+        {
+            if (_deferredManagedRound != null)
+                throw new InvalidOperationException("Finish the current live match before starting another.");
+            if (team != ClubTeamType.BTeam && team != ClubTeamType.U15 && team != ClubTeamType.U19)
+                throw new ArgumentOutOfRangeException(nameof(team));
+            if (string.IsNullOrWhiteSpace(leagueId))
+                throw new ArgumentException("Youth league id is required.", nameof(leagueId));
+            LeagueSeason league;
+            if (team == ClubTeamType.BTeam) _bTeamCompetitions.Leagues.TryGetValue(leagueId, out league);
+            else _academyCompetitions.Leagues.TryGetValue(leagueId, out league);
+            if (league == null || fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count)
+                throw new ArgumentOutOfRangeException(nameof(fixtureIndex));
+            LeagueFixture fixture = league.Fixtures[fixtureIndex];
+            if (_playedWorldRounds.Contains(fixture.Round) || league.IsFixturePlayed(fixtureIndex) ||
+                fixture.Round != GetNextWorldRound())
+                throw new InvalidOperationException("Only an unplayed youth fixture in the current world-calendar week can be played manually.");
+            Club home = GetClub(fixture.HomeClubId);
+            Club away = GetClub(fixture.AwayClubId);
+            MatchFormation formation = MatchFormation.Create433();
+            MatchLineup homeLineup = BuildOptionalLineup(home, team, formation, matchDate);
+            MatchLineup awayLineup = BuildOptionalLineup(away, team, formation, matchDate);
+            MatchTactics homeTactics = BuildOptionalTactics(home, team);
+            MatchTactics awayTactics = BuildOptionalTactics(away, team);
+            int matchSeed = seed ^ StableHash(leagueId) ^ (fixtureIndex * 7919);
+            string matchId = leagueId + "_season_" + _seasonNumber + "_round_" +
+                fixture.Round + "_fixture_" + fixtureIndex + "_team_" + (int)team;
+            var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate.Date, 60, matchId);
+            _deferredManagedRound = new DeferredManagedRound
+            {
+                Round = fixture.Round, MatchDate = matchDate.Date,
+                Results = new List<MatchDayResult>(), LeagueResults = new List<MatchDayResult>(),
+                League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
+                Settings = settings, WeatherFactor = 1.0, MatchImportance = 1.0,
+                IsOptionalTeamMatch = true, OptionalTeamType = (int)team,
+                HomeLineup = homeLineup, AwayLineup = awayLineup,
+                HomeTactics = homeTactics, AwayTactics = awayTactics
+            };
+        }
+
+        private static MatchLineup BuildOptionalLineup(Club club, ClubTeamType team,
+            MatchFormation formation, DateTime matchDate)
+        {
+            if (team == ClubTeamType.BTeam)
+            {
+                MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(
+                    club, formation, 9, matchDate);
+                return MatchSquadAnalyzer.CreateLineup(club, recommendation);
+            }
+            List<Player> available = club.Squads.GetPlayers(team)
+                .Where(player => player.IsActive && player.Condition.IsMatchFit)
+                .OrderByDescending(player => player.OverallRating)
+                .ThenBy(player => player.Id, StringComparer.Ordinal).ToList();
+            if (available.Count < 11)
+                throw new InvalidOperationException("The selected academy team needs at least eleven fit registered players.");
+            return new MatchLineup(club, team,
+                available.Take(11).Select(player => player.Id),
+                available.Skip(11).Take(9).Select(player => player.Id),
+                formation: formation);
+        }
+
+        private static MatchTactics BuildOptionalTactics(Club club, ClubTeamType team)
+        {
+            IReadOnlyList<Player> players = club.Squads.GetPlayers(team);
+            if (team == ClubTeamType.BTeam)
+                players = players.Concat(club.Squads.GetPlayers(ClubTeamType.FirstTeam)
+                    .Where(player => player.Condition.IsMatchFit).Take(3)).ToList();
+            double passing = players.Average(player => player.Attributes.Passing);
+            double stamina = players.Average(player => player.Attributes.Stamina);
+            double pace = players.Average(player => player.Attributes.Pace);
+            return new MatchTactics(Clamp((int)Math.Round(38 + stamina * 0.25), 35, 70),
+                Clamp((int)Math.Round(45 + passing * 0.18), 35, 72), 50,
+                Clamp((int)Math.Round(40 + pace * 0.17), 35, 68), 50);
+        }
+
+        private static int Clamp(int value, int min, int max) =>
+            value < min ? min : value > max ? max : value;
+
         public MatchDaySettings GetDeferredManagedMatchSettings()
         {
             if (_deferredManagedRound == null)
@@ -408,6 +531,14 @@ namespace Tactiqon.Application.Competitions
 
             MatchDayResult committed = pending.League.RecordDetailedFixtureResult(
                 pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings);
+            if (pending.IsOptionalTeamMatch)
+            {
+                var optionalReport = new WorldCompetitionReport(pending.Round, pending.MatchDate,
+                    _leagues.Count, Array.Empty<MatchDayResult>());
+                _deferredManagedRound = null;
+                _deferredLiveController = null;
+                return optionalReport;
+            }
             string matchId = pending.Settings.MatchId;
             pending.Home.Commercial.ProcessHomeMatch(matchId, pending.MatchDate,
                 pending.Home.Finances, pending.Away.Commercial.Reputation.Value,
