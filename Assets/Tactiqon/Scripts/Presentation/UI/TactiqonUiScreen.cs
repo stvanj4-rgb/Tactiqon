@@ -165,7 +165,7 @@ namespace Tactiqon.Presentation.UI
         private static string ClubMonogram(string clubName)
         {
             if (string.IsNullOrWhiteSpace(clubName)) return "FC";
-            string[] words = clubName.Split(' ', '-', '.');
+            string[] words = clubName.Split(new[] { ' ', '-', '.' }, StringSplitOptions.RemoveEmptyEntries);
             if (words.Length >= 2)
             {
                 string first = words[words.Length - 2];
