@@ -2737,6 +2737,12 @@ namespace Tactiqon.Presentation.UI
                 }
                 page.Add(match);
 
+                var livePitchCards = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
+                var liveBenchCards = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
+                VisualElement livePitchSurface = null;
+                VisualElement liveBallMarker = null;
+                bool managedMatchIsHome = data.ManagedMatchTeamIsHome;
+
                 if (!data.MatchPlaybackIsComplete)
                 {
                     var livePerformances = data.MatchPlayerPerformances;
@@ -2787,14 +2793,7 @@ namespace Tactiqon.Presentation.UI
                     livePitch.style.flexGrow = 0;
                     livePitch.style.flexShrink = 0;
 
-                    Vector2 ToPortraitPitchPosition(MatchPitchPoint point)
-                    {
-                        float vertical = data.ManagedMatchTeamIsHome ? 1f - point.X : point.X;
-                        return new Vector2(
-                            data.ManagedMatchTeamIsHome ? point.Y : 1f - point.Y,
-                            0.12f + vertical * 0.76f);
-                    }
-
+                    livePitchSurface = livePitch;
                     // Opponents remain visible as compact blue markers; the managed
                     // eleven are full cards with ratings and rarity colors.
                     if (liveFrame != null)
@@ -2825,12 +2824,12 @@ namespace Tactiqon.Presentation.UI
                     string selectedInstructionId = currentInstructionPlayers.FirstOrDefault(player =>
                         player.Id == data.SelectedMatchInstructionPlayerId)?.Id ??
                         currentInstructionPlayers.FirstOrDefault()?.Id;
-                    foreach (MatchPitchPlayerState state in activeStates)
+                    foreach (MatchPitchPlayerState state in managedStates)
                     {
                         if (!performanceById.TryGetValue(state.PlayerId,
                             out MatchPlayerPerformance performance))
                             continue;
-                        Vector2 position = ToPortraitPitchPosition(state.Position);
+                        Vector2 position = PortraitPitchPosition(state.Position, managedMatchIsHome);
                         var card = CreateLiveMatchPlayerCard(performance, true, null,
                             playerId =>
                             {
@@ -2849,6 +2848,8 @@ namespace Tactiqon.Presentation.UI
                         card.style.flexShrink = 0;
                         card.style.marginLeft = -37;
                         card.style.marginTop = -41;
+                        card.style.display = state.IsOnPitch ? DisplayStyle.Flex : DisplayStyle.None;
+                        livePitchCards[state.PlayerId] = card;
                         if (selectedInstructionId == performance.Player.Id)
                         {
                             card.style.borderTopWidth = 2;
@@ -2866,7 +2867,7 @@ namespace Tactiqon.Presentation.UI
 
                     if (liveFrame != null)
                     {
-                        Vector2 ballPosition = ToPortraitPitchPosition(liveFrame.Ball);
+                        Vector2 ballPosition = PortraitPitchPosition(liveFrame.Ball, managedMatchIsHome);
                         var ballMarker = new VisualElement();
                         ballMarker.pickingMode = PickingMode.Ignore;
                         ballMarker.style.position = Position.Absolute;
@@ -2881,6 +2882,7 @@ namespace Tactiqon.Presentation.UI
                         ballMarker.style.borderTopRightRadius = 7;
                         ballMarker.style.borderBottomLeftRadius = 7;
                         ballMarker.style.borderBottomRightRadius = 7;
+                        liveBallMarker = ballMarker;
                         livePitch.Add(ballMarker);
                         ballMarker.BringToFront();
                     }
@@ -3094,56 +3096,11 @@ namespace Tactiqon.Presentation.UI
                         reserveCard.style.marginRight = 3;
                         reserveCard.style.marginBottom = 5;
                         benchRow.Add(reserveCard);
+                        liveBenchCards[reserve.Id] = reserveCard;
                     }
                     benchCard.Add(benchRow);
+                    squadCard.Add(benchCard);
                     page.Add(squadCard);
-                    page.Add(benchCard);
-
-                    var instructions = Card();
-                    instructions.Add(TactiqonUiTheme.Heading("Individuální pokyny", 16));
-                    instructions.Add(TactiqonUiTheme.MutedLabel("Změna role a herního zaměření vybraného hráče."));
-                    if (data.MatchInstructionPlayers.Count > 0)
-                    {
-                        var instructionPlayers = data.MatchInstructionPlayers.ToList();
-                        var playerChoices = instructionPlayers.Select(player => player.FullName).ToList();
-                        var playerField = new DropdownField("Hráč", playerChoices, 0);
-                        var roleLabels = new[] { "Brankář", "Stoper", "Krajní obránce", "Defenzivní záložník",
-                            "Střední záložník", "Ofenzivní záložník", "Křídelník", "Útočník" };
-                        var focusLabels = new[] { "Vyvážený", "Útočný", "Defenzivní", "Držet pozici", "Volný pohyb", "Presink" };
-                        MatchPitchFrame pitchFrame = data.LivePitchFrame;
-                        MatchPitchPlayerState selectedState = pitchFrame == null
-                            ? null
-                            : pitchFrame.Players.FirstOrDefault(item =>
-                                item.PlayerId == instructionPlayers[0].Id);
-                        int roleIndex = selectedState == null ? 0 :
-                            Math.Max(0, Math.Min(roleLabels.Length - 1, (int)selectedState.Role));
-                        int focusIndex = selectedState == null ? 0 :
-                            Math.Max(0, Math.Min(focusLabels.Length - 1, (int)selectedState.Focus));
-                        var roleField = new DropdownField("Role", roleLabels.ToList(), roleIndex);
-                        var focusField = new DropdownField("Zaměření", focusLabels.ToList(), focusIndex);
-                        foreach (VisualElement field in new VisualElement[] { playerField, roleField, focusField })
-                        {
-                            field.style.width = Length.Percent(100);
-                            field.style.minHeight = 54;
-                        }
-                        playerField.style.marginBottom = 7;
-                        roleField.style.marginBottom = 7;
-                        focusField.style.marginBottom = 8;
-                        instructions.Add(playerField);
-                        instructions.Add(roleField);
-                        instructions.Add(focusField);
-                        instructions.Add(TactiqonUiTheme.ActionButton("Uložit individuální pokyn", () =>
-                        {
-                            data.ApplyMatchPlayerInstruction(instructionPlayers[playerField.index].Id,
-                                (MatchPlayerRole)roleField.index, (MatchPlayerFocus)focusField.index);
-                            navigate(TactiqonScreen.Matches);
-                        }, true));
-                    }
-                    else
-                    {
-                        instructions.Add(TactiqonUiTheme.MutedLabel("Žádný hráč není momentálně k dispozici."));
-                    }
-                    squadCard.Add(instructions);
 
                 }
 
