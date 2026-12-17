@@ -3209,11 +3209,10 @@ namespace Tactiqon.Presentation.UI
 
             if (!onPitch && onDrop != null)
             {
-                // Drag starts on the incoming substitute and ends on the active
-                // player who leaves the pitch. The match controller expects
-                // (outgoingId, incomingId), the reverse of the drag gesture.
+                // Drag gesture order is incoming bench player -> outgoing pitch player.
+                // The caller converts that pair to the controller's parameter order.
                 EnableTacticalDrag(card, player.Id, null,
-                    (incomingId, outgoingId) => onDrop(outgoingId, incomingId));
+                    (incomingId, outgoingId) => onDrop(incomingId, outgoingId));
             }
             return card;
         }
