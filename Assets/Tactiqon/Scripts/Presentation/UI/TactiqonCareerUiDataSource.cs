@@ -754,6 +754,8 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.CanQueueSubstitution(_managedIsHome);
         public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
         public string SelectedMatchInstructionPlayerId => _selectedMatchInstructionPlayerId;
+        public MatchPlayerInstruction GetMatchPlayerInstruction(string playerId) =>
+            _liveMatch == null ? null : _liveMatch.GetPlayerInstruction(_managedIsHome, playerId);
 
         public string NextOpponent
         {
