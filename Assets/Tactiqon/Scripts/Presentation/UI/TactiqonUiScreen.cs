@@ -1866,7 +1866,7 @@ namespace Tactiqon.Presentation.UI
                     int windowsRemaining = Math.Max(0, 3 - data.MatchSubstitutionWindowsUsed);
                     management.Add(TactiqonUiTheme.MutedLabel(
                         "Zbývá " + substitutionsRemaining + " z 5 střídání  •  " +
-                        windowsRemaining + " ze 3 přerušení"));
+                        data.MatchSubstitutionWindowsUsed + " ze 3 přerušení využito"));
                     management.Add(TactiqonUiTheme.MutedLabel(
                         data.MatchNextSubstitutionMinute > 0
                             ? "Nové střídání se zařadí na " + data.MatchNextSubstitutionMinute + ". minutu."
@@ -1885,8 +1885,11 @@ namespace Tactiqon.Presentation.UI
                                 ? offPerformance.Player.FullName : plan.PlayerOffId;
                             string onName = performanceById.TryGetValue(plan.PlayerOnId, out MatchPlayerPerformance onPerformance)
                                 ? onPerformance.Player.FullName : plan.PlayerOnId;
-                            management.Add(TactiqonUiTheme.MutedLabel(
-                                plan.Minute + ". min  •  " + offName + "  →  " + onName));
+                            string planState = plan.Minute <= data.MatchPlaybackMinute
+                            ? "PROVEDENO" : "NAPLÁNOVÁNO";
+                        management.Add(TactiqonUiTheme.MutedLabel(
+                            plan.Minute + ". min  •  " + offName + "  →  " + onName +
+                            "  •  " + planState));
                         }
                     }
 
