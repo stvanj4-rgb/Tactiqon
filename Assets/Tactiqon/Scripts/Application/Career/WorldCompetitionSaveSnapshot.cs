@@ -122,7 +122,13 @@ namespace Tactiqon.Application.Career
                 if (DomesticCups.Length != manager.DomesticCups.CupCount)
                     throw new FormatException("Saved domestic cup count does not match the football world.");
                 foreach (DomesticCupData data in DomesticCups)
-                    manager.RestoreDomesticCup(data.Restore(world));
+                {
+                    bool allowPartialCurrent = (HasDeferredRound ||
+                        (DeferredRound != null && DeferredRound.Round > 0)) &&
+                        DeferredRound != null && DeferredRound.MatchKind == 3 &&
+                        DeferredRound.LeagueId == data.CompetitionId;
+                    manager.RestoreDomesticCup(data.Restore(world, allowPartialCurrent));
+                }
             }
             if (PlayedDomesticCupRounds != null)
                 manager.RestorePlayedDomesticCupRounds(PlayedDomesticCupRounds);
@@ -668,9 +674,10 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("An unfinished domestic cup cannot have a winner.");
             }
 
-            public KnockoutCompetitionSeason Restore(GeneratedFootballWorld world)
+            public KnockoutCompetitionSeason Restore(GeneratedFootballWorld world,
+                bool allowPartialCurrent = false)
             {
-                Validate(SeasonNumber);
+                Validate(SeasonNumber, allowPartialCurrent);
                 if (world == null) throw new ArgumentNullException(nameof(world));
                 if (Participants.Any(id => !world.Clubs.ContainsKey(id) ||
                     world.Clubs[id].CountryId != CountryId))
