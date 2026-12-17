@@ -275,3 +275,6 @@ Implementation note (2026-12-17): the first-run club selection screen now uses t
 
 
 Implementation note (2026-12-17): the home dashboard now includes a compact monogram-style club crest beside the club name and season/competition context, matching the previously approved compact club-header layout. This is a temporary typographic identity mark rather than a claim that final club artwork is complete; custom club crests remain part of later graphic production.
+
+
+Implementation note (2026-12-17): a second mobile readability pass gives finance transactions clearer two-line descriptions and right-aligned amounts, makes ticket-price and loan form fields full-width, gives academy prospects separated touch-friendly cards and wider action buttons, and improves spacing/wrapping for transfer offers, loans, staff and press-conference actions. League rows also receive larger vertical touch areas. These are presentation-only changes; financial, transfer and player progression rules are unchanged. Pending Unity/device validation.
