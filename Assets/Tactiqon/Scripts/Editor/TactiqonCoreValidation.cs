@@ -367,7 +367,7 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld generated = FootballWorldGenerator.Generate(20261211);
             Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
-            Require(generated.PlayerCount == 10540, "The generated world must contain 10,540 initial players.");
+            Require(generated.PlayerCount == 16660, "The generated world must contain 16,660 initial players.");
             var initialClubNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (Club club in generated.Clubs.Values)
                 Require(initialClubNames.Add(club.Name),
@@ -375,15 +375,15 @@ namespace Tactiqon.Editor
             Require(initialClubNames.Count == 340 &&
                     initialClubNames.All(name => name.Length > 0 && !char.IsDigit(name[name.Length - 1])),
                 "The expanded club catalogue must name all 340 clubs without artificial numeric suffixes.");
-            Require(generated.ActivePlayerCount == 10540, "Every initial player must be in the active registry.");
+            Require(generated.ActivePlayerCount == 16660, "Every initial player must be in the active registry.");
             var initialPlayerNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (Club club in generated.Clubs.Values)
             {
                 Require(club.Squads.GetPlayers(ClubTeamType.U15).Count > 0 &&
                     club.Squads.GetPlayers(ClubTeamType.U19).Count > 0 &&
                     club.Squads.GetPlayers(ClubTeamType.U15).Count +
-                    club.Squads.GetPlayers(ClubTeamType.U19).Count == 6,
-                    "Every generated club must begin with six players across both academy age groups.");
+                    club.Squads.GetPlayers(ClubTeamType.U19).Count == 24,
+                    "Every generated club must begin with 24 players across both academy age groups.");
                 foreach (Player youth in club.Squads.GetPlayers(ClubTeamType.U15)
                     .Concat(club.Squads.GetPlayers(ClubTeamType.U19)))
                 {
@@ -394,7 +394,7 @@ namespace Tactiqon.Editor
             foreach (Player player in generated.Players.Values)
                 Require(initialPlayerNames.Add(player.FullName),
                     "Initial senior and academy player names must be unique across the world.");
-            Require(initialPlayerNames.Count == 10540 &&
+            Require(initialPlayerNames.Count == 16660 &&
                     initialPlayerNames.All(name => name.Length > 0 && !char.IsDigit(name[name.Length - 1])),
                 "Expanded country-specific name pools must provide unique initial player names without artificial numeric suffixes.");
             foreach (FootballCountry country in generated.World.Countries)
@@ -2839,7 +2839,7 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261212);
             var processor = new WorldDailyProcessor();
             WorldDailyReport report = processor.ProcessDay(world, new DateTime(2026, 8, 1), 55, 80);
-            Require(report.ClubsProcessed == 340 && report.PlayersProcessed == 10540,
+            Require(report.ClubsProcessed == 340 && report.PlayersProcessed == 16660,
                 "A world day must process every club and all registered players.");
             Require(report.AverageChemistry >= 0 && report.AverageChemistry <= 100,
                 "World-wide club chemistry averages must remain valid.");
