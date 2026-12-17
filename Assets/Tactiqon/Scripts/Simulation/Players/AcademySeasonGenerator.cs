@@ -17,42 +17,37 @@ namespace Tactiqon.Simulation.Players
             int count, int seed, HashSet<string> usedNames = null)
         {
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
-            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false, usedNames);
+            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, usedNames);
         }
 
         public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId,
             int count, int seed, HashSet<string> usedNames = null)
         {
-            return Generate(clubId, countryId, "initial", count, seed, true, usedNames);
+            return Generate(clubId, countryId, "initial", count, seed, usedNames);
         }
 
         private static IReadOnlyList<Player> Generate(string clubId, string countryId,
-            string cohortKey, int count, int seed, bool ensureBothAgeGroups,
-            HashSet<string> sharedUsedNames = null)
+            string cohortKey, int count, int seed, HashSet<string> sharedUsedNames = null)
         {
             if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
             if (string.IsNullOrWhiteSpace(countryId)) throw new ArgumentException("Country id is required.", nameof(countryId));
-            if (count < (ensureBothAgeGroups ? 2 : 1) || count > 25)
+            if (count < 2 || count > 25)
                 throw new ArgumentOutOfRangeException(nameof(count));
             var random = new Random(seed);
             var players = new List<Player>(count);
             var usedNames = sharedUsedNames ?? new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
-                int age;
-                if (ensureBothAgeGroups)
-                {
-                    // Initial academies must be able to field a complete U15 and U19
-                    // side immediately. Keep a 12-player reserve in each age group.
-                    int ageGroupSize = count / 2;
-                    age = i < ageGroupSize
-                        ? random.Next(12, 16)
-                        : random.Next(16, 20);
-                }
-                else
-                {
-                    age = random.Next(12, 19);
-                }
+                // Split every cohort between U15 and U19 so both age groups
+                // are replenished consistently instead of relying on random age rolls.
+                // The first player in each group is always a goalkeeper, guaranteeing
+                // that either academy side can field a valid starting eleven.
+                int ageGroupSize = count / 2;
+                bool youngerGroup = i < ageGroupSize;
+                int age = youngerGroup ? random.Next(12, 16) : random.Next(16, 20);
+                string position = i == 0 || i == ageGroupSize
+                    ? "Goalkeeper"
+                    : Positions[random.Next(1, Positions.Length)];
                 int baseLevel = random.Next(18, 46);
                 var attributes = new PlayerAttributes(
                     Attribute(random, baseLevel), Attribute(random, baseLevel), Attribute(random, baseLevel),
@@ -60,7 +55,7 @@ namespace Tactiqon.Simulation.Players
                     Attribute(random, baseLevel));
                 string id = clubId + "_academy_" + cohortKey + "_p" + (i + 1).ToString("D2");
                 string name = Tactiqon.Domain.PlayerNameDatabase.CreateUniqueName(random, countryId, usedNames);
-                players.Add(new Player(id, name, age, Positions[random.Next(Positions.Length)], attributes));
+                players.Add(new Player(id, name, age, position, attributes));
             }
             return players.AsReadOnly();
         }
