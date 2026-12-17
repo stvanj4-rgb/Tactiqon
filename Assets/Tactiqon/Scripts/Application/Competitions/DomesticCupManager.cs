@@ -13,6 +13,8 @@ namespace Tactiqon.Application.Competitions
         private readonly Dictionary<string, KnockoutCompetitionSeason> _cups =
             new Dictionary<string, KnockoutCompetitionSeason>(StringComparer.Ordinal);
         private readonly HashSet<int> _playedRounds = new HashSet<int>();
+        private string _pendingCountryId;
+        private int _pendingRound;
 
         public int SeasonNumber { get; }
         public IReadOnlyDictionary<string, KnockoutCompetitionSeason> Cups => _cups;
@@ -53,6 +55,59 @@ namespace Tactiqon.Application.Competitions
             }
             _playedRounds.Add(round);
             return results.AsReadOnly();
+        }
+
+        /// <summary>
+        /// Runs every country's cup round while leaving the managed club's own
+        /// knockout fixture pending for a full live match.
+        /// </summary>
+        public KnockoutFixture PlayRoundWithDeferredManagedFixture(int round,
+            DateTime matchDate, int seed, string managedClubId, out string managedCountryId)
+        {
+            if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (string.IsNullOrWhiteSpace(managedClubId))
+                throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
+            if (_playedRounds.Contains(round) || _pendingCountryId != null)
+                throw new InvalidOperationException("The domestic cup round is already played or has a pending managed fixture.");
+
+            KnockoutFixture deferred = null;
+            managedCountryId = null;
+            foreach (KeyValuePair<string, KnockoutCompetitionSeason> cup in
+                _cups.OrderBy(item => item.Key, StringComparer.Ordinal))
+            {
+                if (cup.Value.IsComplete) continue;
+                if (cup.Value.CurrentRound != round)
+                    throw new InvalidOperationException("Domestic cups are not at the same round.");
+                if (cup.Value.CurrentFixtures.Any(item =>
+                    item.HomeClubId == managedClubId || item.AwayClubId == managedClubId))
+                {
+                    deferred = cup.Value.PlayRoundWithDeferredManagedFixture(
+                        matchDate, seed ^ StableHash(cup.Key) ^ (round * 7919), managedClubId);
+                    if (deferred != null)
+                    {
+                        managedCountryId = cup.Key;
+                        _pendingCountryId = cup.Key;
+                        _pendingRound = round;
+                    }
+                }
+                else
+                {
+                    cup.Value.PlayRound(matchDate, seed ^ StableHash(cup.Key) ^ (round * 7919));
+                }
+            }
+
+            if (deferred == null) _playedRounds.Add(round);
+            return deferred;
+        }
+
+        public void CompleteDeferredManagedFixture(MatchDayResult result)
+        {
+            if (_pendingCountryId == null || _pendingRound < 1)
+                throw new InvalidOperationException("There is no deferred domestic cup fixture.");
+            _cups[_pendingCountryId].CompleteDeferredManagedFixture(result);
+            _playedRounds.Add(_pendingRound);
+            _pendingCountryId = null;
+            _pendingRound = 0;
         }
 
         public KnockoutCompetitionSeason GetCup(string countryId)
