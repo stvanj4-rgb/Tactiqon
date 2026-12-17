@@ -603,8 +603,13 @@ namespace Tactiqon.Application.Transfers
             int assessedAppearances = -1, decimal? assessedRecentFormRating = null,
             int assessedRecentFormMatches = -1)
         {
-            double ageFactor = player.Age < 21 ? 1.5 : player.Age < 25 ? 1.3 :
-                player.Age < 29 ? 1.0 : player.Age < 33 ? 0.65 : 0.3;
+            // Age curves reflect both peak performance years and resale horizon.
+            // Young elite players command a major premium; established veterans
+            // remain valuable, but their shorter resale window materially reduces fees.
+            double ageFactor = player.Age < 20 ? 1.65 : player.Age < 23 ? 1.45 :
+                player.Age < 26 ? 1.20 : player.Age < 29 ? 1.0 :
+                player.Age < 31 ? 0.78 : player.Age < 33 ? 0.62 :
+                player.Age < 35 ? 0.45 : 0.30;
             int remainingMonths = player.Contract.RemainingDays(valuationDate) / 30;
             double contractFactor = 0.6 + Math.Min(36, remainingMonths) / 60.0;
             int potentialGap = Math.Max(0, potential - ability);
@@ -634,7 +639,9 @@ namespace Tactiqon.Application.Transfers
             // difference between an established star and an average professional
             // should represent a much larger transfer-fee difference.
             double abilityRatio = Math.Max(0.05, Math.Min(1.25, ability / 80.0));
-            double abilityValue = 15000000.0 * Math.Pow(abilityRatio, 6.0);
+            // 80 OVR is a strong professional baseline; the steep exponent makes
+            // world-class 90-100 OVR players exponentially rarer and more expensive.
+            double abilityValue = 25000000.0 * Math.Pow(abilityRatio, 8.5);
 
             // Generated wages also encode the financial level of the player's current
             // competition. Use a bounded wage-to-ability ratio so lower-division players
