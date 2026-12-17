@@ -50,6 +50,7 @@ namespace Tactiqon.Application.Competitions
         public int SeasonNumber { get; }
         public int CurrentRound => _currentRound;
         public bool IsComplete => _complete;
+        internal int DeferredMatchSeed => _pendingMatchSeed;
         public string WinnerClubId { get; private set; }
         public IReadOnlyList<string> InitialParticipants => _initialParticipants.AsReadOnly();
         public IReadOnlyList<KnockoutFixture> CurrentFixtures => _currentFixtures.AsReadOnly();
