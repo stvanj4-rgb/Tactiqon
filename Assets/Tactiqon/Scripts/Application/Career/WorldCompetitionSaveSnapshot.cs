@@ -133,7 +133,13 @@ namespace Tactiqon.Application.Career
             if (PlayedDomesticCupRounds != null)
                 manager.RestorePlayedDomesticCupRounds(PlayedDomesticCupRounds);
             if (ChampionsLeague != null)
-                manager.RestoreChampionsLeague(ChampionsLeague.Restore(world));
+                int deferredChampionsMatchKind = HasDeferredRound ||
+                    (DeferredRound != null && DeferredRound.Round > 0)
+                    ? (DeferredRound == null ? 0 : DeferredRound.MatchKind) : 0;
+                int deferredChampionsFixtureIndex = deferredChampionsMatchKind == 4 &&
+                    DeferredRound != null ? DeferredRound.FixtureIndex : -1;
+                manager.RestoreChampionsLeague(ChampionsLeague.Restore(world,
+                    deferredChampionsMatchKind, deferredChampionsFixtureIndex));
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
@@ -563,9 +569,10 @@ namespace Tactiqon.Application.Career
                 }
             }
 
-            public ChampionsLeagueSeason Restore(GeneratedFootballWorld world)
+            public ChampionsLeagueSeason Restore(GeneratedFootballWorld world,
+                int deferredMatchKind = 0, int deferredFixtureIndex = -1)
             {
-                Validate(SeasonNumber);
+                Validate(SeasonNumber, deferredMatchKind, deferredFixtureIndex);
                 ChampionsLeagueSeason season;
                 try { season = new ChampionsLeagueSeason(world, SeasonNumber, Participants); }
                 catch (InvalidOperationException exception)
