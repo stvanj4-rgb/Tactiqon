@@ -60,7 +60,7 @@ namespace Tactiqon.Presentation.UI
             dashboardCarousel.contentContainer.style.alignItems = Align.Stretch;
 
             var hero = Card();
-            hero.style.width = 840;
+            hero.style.width = Length.Percent(100);
             hero.style.flexShrink = 0;
             hero.style.marginRight = 12;
             hero.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
@@ -115,7 +115,7 @@ namespace Tactiqon.Presentation.UI
             dashboardCarousel.Add(hero);
 
             var match = Card(true);
-            match.style.width = 840;
+            match.style.width = Length.Percent(100);
             match.style.flexShrink = 0;
             match.style.marginRight = 12;
             match.Add(TactiqonUiTheme.MutedLabel("DALŠÍ ZÁPAS"));
@@ -125,7 +125,7 @@ namespace Tactiqon.Presentation.UI
             dashboardCarousel.Add(match);
 
             var shortcutsCard = Card();
-            shortcutsCard.style.width = 840;
+            shortcutsCard.style.width = Length.Percent(100);
             shortcutsCard.style.flexShrink = 0;
             shortcutsCard.style.marginRight = 12;
             shortcutsCard.Add(TactiqonUiTheme.Heading("Rychlý přístup", 18));
@@ -200,13 +200,15 @@ namespace Tactiqon.Presentation.UI
                 .Distinct().OrderBy(position => position, StringComparer.Ordinal));
             var positionFilter = new DropdownField("Pozice", positionChoices, 0);
             positionFilter.style.flexGrow = 1;
-            positionFilter.style.minWidth = 145;
+            positionFilter.style.minWidth = 0;
+            positionFilter.style.flexBasis = 0;
             positionFilter.style.minHeight = 54;
             var sortChoices = new System.Collections.Generic.List<string>
                 { "Celkové hodnocení", "Jméno", "Věk" };
             var sortFilter = new DropdownField("Seřadit", sortChoices, 0);
             sortFilter.style.flexGrow = 1;
-            sortFilter.style.minWidth = 145;
+            sortFilter.style.minWidth = 0;
+            sortFilter.style.flexBasis = 0;
             sortFilter.style.minHeight = 54;
             filterRow.Add(positionFilter);
             filterRow.Add(sortFilter);
@@ -1706,7 +1708,8 @@ namespace Tactiqon.Presentation.UI
             top.Add(tier);
             card.Add(top);
 
-            var name = new Label(player.FullName);
+            var name = new Label(compact ? TacticalPlayerName(player.FullName) : player.FullName);
+            card.tooltip = player.FullName;
             name.style.color = TactiqonUiTheme.Text;
             name.style.fontSize = compact ? 12 : 13;
             name.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -1721,7 +1724,7 @@ namespace Tactiqon.Presentation.UI
             string displayedRole = savedInstruction == null
                 ? PositionName(player.PrimaryPosition)
                 : TacticalRoleName(savedInstruction.Role);
-            var position = new Label(displayedRole);
+            var position = new Label(compact ? TacticalPositionName(displayedRole) : displayedRole);
             position.style.color = TactiqonUiTheme.Muted;
             position.style.fontSize = 10;
             position.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -1762,6 +1765,32 @@ namespace Tactiqon.Presentation.UI
 
             EnableTacticalDrag(card, player.Id, onClick, movePlayer);
             return card;
+        }
+
+        private static string TacticalPlayerName(string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName)) return "Hráč";
+            string[] parts = fullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2) return fullName.Length > 13 ? fullName.Substring(0, 12) + "…" : fullName;
+            string surname = parts[parts.Length - 1];
+            if (surname.Length <= 13) return surname;
+            return char.ToUpperInvariant(parts[0][0]) + ". " + surname.Substring(0, 10) + "…";
+        }
+
+        private static string TacticalPositionName(string position)
+        {
+            switch (position)
+            {
+                case "Brankář": return "BR";
+                case "Stoper": return "SO";
+                case "Krajní obránce": return "OB";
+                case "Defenzivní záložník": return "DZ";
+                case "Střední záložník": return "SZ";
+                case "Ofenzivní záložník": return "OZ";
+                case "Křídelník": return "KŘ";
+                case "Útočník": return "ÚT";
+                default: return position;
+            }
         }
 
         private static string PlayerCardTierName(int overall)
