@@ -853,48 +853,233 @@ namespace Tactiqon.Presentation.UI
         private static void BuildTactics(VisualElement page, ITactiqonUiDataSource data,
             Action<TactiqonScreen> navigate)
         {
-            page.Add(TactiqonUiTheme.Heading("Taktika", 25));
-            page.Add(TactiqonUiTheme.MutedLabel("Týmové pokyny pro právě probíhající utkání"));
+            page.Add(TactiqonUiTheme.Heading("Tým a taktika", 25));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                data.ClubName + " • rozestavení a hráčské karty na hřišti"));
 
-            if (!data.HasMatchPlayback || data.MatchPlaybackIsComplete)
+            IReadOnlyList<Player> squad = data.FirstTeamPlayers;
+            if (squad == null || squad.Count == 0)
             {
-                var unavailable = Card(true);
-                unavailable.Add(TactiqonUiTheme.Heading("Taktické řízení během zápasu", 18));
-                unavailable.Add(TactiqonUiTheme.MutedLabel(
-                    "Taktické presety můžeš měnit v průběhu živého utkání. Změna se okamžitě projeví v simulaci."));
-                unavailable.Add(TactiqonUiTheme.ActionButton(
-                    "Otevřít zápasový hub", () => navigate(TactiqonScreen.Matches), true));
-                page.Add(unavailable);
+                page.Add(TactiqonUiTheme.MutedLabel("Soupiska A-týmu zatím není dostupná."));
+                page.Add(TactiqonUiTheme.ActionButton(
+                    "Otevřít soupisku", () => navigate(TactiqonScreen.Squad), true));
                 return;
             }
 
-            var status = Card(true);
-            status.Add(TactiqonUiTheme.Heading(
-                data.MatchHomeName + " " + data.MatchHomeGoals + " : " +
-                data.MatchAwayGoals + " " + data.MatchAwayName, 18));
-            status.Add(TactiqonUiTheme.MutedLabel(
-                "Živý zápas • " + data.MatchPlaybackMinute + ". minuta"));
-            status.Add(TactiqonUiTheme.MutedLabel(
-                "Vyber taktický preset. Pokyny se použijí okamžitě a ovlivní další minuty simulace."));
-            page.Add(status);
+            var formationChoices = new List<string>
+                { "4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-4-1" };
+            var formation = new DropdownField("Rozestavení", formationChoices, 0);
+            formation.style.marginBottom = 8;
+            page.Add(formation);
 
-            var presets = Card();
-            presets.Add(TactiqonUiTheme.Heading("Taktické presety", 18));
-            presets.Add(TactiqonUiTheme.ActionButton("Vyvážená hra",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.Balanced())));
-            presets.Add(TactiqonUiTheme.ActionButton("Vysoký presink",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.HighPress())));
-            presets.Add(TactiqonUiTheme.ActionButton("Držení míče",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.Possession())));
-            presets.Add(TactiqonUiTheme.ActionButton("Rychlé protiútoky",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.CounterAttack())));
-            presets.Add(TactiqonUiTheme.ActionButton("Defenzivní blok",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.Defensive())));
-            presets.Add(TactiqonUiTheme.ActionButton("Všechno do útoku",
-                () => data.ApplyMatchTactics(MatchTacticsPresets.AllOutAttack())));
-            page.Add(presets);
-            page.Add(TactiqonUiTheme.ActionButton(
-                "Zpět do živého zápasu", () => navigate(TactiqonScreen.Matches), true));
+            var pitchCard = Card(true);
+            pitchCard.Add(TactiqonUiTheme.Heading("ZÁKLADNÍ SESTAVA", 15));
+            var pitch = new VisualElement();
+            pitch.style.backgroundColor = new Color(0.055f, 0.235f, 0.17f, 1f);
+            pitch.style.borderTopWidth = 2;
+            pitch.style.borderBottomWidth = 2;
+            pitch.style.borderLeftWidth = 2;
+            pitch.style.borderRightWidth = 2;
+            pitch.style.borderTopColor = new Color(0.36f, 0.59f, 0.45f, 1f);
+            pitch.style.borderBottomColor = pitch.style.borderTopColor.value;
+            pitch.style.borderLeftColor = pitch.style.borderTopColor.value;
+            pitch.style.borderRightColor = pitch.style.borderTopColor.value;
+            pitch.style.borderTopLeftRadius = 12;
+            pitch.style.borderTopRightRadius = 12;
+            pitch.style.borderBottomLeftRadius = 12;
+            pitch.style.borderBottomRightRadius = 12;
+            pitch.style.paddingLeft = 5;
+            pitch.style.paddingRight = 5;
+            pitch.style.paddingTop = 12;
+            pitch.style.paddingBottom = 12;
+            pitch.style.minHeight = 390;
+            pitchCard.Add(pitch);
+            var lineupSummary = TactiqonUiTheme.MutedLabel(string.Empty);
+            pitchCard.Add(lineupSummary);
+            page.Add(pitchCard);
+
+            Action renderPitch = () =>
+            {
+                pitch.Clear();
+                MatchFormation selectedFormation = FormationFromName(formation.value);
+                var selected = new List<Player>();
+                var goalkeepers = SelectTacticsPlayers(squad, selected, 1,
+                    player => player.PrimaryPosition == "Goalkeeper");
+                AddTacticsPitchLine(pitch, goalkeepers, selected, data, navigate, "BRANKÁŘ");
+
+                var defenders = SelectTacticsPlayers(squad, selected, selectedFormation.Defenders,
+                    player => player.PrimaryPosition == "Centre Back" ||
+                        player.PrimaryPosition == "Full Back");
+                AddTacticsPitchLine(pitch, defenders, selected, data, navigate, "OBRANA");
+
+                var midfielders = SelectTacticsPlayers(squad, selected, selectedFormation.Midfielders,
+                    player => player.PrimaryPosition == "Defensive Midfielder" ||
+                        player.PrimaryPosition == "Central Midfielder" ||
+                        player.PrimaryPosition == "Attacking Midfielder");
+                AddTacticsPitchLine(pitch, midfielders, selected, data, navigate, "ZÁLOHA");
+
+                var forwards = SelectTacticsPlayers(squad, selected, selectedFormation.Forwards,
+                    player => player.PrimaryPosition == "Winger" ||
+                        player.PrimaryPosition == "Striker");
+                AddTacticsPitchLine(pitch, forwards, selected, data, navigate, "ÚTOK");
+
+                int missing = 11 - selected.Count;
+                if (missing > 0)
+                {
+                    List<Player> flexible = SelectTacticsPlayers(squad, selected, missing, player => true);
+                    if (flexible.Count > 0)
+                        AddTacticsPitchLine(pitch, flexible, selected, data, navigate, "DALŠÍ HRÁČI");
+                }
+
+                lineupSummary.text = "Rozestavení " + selectedFormation.Name + " • " +
+                    selected.Count + "/11 hráčů na hřišti. Klepnutím na kartu otevřeš profil hráče.";
+            };
+            formation.RegisterValueChangedCallback(_ => renderPitch());
+            renderPitch();
+
+            page.Add(TactiqonUiTheme.ActionButton("Otevřít kompletní soupisku",
+                () => navigate(TactiqonScreen.Squad), true));
+
+            if (data.HasMatchPlayback && !data.MatchPlaybackIsComplete)
+            {
+                var status = Card(true);
+                status.Add(TactiqonUiTheme.Heading(
+                    data.MatchHomeName + " " + data.MatchHomeGoals + " : " +
+                    data.MatchAwayGoals + " " + data.MatchAwayName, 18));
+                status.Add(TactiqonUiTheme.MutedLabel(
+                    "Živý zápas • " + data.MatchPlaybackMinute + ". minuta"));
+                status.Add(TactiqonUiTheme.MutedLabel(
+                    "Taktické pokyny se použijí okamžitě a ovlivní další minuty simulace."));
+                page.Add(status);
+
+                var presets = Card();
+                presets.Add(TactiqonUiTheme.Heading("Taktické presety", 18));
+                presets.Add(TactiqonUiTheme.ActionButton("Vyvážená hra",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.Balanced())));
+                presets.Add(TactiqonUiTheme.ActionButton("Vysoký presink",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.HighPress())));
+                presets.Add(TactiqonUiTheme.ActionButton("Držení míče",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.Possession())));
+                presets.Add(TactiqonUiTheme.ActionButton("Rychlé protiútoky",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.CounterAttack())));
+                presets.Add(TactiqonUiTheme.ActionButton("Defenzivní blok",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.Defensive())));
+                presets.Add(TactiqonUiTheme.ActionButton("Všechno do útoku",
+                    () => data.ApplyMatchTactics(MatchTacticsPresets.AllOutAttack())));
+                page.Add(presets);
+                page.Add(TactiqonUiTheme.ActionButton(
+                    "Zpět do živého zápasu", () => navigate(TactiqonScreen.Matches), true));
+            }
+        }
+
+        private static MatchFormation FormationFromName(string name)
+        {
+            switch (name)
+            {
+                case "4-2-3-1": return MatchFormation.Create4231();
+                case "4-4-2": return MatchFormation.Create442();
+                case "3-5-2": return MatchFormation.Create352();
+                case "3-4-3": return MatchFormation.Create343();
+                case "5-4-1": return MatchFormation.Create541();
+                default: return MatchFormation.Create433();
+            }
+        }
+
+        private static List<Player> SelectTacticsPlayers(IReadOnlyList<Player> squad,
+            List<Player> selected, int count, Func<Player, bool> preferredPosition)
+        {
+            var result = new List<Player>();
+            if (count <= 0) return result;
+            foreach (Player player in squad.Where(player => player != null &&
+                player.IsActive && !selected.Contains(player) && preferredPosition(player))
+                .OrderByDescending(player => player.OverallRating)
+                .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase))
+            {
+                if (result.Count >= count) break;
+                result.Add(player);
+            }
+            if (result.Count < count)
+            {
+                foreach (Player player in squad.Where(player => player != null &&
+                    player.IsActive && !selected.Contains(player) && !result.Contains(player))
+                    .OrderByDescending(player => player.OverallRating)
+                    .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (result.Count >= count) break;
+                    result.Add(player);
+                }
+            }
+            selected.AddRange(result);
+            return result;
+        }
+
+        private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
+            List<Player> selected, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate,
+            string lineLabel)
+        {
+            if (players == null || players.Count == 0) return;
+            var line = new VisualElement();
+            line.style.flexDirection = FlexDirection.Row;
+            line.style.justifyContent = Justify.Center;
+            line.style.alignItems = Align.Center;
+            line.style.flexWrap = Wrap.NoWrap;
+            line.style.marginTop = 5;
+            line.style.marginBottom = 5;
+            foreach (Player player in players)
+            {
+                var card = new Button(() =>
+                {
+                    data.SelectPlayer(player.Id);
+                    navigate(TactiqonScreen.PlayerDetail);
+                });
+                card.text = string.Empty;
+                card.style.flexGrow = 1;
+                card.style.flexShrink = 1;
+                card.style.minWidth = 0;
+                card.style.maxWidth = 112;
+                card.style.marginLeft = 2;
+                card.style.marginRight = 2;
+                card.style.paddingLeft = 3;
+                card.style.paddingRight = 3;
+                card.style.paddingTop = 6;
+                card.style.paddingBottom = 6;
+                card.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+                card.style.borderTopWidth = 1;
+                card.style.borderBottomWidth = 1;
+                card.style.borderLeftWidth = 1;
+                card.style.borderRightWidth = 1;
+                Color ratingColor = TactiqonUiTheme.RatingColor(player.OverallRating);
+                card.style.borderTopColor = ratingColor;
+                card.style.borderBottomColor = ratingColor;
+                card.style.borderLeftColor = ratingColor;
+                card.style.borderRightColor = ratingColor;
+                card.style.borderTopLeftRadius = 8;
+                card.style.borderTopRightRadius = 8;
+                card.style.borderBottomLeftRadius = 8;
+                card.style.borderBottomRightRadius = 8;
+
+                var rating = new Label(player.OverallRating.ToString());
+                rating.style.color = ratingColor;
+                rating.style.unityFontStyleAndWeight = FontStyle.Bold;
+                rating.style.fontSize = 17;
+                rating.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var name = new Label(player.FullName);
+                name.style.color = TactiqonUiTheme.Text;
+                name.style.fontSize = 10;
+                name.style.unityTextAlign = TextAnchor.MiddleCenter;
+                name.style.whiteSpace = WhiteSpace.Normal;
+                name.style.maxHeight = 30;
+                var position = new Label(PositionName(player.PrimaryPosition));
+                position.style.color = TactiqonUiTheme.Muted;
+                position.style.fontSize = 9;
+                position.style.unityTextAlign = TextAnchor.MiddleCenter;
+                position.style.whiteSpace = WhiteSpace.Normal;
+                card.Add(rating);
+                card.Add(name);
+                card.Add(position);
+                line.Add(card);
+            }
+            pitch.Add(line);
         }
 
         private static void BuildMatches(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
