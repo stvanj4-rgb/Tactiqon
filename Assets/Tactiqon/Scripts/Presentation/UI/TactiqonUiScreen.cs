@@ -38,7 +38,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Statistics: BuildStatistics(page, data, navigate); break;
                 case TactiqonScreen.Club: BuildClub(page, data, navigate); break;
                 case TactiqonScreen.Press: BuildPress(page, data, navigate); break;
-                case TactiqonScreen.Settings: BuildSimple(page, "Nastavení", "Ovládání a vzhled hry", "Grafika a zvuk", "Jazyk", "Nastavení ovládání"); break;
+                case TactiqonScreen.Settings: BuildSettings(page); break;
                 case TactiqonScreen.Departments: BuildDepartments(page, navigate); break;
             }
             return page;
@@ -1599,11 +1599,11 @@ namespace Tactiqon.Presentation.UI
 
         private static Color PlayerCardTierColor(int overall)
         {
-            if (overall >= 90) return new Color(0.78f, 0.53f, 0.98f, 1f); // Elite purple
-            if (overall >= 85) return new Color(1f, 0.79f, 0.30f, 1f); // Gold
-            if (overall >= 80) return new Color(0.79f, 0.86f, 0.94f, 1f); // Silver
-            if (overall >= 70) return new Color(0.78f, 0.48f, 0.25f, 1f); // Bronze
-            if (overall >= 60) return new Color(0.35f, 0.68f, 0.96f, 1f); // Optional blue tier
+            if (overall >= 90) return TactiqonUiTheme.Purple;
+            if (overall >= 85) return TactiqonUiTheme.Gold;
+            if (overall >= 80) return TactiqonUiTheme.Silver;
+            if (overall >= 70) return TactiqonUiTheme.Bronze;
+            if (overall >= 60) return TactiqonUiTheme.Blue;
             return new Color(0.57f, 0.60f, 0.65f, 1f);
         }
 
@@ -2164,7 +2164,7 @@ namespace Tactiqon.Presentation.UI
             var marker = new Label(MatchEventMarker(item.Type));
             marker.style.minWidth = 72;
             marker.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
-            marker.style.fontSize = 10;
+            marker.style.fontSize = 12;
             marker.style.color = MatchEventColor(item.Type);
 
             var description = new Label(item.Description);
@@ -2258,7 +2258,7 @@ namespace Tactiqon.Presentation.UI
                 : TactiqonUiTheme.Red;
             score.Add(rating);
             var state = TactiqonUiTheme.MutedLabel(status);
-            state.style.fontSize = 8;
+            state.style.fontSize = 10;
             score.Add(state);
             row.Add(score);
             parent.Add(row);
@@ -2706,7 +2706,7 @@ namespace Tactiqon.Presentation.UI
                 details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
                     " • " + player.Age + " let • " + clubName));
                 details.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
-                    TactiqonUiTheme.RatingColor(Overall(player))));
+                    PlayerCardTierColor(Overall(player))));
                 if (!freeAgent)
                     details.Add(TactiqonUiTheme.MutedLabel("Odhad ceny: " + value.ToString("N0") + " €"));
                 details.Add(TactiqonUiTheme.MutedLabel("Týdenní mzda: " +
@@ -3148,6 +3148,44 @@ namespace Tactiqon.Presentation.UI
 
         private static string Signed(int value) => value > 0 ? "+" + value : value.ToString();
 
+        private static void BuildSettings(VisualElement page)
+        {
+            page.Add(TactiqonUiTheme.Heading("Ovládání a zobrazení", 25));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Praktický přehled ovládání testovací verze Tactiqonu. Rozhraní se automaticky přizpůsobuje velikosti telefonu."));
+
+            var display = Card(true);
+            display.Add(TactiqonUiTheme.Heading("Mobilní zobrazení", 18));
+            display.Add(TactiqonUiTheme.StatusChip("PORTRÉTNÍ REŽIM", TactiqonUiTheme.Blue));
+            display.Add(TactiqonUiTheme.MutedLabel(
+                "Rozhraní používá větší dotykové prvky, přizpůsobuje šířku karet displeji a respektuje bezpečné okraje kolem výřezu a systémových gest."));
+            display.Add(TactiqonUiTheme.MutedLabel(
+                "Pro pohodlné ovládání drž telefon na výšku a posouvej dlouhé obrazovky svisle."));
+            page.Add(display);
+
+            var navigation = Card();
+            navigation.Add(TactiqonUiTheme.Heading("Navigace", 18));
+            navigation.Add(TactiqonUiTheme.MutedLabel(
+                "Spodní lišta zůstává na místě. Domů otevře klubový přehled, Tým soupisku, Zápasy zápasový hub, Trh přestupy a Více ostatní oddělení."));
+            navigation.Add(TactiqonUiTheme.MutedLabel(
+                "Na hlavní obrazovce můžeš vodorovným tahem přecházet mezi klubovým přehledem, dalším zápasem a rychlými odkazy."));
+            page.Add(navigation);
+
+            var tactics = Card();
+            tactics.Add(TactiqonUiTheme.Heading("Soupiska a taktika", 18));
+            tactics.Add(TactiqonUiTheme.MutedLabel(
+                "Klepnutím na hráče otevřeš jeho profil. Na obrazovce Tým a taktika můžeš hráčskou kartu podržet a přetáhnout na jiné místo v sestavě nebo mezi základní jedenáctkou a náhradníky."));
+            tactics.Add(TactiqonUiTheme.MutedLabel(
+                "Klepnutím na kartu hráče jej vybereš pro nastavení individuální role a herního zaměření."));
+            page.Add(tactics);
+
+            var match = Card();
+            match.Add(TactiqonUiTheme.Heading("Zápasový den", 18));
+            match.Add(TactiqonUiTheme.MutedLabel(
+                "V zápasovém hubu používej velká tlačítka pro spuštění, pozastavení a zrychlení přenosu. Střídání a taktické změny se zadávají v příslušných ovládacích panelech."));
+            page.Add(match);
+        }
+
         private static void BuildDepartments(VisualElement page, Action<TactiqonScreen> navigate)
         {
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 25));
@@ -3202,7 +3240,7 @@ namespace Tactiqon.Presentation.UI
             var item = new VisualElement();
             item.style.flexGrow = 1;
             TactiqonUiTheme.StyleMetric(item);
-            var number = TactiqonUiTheme.Heading(value, 17);
+            var number = TactiqonUiTheme.Heading(value, 18);
             number.style.color = accent ?? TactiqonUiTheme.Orange;
             item.Add(number);
             item.Add(TactiqonUiTheme.MutedLabel(caption, 11));
@@ -3260,10 +3298,16 @@ namespace Tactiqon.Presentation.UI
             row.style.backgroundColor = TactiqonUiTheme.Surface;
             row.style.borderBottomWidth = 1;
             row.style.borderBottomColor = TactiqonUiTheme.Border;
-            row.style.paddingLeft = 4;
-            row.style.paddingRight = 4;
-            row.style.paddingTop = 9;
-            row.style.paddingBottom = 9;
+            row.style.borderTopLeftRadius = 11;
+            row.style.borderTopRightRadius = 11;
+            row.style.borderBottomLeftRadius = 11;
+            row.style.borderBottomRightRadius = 11;
+            row.style.minHeight = 82;
+            row.style.marginBottom = 6;
+            row.style.paddingLeft = 10;
+            row.style.paddingRight = 10;
+            row.style.paddingTop = 10;
+            row.style.paddingBottom = 10;
             var left = new VisualElement();
             left.style.flexGrow = 1;
             left.style.minWidth = 0;
@@ -3272,7 +3316,7 @@ namespace Tactiqon.Presentation.UI
             row.Add(left);
             var right = new VisualElement();
             right.style.alignItems = Align.FlexEnd;
-            right.style.minWidth = 94;
+            right.style.minWidth = 104;
             right.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
                 TactiqonUiTheme.RatingColor(Overall(player))));
             var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
@@ -3284,7 +3328,7 @@ namespace Tactiqon.Presentation.UI
             fitnessBar.highValue = 100;
             fitnessBar.value = Mathf.Clamp(player.Condition.Fitness, 0, 100);
             fitnessBar.title = string.Empty;
-            fitnessBar.style.width = 86;
+            fitnessBar.style.width = 96;
             fitnessBar.style.height = 6;
             fitnessBar.style.marginTop = 3;
             right.Add(fitnessBar);
