@@ -38,7 +38,7 @@ namespace Tactiqon.Application.Competitions
         private readonly List<string> _byes = new List<string>();
         private readonly List<KnockoutFixture> _currentFixtures = new List<KnockoutFixture>();
         private readonly List<KnockoutFixture> _completedFixtures = new List<KnockoutFixture>();
-        private readonly MatchDaySimulator _simulator = new MatchDaySimulator();
+        private readonly QuickMatchSimulator _simulator = new QuickMatchSimulator();
         private int _currentRound;
         private bool _complete;
 
