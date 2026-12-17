@@ -38,11 +38,11 @@ No Android build can be confirmed from repository inspection. Android Build Supp
 
 **Remaining action:** install Android Build Support, SDK, NDK and OpenJDK in Unity Hub if needed, build the APK locally, install it and test a complete short flow on a real Android device.
 
-### 3. Settings screen is still a placeholder
+### 3. Settings and presentation preferences
 
-The Settings destination currently renders a generic informational screen. It does not yet expose working preferences for graphics, sound, language or controls.
+The Settings destination now includes persistent preferences for enabling/disabling the animated match pitch and selecting the default match camera (full pitch, follow ball or tactical). The animated pitch is disabled by default to protect mobile performance. The page also includes an in-game control guide.
 
-**Required action:** implement functional settings after the first end-to-end device pass, so presentation work does not distract from core delivery.
+**Remaining action:** verify preference persistence and rendering behavior in Unity on a real Android device. Audio and language options are not claimed as implemented because the current runtime does not yet provide those complete systems.
 
 ### 4. Production presentation is not complete
 
