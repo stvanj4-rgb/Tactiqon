@@ -10,8 +10,8 @@ namespace Tactiqon.Domain
     {
         private sealed class NamePool
         {
-            public readonly string[] FirstNames;
-            public readonly string[] LastNames;
+            public string[] FirstNames;
+            public string[] LastNames;
             public NamePool(string[] firstNames, string[] lastNames) { FirstNames = firstNames; LastNames = lastNames; }
         }
 
