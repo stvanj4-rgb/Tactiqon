@@ -2032,6 +2032,44 @@ namespace Tactiqon.Presentation.UI
             });
         }
 
+        private static Vector2 PortraitPitchPosition(MatchPitchPoint point, bool managedIsHome)
+        {
+            float vertical = managedIsHome ? 1f - point.X : point.X;
+            return new Vector2(managedIsHome ? point.Y : 1f - point.Y,
+                0.12f + vertical * 0.76f);
+        }
+
+        private static void RefreshLiveMatchPlayerCard(VisualElement card,
+            MatchPlayerPerformance performance)
+        {
+            Label rating = card.Q<Label>(className: "tactiqon-live-match-rating");
+            Label detail = card.Q<Label>(className: "tactiqon-live-match-detail");
+            Label contribution = card.Q<Label>(className: "tactiqon-live-match-contribution");
+            if (rating != null)
+            {
+                rating.text = performance.MinutesPlayed <= 0
+                    ? "—" : performance.Rating.ToString("0.0");
+                Color ratingColor = performance.MinutesPlayed <= 0
+                    ? TactiqonUiTheme.Muted
+                    : performance.Rating >= 7.0m ? TactiqonUiTheme.Green
+                    : performance.Rating >= 6.0m ? TactiqonUiTheme.Yellow
+                    : TactiqonUiTheme.Red;
+                rating.style.color = ratingColor;
+                rating.style.backgroundColor = new Color(
+                    ratingColor.r * 0.20f, ratingColor.g * 0.20f,
+                    ratingColor.b * 0.20f, 1f);
+            }
+            if (detail != null)
+                detail.text = TacticalPositionName(PositionName(performance.Player.PrimaryPosition)) +
+                    " • " + performance.MinutesPlayed + "'";
+            if (contribution != null)
+            {
+                contribution.text = performance.Goals + " G  •  " + performance.Assists + " A";
+                contribution.style.display = performance.Goals > 0 || performance.Assists > 0
+                    ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
         private static void AddPitchMarkings(VisualElement pitch)
         {
             Color lineColor = new Color(0.92f, 0.97f, 0.93f, 0.32f);
@@ -3140,6 +3178,44 @@ namespace Tactiqon.Presentation.UI
                         }
 
                         data.AdvanceMatchPlayback(0.2);
+                        MatchPitchFrame currentPitchFrame = data.LivePitchFrame;
+                        if (livePitchSurface != null && currentPitchFrame != null)
+                        {
+                            Dictionary<string, MatchPlayerPerformance> currentPerformances =
+                                data.MatchPlayerPerformances.ToDictionary(item => item.Player.Id,
+                                    item => item, StringComparer.Ordinal);
+                            foreach (MatchPitchPlayerState state in currentPitchFrame.Players.Where(player =>
+                                player.IsHome == managedMatchIsHome))
+                            {
+                                if (livePitchCards.TryGetValue(state.PlayerId, out VisualElement playerCard))
+                                {
+                                    playerCard.style.display = state.IsOnPitch
+                                        ? DisplayStyle.Flex : DisplayStyle.None;
+                                    if (state.IsOnPitch)
+                                    {
+                                        Vector2 position = PortraitPitchPosition(
+                                            state.Position, managedMatchIsHome);
+                                        playerCard.style.left = Length.Percent(position.x * 100f);
+                                        playerCard.style.top = Length.Percent(position.y * 100f);
+                                    }
+                                    if (currentPerformances.TryGetValue(state.PlayerId,
+                                        out MatchPlayerPerformance currentPerformance))
+                                        RefreshLiveMatchPlayerCard(playerCard, currentPerformance);
+                                }
+                                if (liveBenchCards.TryGetValue(state.PlayerId,
+                                    out VisualElement reserveCard))
+                                    reserveCard.style.display = state.IsOnPitch
+                                        ? DisplayStyle.None : DisplayStyle.Flex;
+                            }
+
+                            if (liveBallMarker != null)
+                            {
+                                Vector2 ballPosition = PortraitPitchPosition(
+                                    currentPitchFrame.Ball, managedMatchIsHome);
+                                liveBallMarker.style.left = Length.Percent(ballPosition.x * 100f);
+                                liveBallMarker.style.top = Length.Percent(ballPosition.y * 100f);
+                            }
+                        }
                         if (data.MatchHomeName != displayedHomeName ||
                             data.MatchAwayName != displayedAwayName)
                         {
@@ -3331,6 +3407,7 @@ namespace Tactiqon.Presentation.UI
             top.Add(rarity);
             var matchRating = new Label(performance.MinutesPlayed <= 0
                 ? "—" : performance.Rating.ToString("0.0"));
+            matchRating.AddToClassList("tactiqon-live-match-rating");
             Color matchRatingColor = performance.MinutesPlayed <= 0
                 ? TactiqonUiTheme.Muted
                 : performance.Rating >= 7.0m ? TactiqonUiTheme.Green
@@ -3362,20 +3439,21 @@ namespace Tactiqon.Presentation.UI
             var detail = new Label(onPitch
                 ? TacticalPositionName(PositionName(player.PrimaryPosition)) + " • " + performance.MinutesPlayed + "'"
                 : TacticalPositionName(PositionName(player.PrimaryPosition)) + " • " + player.Condition.Fitness + "%");
+            detail.AddToClassList("tactiqon-live-match-detail");
             detail.style.color = TactiqonUiTheme.Muted;
             detail.style.fontSize = 9;
             detail.style.unityTextAlign = TextAnchor.MiddleCenter;
             card.Add(detail);
 
-            if (performance.Goals > 0 || performance.Assists > 0)
-            {
-                var contribution = new Label(performance.Goals + " G  •  " + performance.Assists + " A");
-                contribution.style.color = TactiqonUiTheme.Orange;
-                contribution.style.fontSize = 9;
-                contribution.style.unityFontStyleAndWeight = FontStyle.Bold;
-                contribution.style.unityTextAlign = TextAnchor.MiddleCenter;
-                card.Add(contribution);
-            }
+            var contribution = new Label(performance.Goals + " G  •  " + performance.Assists + " A");
+            contribution.AddToClassList("tactiqon-live-match-contribution");
+            contribution.style.color = TactiqonUiTheme.Orange;
+            contribution.style.fontSize = 9;
+            contribution.style.unityFontStyleAndWeight = FontStyle.Bold;
+            contribution.style.unityTextAlign = TextAnchor.MiddleCenter;
+            contribution.style.display = performance.Goals > 0 || performance.Assists > 0
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            card.Add(contribution);
 
             if (!onPitch && onDrop != null)
             {
