@@ -132,35 +132,62 @@ namespace Tactiqon.Application.Transfers
                 !TransferWindow.Winter(date.Year).IsOpen(date))
                 return Array.Empty<TransferOffer>();
 
-            List<Player> candidates = GetContractedPlayersAvailable(date)
-                .Where(player => player.Age <= 31)
-                .OrderByDescending(player =>
-                {
-                    Club currentClub = FindOwner(player.Id);
-                    return currentClub == null ? 0 :
-                        PlayerTransferDesireAssessment.Evaluate(currentClub, player, date).InterestScore +
-                        (HasApprovedTransferRequest(player.Id, date) ? 20 : 0);
-                })
-                .ThenByDescending(player => EstimateMarketValue(player, date))
-                .ThenBy(player => player.Id, StringComparer.Ordinal)
-                .ToList();
+            // Avoid sorting and valuing the entire 16k+ player database every week.
+            // A deterministic rotating sample still covers the full player pool over
+            // successive market days while keeping the calendar responsive on phones.
+            Dictionary<string, Club> owners = BuildPlayerOwnerIndex();
+            var candidates = new List<Tuple<Player, int>>();
+            foreach (Player player in GetRotatingAiCandidatePool(date, seed, 1600))
+            {
+                if (player.Age > 31 || !owners.TryGetValue(player.Id, out Club seller))
+                    continue;
+                int score = PlayerTransferDesireAssessment.Evaluate(
+                    seller, player, date).InterestScore +
+                    (HasApprovedTransferRequest(player.Id, date) ? 20 : 0);
+                if (score >= 10) candidates.Add(Tuple.Create(player, score));
+            }
             if (candidates.Count == 0) return Array.Empty<TransferOffer>();
 
-            int start = (int)(((long)date.DayOfYear * targetCount + (seed & 0x7fffffff)) %
-                candidates.Count);
             var generated = new List<TransferOffer>();
-            int scanLimit = Math.Min(candidates.Count, targetCount * 4);
             int successfulTargets = 0;
-            for (int i = 0; i < scanLimit && successfulTargets < targetCount; i++)
+            foreach (Tuple<Player, int> candidate in candidates
+                .OrderByDescending(item => item.Item2)
+                .ThenBy(item => item.Item1.Id, StringComparer.Ordinal)
+                .Take(targetCount * 5))
             {
-                Player target = candidates[(start + i) % candidates.Count];
                 IReadOnlyList<TransferOffer> offers = GenerateAiInterestOffers(
-                    target.Id, managedClubId, date, seed ^ StableHash(target.Id), offersPerTarget);
+                    candidate.Item1.Id, managedClubId, date,
+                    seed ^ StableHash(candidate.Item1.Id), offersPerTarget);
                 if (offers.Count == 0) continue;
                 generated.AddRange(offers);
                 successfulTargets++;
+                if (successfulTargets >= targetCount) break;
             }
             return generated.AsReadOnly();
+        }
+
+        private Dictionary<string, Club> BuildPlayerOwnerIndex()
+        {
+            var owners = new Dictionary<string, Club>(StringComparer.Ordinal);
+            foreach (Club club in _world.Clubs.Values)
+            foreach (Player player in club.Squads.GetAllPlayers())
+                owners[player.Id] = club;
+            return owners;
+        }
+
+        private List<Player> GetRotatingAiCandidatePool(DateTime date, int seed, int maximumScan)
+        {
+            Player[] available = _world.Players.Values.Where(player => player.IsActive &&
+                !_world.FreeAgents.ContainsKey(player.Id) &&
+                !player.Contract.IsExpired(date) && !IsPlayerOnActiveLoan(player.Id)).ToArray();
+            if (available.Length == 0) return new List<Player>();
+            int scanCount = Math.Min(available.Length, Math.Max(1, maximumScan));
+            long rotation = (long)date.DayOfYear * 7919L + (seed & 0x7fffffff);
+            int start = (int)(rotation % available.Length);
+            var result = new List<Player>(scanCount);
+            for (int i = 0; i < scanCount; i++)
+                result.Add(available[(start + i) % available.Length]);
+            return result;
         }
 
         public static double CalculateAiRecruitmentFit(Club buyer, Player player, int playerOverall)
