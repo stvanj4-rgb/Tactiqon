@@ -29,7 +29,7 @@ namespace Tactiqon.Application.Competitions
         private readonly Dictionary<int, MatchDayResult> _leagueResults = new Dictionary<int, MatchDayResult>();
         private readonly HashSet<int> _playedLeagueRounds = new HashSet<int>();
         private readonly LeagueTable _table = new LeagueTable();
-        private readonly MatchDaySimulator _simulator = new MatchDaySimulator();
+        private readonly QuickMatchSimulator _simulator = new QuickMatchSimulator();
         private KnockoutCompetitionSeason _playoff;
         private KnockoutCompetitionSeason _knockout;
         private List<string> _playoffQualifiers = new List<string>();
