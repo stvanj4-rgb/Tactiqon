@@ -70,6 +70,26 @@ namespace Tactiqon.Simulation.Matches
             public IReadOnlyList<MatchPlayerInstruction> HomeInstructions => _home.InstructionSnapshot;
             public IReadOnlyList<MatchPlayerInstruction> AwayInstructions => _away.InstructionSnapshot;
 
+            /// <summary>Returns provisional, non-persistent player ratings from the current live match state.</summary>
+            public IReadOnlyList<MatchPlayerPerformance> GetLivePerformances(bool homeTeam)
+            {
+                TeamRuntime team = homeTeam ? _home : _away;
+                TeamRuntime opponent = homeTeam ? _away : _home;
+                var performances = new List<MatchPlayerPerformance>(team.AllMatchPlayers.Count);
+                foreach (Player player in team.AllMatchPlayers)
+                {
+                    PlayerStats stats = team.GetStats(player);
+                    decimal rating = MatchPlayerRatingCalculator.Calculate(player, stats.Minutes,
+                        stats.Goals, stats.Assists, stats.YellowCards, stats.RedCards,
+                        stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves,
+                        team.Goals, opponent.Goals);
+                    performances.Add(new MatchPlayerPerformance(player, stats.Minutes,
+                        stats.Goals, stats.Assists, stats.YellowCards, stats.RedCards,
+                        stats.Shots, stats.KeyPasses, stats.Tackles, stats.Saves, rating));
+                }
+                return performances.AsReadOnly();
+            }
+
             internal LiveSession(MatchDaySimulator owner, Club homeClub, Club awayClub,
                 MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
                 MatchTactics awayTactics, MatchDaySettings settings, string matchId)
