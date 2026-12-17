@@ -79,12 +79,18 @@ namespace Tactiqon.Presentation.UI
             element.style.paddingBottom = 8;
             element.style.marginRight = 6;
             element.style.marginBottom = 6;
-            element.style.minWidth = 82;
+            element.style.flexGrow = 1;
+            element.style.flexBasis = 0;
+            element.style.minWidth = 96;
+            element.style.minHeight = 62;
         }
 
         public static void StyleScreen(VisualElement element)
         {
             element.style.flexGrow = 1;
+            element.style.flexShrink = 1;
+            element.style.width = Length.Percent(100);
+            element.style.minWidth = 0;
             element.style.backgroundColor = Background;
             element.style.paddingLeft = 14;
             element.style.paddingRight = 14;
@@ -153,7 +159,9 @@ namespace Tactiqon.Presentation.UI
                         timer.ElapsedMilliseconds + " ms.");
             }) { text = value };
             button.style.minHeight = 52;
-            button.style.flexShrink = 0;
+            button.style.minWidth = 96;
+            button.style.flexShrink = 1;
+            button.style.whiteSpace = WhiteSpace.Normal;
             button.style.paddingLeft = 14;
             button.style.paddingRight = 14;
             button.style.marginRight = 6;
