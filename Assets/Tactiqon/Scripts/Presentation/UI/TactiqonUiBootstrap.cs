@@ -563,8 +563,11 @@ namespace Tactiqon.Presentation.UI
             if (_seasonLabel != null)
                 _seasonLabel.text = _dataSource.SeasonLabel;
 
-            // Keep the mobile match view text-first until the animated pitch is optimized.
-            _dataSource.SetMatchPitchPresentationVisible(false);
+            bool showAnimatedPitch = screen == TactiqonScreen.Matches &&
+                TactiqonUiPreferences.ShowAnimatedMatchPitch;
+            _dataSource.SetMatchPitchPresentationVisible(showAnimatedPitch);
+            if (showAnimatedPitch)
+                _dataSource.SetMatchPitchCameraMode(TactiqonUiPreferences.DefaultMatchPitchCameraMode);
 
             if (_pageHost == null) return;
             var buildTimer = Stopwatch.StartNew();
