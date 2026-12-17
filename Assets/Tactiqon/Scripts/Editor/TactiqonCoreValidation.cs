@@ -3987,6 +3987,34 @@ namespace Tactiqon.Editor
                         offer.Status == TransferOfferStatus.Pending) == 1,
                 "A club must not commit more than its available transfer budget across simultaneous pending offers.");
 
+            GeneratedFootballWorld wageReservationWorld = FootballWorldGenerator.Generate(20261224);
+            Club wageBuyer = wageReservationWorld.Clubs["castelia_t1_c01"];
+            Club wageSeller = wageReservationWorld.Clubs["valtorra_t5_c01"];
+            List<Player> wageTargets = wageSeller.Squad.Where(player => player.Age <= 27)
+                .Take(2).ToList();
+            Require(wageTargets.Count == 2 &&
+                    wageTargets.All(player => player.Contract.WeeklyWage > 0),
+                "Wage reservation validation requires two contracted players with positive wages.");
+            wageBuyer.Finances.SetWeeklyWageBudget(
+                checked(wageBuyer.Finances.WeeklyWageTotal +
+                    wageTargets[0].Contract.WeeklyWage +
+                    wageTargets[1].Contract.WeeklyWage - 1));
+            var wageReservationMarket = TransferMarket.ForWorld(wageReservationWorld);
+            wageReservationMarket.MakeOffer("validation_reserved_wage_first",
+                wageTargets[0].Id, wageBuyer.Id, 1000, date);
+            bool secondWageOfferRejected = false;
+            try
+            {
+                wageReservationMarket.MakeOffer("validation_reserved_wage_second",
+                    wageTargets[1].Id, wageBuyer.Id, 1000, date);
+            }
+            catch (InvalidOperationException exception)
+            {
+                secondWageOfferRejected = exception.Message.Contains("committed");
+            }
+            Require(secondWageOfferRejected,
+                "A club must reserve weekly wage capacity for pending incoming transfers as well as transfer fees.");
+
             IReadOnlyList<TransferOffer> outsideWindow = market.GenerateAiInterestOffers(
                 target.Id, managedClub.Id, new DateTime(2026, 10, 1), 20261221, 3);
             Require(outsideWindow.Count == 0,
