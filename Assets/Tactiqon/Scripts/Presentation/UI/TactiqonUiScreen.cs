@@ -2290,13 +2290,15 @@ namespace Tactiqon.Presentation.UI
                         row.style.flexDirection = FlexDirection.Row;
                         row.style.justifyContent = Justify.Center;
                         row.style.alignItems = Align.Stretch;
+                        row.style.flexWrap = Wrap.Wrap;
                         foreach (MatchPlayerPerformance performance in linePlayers)
                         {
                             var card = CreateLiveMatchPlayerCard(performance, true, null);
                             card.style.flexGrow = 1;
                             card.style.flexShrink = 1;
-                            card.style.minWidth = 0;
-                            card.style.maxWidth = 160;
+                            card.style.minWidth = 78;
+                            card.style.maxWidth = 124;
+                            card.style.flexBasis = Length.Percent(28);
                             card.style.marginLeft = 2;
                             card.style.marginRight = 2;
                             row.Add(card);
@@ -2677,7 +2679,7 @@ namespace Tactiqon.Presentation.UI
             top.Add(matchRating);
             card.Add(top);
 
-            var name = new Label(player.FullName);
+            var name = new Label(TacticalPlayerName(player.FullName));
             name.style.color = TactiqonUiTheme.Text;
             name.style.fontSize = 11;
             name.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -2687,8 +2689,8 @@ namespace Tactiqon.Presentation.UI
             card.Add(name);
 
             var detail = new Label(onPitch
-                ? PositionName(player.PrimaryPosition) + " • " + performance.MinutesPlayed + "'"
-                : PositionName(player.PrimaryPosition) + " • " + player.Condition.Fitness + "%");
+                ? TacticalPositionName(PositionName(player.PrimaryPosition)) + " • " + performance.MinutesPlayed + "'"
+                : TacticalPositionName(PositionName(player.PrimaryPosition)) + " • " + player.Condition.Fitness + "%");
             detail.style.color = TactiqonUiTheme.Muted;
             detail.style.fontSize = 9;
             detail.style.unityTextAlign = TextAnchor.MiddleCenter;
