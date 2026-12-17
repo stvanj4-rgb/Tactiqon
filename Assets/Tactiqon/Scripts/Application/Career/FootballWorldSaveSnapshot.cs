@@ -458,6 +458,40 @@ namespace Tactiqon.Application.Career
                     throw new FormatException("Club competition match records do not match the season totals.");
                 if (TeamMorale < 0 || TeamMorale > 100 || Chemistry < 0 || Chemistry > 100)
                     throw new FormatException("Saved club dynamics are invalid.");
+                bool legacyTactics = TacticalPressing == 0 && TacticalTempo == 0 &&
+                    TacticalWidth == 0 && TacticalDefensiveLine == 0 && TacticalMentality == 0;
+                if (!legacyTactics && (TacticalPressing < 1 || TacticalPressing > 100 ||
+                    TacticalTempo < 1 || TacticalTempo > 100 || TacticalWidth < 1 ||
+                    TacticalWidth > 100 || TacticalDefensiveLine < 1 ||
+                    TacticalDefensiveLine > 100 || TacticalMentality < 1 || TacticalMentality > 100))
+                    throw new FormatException("Saved club tactical values are invalid.");
+                string[] formations = { "4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-4-1" };
+                if (!string.IsNullOrWhiteSpace(TacticalFormationName) &&
+                    !formations.Contains(TacticalFormationName, StringComparer.Ordinal))
+                    throw new FormatException("Saved tactical formation is unsupported.");
+                if (StartingElevenPlayerIds != null)
+                {
+                    if (StartingElevenPlayerIds.Length != 0 && StartingElevenPlayerIds.Length != 11)
+                        throw new FormatException("Saved starting eleven must contain exactly eleven players.");
+                    var starters = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (string playerId in StartingElevenPlayerIds)
+                        if (string.IsNullOrWhiteSpace(playerId) ||
+                            !FirstTeamIds.Contains(playerId, StringComparer.Ordinal) || !starters.Add(playerId))
+                            throw new FormatException("Saved starting eleven contains an invalid or duplicate player.");
+                }
+                if (PlayerTacticalInstructions != null)
+                {
+                    var instructionIds = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (PlayerTacticalInstructionData instruction in PlayerTacticalInstructions)
+                    {
+                        if (instruction == null || string.IsNullOrWhiteSpace(instruction.PlayerId) ||
+                            !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
+                                .Contains(instruction.PlayerId, StringComparer.Ordinal) ||
+                            !instructionIds.Add(instruction.PlayerId))
+                            throw new FormatException("Saved player tactical instruction is invalid or duplicated.");
+                        instruction.Validate();
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(CaptainPlayerId) &&
                     !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
                         .Contains(CaptainPlayerId, StringComparer.Ordinal))
@@ -1013,6 +1047,22 @@ namespace Tactiqon.Application.Career
                         DateTimeStyles.RoundtripKind);
                     return new FinancialTransaction(Id, date,
                         (FinancialTransactionType)Type, Amount, Description);
+                }
+            }
+
+            [Serializable]
+            public sealed class PlayerTacticalInstructionData
+            {
+                public string PlayerId, Role, Focus;
+
+                public void Validate()
+                {
+                    string[] roles = { "Goalkeeper", "CentreBack", "FullBack", "DefensiveMidfielder",
+                        "CentralMidfielder", "AttackingMidfielder", "Winger", "Striker" };
+                    string[] focuses = { "Balanced", "Attack", "Defend", "HoldPosition", "Roam", "Press" };
+                    if (!roles.Contains(Role, StringComparer.Ordinal) ||
+                        !focuses.Contains(Focus, StringComparer.Ordinal))
+                        throw new FormatException("Saved player tactical role or focus is unsupported.");
                 }
             }
 
