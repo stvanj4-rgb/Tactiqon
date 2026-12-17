@@ -137,6 +137,9 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<MatchPlayerPerformance> MatchPlayerPerformances { get; }
         IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
         IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
+        IReadOnlyList<PlannedSubstitution> MatchPlannedSubstitutions { get; }
+        int MatchSubstitutionWindowsUsed { get; }
+        int MatchNextSubstitutionMinute { get; }
         IReadOnlyList<Player> MatchInstructionPlayers { get; }
         void QueueMatchSubstitution(string playerOffId, string playerOnId);
         void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus);
@@ -278,6 +281,10 @@ namespace Tactiqon.Presentation.UI
             Array.Empty<MatchPlayerPerformance>();
         public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
         public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
+        public IReadOnlyList<PlannedSubstitution> MatchPlannedSubstitutions =>
+            Array.Empty<PlannedSubstitution>();
+        public int MatchSubstitutionWindowsUsed => 0;
+        public int MatchNextSubstitutionMinute => 0;
         public IReadOnlyList<Player> MatchInstructionPlayers => new List<Player>();
         public void QueueMatchSubstitution(string playerOffId, string playerOnId) { }
         public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus) { }
