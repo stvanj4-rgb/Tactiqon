@@ -331,6 +331,7 @@ namespace Tactiqon.Presentation.UI
             }
 
             var search = new TextField("Hledat hráče");
+            TactiqonUiTheme.StyleInput(search);
             search.style.marginBottom = 8;
             search.style.width = Length.Percent(100);
             search.style.minHeight = 54;
@@ -341,6 +342,7 @@ namespace Tactiqon.Presentation.UI
             positionChoices.AddRange(data.FirstTeamPlayers.Select(player => PositionName(player.PrimaryPosition))
                 .Distinct().OrderBy(position => position, StringComparer.Ordinal));
             var positionFilter = new DropdownField("Pozice", positionChoices, 0);
+            TactiqonUiTheme.StyleInput(positionFilter);
             positionFilter.style.flexGrow = 1;
             positionFilter.style.minWidth = 0;
             positionFilter.style.flexBasis = 0;
@@ -348,6 +350,7 @@ namespace Tactiqon.Presentation.UI
             var sortChoices = new System.Collections.Generic.List<string>
                 { "Celkové hodnocení", "Jméno", "Věk" };
             var sortFilter = new DropdownField("Seřadit", sortChoices, 0);
+            TactiqonUiTheme.StyleInput(sortFilter);
             sortFilter.style.flexGrow = 1;
             sortFilter.style.minWidth = 0;
             sortFilter.style.flexBasis = 0;
@@ -4041,6 +4044,7 @@ namespace Tactiqon.Presentation.UI
             var searchCard = Card();
             searchCard.Add(TactiqonUiTheme.Heading("Vyhledat hráče", 18));
             var search = new TextField("Jméno nebo pozice");
+            TactiqonUiTheme.StyleInput(search);
             search.style.marginTop = 6;
             search.style.width = Length.Percent(100);
             search.style.minHeight = 54;
@@ -4061,6 +4065,7 @@ namespace Tactiqon.Presentation.UI
             foreach (VisualElement filter in new VisualElement[]
                 { positionFilter, overallFilter, ageFilter, potentialFilter })
             {
+                TactiqonUiTheme.StyleInput(filter);
                 filter.style.flexGrow = 1;
                 filter.style.flexBasis = 0;
                 filter.style.minWidth = 130;
@@ -4633,6 +4638,7 @@ namespace Tactiqon.Presentation.UI
                         var focusField = new DropdownField("Dlouhodobé zaměření",
                             focusLabels, Math.Max(0, Array.IndexOf(focusValues,
                                 player.DevelopmentProfile.TrainingFocus)));
+                        TactiqonUiTheme.StyleInput(focusField);
                         focusField.style.width = Length.Percent(100);
                         focusField.style.minHeight = 48;
                         focusField.RegisterValueChangedCallback(change =>
@@ -4799,6 +4805,7 @@ namespace Tactiqon.Presentation.UI
             else
             {
                 var search = new TextField("Jméno, pozice nebo klub");
+                TactiqonUiTheme.StyleInput(search);
                 search.style.marginTop = 6;
                 targetsCard.Add(search);
                 var results = new VisualElement();
