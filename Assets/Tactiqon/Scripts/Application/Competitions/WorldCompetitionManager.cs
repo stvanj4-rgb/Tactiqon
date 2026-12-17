@@ -88,6 +88,32 @@ namespace Tactiqon.Application.Competitions
         public MatchTactics DeferredHomeTactics => _deferredManagedRound?.HomeTactics;
         public MatchTactics DeferredAwayTactics => _deferredManagedRound?.AwayTactics;
 
+        public void UpdateDeferredManagedLineup(string managedClubId,
+            MatchLineup lineup, MatchTactics tactics)
+        {
+            if (_deferredManagedRound == null || _deferredManagedRound.IsOptionalTeamMatch ||
+                _deferredLiveController != null)
+                throw new InvalidOperationException("A first-team deferred lineup can only be updated before its live match starts.");
+            if (string.IsNullOrWhiteSpace(managedClubId) ||
+                managedClubId != _deferredManagedRound.ManagedClubId ||
+                lineup == null || tactics == null)
+                throw new ArgumentException("Managed club, lineup and tactics are required.");
+            if (_deferredManagedRound.Home.Id == managedClubId)
+            {
+                _deferredManagedRound.HomeLineup = lineup;
+                _deferredManagedRound.HomeTactics = tactics;
+            }
+            else if (_deferredManagedRound.Away.Id == managedClubId)
+            {
+                _deferredManagedRound.AwayLineup = lineup;
+                _deferredManagedRound.AwayTactics = tactics;
+            }
+            else
+            {
+                throw new InvalidOperationException("The deferred fixture does not contain the managed club.");
+            }
+        }
+
         public void RegisterDeferredLiveController(LiveMatchController controller)
         {
             if (_deferredManagedRound == null)
