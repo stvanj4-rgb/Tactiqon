@@ -322,7 +322,8 @@ namespace Tactiqon.Application.Career
                     CompletedFixtures = competition.CompletedFixtures.Select(KnockoutFixtureData.Capture).ToArray()
                 };
 
-            public void Validate(int expectedSeason, string expectedCompetitionId, int expectedParticipants)
+            public void Validate(int expectedSeason, string expectedCompetitionId, int expectedParticipants,
+                bool allowPartialCurrent = false)
             {
                 if (string.IsNullOrWhiteSpace(CompetitionId) || CompetitionId != expectedCompetitionId ||
                     SeasonNumber != expectedSeason || CurrentRound < 1 || CurrentRound > 7 ||
@@ -340,7 +341,11 @@ namespace Tactiqon.Application.Career
                 foreach (KnockoutFixtureData fixture in CurrentFixtures)
                 {
                     if (fixture == null) throw new FormatException("Saved knockout contains an empty current fixture.");
-                    fixture.Validate(participantSet, false);
+                    bool hasResult = fixture.HasResult ||
+                        (fixture.Result != null && !string.IsNullOrWhiteSpace(fixture.Result.HomeClubId));
+                    if (hasResult && !allowPartialCurrent)
+                        throw new FormatException("Saved knockout current round contains an unexpected partial result.");
+                    fixture.Validate(participantSet, hasResult);
                     if (fixture.Round != CurrentRound)
                         throw new FormatException("Saved knockout current fixture belongs to another round.");
                 }
@@ -547,7 +552,7 @@ namespace Tactiqon.Application.Career
                     CompletedFixtures = cup.CompletedFixtures.Select(KnockoutFixtureData.Capture).ToArray()
                 };
 
-            public void Validate(int expectedSeason)
+            public void Validate(int expectedSeason, bool allowPartialCurrent = false)
             {
                 if (string.IsNullOrWhiteSpace(CountryId) ||
                     CompetitionId != CountryId + "_domestic_cup" ||
@@ -565,7 +570,11 @@ namespace Tactiqon.Application.Career
                 foreach (KnockoutFixtureData fixture in CurrentFixtures)
                 {
                     if (fixture == null) throw new FormatException("Saved domestic cup contains an empty current fixture.");
-                    fixture.Validate(participantSet, false);
+                    bool hasResult = fixture.HasResult ||
+                        (fixture.Result != null && !string.IsNullOrWhiteSpace(fixture.Result.HomeClubId));
+                    if (hasResult && !allowPartialCurrent)
+                        throw new FormatException("Saved domestic cup contains an unexpected partial round result.");
+                    fixture.Validate(participantSet, hasResult);
                     if (fixture.Round != CurrentRound)
                         throw new FormatException("Saved domestic cup current fixture belongs to another round.");
                 }
