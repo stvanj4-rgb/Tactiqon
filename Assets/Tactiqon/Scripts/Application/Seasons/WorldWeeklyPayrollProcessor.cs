@@ -26,17 +26,20 @@ namespace Tactiqon.Application.Seasons
                 if (club.Finances.Transactions.Any(item => item.Id == payrollKey))
                     continue;
 
-                if (club.Finances.OutstandingPayrollObligations.Any(item => item.Id == payrollKey))
-                {
-                    unpaid++;
+                // Arrears have priority over the current payroll. Without this step an
+                // unpaid week could remain outstanding forever even after the club
+                // later receives enough cash, and new payroll could consume that cash first.
+                club.Finances.SettleOutstandingPayrollObligations(paymentDate);
+                if (club.Finances.Transactions.Any(item => item.Id == payrollKey))
                     continue;
-                }
 
                 long amount = checked(playerWages + staffWages);
-                if (amount > club.Finances.Balance)
+                bool hasOverdueArrears = club.Finances.OutstandingPayrollObligations
+                    .Any(item => item.DueDate <= paymentDate.Date);
+                if (hasOverdueArrears || amount > club.Finances.Balance)
                 {
-                    // The obligation and the paid transaction deliberately share the same
-                    // deterministic payroll key, so a date can never be charged twice.
+                    // Preserve deterministic, once-only payroll obligations while
+                    // preventing newer wages from leapfrogging older unpaid weeks.
                     club.Finances.RecordUnpaidPayroll(payrollKey, paymentDate, amount);
                     unpaid++;
                     continue;
