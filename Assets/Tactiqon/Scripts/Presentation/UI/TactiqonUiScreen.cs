@@ -918,14 +918,19 @@ namespace Tactiqon.Presentation.UI
 
             string selectedPlayerId = lineupIds[0];
             var selectedPlayerLabel = TactiqonUiTheme.MutedLabel(string.Empty);
-            var replacementChoices = eligible.Select(player =>
-                player.FullName + " • " + PositionName(player.PrimaryPosition) +
-                " • OVR " + player.OverallRating).ToList();
+            var replacementChoices = eligible.Select((player, index) =>
+                (index + 1).ToString("00") + ". " + player.FullName + " • " +
+                PositionName(player.PrimaryPosition) + " • OVR " + player.OverallRating).ToList();
             var replacementPlayer = new DropdownField("Nahradit / prohodit hráče",
                 replacementChoices, Math.Max(0, eligible.FindIndex(player => player.Id == selectedPlayerId)));
             replacementPlayer.style.marginTop = 8;
             page.Add(selectedPlayerLabel);
             page.Add(replacementPlayer);
+            var benchCard = Card();
+            benchCard.Add(TactiqonUiTheme.Heading("NÁHRADNÍCI", 15));
+            var benchContainer = new VisualElement();
+            benchCard.Add(benchContainer);
+            page.Add(benchCard);
 
             var roleNames = new[] { "Brankář", "Stoper", "Krajní obránce", "Defenzivní záložník",
                 "Střední záložník", "Ofenzivní záložník", "Křídelník", "Útočník" };
@@ -982,6 +987,7 @@ namespace Tactiqon.Presentation.UI
             renderPitch = () =>
             {
                 pitch.Clear();
+                benchContainer.Clear();
                 MatchFormation selectedFormation = FormationFromName(formation.value);
                 var selectedPlayers = lineupIds.Select(id =>
                     eligible.FirstOrDefault(player => player.Id == id))
@@ -1029,8 +1035,28 @@ namespace Tactiqon.Presentation.UI
                     renderPitch();
                 });
 
+                List<Player> benchPlayers = eligible.Where(player =>
+                    !lineupIds.Contains(player.Id)).Take(9).ToList();
+                var benchRow = TactiqonUiTheme.Row();
+                benchRow.style.flexWrap = Wrap.Wrap;
+                foreach (Player reserve in benchPlayers)
+                {
+                    int reserveIndex = eligible.FindIndex(player => player.Id == reserve.Id);
+                    var reserveButton = new Button(() =>
+                        replacementPlayer.value = replacementChoices[reserveIndex]);
+                    reserveButton.text = reserve.FullName + " • " + reserve.OverallRating;
+                    reserveButton.style.flexGrow = 1;
+                    reserveButton.style.minWidth = 125;
+                    reserveButton.style.minHeight = 42;
+                    reserveButton.style.marginRight = 4;
+                    reserveButton.style.marginBottom = 4;
+                    reserveButton.style.backgroundColor = PlayerCardTierBackground(reserve.OverallRating);
+                    reserveButton.style.color = PlayerCardTierColor(reserve.OverallRating);
+                    benchRow.Add(reserveButton);
+                }
+                benchContainer.Add(benchRow);
                 lineupSummary.text = "Rozestavení " + selectedFormation.Name + " • " +
-                    selectedPlayers.Count + "/11 hráčů. Klepnutím vybereš kartu a můžeš hráče vyměnit.";
+                    selectedPlayers.Count + "/11 hráčů. Vyber kartu a poté hráče z lavičky nebo soupisky.";
             };
 
             Action applyTeamTactics = null;
@@ -1086,9 +1112,10 @@ namespace Tactiqon.Presentation.UI
 
             var replaceButton = TactiqonUiTheme.ActionButton("Potvrdit výměnu hráče", () =>
             {
-                Player incoming = eligible.FirstOrDefault(player =>
-                    (player.FullName + " • " + PositionName(player.PrimaryPosition) +
-                     " • OVR " + player.OverallRating) == replacementPlayer.value);
+                int incomingIndexFromChoices = replacementChoices.IndexOf(replacementPlayer.value);
+                Player incoming = incomingIndexFromChoices >= 0 &&
+                    incomingIndexFromChoices < eligible.Count
+                    ? eligible[incomingIndexFromChoices] : null;
                 int selectedIndex = lineupIds.IndexOf(selectedPlayerId);
                 if (incoming == null || selectedIndex < 0) return;
                 int incomingIndex = lineupIds.IndexOf(incoming.Id);
@@ -1106,6 +1133,11 @@ namespace Tactiqon.Presentation.UI
             }, true);
             replaceButton.style.width = Length.Percent(100);
             page.Add(replaceButton);
+            page.Add(TactiqonUiTheme.ActionButton("Otevřít profil vybraného hráče", () =>
+            {
+                data.SelectPlayer(selectedPlayerId);
+                navigate(TactiqonScreen.PlayerDetail);
+            }, false));
             page.Add(TactiqonUiTheme.ActionButton("Otevřít kompletní soupisku",
                 () => navigate(TactiqonScreen.Squad), false));
 
