@@ -1080,6 +1080,21 @@ namespace Tactiqon.Presentation.UI
             _managedTeam = matchKind == 1 || matchKind == 2
                 ? (ClubTeamType)_competitions.DeferredTeamType
                 : ClubTeamType.FirstTeam;
+            if (_managedTeam == ClubTeamType.FirstTeam)
+            {
+                MatchFormation formation = CreateMatchFormation(_club.Dynamics.TacticalFormationName);
+                MatchLineup freshManagedLineup = BuildManagedLineup(_club, formation, 65);
+                var freshManagedTactics = new MatchTactics(
+                    _club.Dynamics.TacticalPressing, _club.Dynamics.TacticalTempo,
+                    _club.Dynamics.TacticalWidth, _club.Dynamics.TacticalDefensiveLine,
+                    _club.Dynamics.TacticalMentality);
+                _competitions.UpdateDeferredManagedLineup(_club.Id,
+                    freshManagedLineup, freshManagedTactics);
+                homeLineup = _competitions.DeferredHomeLineup;
+                awayLineup = _competitions.DeferredAwayLineup;
+                homeTactics = _competitions.DeferredHomeTactics;
+                awayTactics = _competitions.DeferredAwayTactics;
+            }
             _managedLineup = _managedIsHome ? homeLineup : awayLineup;
             _queuedSubstitutionOff.Clear();
             _queuedSubstitutionOn.Clear();
