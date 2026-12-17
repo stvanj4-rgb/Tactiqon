@@ -278,7 +278,8 @@ namespace Tactiqon.Presentation.UI
             if (player == null)
             {
                 page.Add(TactiqonUiTheme.MutedLabel("Vyber hráče ze soupisky."));
-                page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
+                showProfileTab(0);
+            page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
                 return;
             }
 
@@ -347,6 +348,39 @@ namespace Tactiqon.Presentation.UI
                     player.Condition.IsMatchFit ? TactiqonUiTheme.Green : TactiqonUiTheme.Blue));
             page.Add(hero);
 
+            var profileTabRow = TactiqonUiTheme.Row();
+            profileTabRow.style.flexWrap = Wrap.Wrap;
+            var profileTabHost = new VisualElement();
+            var overviewTab = new VisualElement();
+            var attributesTab = new VisualElement();
+            var developmentTab = new VisualElement();
+            var careerTab = new VisualElement();
+            profileTabHost.Add(overviewTab);
+            profileTabHost.Add(attributesTab);
+            profileTabHost.Add(developmentTab);
+            profileTabHost.Add(careerTab);
+            var profileTabButtons = new List<Button>();
+            string[] profileTabNames = { "PŘEHLED", "ATRIBUTY", "ROZVOJ", "KARIÉRA" };
+            VisualElement[] profileSections = { overviewTab, attributesTab, developmentTab, careerTab };
+            Action<int> showProfileTab = selected =>
+            {
+                for (int i = 0; i < profileSections.Length; i++)
+                    profileSections[i].style.display = i == selected
+                        ? DisplayStyle.Flex : DisplayStyle.None;
+                StyleTacticalChoiceButtons(profileTabButtons, selected);
+            };
+            for (int i = 0; i < profileTabNames.Length; i++)
+            {
+                int tabIndex = i;
+                Button tabButton = CreateTacticalChoiceButton(profileTabNames[i],
+                    () => showProfileTab(tabIndex));
+                profileTabButtons.Add(tabButton);
+                profileTabRow.Add(tabButton);
+            }
+            page.Add(profileTabRow);
+            page.Add(profileTabHost);
+
+
             var attributes = Card();
             attributes.Add(TactiqonUiTheme.Heading("Hráčské atributy", 17));
             AddAttributeBar(attributes, "Rychlost", player.Attributes.Pace);
@@ -396,7 +430,7 @@ namespace Tactiqon.Presentation.UI
             AddAttributeBar(attributes, "Regenerace", player.Attributes.Recovery);
             AddAttributeBar(attributes, "Odolnost vůči únavě", player.Attributes.FatigueResistance);
             AddAttributeBar(attributes, "Pracovní kapacita", player.Attributes.WorkCapacity);
-            page.Add(attributes);
+            attributesTab.Add(attributes);
 
             var mental = Card();
             mental.Add(TactiqonUiTheme.Heading("Mentální schopnosti a charakter", 17));
@@ -417,7 +451,7 @@ namespace Tactiqon.Presentation.UI
             AddAttributeBar(mental, "Loajalita", player.MentalAttributes.Loyalty);
             AddAttributeBar(mental, "Temperament", player.MentalAttributes.Temperament);
             AddAttributeBar(mental, "Přizpůsobivost", player.MentalAttributes.Adaptability);
-            page.Add(mental);
+            attributesTab.Add(mental);
 
             var behavior = Card();
             behavior.Add(TactiqonUiTheme.Heading("Herní návyky", 17));
@@ -433,7 +467,7 @@ namespace Tactiqon.Presentation.UI
             AddAttributeBar(behavior, "Střelba z dálky", player.Behavior.LongShotTendency);
             AddAttributeBar(behavior, "Náběhy za obranu", player.Behavior.RunsInBehind);
             AddAttributeBar(behavior, "Podržení míče", player.Behavior.HoldsUpPlay);
-            page.Add(behavior);
+            attributesTab.Add(behavior);
 
             var development = Card();
             development.Add(TactiqonUiTheme.Heading("Potenciál a rozvoj", 17));
@@ -464,7 +498,7 @@ namespace Tactiqon.Presentation.UI
                 });
                 development.Add(focusField);
             }
-            page.Add(development);
+            developmentTab.Add(development);
 
             var developmentHistory = Card();
             developmentHistory.Add(TactiqonUiTheme.Heading("Historie vývoje hráče", 17));
@@ -489,7 +523,7 @@ namespace Tactiqon.Presentation.UI
                         DevelopmentAttributeChanges(record) + DevelopmentMentalChanges(record)));
                 }
             }
-            page.Add(developmentHistory);
+            developmentTab.Add(developmentHistory);
 
             var contract = Card();
             contract.Add(TactiqonUiTheme.Heading("Smlouva", 17));
@@ -498,7 +532,7 @@ namespace Tactiqon.Presentation.UI
             contract.Add(TactiqonUiTheme.MutedLabel("Mzda: " + player.Contract.WeeklyWage.ToString("N0") + " € / týden"));
             contract.Add(TactiqonUiTheme.MutedLabel("Odhadovaná hodnota: " +
                 Tactiqon.Application.Transfers.TransferMarket.EstimateMarketValue(player).ToString("N0") + " €"));
-            page.Add(contract);
+            overviewTab.Add(contract);
 
             var history = Card();
             history.Add(TactiqonUiTheme.Heading("Kariérní statistiky", 17));
@@ -514,7 +548,7 @@ namespace Tactiqon.Presentation.UI
             history.Add(TactiqonUiTheme.MutedLabel("Střely " + player.CareerHistory.Shots +
                 " • Klíčové přihrávky " + player.CareerHistory.KeyPasses +
                 " • Obranné zákroky " + player.CareerHistory.Tackles));
-            page.Add(history);
+            careerTab.Add(history);
 
             var seasons = Card();
             seasons.Add(TactiqonUiTheme.Heading("Sezónní statistiky", 17));
@@ -540,7 +574,7 @@ namespace Tactiqon.Presentation.UI
                         " • obranné zákroky " + season.Tackles));
                 }
             }
-            page.Add(seasons);
+            careerTab.Add(seasons);
 
             var transfers = Card();
             transfers.Add(TactiqonUiTheme.Heading("Historie přestupů", 17));
@@ -562,7 +596,7 @@ namespace Tactiqon.Presentation.UI
                         " • mzda " + transfer.WeeklyWage.ToString("N0") + " € / týden"));
                 }
             }
-            page.Add(transfers);
+            careerTab.Add(transfers);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
         }
 
