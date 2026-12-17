@@ -149,6 +149,13 @@ namespace Tactiqon.Presentation.UI
         public long TransferBudget => _club.Finances.TransferBudget;
         public long WeeklyWageBudget => _club.Finances.WeeklyWageBudget;
         public long WeeklyWageTotal => _club.Finances.WeeklyWageTotal;
+        public long CommittedIncomingWeeklyWages => _transferMarket.Offers
+            .Where(offer => offer.BuyingClubId == _club.Id &&
+                (offer.Status == TransferOfferStatus.Pending ||
+                 offer.Status == TransferOfferStatus.Accepted) &&
+                _career.CurrentDate.Date <= offer.OfferDate.Date.AddDays(7))
+            .Sum(offer => _world.Players.TryGetValue(offer.PlayerId, out Player player)
+                ? player.Contract.WeeklyWage : 0L);
         public ClubFinancialForecast FinancialForecast =>
             _financialForecastCache ?? (_financialForecastCache =
                 ClubFinancialForecast.Calculate(_club, _career.CurrentDate));
