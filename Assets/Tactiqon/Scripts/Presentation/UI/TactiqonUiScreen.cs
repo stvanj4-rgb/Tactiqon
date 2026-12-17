@@ -3927,7 +3927,9 @@ namespace Tactiqon.Presentation.UI
             overview.Add(TactiqonUiTheme.Heading("Připravenost mužstva", 18));
             var allPlayers = data.FirstTeamPlayers.Concat(data.BTeamPlayers)
                 .Concat(data.U19Players).Concat(data.U15Players)
-                .Where(player => player != null && player.IsActive).ToList();
+                .Where(player => player != null && player.IsActive)
+                .GroupBy(player => player.Id, StringComparer.Ordinal)
+                .Select(group => group.First()).ToList();
             int fit = allPlayers.Count(player => player.Condition.IsMatchFit);
             int injured = allPlayers.Count(player => player.Condition.IsInjured ||
                 player.Condition.IsInRehabilitation);
@@ -3949,6 +3951,53 @@ namespace Tactiqon.Presentation.UI
             overview.Add(TactiqonUiTheme.MutedLabel(
                 "Denní zátěž se automaticky přizpůsobuje kondici, výdrži, věku a nedávným zápasům. Zranění a rehabilitace mají omezenou zátěž."));
             page.Add(overview);
+
+            var medical = Card(true);
+            medical.Add(TactiqonUiTheme.Heading("Zdravotní centrum", 18));
+            medical.Add(TactiqonUiTheme.MutedLabel(
+                "Přehled zranění, návratů po zranění a hráčů s nízkou kondicí."));
+            List<Player> medicalPlayers = allPlayers.Where(player =>
+                player.Condition.IsInjured || player.Condition.IsInRehabilitation ||
+                player.Condition.Fitness < 55)
+                .OrderByDescending(player => player.Condition.IsInjured)
+                .ThenByDescending(player => player.Condition.IsInRehabilitation)
+                .ThenBy(player => player.Condition.Fitness)
+                .Take(8).ToList();
+            if (medicalPlayers.Count == 0)
+            {
+                medical.Add(TactiqonUiTheme.StatusChip("KÁDR JE ZDRAVÝ",
+                    TactiqonUiTheme.Green));
+                medical.Add(TactiqonUiTheme.MutedLabel(
+                    "Žádný hráč aktuálně nepotřebuje zvláštní zdravotní režim."));
+            }
+            else
+            {
+                foreach (Player player in medicalPlayers)
+                {
+                    var medicalRow = Card();
+                    medicalRow.Add(TactiqonUiTheme.Heading(player.FullName, 15));
+                    string medicalStatus = player.Condition.IsInjured
+                        ? "Zranění • " + player.Condition.InjuryDaysRemaining + " dní"
+                        : player.Condition.IsInRehabilitation
+                            ? "Rehabilitace • " + player.Condition.ReturnToPlayDaysRemaining + " dní"
+                            : "Nízká kondice • " + player.Condition.Fitness + " %";
+                    medicalRow.Add(TactiqonUiTheme.StatusChip(medicalStatus,
+                        player.Condition.IsInjured ? TactiqonUiTheme.Red :
+                        player.Condition.IsInRehabilitation ? TactiqonUiTheme.Yellow :
+                        TactiqonUiTheme.Blue));
+                    var fitnessBar = new ProgressBar
+                    {
+                        title = "Kondice",
+                        lowValue = 0,
+                        highValue = 100,
+                        value = player.Condition.Fitness
+                    };
+                    fitnessBar.style.height = 18;
+                    medicalRow.Add(fitnessBar);
+                    medical.Add(medicalRow);
+                }
+            }
+            page.Add(medical);
 
             string[] groupNames = { "A-TÝM", "B-TÝM", "U19", "U15" };
             IReadOnlyList<Player>[] groups =
