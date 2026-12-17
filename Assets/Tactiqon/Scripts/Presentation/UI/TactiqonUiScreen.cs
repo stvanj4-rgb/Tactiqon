@@ -628,6 +628,50 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(overview);
 
+            ClubFinancialForecast forecast = data.FinancialForecast;
+            if (forecast != null)
+            {
+                var forecastCard = Card();
+                forecastCard.Add(TactiqonUiTheme.Heading("Měsíční finanční výhled", 18));
+                forecastCard.Add(TactiqonUiTheme.MutedLabel(
+                    "Konzervativní odhad pravidelných příjmů a výdajů. Nezapočítává přestupy, výhry ani návštěvnost."));
+                var forecastMetrics = TactiqonUiTheme.Row();
+                forecastMetrics.Add(Metric((forecast.MonthlySponsorIncome / 1000m).ToString("0.0") + " tis. €",
+                    "Sponzoři / měsíc"));
+                forecastMetrics.Add(Metric((forecast.MonthlyPayroll / 1000m).ToString("0.0") + " tis. €",
+                    "Mzdy / měsíc"));
+                forecastMetrics.Add(Metric((forecast.MonthlyStadiumCosts / 1000m).ToString("0.0") + " tis. €",
+                    "Stadion / měsíc"));
+                forecastCard.Add(forecastMetrics);
+                var projectedNet = new Label("Odhadovaný měsíční výsledek: " +
+                    (forecast.ProjectedMonthlyNet >= 0 ? "+" : "") +
+                    (forecast.ProjectedMonthlyNet / 1000m).ToString("N1") + " tis. €");
+                projectedNet.style.color = forecast.HasMonthlyDeficit
+                    ? TactiqonUiTheme.Red : TactiqonUiTheme.Green;
+                projectedNet.style.unityFontStyleAndWeight = FontStyle.Bold;
+                projectedNet.style.marginTop = 6;
+                forecastCard.Add(projectedNet);
+                if (forecast.HasMonthlyDeficit)
+                {
+                    string runway = forecast.EstimatedRunwayMonths.HasValue
+                        ? " • současná hotovost pokryje přibližně " +
+                            forecast.EstimatedRunwayMonths.Value.ToString("0.0") + " měsíce"
+                        : string.Empty;
+                    forecastCard.Add(TactiqonUiTheme.StatusChip(
+                        "POZOR: PRAVIDELNÉ NÁKLADY PŘEVYŠUJÍ PŘÍJMY" + runway,
+                        TactiqonUiTheme.Red));
+                }
+                else
+                {
+                    forecastCard.Add(TactiqonUiTheme.StatusChip(
+                        "PRAVIDELNÝ PROVOZ JE V PLUSU", TactiqonUiTheme.Green));
+                }
+                forecastCard.Add(TactiqonUiTheme.MutedLabel(
+                    "Volný týdenní mzdový prostor: " +
+                    forecast.RemainingWeeklyWageBudget.ToString("N0") + " €"));
+                page.Add(forecastCard);
+            }
+
             page.Add(TactiqonUiTheme.Heading("Poslední transakce", 18));
             if (data.RecentTransactions.Count == 0)
             {
