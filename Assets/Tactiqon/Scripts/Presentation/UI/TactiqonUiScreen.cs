@@ -1052,7 +1052,6 @@ namespace Tactiqon.Presentation.UI
                     Statistics = player.CareerHistory.Seasons.FirstOrDefault(item =>
                         item.SeasonNumber == careerStatistics.SeasonNumber)
                 }).Where(item => item.Player != null && item.Statistics != null).ToList();
-                Action<string, Func<dynamic, decimal>, string> addSeasonRanking = null;
                 if (seasonEntries.Count == 0)
                 {
                     currentSeasonCard.Add(TactiqonUiTheme.MutedLabel(
