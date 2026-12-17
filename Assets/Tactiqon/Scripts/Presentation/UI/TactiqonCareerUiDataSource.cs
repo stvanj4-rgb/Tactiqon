@@ -76,6 +76,12 @@ namespace Tactiqon.Presentation.UI
             _leagueSeason = competitions.GetLeague(_leagueDefinition.Id);
             Player firstPlayer = _club.Squad.FirstOrDefault();
             _selectedPlayerId = firstPlayer?.Id;
+            if (_club.Dynamics.StartingElevenPlayerIds.Count != 11)
+            {
+                MatchLineup recommended = BuildLineup(_club, MatchFormation.Create433());
+                _club.Dynamics.SetStartingEleven(
+                    recommended.StartingEleven.Select(player => player.Id), _club.Squad);
+            }
 
             // Reattach the live match restored by the career save before the UI is opened.
             if (_competitions.DeferredLiveController != null)
@@ -242,6 +248,58 @@ namespace Tactiqon.Presentation.UI
         }
         public int LeaguePoints => _leagueSeason.Table.Standings.FirstOrDefault(entry => entry.ClubId == _club.Id)?.Points ?? 0;
         public IReadOnlyList<Player> FirstTeamPlayers => _club.Squad;
+        public string TacticalFormationName => _club.Dynamics.TacticalFormationName;
+        public int TacticalPressing => _club.Dynamics.TacticalPressing;
+        public int TacticalTempo => _club.Dynamics.TacticalTempo;
+        public int TacticalWidth => _club.Dynamics.TacticalWidth;
+        public int TacticalDefensiveLine => _club.Dynamics.TacticalDefensiveLine;
+        public int TacticalMentality => _club.Dynamics.TacticalMentality;
+        public IReadOnlyList<string> StartingElevenPlayerIds => _club.Dynamics.StartingElevenPlayerIds;
+        public ClubPlayerTacticalInstruction GetPlayerTacticalInstruction(string playerId) =>
+            _club.Dynamics.GetPlayerTacticalInstruction(playerId);
+
+        public bool SetTacticalFormation(string formationName)
+        {
+            _club.Dynamics.SetTacticalFormation(formationName);
+            NotifyCareerAdvanced();
+            return true;
+        }
+
+        public bool SetTeamTactics(MatchTactics tactics)
+        {
+            if (tactics == null) return false;
+            _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
+                tactics.DefensiveLine, tactics.Mentality);
+            if (_liveMatch != null && !_liveMatch.IsComplete)
+                _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
+                tactics.DefensiveLine, tactics.Mentality);
+            _liveMatch.ChangeTactics(_managedIsHome, tactics);
+            RefreshMatchPitchPresentation();
+            NotifyCareerAdvanced();
+            return true;
+        }
+
+        public bool SetStartingEleven(IReadOnlyList<string> playerIds)
+        {
+            if (playerIds == null) return false;
+            _club.Dynamics.SetStartingEleven(playerIds, _club.Squad);
+            NotifyCareerAdvanced();
+            return true;
+        }
+
+        public bool SetPlayerTacticalInstruction(string playerId, MatchPlayerRole role,
+            MatchPlayerFocus focus)
+        {
+            _club.Dynamics.SetPlayerTacticalInstruction(playerId, role.ToString(),
+                focus.ToString(), _club.Squad);
+            if (_liveMatch != null && !_liveMatch.IsComplete &&
+                MatchInstructionPlayers.Any(player => player.Id == playerId))
+                _liveMatch.ChangePlayerInstruction(_managedIsHome,
+                    new MatchPlayerInstruction(playerId, role, focus));
+            RefreshMatchPitchPresentation();
+            NotifyCareerAdvanced();
+            return true;
+        }
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers =>
             GetCachedCareerRanking("scorers", () => PlayerCareerLeaderboard.GetTopScorers(_world, 10));
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists =>
@@ -902,18 +960,20 @@ namespace Tactiqon.Presentation.UI
             Club home = GetClub(fixture.HomeClubId);
             Club away = GetClub(fixture.AwayClubId);
             _managedIsHome = fixture.HomeClubId == _club.Id;
-            MatchFormation formation = MatchFormation.Create433();
+            MatchFormation formation = CreateMatchFormation(_club.Dynamics.TacticalFormationName);
             int matchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
                 _leagueSeason, fixture, _club.Id);
-            MatchLineup managedLineup = BuildLineup(_club, formation, matchImportance);
+            MatchLineup managedLineup = BuildManagedLineup(_club, formation, matchImportance);
             Club opponent = _managedIsHome ? away : home;
             int opponentMatchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
                 _leagueSeason, fixture, opponent.Id);
             MatchLineup opponentLineup = BuildLineup(opponent, formation, opponentMatchImportance);
             MatchLineup homeLineup = _managedIsHome ? managedLineup : opponentLineup;
             MatchLineup awayLineup = _managedIsHome ? opponentLineup : managedLineup;
-            var managedTactics = new MatchTactics(pressing: 58, tempo: 54, width: 52,
-                defensiveLine: 50, mentality: 55);
+            var managedTactics = new MatchTactics(
+                _club.Dynamics.TacticalPressing, _club.Dynamics.TacticalTempo,
+                _club.Dynamics.TacticalWidth, _club.Dynamics.TacticalDefensiveLine,
+                _club.Dynamics.TacticalMentality);
             var opponentTactics = new MatchTactics(pressing: 48, tempo: 51, width: 50,
                 defensiveLine: 48, mentality: 50);
 
@@ -973,6 +1033,53 @@ namespace Tactiqon.Presentation.UI
             MatchSquadRecommendation recommendation =
                 MatchSquadAnalyzer.RecommendFirstTeam(club, formation, 9, matchImportance);
             return MatchSquadAnalyzer.CreateLineup(club, recommendation);
+        }
+
+        private static MatchLineup BuildManagedLineup(Club club, MatchFormation formation,
+            int matchImportance)
+        {
+            List<Player> eligible = club.Squad.Where(player => player != null &&
+                player.IsActive && player.Condition.IsMatchFit).ToList();
+            List<string> selectedIds = club.Dynamics.StartingElevenPlayerIds.ToList();
+            bool savedLineupValid = selectedIds.Count == 11 &&
+                selectedIds.Distinct(StringComparer.Ordinal).Count() == 11 &&
+                selectedIds.All(id => eligible.Any(player => player.Id == id));
+            if (!savedLineupValid)
+            {
+                MatchSquadRecommendation recommendation =
+                    MatchSquadAnalyzer.RecommendFirstTeam(club, formation, 9, matchImportance);
+                selectedIds = recommendation.StartingEleven.Select(player => player.Id).ToList();
+            }
+
+            var selectedSet = new HashSet<string>(selectedIds, StringComparer.Ordinal);
+            List<string> benchIds = eligible.Where(player => !selectedSet.Contains(player.Id))
+                .OrderByDescending(player => player.OverallRating)
+                .ThenBy(player => player.Id, StringComparer.Ordinal)
+                .Take(9).Select(player => player.Id).ToList();
+            var instructions = new List<MatchPlayerInstruction>();
+            foreach (ClubPlayerTacticalInstruction saved in club.Dynamics.PlayerTacticalInstructions)
+            {
+                if (!selectedSet.Contains(saved.PlayerId) &&
+                    !benchIds.Contains(saved.PlayerId, StringComparer.Ordinal)) continue;
+                if (!Enum.TryParse(saved.Role, out MatchPlayerRole role) ||
+                    !Enum.TryParse(saved.Focus, out MatchPlayerFocus focus)) continue;
+                instructions.Add(new MatchPlayerInstruction(saved.PlayerId, role, focus));
+            }
+            return new MatchLineup(club, ClubTeamType.FirstTeam, selectedIds,
+                benchIds, formation: formation, instructions: instructions);
+        }
+
+        private static MatchFormation CreateMatchFormation(string name)
+        {
+            switch (name)
+            {
+                case "4-2-3-1": return MatchFormation.Create4231();
+                case "4-4-2": return MatchFormation.Create442();
+                case "3-5-2": return MatchFormation.Create352();
+                case "3-4-3": return MatchFormation.Create343();
+                case "5-4-1": return MatchFormation.Create541();
+                default: return MatchFormation.Create433();
+            }
         }
 
         public void AdvanceMatchPlayback(double realSeconds)
@@ -1046,6 +1153,8 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to manage.");
             if (!MatchInstructionPlayers.Any(player => player.Id == playerId))
                 throw new InvalidOperationException("Choose a player who is currently on the pitch.");
+            _club.Dynamics.SetPlayerTacticalInstruction(playerId, role.ToString(),
+                focus.ToString(), _club.Squad);
             _liveMatch.ChangePlayerInstruction(_managedIsHome,
                 new MatchPlayerInstruction(playerId, role, focus));
             RefreshMatchPitchPresentation();
