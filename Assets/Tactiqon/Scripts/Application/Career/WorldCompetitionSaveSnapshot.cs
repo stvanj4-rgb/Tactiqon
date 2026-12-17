@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactiqon.Application.Competitions;
 using Tactiqon.Domain;
+using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Competitions;
 using Tactiqon.Domain.Players;
 using Tactiqon.Simulation.Matches;
