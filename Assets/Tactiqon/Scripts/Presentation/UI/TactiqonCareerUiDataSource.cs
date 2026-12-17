@@ -152,6 +152,8 @@ namespace Tactiqon.Presentation.UI
         public ClubFinancialForecast FinancialForecast =>
             _financialForecastCache ?? (_financialForecastCache =
                 ClubFinancialForecast.Calculate(_club, _career.CurrentDate));
+        public IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations =>
+            _club.Finances.OutstandingPayrollObligations;
         public IReadOnlyList<FinancialTransaction> RecentTransactions
         {
             get
