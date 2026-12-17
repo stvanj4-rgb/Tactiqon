@@ -20,12 +20,23 @@ namespace Tactiqon.Domain
         {
             "Alvik", "Brenford", "Caldora", "Dunhaven", "Eldwick", "Falken", "Glenford", "Haver", "Ironvale",
             "Jorvik", "Kingswell", "Luneburg", "Montara", "Norwick", "Oakheart", "Portvale", "Queensford",
-            "Ravenna", "Silverton", "Thornfield", "Urbino", "Valmere", "Westhaven", "Yarwick", "Zelen"
+            "Ravenna", "Silverton", "Thornfield", "Urbino", "Valmere", "Westhaven", "Yarwick", "Zelen",
+            "Alderwick", "Ashbourne", "Bellford", "Blackmere", "Bracken", "Brightwell", "Brookhaven", "Caerwyn",
+            "Carrow", "Casterley", "Cedarfield", "Clearwater", "Corbridge", "Crownhill", "Dalesford", "Eastborough",
+            "Eastmere", "Fairhaven", "Fenwick", "Foxbridge", "Greystone", "Highcastle", "Highbury", "Kingsbridge",
+            "Lakewood", "Langford", "Leighton", "Lindholm", "Marlow", "Millhaven", "Moorfield", "Newhaven",
+            "Northgate", "Northwich", "Oakford", "Oldcastle", "Penrose", "Redbridge", "Ridgeway", "Roseford",
+            "Sandhurst", "Seabrook", "Stonehaven", "Stormford", "Sutton", "Thornbury", "Westbridge", "Westmoor",
+            "Whitehaven", "Wychwood", "Ashford", "Bellmere", "Brampton", "Calder", "Dunmore", "Elmstead",
+            "Everford", "Fallow", "Hartwell", "Loxley", "Norchester", "Oakmere", "Penfield", "Queensbury",
+            "Redmont", "Southport", "Telford", "Whitestone", "Winton", "Woodchester"
         };
 
         private static readonly string[] ClubSuffixes =
         {
-            "United", "City", "Athletic", "Rovers", "FC", "Sporting", "Wanderers", "Town", "Olympic", "Dynamo"
+            "United", "City", "Athletic", "Rovers", "FC", "Sporting", "Wanderers", "Town", "Olympic", "Dynamo",
+            "Albion", "Borough", "County", "Racing", "Union", "Real", "Calcio", "Sport", "SC", "FK",
+            "IF", "BK", "AC", "SV", "VfB", "AS", "Royal", "Stadium", "Lokomotiv", "Red Star"
         };
 
         private static readonly string[] SponsorBrands =
@@ -213,14 +224,30 @@ namespace Tactiqon.Domain
 
         private static string CreateUniqueClubName(string countryId, int tier, int index, HashSet<string> used)
         {
-            int rootIndex = (index + (tier - 1) * 7) % ClubRoots.Length;
-            int suffixIndex = (index / ClubRoots.Length + tier * 3) % ClubSuffixes.Length;
-            string candidate = ClubRoots[rootIndex] + " " + ClubSuffixes[suffixIndex];
-            if (used.Add(candidate)) return candidate;
+            // Use a stable country hash and a coprime stride to spread clubs across
+            // the complete root/suffix catalogue without runtime-randomized string hashes.
+            int countryHash = 17;
+            foreach (char character in countryId ?? string.Empty)
+                countryHash = unchecked(countryHash * 31 + character);
+            countryHash &= 0x7fffffff;
 
-            candidate = ClubRoots[rootIndex] + " " + ClubSuffixes[suffixIndex] + " " + countryId.Substring(0, 2).ToUpperInvariant() + tier + (index + 1);
-            used.Add(candidate);
-            return candidate;
+            int combinations = ClubRoots.Length * ClubSuffixes.Length;
+            int start = (countryHash + tier * 97 + index * 53) % combinations;
+            for (int attempt = 0; attempt < combinations; attempt++)
+            {
+                int slot = (start + attempt * 37) % combinations;
+                string candidate = ClubRoots[slot % ClubRoots.Length] + " " +
+                    ClubSuffixes[slot / ClubRoots.Length];
+                if (used.Add(candidate)) return candidate;
+            }
+
+            // This should only be reachable if the catalogue is exhausted.
+            string fallback = ClubRoots[start % ClubRoots.Length] + " " +
+                ClubSuffixes[start / ClubRoots.Length] + " " +
+                countryId.Substring(0, 2).ToUpperInvariant() + tier + (index + 1);
+            int suffix = 2;
+            while (!used.Add(fallback + " " + suffix)) suffix++;
+            return fallback + " " + suffix;
         }
 
         private static int Clamp(int value, int min, int max)
