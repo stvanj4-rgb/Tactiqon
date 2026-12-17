@@ -2426,6 +2426,8 @@ namespace Tactiqon.Presentation.UI
                      offer.Status == TransferOfferStatus.Accepted))
                 .Sum(offer => offer.Fee);
             long availableTransferBudget = Math.Max(0, data.TransferBudget - committedTransferFees);
+            long availableWeeklyWageBudget = data.WeeklyWageBudget -
+                data.WeeklyWageTotal - data.CommittedIncomingWeeklyWages;
 
             var overview = Card(true);
             overview.Add(TactiqonUiTheme.Heading("Přestupové okno", 18));
@@ -2437,6 +2439,8 @@ namespace Tactiqon.Presentation.UI
             metrics.Add(Metric((availableTransferBudget / 1000000m).ToString("0.0") + " mil. €", "Volný rozpočet"));
             metrics.Add(Metric((data.CommittedIncomingWeeklyWages / 1000m).ToString("0.0") + " tis. €",
                 "Rezervované mzdy / týden"));
+            metrics.Add(Metric((Math.Max(0, availableWeeklyWageBudget) / 1000m).ToString("0.0") + " tis. €",
+                "Volný mzdový prostor"));
             metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
             metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Přestupové nabídky"));
             overview.Add(metrics);
@@ -2725,10 +2729,8 @@ namespace Tactiqon.Presentation.UI
                     row.Add(terms);
                 }
 
-                long remainingWageBudget = data.WeeklyWageBudget -
-                    data.WeeklyWageTotal - data.CommittedIncomingWeeklyWages;
-                bool canAffordWage = remainingWageBudget >= 0 &&
-                    player.Contract.WeeklyWage <= remainingWageBudget;
+                bool canAffordWage = availableWeeklyWageBudget >= 0 &&
+                    player.Contract.WeeklyWage <= availableWeeklyWageBudget;
                 bool canAffordTransfer = freeAgent ||
                     (value <= availableTransferBudget && value <= data.ClubBalance);
                 bool canMakeMove = data.IsTransferWindowOpen && canAffordWage && canAffordTransfer;
