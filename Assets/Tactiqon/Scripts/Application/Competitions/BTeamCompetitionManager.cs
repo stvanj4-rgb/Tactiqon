@@ -191,12 +191,20 @@ namespace Tactiqon.Application.Competitions
             return league;
         }
 
+        public void PrepareForMatchDate(DateTime matchDate)
+        {
+            if (_playedRounds.Count == 0 &&
+                _leagues.Values.All(league =>
+                    league.Results.Count == 0 && league.DetailedResults.Count == 0))
+                RefreshUnstartedMembership(matchDate);
+        }
+
         public IReadOnlyList<MatchDayResult> PlayRound(int round, DateTime matchDate, int seed)
         {
             if (_finalized) throw new InvalidOperationException("A finalized B-team season cannot accept fixtures.");
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (_playedRounds.Contains(round)) throw new InvalidOperationException("This B-team world round has already been played.");
-            if (_playedRounds.Count == 0) RefreshUnstartedMembership(matchDate);
+            PrepareForMatchDate(matchDate);
 
             var results = new List<MatchDayResult>();
             foreach (KeyValuePair<string, LeagueSeason> pair in _leagues.OrderBy(item => item.Key, StringComparer.Ordinal))
