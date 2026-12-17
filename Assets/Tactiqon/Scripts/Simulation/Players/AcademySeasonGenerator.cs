@@ -46,7 +46,10 @@ namespace Tactiqon.Simulation.Players
                 int ageGroupSize = count / 2;
                 bool youngerGroup = i < ageGroupSize;
                 int age = youngerGroup ? random.Next(12, 16) : random.Next(16, 19);
-                string position = i == 0 || i == ageGroupSize
+                bool designatedGoalkeeper = ensureBothAgeGroups
+                    ? i < 2 || i == ageGroupSize || i == ageGroupSize + 1
+                    : i == 0 || i == ageGroupSize;
+                string position = designatedGoalkeeper
                     ? "Goalkeeper"
                     : Positions[random.Next(1, Positions.Length)];
                 int baseLevel = random.Next(18, 46);
