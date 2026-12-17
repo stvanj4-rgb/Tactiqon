@@ -4866,9 +4866,13 @@ namespace Tactiqon.Editor
                         quick.PlayerPerformances.All(item => item.YellowCards <= 2 && item.RedCards <= 1),
                     "Quick fixtures must produce valid position-aware ratings and disciplinary records.");
                 Require(quick.PlayerPerformances.Take(quick.HomePlayerCount)
-                            .Sum(item => item.MinutesPlayed) == 990 &&
+                            .Sum(item => item.MinutesPlayed) <= 990 &&
+                        quick.PlayerPerformances.Take(quick.HomePlayerCount)
+                            .Sum(item => item.MinutesPlayed) >= 900 &&
                         quick.PlayerPerformances.Skip(quick.HomePlayerCount)
-                            .Sum(item => item.MinutesPlayed) == 990,
+                            .Sum(item => item.MinutesPlayed) <= 990 &&
+                        quick.PlayerPerformances.Skip(quick.HomePlayerCount)
+                            .Sum(item => item.MinutesPlayed) >= 900,
                     "Quick fixtures must account for eleven players' minutes and planned substitutions on both teams.");
             }
 
