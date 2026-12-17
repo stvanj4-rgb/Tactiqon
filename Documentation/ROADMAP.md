@@ -214,7 +214,7 @@ The first Android APK installed and launched, but the user reported that the int
 - [x] Improve the substitution workflow with outgoing/incoming player comparisons, pending-change feedback, remaining allowance and visible stoppage-window constraints; enforce the five-substitution and three-stoppage limits in the match controller.
 - [x] Expand all five country-specific first-name and surname pools with large secondary catalogues; resolve collisions by searching the full combinations and compound surnames instead of artificial numbered player names.
 - [x] Expand the club-name generator to 135 distinct roots and 44 distinct suffixes (5,940 deterministic combinations), with a coprime traversal stride so the 340 generated clubs remain unique without numeric fallback names.
-- [ ] Revisit transfer valuations and club economics. The user reported that top players were valued at roughly 10 million and wants a more realistic football-market scale; audit valuation formulas, wages, budgets and AI offers together before tuning.
+- [ ] Complete Unity/Core Validation of the updated transfer valuation and affordability model, then run the new three-window AI transfer-economy stress test in Unity. The formula, wage/cash/budget reservations, expiry handling and regression coverage are implemented; do not close this item until the simulation runs successfully and the resulting club finances are reviewed.
 - [ ] Profile real Android responsiveness: investigate slow buttons, screen rebuilds, scouting/transfer searches and any frame-time spikes; retain instrumentation but fix measured bottlenecks.
 - [ ] Confirm that the non-development Playtest APK does not show the Development Console on the user's device.
 - [ ] Complete consistent mobile-first visual polish across every screen, not only Home and Tactics: safe-area behavior, readable hierarchy, touch targets, scrolling and dense data layouts.
@@ -305,3 +305,6 @@ Match simulation performance split – 2026-12-17:
 - Academy matches retain their existing lightweight age-group simulation.
 - Core Validation now checks quick-result score/scorer/assist/event reconciliation, valid ratings and cards, and player-minute totals.
 - This changes simulation architecture only for AI-controlled fixtures; the user's live match engine is not downgraded. Unity compilation, Core Validation and Android performance measurements are still required before claiming success.
+
+
+Implementation note (2026-12-17): transfer economy validation now also covers unanswered offers expiring after seven days and releasing their reserved transfer budget, plus a deterministic AI market cycle across three consecutive windows (summer 2026, winter 2027, summer 2027). The stress test checks offer idempotency, completed AI-to-AI deals, unique player ownership, 28-player first-team caps, non-negative cash/transfer budgets and wage-budget compliance after each window. This test is committed but still requires a Unity Extended Validation run; the economy item remains open until that run passes and the results are reviewed.
