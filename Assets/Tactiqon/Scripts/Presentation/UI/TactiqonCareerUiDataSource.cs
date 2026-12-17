@@ -1077,9 +1077,8 @@ namespace Tactiqon.Presentation.UI
             _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
             _managedIsHome = home.Id == _club.Id;
             int matchKind = _competitions.DeferredMatchKind;
-            if (matchKind == 0 || matchKind >= 3)
-                _calendarProcessor.ProcessInterveningDays(_world, _career,
-                    _liveMatchSettings.MatchDate, 55, 80);
+            _calendarProcessor.ProcessInterveningDays(_world, _career,
+                _liveMatchSettings.MatchDate, 55, 80);
             _managedTeam = matchKind == 1 || matchKind == 2
                 ? (ClubTeamType)_competitions.DeferredTeamType
                 : ClubTeamType.FirstTeam;
