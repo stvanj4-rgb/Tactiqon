@@ -137,6 +137,15 @@ namespace Tactiqon.Application.Transfers
                 !TransferWindow.Winter(date.Year).IsOpen(date))
                 return Array.Empty<TransferOffer>();
 
+            // The complete daily market scan is one operation, not a collection of
+            // independently repeatable player scans. AI-to-AI deals may move players
+            // and release budget later that same day, so per-player offer checks alone
+            // could select new targets on a second invocation. Any generated AI-interest
+            // offer marks this day's scan as completed, regardless of its current status.
+            if (_offers.Values.Any(offer => offer.OfferDate == date.Date &&
+                offer.Id.StartsWith("ai_interest_", StringComparison.Ordinal)))
+                return Array.Empty<TransferOffer>();
+
             // Avoid sorting and valuing the entire 16k+ player database every week.
             // A deterministic rotating sample still covers the full player pool over
             // successive market days while keeping the calendar responsive on phones.
