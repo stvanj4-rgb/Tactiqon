@@ -3536,7 +3536,12 @@ namespace Tactiqon.Presentation.UI
             var positionFilter = new DropdownField("Pozice", positionChoices, 0);
             var overallChoices = new List<string> { "Všichni", "60+", "70+", "80+", "90+" };
             var overallFilter = new DropdownField("Minimální OVR", overallChoices, 0);
-            foreach (VisualElement filter in new VisualElement[] { positionFilter, overallFilter })
+            var ageFilter = new DropdownField("Věk", new List<string>
+                { "Všichni", "Do 21 let", "22–27 let", "28+ let" }, 0);
+            var potentialFilter = new DropdownField("Minimální potenciál", new List<string>
+                { "Všichni", "70+", "80+", "90+" }, 0);
+            foreach (VisualElement filter in new VisualElement[]
+                { positionFilter, overallFilter, ageFilter, potentialFilter })
             {
                 filter.style.flexGrow = 1;
                 filter.style.flexBasis = 0;
@@ -3765,22 +3770,28 @@ namespace Tactiqon.Presentation.UI
                 int[] minimumRatings = { 0, 60, 70, 80, 90 };
                 int minimumOverall = minimumRatings[Math.Max(0,
                     Math.Min(minimumRatings.Length - 1, overallFilter.index))];
+                int[] minimumPotentials = { 0, 70, 80, 90 };
+                int minimumPotential = minimumPotentials[Math.Max(0,
+                    Math.Min(minimumPotentials.Length - 1, potentialFilter.index))];
+                int ageRange = Math.Max(0, Math.Min(3, ageFilter.index));
                 RenderTransferPlayerList(contractedResults, orderedContractedPlayers,
-                    query, position, minimumOverall, data, false,
+                    query, position, minimumOverall, ageRange, minimumPotential, data, false,
                     availableTransferBudget, availableWeeklyWageBudget, navigate);
                 RenderTransferPlayerList(freeResults, orderedFreeAgents,
-                    query, position, minimumOverall, data, true,
+                    query, position, minimumOverall, ageRange, minimumPotential, data, true,
                     availableTransferBudget, availableWeeklyWageBudget, navigate);
             };
             search.RegisterValueChangedCallback(_ => render());
             positionFilter.RegisterValueChangedCallback(_ => render());
             overallFilter.RegisterValueChangedCallback(_ => render());
+            ageFilter.RegisterValueChangedCallback(_ => render());
+            potentialFilter.RegisterValueChangedCallback(_ => render());
             render();
         }
 
         private static void RenderTransferPlayerList(VisualElement container, IReadOnlyList<Player> players,
-            string query, string selectedPosition, int minimumOverall,
-            ITactiqonUiDataSource data, bool freeAgent,
+            string query, string selectedPosition, int minimumOverall, int ageRange,
+            int minimumPotential, ITactiqonUiDataSource data, bool freeAgent,
             long availableTransferBudget, long availableWeeklyWageBudget, Action<TactiqonScreen> navigate)
         {
             container.Clear();
@@ -3790,7 +3801,11 @@ namespace Tactiqon.Presentation.UI
                  player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) &&
                 (string.IsNullOrWhiteSpace(selectedPosition) ||
                  PositionName(player.PrimaryPosition) == selectedPosition) &&
-                player.OverallRating >= minimumOverall);
+                player.OverallRating >= minimumOverall &&
+                (ageRange == 0 || (ageRange == 1 && player.Age <= 21) ||
+                    (ageRange == 2 && player.Age >= 22 && player.Age <= 27) ||
+                    (ageRange == 3 && player.Age >= 28)) &&
+                player.PotentialOverallRating >= minimumPotential);
             // Input lists are already ranked. Filtering can stop as soon as the
             // first 31 matches are found instead of sorting thousands of players
             // again on every keystroke.
