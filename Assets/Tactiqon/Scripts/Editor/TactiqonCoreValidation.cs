@@ -5450,8 +5450,9 @@ namespace Tactiqon.Editor
             knockoutLive.Start();
             CompleteDeferredValidationMatch(knockoutLive);
             europeanPhases.CompleteDeferredKnockoutFixture(knockoutLive.Result);
-            Require(europeanPhases.Knockout.CurrentFixtures.Any(item =>
-                    item.Index == knockoutFixture.Index && item.Result != null),
+            Require(europeanPhases.Knockout.CompletedFixtures.Any(item =>
+                    item.Round == knockoutFixture.Round && item.Index == knockoutFixture.Index &&
+                    item.Result != null && item.WinnerClubId != null),
                 "The managed Champions League knockout tie must be recorded after its live match reaches full-time.");
 
             WorldCompetitionSaveSnapshot.ChampionsLeagueData knockoutSave =
@@ -5464,8 +5465,9 @@ namespace Tactiqon.Editor
             Require(restoredKnockoutSeason.IsPlayoffComplete &&
                     restoredKnockoutSeason.PlayoffQualifiers.Count == 12 &&
                     restoredKnockoutSeason.Knockout != null &&
-                    restoredKnockoutSeason.Knockout.CurrentFixtures.Any(item =>
-                        item.Index == knockoutFixture.Index && item.Result != null),
+                    restoredKnockoutSeason.Knockout.CompletedFixtures.Any(item =>
+                        item.Round == knockoutFixture.Round && item.Index == knockoutFixture.Index &&
+                        item.Result != null && item.WinnerClubId != null),
                 "Saving and restoring the Champions League knockout phase must preserve completed live ties and the active bracket.");
         }
 
