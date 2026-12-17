@@ -53,7 +53,7 @@ namespace Tactiqon.Presentation.UI
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.name = "Tactiqon Runtime Panel Settings";
             _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _panelSettings.referenceResolution = new Vector2Int(1080, 1920);
+            _panelSettings.referenceResolution = new Vector2Int(720, 1280);
             _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panelSettings.match = 0.5f;
 
@@ -100,10 +100,17 @@ namespace Tactiqon.Presentation.UI
             if (_root == null) return;
             _lastSafeArea = Screen.safeArea;
             Rect safe = _lastSafeArea;
-            _root.style.paddingLeft = safe.xMin;
-            _root.style.paddingRight = Mathf.Max(0, Screen.width - safe.xMax);
-            _root.style.paddingTop = Mathf.Max(0, Screen.height - safe.yMax);
-            _root.style.paddingBottom = safe.yMin;
+            // Screen.safeArea is expressed in physical pixels, while UI Toolkit
+            // styles use panel units. Convert the insets so they remain correct
+            // on both 720p and high-density Android displays.
+            float horizontalUnitScale = Screen.width > 0 && _root.resolvedStyle.width > 0
+                ? _root.resolvedStyle.width / Screen.width : 1f;
+            float verticalUnitScale = Screen.height > 0 && _root.resolvedStyle.height > 0
+                ? _root.resolvedStyle.height / Screen.height : horizontalUnitScale;
+            _root.style.paddingLeft = safe.xMin * horizontalUnitScale;
+            _root.style.paddingRight = Mathf.Max(0, Screen.width - safe.xMax) * horizontalUnitScale;
+            _root.style.paddingTop = Mathf.Max(0, Screen.height - safe.yMax) * verticalUnitScale;
+            _root.style.paddingBottom = safe.yMin * verticalUnitScale;
         }
 
         public void SetDataSource(ITactiqonUiDataSource dataSource)
@@ -119,6 +126,7 @@ namespace Tactiqon.Presentation.UI
             _root.style.backgroundColor = TactiqonUiTheme.Background;
             _root.style.color = TactiqonUiTheme.Text;
             _root.style.flexDirection = FlexDirection.Column;
+            _root.RegisterCallback<GeometryChangedEvent>(_ => ApplySafeArea());
 
             var header = new VisualElement();
             header.style.flexDirection = FlexDirection.Row;
@@ -136,16 +144,23 @@ namespace Tactiqon.Presentation.UI
             header.Add(brand);
             _saveButton = new Button(SaveCurrentCareer) { text = "Uložit" };
             _saveButton.style.display = DisplayStyle.None;
-            _saveButton.style.minHeight = 34;
+            _saveButton.style.minHeight = 46;
+            _saveButton.style.minWidth = 78;
             _saveButton.style.marginLeft = 8;
             _saveButton.style.marginRight = 8;
+            _saveButton.style.paddingLeft = 10;
+            _saveButton.style.paddingRight = 10;
             _saveButton.style.backgroundColor = TactiqonUiTheme.Orange;
             _saveButton.style.color = Color.white;
+            _saveButton.style.unityFontStyleAndWeight = FontStyle.Bold;
             header.Add(_saveButton);
             _seasonLabel = new Label("Bez aktivní kariéry");
-            _seasonLabel.style.fontSize = 11;
+            _seasonLabel.style.fontSize = 12;
+            _seasonLabel.style.flexGrow = 1;
             _seasonLabel.style.flexShrink = 1;
+            _seasonLabel.style.minWidth = 0;
             _seasonLabel.style.unityTextAlign = TextAnchor.MiddleRight;
+            _seasonLabel.style.whiteSpace = WhiteSpace.Normal;
             _seasonLabel.style.color = TactiqonUiTheme.Muted;
             header.Add(_seasonLabel);
             _root.Add(header);
@@ -162,12 +177,15 @@ namespace Tactiqon.Presentation.UI
             nav.style.flexDirection = FlexDirection.Row;
             nav.style.justifyContent = Justify.SpaceAround;
             nav.style.alignItems = Align.Stretch;
-            nav.style.paddingTop = 8;
+            nav.style.paddingTop = 7;
             nav.style.flexShrink = 0;
-            nav.style.paddingBottom = 8;
-            nav.style.paddingLeft = 4;
-            nav.style.paddingRight = 4;
+            nav.style.minHeight = 76;
+            nav.style.paddingBottom = 7;
+            nav.style.paddingLeft = 5;
+            nav.style.paddingRight = 5;
             nav.style.backgroundColor = TactiqonUiTheme.Surface;
+            nav.style.borderTopWidth = 1;
+            nav.style.borderTopColor = TactiqonUiTheme.Border;
             AddNavButton(nav, "⌂\nDomů", TactiqonScreen.Home);
             AddNavButton(nav, "♟\nTým", TactiqonScreen.Squad);
             AddNavButton(nav, "◷\nZápasy", TactiqonScreen.Matches);
@@ -372,7 +390,7 @@ namespace Tactiqon.Presentation.UI
         {
             var button = new Button(() => ShowScreen(screen)) { text = title };
             button.style.flexGrow = 1;
-            button.style.minHeight = 58;
+            button.style.minHeight = 62;
             button.style.flexBasis = 0;
             button.style.flexShrink = 1;
             button.style.marginLeft = 2;
@@ -383,7 +401,9 @@ namespace Tactiqon.Presentation.UI
             button.style.unityTextAlign = TextAnchor.MiddleCenter;
             button.style.whiteSpace = WhiteSpace.Normal;
             button.style.color = TactiqonUiTheme.Text;
-            button.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+            button.style.backgroundColor = TactiqonUiTheme.Surface;
+            button.style.borderBottomWidth = 3;
+            button.style.borderBottomColor = TactiqonUiTheme.Border;
             button.style.borderTopLeftRadius = 10;
             button.style.borderTopRightRadius = 10;
             button.style.borderBottomLeftRadius = 10;
@@ -422,9 +442,15 @@ namespace Tactiqon.Presentation.UI
             foreach (KeyValuePair<TactiqonScreen, Button> item in _navigationButtons)
             {
                 bool active = item.Key == selected;
-                item.Value.style.backgroundColor = active ? TactiqonUiTheme.Orange : TactiqonUiTheme.SurfaceRaised;
-                item.Value.style.color = TactiqonUiTheme.Text;
-                item.Value.style.opacity = active ? 1f : 0.82f;
+                item.Value.style.backgroundColor = active
+                    ? new Color(TactiqonUiTheme.Orange.r * 0.20f,
+                        TactiqonUiTheme.Orange.g * 0.20f,
+                        TactiqonUiTheme.Orange.b * 0.20f, 1f)
+                    : TactiqonUiTheme.Surface;
+                item.Value.style.borderBottomWidth = active ? 3 : 1;
+                item.Value.style.borderBottomColor = active ? TactiqonUiTheme.Orange : TactiqonUiTheme.Border;
+                item.Value.style.color = active ? TactiqonUiTheme.Orange : TactiqonUiTheme.Text;
+                item.Value.style.opacity = active ? 1f : 0.88f;
             }
         }
 
