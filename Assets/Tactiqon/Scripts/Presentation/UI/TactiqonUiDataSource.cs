@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Tactiqon.Application.Seasons;
 using Tactiqon.Domain.Competitions;
+using Tactiqon.Domain.Clubs;
 using Tactiqon.Domain.Players;
 using Tactiqon.Domain.Transfers;
 using Tactiqon.Simulation.Matches;
