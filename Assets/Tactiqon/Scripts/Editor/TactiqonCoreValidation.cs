@@ -5270,6 +5270,19 @@ namespace Tactiqon.Editor
                     europeanPhases.Knockout != null,
                 "Completing the managed playoff tie must create the twelve playoff qualifiers and round-of-16 bracket.");
 
+            WorldCompetitionSaveSnapshot.ChampionsLeagueData playoffSave =
+                WorldCompetitionSaveSnapshot.ChampionsLeagueData.Capture(europeanPhases);
+            WorldCompetitionSaveSnapshot.ChampionsLeagueData restoredPlayoffSave =
+                JsonUtility.FromJson<WorldCompetitionSaveSnapshot.ChampionsLeagueData>(
+                    JsonUtility.ToJson(playoffSave));
+            restoredPlayoffSave.Validate(europeanPhases.SeasonNumber);
+            europeanPhases = restoredPlayoffSave.Restore(championsWorld);
+            Require(europeanPhases.IsPlayoffComplete &&
+                    europeanPhases.PlayoffQualifiers.Count == 12 &&
+                    europeanPhases.Knockout != null &&
+                    europeanPhases.Knockout.CurrentFixtures.Count == 8,
+                "Saving and restoring the completed Champions League playoff must preserve all qualifiers and the round-of-16 bracket.");
+
             string knockoutManagedClubId = europeanPhases.Knockout.CurrentFixtures[0].HomeClubId;
             KnockoutFixture knockoutFixture = europeanPhases.PlayKnockoutRoundWithDeferredManagedFixture(
                 worldDate.AddDays(84), 20261224, knockoutManagedClubId);
@@ -5293,6 +5306,20 @@ namespace Tactiqon.Editor
             Require(europeanPhases.Knockout.CurrentFixtures.Any(item =>
                     item.Index == knockoutFixture.Index && item.Result != null),
                 "The managed Champions League knockout tie must be recorded after its live match reaches full-time.");
+
+            WorldCompetitionSaveSnapshot.ChampionsLeagueData knockoutSave =
+                WorldCompetitionSaveSnapshot.ChampionsLeagueData.Capture(europeanPhases);
+            WorldCompetitionSaveSnapshot.ChampionsLeagueData restoredKnockoutSave =
+                JsonUtility.FromJson<WorldCompetitionSaveSnapshot.ChampionsLeagueData>(
+                    JsonUtility.ToJson(knockoutSave));
+            restoredKnockoutSave.Validate(europeanPhases.SeasonNumber);
+            ChampionsLeagueSeason restoredKnockoutSeason = restoredKnockoutSave.Restore(championsWorld);
+            Require(restoredKnockoutSeason.IsPlayoffComplete &&
+                    restoredKnockoutSeason.PlayoffQualifiers.Count == 12 &&
+                    restoredKnockoutSeason.Knockout != null &&
+                    restoredKnockoutSeason.Knockout.CurrentFixtures.Any(item =>
+                        item.Index == knockoutFixture.Index && item.Result != null),
+                "Saving and restoring the Champions League knockout phase must preserve completed live ties and the active bracket.");
         }
 
         private static LiveMatchController StartDeferredValidationMatch(
