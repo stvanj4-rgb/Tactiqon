@@ -25,6 +25,10 @@ namespace Tactiqon.Simulation.Matches
             public int Yellow;
             public int Red;
             public int RedMinute;
+            public int Shots;
+            public int KeyPasses;
+            public int Tackles;
+            public int Saves;
             public readonly List<int> YellowMinutes = new List<int>();
         }
 
@@ -33,10 +37,6 @@ namespace Tactiqon.Simulation.Matches
             public int Minute;
             public PlayerLine Scorer;
             public PlayerLine Assister;
-            public int Shots;
-            public int KeyPasses;
-            public int Tackles;
-            public int Saves;
         }
 
         private sealed class TeamLine
