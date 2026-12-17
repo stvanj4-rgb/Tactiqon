@@ -96,6 +96,17 @@ namespace Tactiqon.Presentation.UI
             AddShortcut(shortcuts, "Akademie", () => navigate(TactiqonScreen.Academy));
             shortcutsCard.Add(shortcuts);
             dashboardCarousel.Add(shortcutsCard);
+
+            // Match each swipe card to the actual mobile viewport instead of a
+            // fixed design-resolution width. This keeps cards readable on narrow
+            // phones and avoids clipped content on wider devices.
+            dashboardCarousel.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                float cardWidth = Mathf.Max(300f, evt.newRect.width - 12f);
+                hero.style.width = cardWidth;
+                match.style.width = cardWidth;
+                shortcutsCard.style.width = cardWidth;
+            });
             page.Add(dashboardCarousel);
 
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 18));
