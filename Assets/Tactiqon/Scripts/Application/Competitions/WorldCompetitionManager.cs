@@ -164,6 +164,8 @@ namespace Tactiqon.Application.Competitions
             }
             else if (matchKind == 4)
             {
+                if (leagueId != "champions_league")
+                    throw new FormatException("Saved Champions League competition identity is invalid.");
                 int championsRound = (round - 2) / 4 + 1;
                 if (round < 2 || round > 30 || (round - 2) % 4 != 0)
                     throw new FormatException("Saved Champions League league-phase world round is invalid.");
@@ -182,10 +184,12 @@ namespace Tactiqon.Application.Competitions
             else if (matchKind == 5 || matchKind == 6)
             {
                 knockout = matchKind == 5 ? _championsLeague.Playoff : _championsLeague.Knockout;
-                if (knockout == null)
-                    throw new FormatException("Saved Champions League knockout competition is missing.");
+                if (knockout == null || knockout.CompetitionId != leagueId)
+                    throw new FormatException("Saved Champions League knockout competition is missing or mismatched.");
                 knockoutFixture = knockout.GetCurrentFixture(fixtureIndex);
-                if (knockoutFixture == null || knockoutFixture.Result != null)
+                if (knockoutFixture == null || knockoutFixture.Result != null ||
+                    (matchKind == 5 && knockoutFixture.Round != 1) ||
+                    (matchKind == 6 && knockoutFixture.Round != round - 31))
                     throw new FormatException("Saved Champions League knockout fixture is invalid.");
                 home = GetClub(knockoutFixture.HomeClubId);
                 away = GetClub(knockoutFixture.AwayClubId);
