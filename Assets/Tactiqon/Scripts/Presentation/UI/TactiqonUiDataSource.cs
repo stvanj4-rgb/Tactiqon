@@ -48,6 +48,18 @@ namespace Tactiqon.Presentation.UI
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
+        string TacticalFormationName { get; }
+        int TacticalPressing { get; }
+        int TacticalTempo { get; }
+        int TacticalWidth { get; }
+        int TacticalDefensiveLine { get; }
+        int TacticalMentality { get; }
+        IReadOnlyList<string> StartingElevenPlayerIds { get; }
+        ClubPlayerTacticalInstruction GetPlayerTacticalInstruction(string playerId);
+        bool SetTacticalFormation(string formationName);
+        bool SetTeamTactics(MatchTactics tactics);
+        bool SetStartingEleven(IReadOnlyList<string> playerIds);
+        bool SetPlayerTacticalInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus);
         ClubSeasonReport LastClubSeasonReport { get; }
         IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers { get; }
         IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists { get; }
@@ -174,6 +186,18 @@ namespace Tactiqon.Presentation.UI
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
+        public string TacticalFormationName => "4-3-3";
+        public int TacticalPressing => 58;
+        public int TacticalTempo => 54;
+        public int TacticalWidth => 52;
+        public int TacticalDefensiveLine => 50;
+        public int TacticalMentality => 55;
+        public IReadOnlyList<string> StartingElevenPlayerIds => new List<string>();
+        public ClubPlayerTacticalInstruction GetPlayerTacticalInstruction(string playerId) => null;
+        public bool SetTacticalFormation(string formationName) => false;
+        public bool SetTeamTactics(MatchTactics tactics) => false;
+        public bool SetStartingEleven(IReadOnlyList<string> playerIds) => false;
+        public bool SetPlayerTacticalInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus) => false;
         public ClubSeasonReport LastClubSeasonReport => null;
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopScorers => new List<PlayerCareerRankingEntry>();
         public IReadOnlyList<PlayerCareerRankingEntry> CareerTopAssists => new List<PlayerCareerRankingEntry>();
