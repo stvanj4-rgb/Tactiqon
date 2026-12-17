@@ -2623,10 +2623,20 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(loansCard);
 
+            // Sort the large global market lists once per screen build, not on
+            // every character typed into the search field.
+            IReadOnlyList<Player> orderedContractedPlayers = data.TransferTargets
+                .OrderByDescending(Overall).ThenBy(player => player.Age)
+                .ToList().AsReadOnly();
+            IReadOnlyList<Player> orderedFreeAgents = data.FreeAgents
+                .OrderByDescending(Overall).ThenBy(player => player.Age)
+                .ToList().AsReadOnly();
             Action<string> render = query =>
             {
-                RenderTransferPlayerList(contractedResults, data.TransferTargets, query, data, false, navigate);
-                RenderTransferPlayerList(freeResults, data.FreeAgents, query, data, true, navigate);
+                RenderTransferPlayerList(contractedResults, orderedContractedPlayers,
+                    query, data, false, navigate);
+                RenderTransferPlayerList(freeResults, orderedFreeAgents,
+                    query, data, true, navigate);
             };
             search.RegisterValueChangedCallback(evt => render(evt.newValue));
             render(string.Empty);
@@ -2640,8 +2650,10 @@ namespace Tactiqon.Presentation.UI
                 string.IsNullOrWhiteSpace(query) ||
                 player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
-            List<Player> results = filtered.OrderByDescending(Overall)
-                .ThenBy(player => player.Age).Take(31).ToList();
+            // Input lists are already ranked. Filtering can stop as soon as the
+            // first 31 matches are found instead of sorting thousands of players
+            // again on every keystroke.
+            List<Player> results = filtered.Take(31).ToList();
             bool hasMoreResults = results.Count > 30;
             if (hasMoreResults) results.RemoveAt(results.Count - 1);
             if (results.Count == 0)
