@@ -618,6 +618,5 @@ namespace Tactiqon.Application.Competitions
             unchecked { int hash = 17; foreach (char character in value) hash = hash * 31 + character; return hash; }
         }
 
-        private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
     }
 }
