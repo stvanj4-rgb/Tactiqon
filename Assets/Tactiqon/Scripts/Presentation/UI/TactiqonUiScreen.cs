@@ -1203,7 +1203,7 @@ namespace Tactiqon.Presentation.UI
             benchCard.Add(TactiqonUiTheme.MutedLabel("Podrž kartu náhradníka a přetáhni ji na hráče v základní sestavě."));
             var benchContainer = new VisualElement();
             benchCard.Add(benchContainer);
-            page.Add(benchCard);
+            pitchCard.Add(benchCard);
 
             var instructionCard = Card(true);
             instructionCard.Add(TactiqonUiTheme.Heading("POKYNY VYBRANÉHO HRÁČE", 16));
@@ -1263,7 +1263,7 @@ namespace Tactiqon.Presentation.UI
                     roleValues[Math.Max(0, selectedRoleIndex)],
                     focusValues[Math.Max(0, selectedFocusIndex)]);
             }, true));
-            page.Add(instructionCard);
+            pitchCard.Add(instructionCard);
 
             Action refreshPlayerInstruction = () =>
             {
@@ -1466,7 +1466,7 @@ namespace Tactiqon.Presentation.UI
                 mentality = value;
                 applyTeamTactics();
             }));
-            page.Add(teamTactics);
+            pitchCard.Add(teamTactics);
 
             page.Add(TactiqonUiTheme.ActionButton("Kompletní soupiska hráčů",
                 () => navigate(TactiqonScreen.Tactics), false));
