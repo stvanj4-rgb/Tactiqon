@@ -2673,17 +2673,17 @@ namespace Tactiqon.Presentation.UI
                         row.style.flexDirection = FlexDirection.Row;
                         row.style.justifyContent = Justify.Center;
                         row.style.alignItems = Align.Stretch;
-                        row.style.flexWrap = Wrap.Wrap;
+                        row.style.flexWrap = Wrap.NoWrap;
                         foreach (MatchPlayerPerformance performance in linePlayers)
                         {
                             var card = CreateLiveMatchPlayerCard(performance, true, null);
                             card.style.flexGrow = 1;
                             card.style.flexShrink = 1;
-                            card.style.minWidth = 78;
-                            card.style.maxWidth = 124;
-                            card.style.flexBasis = Length.Percent(28);
-                            card.style.marginLeft = 2;
-                            card.style.marginRight = 2;
+                            card.style.minWidth = 0;
+                            card.style.maxWidth = 96;
+                            card.style.flexBasis = 0;
+                            card.style.marginLeft = 1;
+                            card.style.marginRight = 1;
                             row.Add(card);
                         }
                         livePitch.Add(row);
