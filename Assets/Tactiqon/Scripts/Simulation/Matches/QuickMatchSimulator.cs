@@ -99,8 +99,8 @@ namespace Tactiqon.Simulation.Matches
             AddGoalEvents(awayTeam, homeTeam, events, random);
             AddCardEvents(homeTeam, events, random);
             AddCardEvents(awayTeam, events, random);
-            AddSubstitutionEvents(homeTeam, events);
-            AddSubstitutionEvents(awayTeam, events);
+            AddSubstitutionEvents(homeTeam, substitutions, events);
+            AddSubstitutionEvents(awayTeam, substitutions, events);
             events.Sort((first, second) => first.Minute.CompareTo(second.Minute));
             events.Add(new MatchEvent(90, MatchEventType.FullTime, null, "Full-time"));
 
@@ -396,14 +396,17 @@ namespace Tactiqon.Simulation.Matches
             }
         }
 
-        private static void AddSubstitutionEvents(TeamLine team, List<MatchEvent> events)
+        private static void AddSubstitutionEvents(TeamLine team,
+            IReadOnlyList<MatchSubstitutionRecord> substitutions, List<MatchEvent> events)
         {
-            foreach (PlannedSubstitution plan in team.Lineup.PlannedSubstitutions)
+            foreach (MatchSubstitutionRecord substitution in substitutions)
             {
-                Player outgoing = team.Lineup.StartingEleven.FirstOrDefault(item => item.Id == plan.PlayerOffId);
-                Player incoming = team.Lineup.Bench.FirstOrDefault(item => item.Id == plan.PlayerOnId);
+                Player outgoing = team.Lineup.StartingEleven.FirstOrDefault(item =>
+                    item.Id == substitution.PlayerOffId);
+                Player incoming = team.Lineup.Bench.FirstOrDefault(item =>
+                    item.Id == substitution.PlayerOnId);
                 if (outgoing != null && incoming != null)
-                    events.Add(new MatchEvent(plan.Minute, MatchEventType.Substitution,
+                    events.Add(new MatchEvent(substitution.Minute, MatchEventType.Substitution,
                         team.Club.Id, incoming.FullName + " replaces " + outgoing.FullName));
             }
         }
