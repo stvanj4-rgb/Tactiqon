@@ -56,8 +56,7 @@ namespace Tactiqon.Application.Transfers
                     (offer.Status == TransferOfferStatus.Pending ||
                      offer.Status == TransferOfferStatus.Accepted));
                 if (buyer.Id == seller.Id || buyer.Id == managedClub.Id ||
-                    buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count + incomingCommitments >= 28 ||
-                    !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                    buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count + incomingCommitments >= 28)
                     continue;
 
                 bool alreadyInterested = _offers.Values.Any(offer =>
@@ -65,7 +64,8 @@ namespace Tactiqon.Application.Transfers
                 if (alreadyInterested) continue;
 
                 long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
-                if (!buyer.Finances.CanAffordTransfer(indicativeFee)) continue;
+                if (!CanAffordTransferCommitment(buyer, indicativeFee,
+                    player.Contract.WeeklyWage, date)) continue;
 
                 double recruitmentFit = CalculateAiRecruitmentFit(buyer, player, overall);
                 double performanceFit = CalculateAiPerformanceFit(player);
@@ -93,7 +93,8 @@ namespace Tactiqon.Application.Transfers
                 var random = new Random(offerSeed);
                 double bidFactor = 0.82 + random.NextDouble() * 0.30;
                 long fee = Math.Max(1000, (long)(marketValue * bidFactor));
-                if (!buyer.Finances.CanAffordTransfer(fee)) continue;
+                if (!CanAffordTransferCommitment(buyer, fee,
+                    player.Contract.WeeklyWage, date)) continue;
 
                 string offerId = offerIdPrefix + StableHash(player.Id + "|" + buyer.Id + "|" +
                     date.ToString("yyyyMMdd")).ToString("X8");
