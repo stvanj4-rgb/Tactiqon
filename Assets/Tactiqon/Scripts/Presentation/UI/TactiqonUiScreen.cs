@@ -2777,6 +2777,7 @@ namespace Tactiqon.Presentation.UI
 
                 var livePitchCards = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
                 var liveBenchCards = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
+                var liveOpponentMarkers = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
                 VisualElement livePitchSurface = null;
                 VisualElement liveBallMarker = null;
                 bool managedMatchIsHome = data.ManagedMatchTeamIsHome;
@@ -2839,7 +2840,7 @@ namespace Tactiqon.Presentation.UI
                         foreach (MatchPitchPlayerState opponent in liveFrame.Players.Where(player =>
                             player.IsOnPitch && player.IsHome != data.ManagedMatchTeamIsHome))
                         {
-                            Vector2 position = ToPortraitPitchPosition(opponent.Position);
+                            Vector2 position = PortraitPitchPosition(opponent.Position, managedMatchIsHome);
                             var marker = new VisualElement();
                             marker.pickingMode = PickingMode.Ignore;
                             marker.style.position = Position.Absolute;
@@ -2855,6 +2856,7 @@ namespace Tactiqon.Presentation.UI
                             marker.style.borderBottomLeftRadius = 6;
                             marker.style.borderBottomRightRadius = 6;
                             livePitch.Add(marker);
+                            liveOpponentMarkers[opponent.PlayerId] = marker;
                         }
                     }
 
@@ -3184,6 +3186,23 @@ namespace Tactiqon.Presentation.UI
                             Dictionary<string, MatchPlayerPerformance> currentPerformances =
                                 data.MatchPlayerPerformances.ToDictionary(item => item.Player.Id,
                                     item => item, StringComparer.Ordinal);
+                            foreach (MatchPitchPlayerState opponentState in currentPitchFrame.Players.Where(player =>
+                                player.IsHome != managedMatchIsHome))
+                            {
+                                if (liveOpponentMarkers.TryGetValue(opponentState.PlayerId,
+                                    out VisualElement opponentMarker))
+                                {
+                                    opponentMarker.style.display = opponentState.IsOnPitch
+                                        ? DisplayStyle.Flex : DisplayStyle.None;
+                                    if (opponentState.IsOnPitch)
+                                    {
+                                        Vector2 opponentPosition = PortraitPitchPosition(
+                                            opponentState.Position, managedMatchIsHome);
+                                        opponentMarker.style.left = Length.Percent(opponentPosition.x * 100f);
+                                        opponentMarker.style.top = Length.Percent(opponentPosition.y * 100f);
+                                    }
+                                }
+                            }
                             foreach (MatchPitchPlayerState state in currentPitchFrame.Players.Where(player =>
                                 player.IsHome == managedMatchIsHome))
                             {
