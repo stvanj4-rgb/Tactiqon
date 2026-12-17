@@ -1420,7 +1420,7 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
-        private static List<Player> BuildSuggestedLineup(IReadOnlyList<Player> eligible)
+        private static List<string> BuildSuggestedLineup(IReadOnlyList<Player> eligible)
         {
             var selected = new List<Player>();
             AddSuggestedPlayers(eligible, selected, 1,
@@ -2903,16 +2903,17 @@ namespace Tactiqon.Presentation.UI
             Action<string> render = query =>
             {
                 RenderTransferPlayerList(contractedResults, orderedContractedPlayers,
-                    query, data, false, navigate);
+                    query, data, false, availableTransferBudget, availableWeeklyWageBudget, navigate);
                 RenderTransferPlayerList(freeResults, orderedFreeAgents,
-                    query, data, true, navigate);
+                    query, data, true, availableTransferBudget, availableWeeklyWageBudget, navigate);
             };
             search.RegisterValueChangedCallback(evt => render(evt.newValue));
             render(string.Empty);
         }
 
         private static void RenderTransferPlayerList(VisualElement container, IReadOnlyList<Player> players,
-            string query, ITactiqonUiDataSource data, bool freeAgent, Action<TactiqonScreen> navigate)
+            string query, ITactiqonUiDataSource data, bool freeAgent,
+            long availableTransferBudget, long availableWeeklyWageBudget, Action<TactiqonScreen> navigate)
         {
             container.Clear();
             IEnumerable<Player> filtered = players.Where(player =>
