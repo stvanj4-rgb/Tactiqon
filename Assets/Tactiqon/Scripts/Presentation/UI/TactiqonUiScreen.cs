@@ -1001,7 +1001,7 @@ namespace Tactiqon.Presentation.UI
 
                 List<Player> goalkeepers = SelectLineupGroup(selectedPlayers, used, 1,
                     player => player.PrimaryPosition == "Goalkeeper");
-                AddTacticsPitchLine(pitch, goalkeepers, "BRANKÁŘ", selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, goalkeepers, data, "BRANKÁŘ", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1011,7 +1011,7 @@ namespace Tactiqon.Presentation.UI
                 List<Player> defenders = SelectLineupGroup(selectedPlayers, used,
                     selectedFormation.Defenders, player =>
                         player.PrimaryPosition == "Centre Back" || player.PrimaryPosition == "Full Back");
-                AddTacticsPitchLine(pitch, defenders, "OBRANA", selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, defenders, data, "OBRANA", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1023,7 +1023,7 @@ namespace Tactiqon.Presentation.UI
                         player.PrimaryPosition == "Defensive Midfielder" ||
                         player.PrimaryPosition == "Central Midfielder" ||
                         player.PrimaryPosition == "Attacking Midfielder");
-                AddTacticsPitchLine(pitch, midfielders, "ZÁLOHA", selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, midfielders, data, "ZÁLOHA", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1033,7 +1033,7 @@ namespace Tactiqon.Presentation.UI
                 List<Player> forwards = SelectLineupGroup(selectedPlayers, used,
                     selectedFormation.Forwards, player =>
                         player.PrimaryPosition == "Winger" || player.PrimaryPosition == "Striker");
-                AddTacticsPitchLine(pitch, forwards, "ÚTOK", selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, forwards, data, "ÚTOK", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1243,7 +1243,8 @@ namespace Tactiqon.Presentation.UI
         }
 
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
-            string lineLabel, string selectedPlayerId, Action<string> selectPlayer)
+            ITactiqonUiDataSource data, string lineLabel, string selectedPlayerId,
+            Action<string> selectPlayer)
         {
             if (players == null || players.Count == 0) return;
             var label = new Label(lineLabel);
@@ -1300,7 +1301,12 @@ namespace Tactiqon.Presentation.UI
                 name.style.unityTextAlign = TextAnchor.MiddleCenter;
                 name.style.whiteSpace = WhiteSpace.Normal;
                 name.style.maxHeight = 30;
-                var position = new Label(PositionName(player.PrimaryPosition));
+                ClubPlayerTacticalInstruction savedInstruction =
+                    data.GetPlayerTacticalInstruction(player.Id);
+                string displayedRole = savedInstruction == null
+                    ? PositionName(player.PrimaryPosition)
+                    : TacticalRoleName(savedInstruction.Role);
+                var position = new Label(displayedRole);
                 position.style.color = TactiqonUiTheme.Muted;
                 position.style.fontSize = 9;
                 position.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -1320,6 +1326,22 @@ namespace Tactiqon.Presentation.UI
                 line.Add(card);
             }
             pitch.Add(line);
+        }
+
+        private static string TacticalRoleName(string role)
+        {
+            switch (role)
+            {
+                case "Goalkeeper": return "Brankář";
+                case "CentreBack": return "Stoper";
+                case "FullBack": return "Krajní obránce";
+                case "DefensiveMidfielder": return "Defenzivní záložník";
+                case "CentralMidfielder": return "Střední záložník";
+                case "AttackingMidfielder": return "Ofenzivní záložník";
+                case "Winger": return "Křídelník";
+                case "Striker": return "Útočník";
+                default: return "Univerzál";
+            }
         }
 
         private static Color PlayerCardTierColor(int overall)
