@@ -2781,11 +2781,11 @@ namespace Tactiqon.Presentation.UI
             card.style.flexDirection = FlexDirection.Column;
             card.style.alignItems = Align.Stretch;
             card.style.justifyContent = Justify.FlexStart;
-            card.style.paddingLeft = 5;
-            card.style.paddingRight = 5;
-            card.style.paddingTop = 5;
-            card.style.paddingBottom = 5;
-            card.style.minHeight = 72;
+            card.style.paddingLeft = 6;
+            card.style.paddingRight = 6;
+            card.style.paddingTop = 6;
+            card.style.paddingBottom = 6;
+            card.style.minHeight = 82;
             card.style.backgroundColor = tierBackground;
             card.style.borderTopWidth = 2;
             card.style.borderBottomWidth = 2;
@@ -2795,35 +2795,62 @@ namespace Tactiqon.Presentation.UI
             card.style.borderBottomColor = tierColor;
             card.style.borderLeftColor = tierColor;
             card.style.borderRightColor = tierColor;
-            card.style.borderTopLeftRadius = 8;
-            card.style.borderTopRightRadius = 8;
-            card.style.borderBottomLeftRadius = 8;
-            card.style.borderBottomRightRadius = 8;
+            card.style.borderTopLeftRadius = 11;
+            card.style.borderTopRightRadius = 11;
+            card.style.borderBottomLeftRadius = 11;
+            card.style.borderBottomRightRadius = 11;
 
             var top = new VisualElement();
             top.style.flexDirection = FlexDirection.Row;
             top.style.justifyContent = Justify.SpaceBetween;
             top.style.alignItems = Align.Center;
+            var ratingBadge = new VisualElement();
+            ratingBadge.style.backgroundColor = tierColor;
+            ratingBadge.style.paddingLeft = 6;
+            ratingBadge.style.paddingRight = 6;
+            ratingBadge.style.paddingTop = 2;
+            ratingBadge.style.paddingBottom = 2;
+            ratingBadge.style.borderTopLeftRadius = 6;
+            ratingBadge.style.borderTopRightRadius = 6;
+            ratingBadge.style.borderBottomLeftRadius = 6;
+            ratingBadge.style.borderBottomRightRadius = 6;
             var overall = new Label(player.OverallRating.ToString());
-            overall.style.color = tierColor;
-            overall.style.fontSize = 15;
+            overall.style.color = new Color(0.08f, 0.09f, 0.10f, 1f);
+            overall.style.fontSize = 16;
             overall.style.unityFontStyleAndWeight = FontStyle.Bold;
-            top.Add(overall);
+            ratingBadge.Add(overall);
+            top.Add(ratingBadge);
+            var rarity = new Label(PlayerCardTierName(player.OverallRating));
+            rarity.style.color = tierColor;
+            rarity.style.fontSize = 8;
+            rarity.style.unityFontStyleAndWeight = FontStyle.Bold;
+            rarity.style.flexGrow = 1;
+            rarity.style.unityTextAlign = TextAnchor.MiddleCenter;
+            top.Add(rarity);
             var matchRating = new Label(performance.MinutesPlayed <= 0
                 ? "—" : performance.Rating.ToString("0.0"));
-            matchRating.style.color = performance.MinutesPlayed <= 0
+            Color matchRatingColor = performance.MinutesPlayed <= 0
                 ? TactiqonUiTheme.Muted
                 : performance.Rating >= 7.0m ? TactiqonUiTheme.Green
                 : performance.Rating >= 6.0m ? TactiqonUiTheme.Yellow
                 : TactiqonUiTheme.Red;
+            matchRating.style.color = matchRatingColor;
             matchRating.style.fontSize = 14;
             matchRating.style.unityFontStyleAndWeight = FontStyle.Bold;
+            matchRating.style.backgroundColor = new Color(matchRatingColor.r * 0.20f,
+                matchRatingColor.g * 0.20f, matchRatingColor.b * 0.20f, 1f);
+            matchRating.style.paddingLeft = 5;
+            matchRating.style.paddingRight = 5;
+            matchRating.style.borderTopLeftRadius = 6;
+            matchRating.style.borderTopRightRadius = 6;
+            matchRating.style.borderBottomLeftRadius = 6;
+            matchRating.style.borderBottomRightRadius = 6;
             top.Add(matchRating);
             card.Add(top);
 
             var name = new Label(TacticalPlayerName(player.FullName));
             name.style.color = TactiqonUiTheme.Text;
-            name.style.fontSize = 11;
+            name.style.fontSize = 12;
             name.style.unityFontStyleAndWeight = FontStyle.Bold;
             name.style.unityTextAlign = TextAnchor.MiddleCenter;
             name.style.whiteSpace = WhiteSpace.Normal;
