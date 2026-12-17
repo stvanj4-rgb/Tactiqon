@@ -866,8 +866,8 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
-            List<Player> eligible = squad.Where(player => player != null && player.IsActive &&
-                player.Condition.IsMatchFit).OrderByDescending(player => player.OverallRating)
+            List<Player> eligible = squad.Where(player => player != null && player.IsActive)
+                .OrderByDescending(player => player.OverallRating)
                 .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase).ToList();
             var lineupIds = data.StartingElevenPlayerIds.Count == 11 &&
                 data.StartingElevenPlayerIds.All(id => eligible.Any(player => player.Id == id))
