@@ -628,6 +628,25 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(overview);
 
+            if (data.OutstandingPayrollObligations.Count > 0)
+            {
+                var arrears = Card();
+                long arrearsTotal = data.OutstandingPayrollObligations.Sum(item => item.Amount);
+                arrears.Add(TactiqonUiTheme.Heading("Neuhrazené mzdy", 18));
+                arrears.Add(TactiqonUiTheme.StatusChip(
+                    data.OutstandingPayrollObligations.Count + " dlužných výplat • " +
+                    (arrearsTotal / 1000m).ToString("N1") + " tis. €",
+                    TactiqonUiTheme.Red));
+                foreach (OutstandingPayrollObligation obligation in
+                    data.OutstandingPayrollObligations.OrderBy(item => item.DueDate).Take(5))
+                    arrears.Add(TactiqonUiTheme.MutedLabel(
+                        obligation.DueDate.ToString("dd.MM.yyyy") + " • " +
+                        obligation.Amount.ToString("N0") + " €"));
+                arrears.Add(TactiqonUiTheme.MutedLabel(
+                    "Systém přednostně splácí starší dlužné mzdy před novou týdenní výplatou."));
+                page.Add(arrears);
+            }
+
             ClubFinancialForecast forecast = data.FinancialForecast;
             if (forecast != null)
             {
