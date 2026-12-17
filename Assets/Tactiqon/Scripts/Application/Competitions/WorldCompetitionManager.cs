@@ -671,6 +671,45 @@ namespace Tactiqon.Application.Competitions
             return round >= 1 && round <= 35;
         }
 
+        public bool HasManagedFirstTeamFixture(int round, string managedClubId)
+        {
+            if (round < 1 || round > 35 || string.IsNullOrWhiteSpace(managedClubId) ||
+                !_world.Clubs.TryGetValue(managedClubId, out Club managedClub))
+                return false;
+            if (_leagues.Values.Any(league => league.Fixtures.Select((fixture, index) =>
+                new { fixture, index }).Any(item => item.fixture.Round == round &&
+                    !league.IsFixturePlayed(item.index) &&
+                    (item.fixture.HomeClubId == managedClubId ||
+                     item.fixture.AwayClubId == managedClubId))))
+                return true;
+
+            if (round % 4 == 0 && round / 4 <= 7)
+            {
+                KnockoutCompetitionSeason cup = _domesticCups.GetCup(managedClub.CountryId);
+                if (cup.CurrentFixtures.Any(fixture =>
+                    fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId))
+                    return true;
+            }
+
+            if (round >= 2 && round <= 30 && (round - 2) % 4 == 0)
+            {
+                int championsRound = (round - 2) / 4 + 1;
+                return _championsLeague.LeagueFixtures.Any(fixture =>
+                    fixture.Round == championsRound &&
+                    (fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId));
+            }
+            if (round == 31)
+            {
+                int rank = _championsLeague.Standings.ToList()
+                    .FindIndex(item => item.ClubId == managedClubId);
+                return rank >= 8 && rank < 24;
+            }
+            if (round >= 32 && round <= 35 && _championsLeague.Knockout != null)
+                return _championsLeague.Knockout.CurrentFixtures.Any(fixture =>
+                    fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId);
+            return false;
+        }
+
         public bool IsRoundPlayed(int round) => _playedWorldRounds.Contains(round);
 
         /// <summary>
