@@ -1055,7 +1055,7 @@ namespace Tactiqon.Presentation.UI
             int seed = unchecked(20261212 + fixture.Round * 7919 +
                 _career.SeasonNumber * 104729 + StableHash(league.LeagueId));
             _competitions.PrepareOptionalManagedMatch(league.LeagueId,
-                fixtureIndex, team, matchDate, seed);
+                fixtureIndex, team, matchDate, seed, _club.Id);
             _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
             _managedIsHome = fixture.HomeClubId == _club.Id;
             _managedLineup = _managedIsHome
