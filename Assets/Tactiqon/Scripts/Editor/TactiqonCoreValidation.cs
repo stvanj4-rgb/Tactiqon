@@ -1413,6 +1413,13 @@ namespace Tactiqon.Editor
             financeTestClub.Finances.RecordIncome("snapshot_income", new DateTime(2026, 12, 12),
                 FinancialTransactionType.Sponsorship, 12500, "Snapshot validation income");
             Player captain = financeTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
+            List<Player> tacticalTestSquad = financeTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam).ToList();
+            string[] tacticalTestLineup = tacticalTestSquad.Take(11).Select(player => player.Id).ToArray();
+            financeTestClub.Dynamics.SetTacticalFormation("4-2-3-1");
+            financeTestClub.Dynamics.SetTeamTactics(81, 63, 70, 62, 75);
+            financeTestClub.Dynamics.SetStartingEleven(tacticalTestLineup, tacticalTestSquad);
+            financeTestClub.Dynamics.SetPlayerTacticalInstruction(captain.Id,
+                "Striker", "Attack", tacticalTestSquad);
             financeTestClub.Dynamics.AdjustTeamMorale(9);
             financeTestClub.Dynamics.SetCaptain(captain.Id, financeTestClub.Squads.GetAllPlayers());
             financeTestClub.CompetitionHistory.RecordMatch(1, "snapshot_match", 2, 1);
@@ -1497,6 +1504,19 @@ namespace Tactiqon.Editor
                 restoredFinanceClub.Dynamics.Chemistry == financeTestClub.Dynamics.Chemistry &&
                 restoredFinanceClub.Dynamics.CaptainPlayerId == captain.Id,
                 "World snapshot must preserve club morale, chemistry and captaincy.");
+            Require(restoredFinanceClub.Dynamics.TacticalFormationName == "4-2-3-1" &&
+                restoredFinanceClub.Dynamics.TacticalPressing == 81 &&
+                restoredFinanceClub.Dynamics.TacticalTempo == 63 &&
+                restoredFinanceClub.Dynamics.TacticalWidth == 70 &&
+                restoredFinanceClub.Dynamics.TacticalDefensiveLine == 62 &&
+                restoredFinanceClub.Dynamics.TacticalMentality == 75 &&
+                restoredFinanceClub.Dynamics.StartingElevenPlayerIds.SequenceEqual(tacticalTestLineup),
+                "World snapshot must preserve the club's formation, team tactics and exact starting eleven.");
+            ClubPlayerTacticalInstruction restoredInstruction =
+                restoredFinanceClub.Dynamics.GetPlayerTacticalInstruction(captain.Id);
+            Require(restoredInstruction != null && restoredInstruction.Role == "Striker" &&
+                restoredInstruction.Focus == "Attack",
+                "World snapshot must preserve individual player tactical roles and focus.");
             Require(restoredFinanceClub.CompetitionHistory.MatchesPlayed ==
                 financeTestClub.CompetitionHistory.MatchesPlayed &&
                 restoredFinanceClub.CompetitionHistory.Wins == financeTestClub.CompetitionHistory.Wins &&
