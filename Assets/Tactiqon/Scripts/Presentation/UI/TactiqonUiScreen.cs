@@ -190,6 +190,8 @@ namespace Tactiqon.Presentation.UI
 
             var search = new TextField("Hledat hráče");
             search.style.marginBottom = 8;
+            search.style.width = Length.Percent(100);
+            search.style.minHeight = 54;
             page.Add(search);
 
             var filterRow = TactiqonUiTheme.Row();
@@ -198,10 +200,14 @@ namespace Tactiqon.Presentation.UI
                 .Distinct().OrderBy(position => position, StringComparer.Ordinal));
             var positionFilter = new DropdownField("Pozice", positionChoices, 0);
             positionFilter.style.flexGrow = 1;
+            positionFilter.style.minWidth = 145;
+            positionFilter.style.minHeight = 54;
             var sortChoices = new System.Collections.Generic.List<string>
                 { "Celkové hodnocení", "Jméno", "Věk" };
             var sortFilter = new DropdownField("Seřadit", sortChoices, 0);
             sortFilter.style.flexGrow = 1;
+            sortFilter.style.minWidth = 145;
+            sortFilter.style.minHeight = 54;
             filterRow.Add(positionFilter);
             filterRow.Add(sortFilter);
             page.Add(filterRow);
@@ -275,9 +281,46 @@ namespace Tactiqon.Presentation.UI
 
             int overall = player.OverallRating;
             var hero = Card(true);
-            hero.Add(TactiqonUiTheme.Heading(player.FullName, 23));
-            hero.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age +
-                " let • OVR " + overall + " • " + (player.IsActive ? "Aktivní kariéra" : "Ukončená kariéra")));
+            var identity = TactiqonUiTheme.Row();
+            identity.style.alignItems = Align.Center;
+            identity.style.marginBottom = 8;
+            Color portraitAccent = PlayerCardTierColor(overall);
+            var portrait = new VisualElement();
+            portrait.style.width = 76;
+            portrait.style.height = 76;
+            portrait.style.flexShrink = 0;
+            portrait.style.alignItems = Align.Center;
+            portrait.style.justifyContent = Justify.Center;
+            portrait.style.backgroundColor = PlayerCardTierBackground(overall);
+            portrait.style.borderTopWidth = 3;
+            portrait.style.borderBottomWidth = 3;
+            portrait.style.borderLeftWidth = 3;
+            portrait.style.borderRightWidth = 3;
+            portrait.style.borderTopColor = portraitAccent;
+            portrait.style.borderBottomColor = portraitAccent;
+            portrait.style.borderLeftColor = portraitAccent;
+            portrait.style.borderRightColor = portraitAccent;
+            portrait.style.borderTopLeftRadius = 38;
+            portrait.style.borderTopRightRadius = 38;
+            portrait.style.borderBottomLeftRadius = 38;
+            portrait.style.borderBottomRightRadius = 38;
+            var monogram = new Label(ClubMonogram(player.FullName));
+            monogram.style.color = portraitAccent;
+            monogram.style.fontSize = 25;
+            monogram.style.unityFontStyleAndWeight = FontStyle.Bold;
+            monogram.style.unityTextAlign = TextAnchor.MiddleCenter;
+            portrait.Add(monogram);
+            identity.Add(portrait);
+            var identityDetails = new VisualElement();
+            identityDetails.style.flexGrow = 1;
+            identityDetails.style.minWidth = 0;
+            identityDetails.style.marginLeft = 12;
+            identityDetails.Add(TactiqonUiTheme.Heading(player.FullName, 21));
+            identityDetails.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age +
+                " let • " + (player.IsActive ? "Aktivní kariéra" : "Ukončená kariéra")));
+            identityDetails.Add(TactiqonUiTheme.StatusChip("OVR " + overall, portraitAccent));
+            identity.Add(identityDetails);
+            hero.Add(identity);
             hero.Add(TactiqonUiTheme.MutedLabel("Herní styl: " + PlayingStyleName(player.PlayingStyle) +
                 " • Osobnost: " + PersonalityName(player.PersonalityLabel)));
             hero.Add(TactiqonUiTheme.MutedLabel(
@@ -3483,6 +3526,33 @@ namespace Tactiqon.Presentation.UI
             row.style.paddingRight = 10;
             row.style.paddingTop = 10;
             row.style.paddingBottom = 10;
+            var avatar = new VisualElement();
+            avatar.style.width = 42;
+            avatar.style.height = 42;
+            avatar.style.flexShrink = 0;
+            avatar.style.alignItems = Align.Center;
+            avatar.style.justifyContent = Justify.Center;
+            avatar.style.marginRight = 10;
+            avatar.style.backgroundColor = PlayerCardTierBackground(Overall(player));
+            avatar.style.borderTopWidth = 2;
+            avatar.style.borderBottomWidth = 2;
+            avatar.style.borderLeftWidth = 2;
+            avatar.style.borderRightWidth = 2;
+            avatar.style.borderTopColor = PlayerCardTierColor(Overall(player));
+            avatar.style.borderBottomColor = PlayerCardTierColor(Overall(player));
+            avatar.style.borderLeftColor = PlayerCardTierColor(Overall(player));
+            avatar.style.borderRightColor = PlayerCardTierColor(Overall(player));
+            avatar.style.borderTopLeftRadius = 21;
+            avatar.style.borderTopRightRadius = 21;
+            avatar.style.borderBottomLeftRadius = 21;
+            avatar.style.borderBottomRightRadius = 21;
+            var initials = new Label(ClubMonogram(player.FullName));
+            initials.style.color = PlayerCardTierColor(Overall(player));
+            initials.style.fontSize = 15;
+            initials.style.unityFontStyleAndWeight = FontStyle.Bold;
+            initials.style.unityTextAlign = TextAnchor.MiddleCenter;
+            avatar.Add(initials);
+            row.Add(avatar);
             var left = new VisualElement();
             left.style.flexGrow = 1;
             left.style.minWidth = 0;
