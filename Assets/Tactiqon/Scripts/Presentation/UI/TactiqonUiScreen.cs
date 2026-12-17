@@ -1074,17 +1074,14 @@ namespace Tactiqon.Presentation.UI
                 foreach (Player reserve in benchPlayers)
                 {
                     int reserveIndex = eligible.FindIndex(player => player.Id == reserve.Id);
-                    var reserveButton = new Button(() =>
-                        replacementPlayer.value = replacementChoices[reserveIndex]);
-                    reserveButton.text = reserve.FullName + " • " + reserve.OverallRating;
+                    var reserveButton = CreateTacticalPlayerCard(reserve, data, false, true,
+                        () => replacementPlayer.value = replacementChoices[reserveIndex], moveOnPitch);
                     reserveButton.style.flexGrow = 1;
-                    reserveButton.style.minWidth = 125;
-                    reserveButton.style.minHeight = 42;
+                    reserveButton.style.minWidth = 128;
+                    reserveButton.style.maxWidth = 210;
+                    reserveButton.style.minHeight = 76;
                     reserveButton.style.marginRight = 4;
                     reserveButton.style.marginBottom = 4;
-                    reserveButton.style.backgroundColor = PlayerCardTierBackground(reserve.OverallRating);
-                    reserveButton.style.color = PlayerCardTierColor(reserve.OverallRating);
-                    EnableTacticalDrag(reserveButton, reserve.Id, moveOnPitch);
                     benchRow.Add(reserveButton);
                 }
                 benchContainer.Add(benchRow);
@@ -1312,79 +1309,156 @@ namespace Tactiqon.Presentation.UI
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
             label.style.marginTop = 4;
             pitch.Add(label);
+
             var line = new VisualElement();
             line.style.flexDirection = FlexDirection.Row;
             line.style.justifyContent = Justify.Center;
-            line.style.alignItems = Align.Center;
+            line.style.alignItems = Align.Stretch;
             line.style.flexWrap = Wrap.NoWrap;
             line.style.marginTop = 5;
             line.style.marginBottom = 5;
             foreach (Player player in players)
             {
-                Color tierColor = PlayerCardTierColor(player.OverallRating);
-                var card = new Button(() => selectPlayer(player.Id));
-                card.text = string.Empty;
-                EnableTacticalDrag(card, player.Id, movePlayer);
+                Button card = CreateTacticalPlayerCard(player, data,
+                    selectedPlayerId == player.Id, false,
+                    () => selectPlayer(player.Id), movePlayer);
                 card.style.flexGrow = 1;
                 card.style.flexShrink = 1;
                 card.style.minWidth = 0;
-                card.style.maxWidth = 112;
+                card.style.maxWidth = 124;
                 card.style.marginLeft = 2;
                 card.style.marginRight = 2;
-                card.style.paddingLeft = 3;
-                card.style.paddingRight = 3;
-                card.style.paddingTop = 6;
-                card.style.paddingBottom = 6;
-                card.style.backgroundColor = PlayerCardTierBackground(player.OverallRating);
-                card.style.borderTopWidth = selectedPlayerId == player.Id ? 3 : 1;
-                card.style.borderBottomWidth = 1;
-                card.style.borderLeftWidth = 1;
-                card.style.borderRightWidth = 1;
-                card.style.borderTopColor = tierColor;
-                card.style.borderBottomColor = tierColor;
-                card.style.borderLeftColor = tierColor;
-                card.style.borderRightColor = tierColor;
-                card.style.borderTopLeftRadius = 8;
-                card.style.borderTopRightRadius = 8;
-                card.style.borderBottomLeftRadius = 8;
-                card.style.borderBottomRightRadius = 8;
-
-                var rating = new Label(player.OverallRating.ToString());
-                rating.style.color = tierColor;
-                rating.style.unityFontStyleAndWeight = FontStyle.Bold;
-                rating.style.fontSize = 17;
-                rating.style.unityTextAlign = TextAnchor.MiddleCenter;
-                var name = new Label(player.FullName);
-                name.style.color = TactiqonUiTheme.Text;
-                name.style.fontSize = 10;
-                name.style.unityTextAlign = TextAnchor.MiddleCenter;
-                name.style.whiteSpace = WhiteSpace.Normal;
-                name.style.maxHeight = 30;
-                ClubPlayerTacticalInstruction savedInstruction =
-                    data.GetPlayerTacticalInstruction(player.Id);
-                string displayedRole = savedInstruction == null
-                    ? PositionName(player.PrimaryPosition)
-                    : TacticalRoleName(savedInstruction.Role);
-                var position = new Label(displayedRole);
-                position.style.color = TactiqonUiTheme.Muted;
-                position.style.fontSize = 9;
-                position.style.unityTextAlign = TextAnchor.MiddleCenter;
-                position.style.whiteSpace = WhiteSpace.Normal;
-                var fitness = new Label(player.Condition.IsMatchFit
-                    ? player.Condition.Fitness + "% kondice"
-                    : "NEDOSTUPNÝ • " + player.Condition.Fitness + "%");
-                fitness.style.color = player.Condition.IsMatchFit
-                    ? TactiqonUiTheme.ConditionColor(player.Condition.Fitness)
-                    : TactiqonUiTheme.Red;
-                fitness.style.fontSize = 9;
-                fitness.style.unityTextAlign = TextAnchor.MiddleCenter;
-                card.Add(rating);
-                card.Add(name);
-                card.Add(position);
-                card.Add(fitness);
                 line.Add(card);
             }
             pitch.Add(line);
+        }
+
+        private static Button CreateTacticalPlayerCard(Player player,
+            ITactiqonUiDataSource data, bool selected, bool compact,
+            Action onClick, Action<string, string> movePlayer)
+        {
+            Color tierColor = PlayerCardTierColor(player.OverallRating);
+            Color tierBackground = PlayerCardTierBackground(player.OverallRating);
+            var card = new Button(onClick);
+            card.text = string.Empty;
+            card.style.flexDirection = FlexDirection.Column;
+            card.style.alignItems = Align.Stretch;
+            card.style.justifyContent = Justify.FlexStart;
+            card.style.paddingLeft = compact ? 7 : 5;
+            card.style.paddingRight = compact ? 7 : 5;
+            card.style.paddingTop = compact ? 5 : 6;
+            card.style.paddingBottom = compact ? 5 : 6;
+            card.style.backgroundColor = tierBackground;
+            card.style.borderTopWidth = selected ? 3 : 2;
+            card.style.borderBottomWidth = 2;
+            card.style.borderLeftWidth = 2;
+            card.style.borderRightWidth = 2;
+            card.style.borderTopColor = selected ? TactiqonUiTheme.Orange : tierColor;
+            card.style.borderBottomColor = tierColor;
+            card.style.borderLeftColor = tierColor;
+            card.style.borderRightColor = tierColor;
+            card.style.borderTopLeftRadius = 9;
+            card.style.borderTopRightRadius = 9;
+            card.style.borderBottomLeftRadius = 9;
+            card.style.borderBottomRightRadius = 9;
+
+            var top = new VisualElement();
+            top.style.flexDirection = FlexDirection.Row;
+            top.style.alignItems = Align.Center;
+            top.style.justifyContent = Justify.SpaceBetween;
+            top.style.marginBottom = compact ? 3 : 5;
+
+            var ratingBadge = new VisualElement();
+            ratingBadge.style.backgroundColor = tierColor;
+            ratingBadge.style.borderTopLeftRadius = 5;
+            ratingBadge.style.borderTopRightRadius = 5;
+            ratingBadge.style.borderBottomLeftRadius = 5;
+            ratingBadge.style.borderBottomRightRadius = 5;
+            ratingBadge.style.paddingLeft = compact ? 5 : 7;
+            ratingBadge.style.paddingRight = compact ? 5 : 7;
+            ratingBadge.style.paddingTop = 1;
+            ratingBadge.style.paddingBottom = 1;
+            var rating = new Label(player.OverallRating.ToString());
+            rating.style.color = new Color(0.10f, 0.10f, 0.12f, 1f);
+            rating.style.unityFontStyleAndWeight = FontStyle.Bold;
+            rating.style.fontSize = compact ? 13 : 17;
+            ratingBadge.Add(rating);
+            top.Add(ratingBadge);
+
+            var tier = new Label(PlayerCardTierName(player.OverallRating));
+            tier.style.color = tierColor;
+            tier.style.fontSize = compact ? 7 : 8;
+            tier.style.unityFontStyleAndWeight = FontStyle.Bold;
+            tier.style.unityTextAlign = TextAnchor.MiddleRight;
+            top.Add(tier);
+            card.Add(top);
+
+            var name = new Label(player.FullName);
+            name.style.color = TactiqonUiTheme.Text;
+            name.style.fontSize = compact ? 10 : 10;
+            name.style.unityFontStyleAndWeight = FontStyle.Bold;
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.style.whiteSpace = WhiteSpace.Normal;
+            name.style.maxHeight = compact ? 27 : 30;
+            name.style.marginBottom = 2;
+            card.Add(name);
+
+            ClubPlayerTacticalInstruction savedInstruction =
+                data.GetPlayerTacticalInstruction(player.Id);
+            string displayedRole = savedInstruction == null
+                ? PositionName(player.PrimaryPosition)
+                : TacticalRoleName(savedInstruction.Role);
+            var position = new Label(displayedRole);
+            position.style.color = TactiqonUiTheme.Muted;
+            position.style.fontSize = 8;
+            position.style.unityTextAlign = TextAnchor.MiddleCenter;
+            position.style.whiteSpace = WhiteSpace.Normal;
+            position.style.marginBottom = compact ? 2 : 4;
+            card.Add(position);
+
+            int fitnessValue = Mathf.Clamp(player.Condition.Fitness, 0, 100);
+            bool available = player.Condition.IsMatchFit;
+            var fitness = new Label((available ? "KONDICE " : "NEDOSTUPNÝ • ") +
+                fitnessValue + " %");
+            fitness.style.color = available
+                ? TactiqonUiTheme.ConditionColor(fitnessValue) : TactiqonUiTheme.Red;
+            fitness.style.fontSize = compact ? 7 : 8;
+            fitness.style.unityFontStyleAndWeight = FontStyle.Bold;
+            fitness.style.unityTextAlign = TextAnchor.MiddleCenter;
+            fitness.style.marginBottom = 3;
+            card.Add(fitness);
+
+            var track = new VisualElement();
+            track.style.height = 5;
+            track.style.backgroundColor = new Color(0.04f, 0.05f, 0.06f, 0.8f);
+            track.style.borderTopLeftRadius = 3;
+            track.style.borderTopRightRadius = 3;
+            track.style.borderBottomLeftRadius = 3;
+            track.style.borderBottomRightRadius = 3;
+            var fill = new VisualElement();
+            fill.style.height = Length.Percent(100);
+            fill.style.width = Length.Percent(fitnessValue);
+            fill.style.backgroundColor = available
+                ? TactiqonUiTheme.ConditionColor(fitnessValue) : TactiqonUiTheme.Red;
+            fill.style.borderTopLeftRadius = 3;
+            fill.style.borderTopRightRadius = 3;
+            fill.style.borderBottomLeftRadius = 3;
+            fill.style.borderBottomRightRadius = 3;
+            track.Add(fill);
+            card.Add(track);
+
+            EnableTacticalDrag(card, player.Id, movePlayer);
+            return card;
+        }
+
+        private static string PlayerCardTierName(int overall)
+        {
+            if (overall >= 90) return "ELITA";
+            if (overall >= 85) return "ZLATO";
+            if (overall >= 80) return "STŘÍBRO";
+            if (overall >= 70) return "BRONZ";
+            if (overall >= 60) return "MODRÁ";
+            return "STANDARD";
         }
 
         private static string TacticalRoleName(string role)
