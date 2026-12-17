@@ -241,3 +241,13 @@ Implementation note (2026-12-17): transfer-market affordability now reserves the
 
 
 Implementation note (2026-12-17): the mobile transfer-market overview now separates total transfer budget, fees reserved by active incoming offers and the remaining uncommitted budget. Player offer affordance uses the uncommitted amount so the UI no longer invites bids that the backend will reject solely because of existing transfer-fee reservations. The metrics wrap for narrow phone widths.
+
+
+Implementation note (2026-12-17): four follow-up improvement areas received another implementation pass.
+
+- Performance: recent matchday reports and press-conference history are cached until the career changes. The transfer-market player lists are ranked once when the screen is built; typing in the search field now filters the already-ranked lists and stops after the first 31 matches instead of sorting the entire global market on every keystroke.
+- Mobile controls and layout: metric tiles now flex and wrap on narrow screens, screen roots explicitly shrink to the available viewport, and action buttons keep a large touch target while allowing their labels to wrap.
+- Visual and finance presentation: the finance screen now shows a conservative monthly cash-flow forecast, sponsor income, payroll, stadium costs, projected net result, wage headroom and any unpaid payroll arrears. The forecast explicitly excludes variable matchday, prize and transfer income.
+- Economy: weekly payroll now settles old arrears before attempting a newer wage payment, preventing new payroll from consuming funds ahead of older unpaid wages. Expired sponsorships are renewed at season transition with the same brand, a reputation-adjusted annual value and deterministic IDs, restoring recurring income in later seasons.
+
+Regression coverage was added for payroll arrears priority and sponsorship renewal. These changes are committed but have not yet been compiled or run through Unity Core Validation or a fresh Android device test. A multi-season economy simulation remains a required verification step; the conservative forecast is an indicator, not proof of long-term financial balance.
