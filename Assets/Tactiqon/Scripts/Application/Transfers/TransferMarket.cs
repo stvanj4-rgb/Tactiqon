@@ -75,8 +75,8 @@ namespace Tactiqon.Application.Transfers
                 }
 
                 Club buyer = GetClub(offer.BuyingClubId);
-                if (!buyer.Finances.CanAffordTransfer(offer.Fee) ||
-                    !buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
+                if (!CanAffordTransferCommitment(buyer, offer.Fee,
+                    player.Contract.WeeklyWage, date, offer.Id))
                 {
                     offer.Reject();
                     processed++;
@@ -298,8 +298,6 @@ namespace Tactiqon.Application.Transfers
             if (FindOwner(player.Id)?.Id != seller.Id) throw new InvalidOperationException("Player no longer belongs to the selling club.");
             if (player.Contract.IsExpired(date))
                 throw new InvalidOperationException("The player's contract expired before the transfer could be completed.");
-            if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage))
-                throw new InvalidOperationException("Buying club can no longer afford this player's weekly wage.");
             ValidateDestinationSquad(buyer, destinationTeam, player);
 
             // The sell-on clause belongs to the club that sold the player to the
@@ -317,8 +315,9 @@ namespace Tactiqon.Application.Transfers
             {
                 throw new InvalidOperationException("The transfer fee and sell-on payment exceed the supported financial limit.");
             }
-            if (!buyer.Finances.CanAffordTransfer(totalTransferOutflow))
-                throw new InvalidOperationException("Buying club cannot afford the transfer fee and the sell-on payment together.");
+            if (!CanAffordTransferCommitment(buyer, totalTransferOutflow,
+                player.Contract.WeeklyWage, date, offer.Id))
+                throw new InvalidOperationException("Buying club cannot afford this transfer after accounting for other active offers and weekly wage commitments.");
 
             // If the previous seller is also the current seller, combine both incomes
             // into one ledger entry so overflow checks cover their full combined value.
