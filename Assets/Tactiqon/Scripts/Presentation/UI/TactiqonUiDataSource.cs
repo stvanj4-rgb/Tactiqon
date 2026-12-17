@@ -98,6 +98,18 @@ namespace Tactiqon.Presentation.UI
         IReadOnlyList<Player> U15Players { get; }
         IReadOnlyList<Player> BTeamPlayers { get; }
         bool HasBTeam { get; }
+        bool HasNextBTeamMatch { get; }
+        bool HasNextU19Match { get; }
+        bool HasNextU15Match { get; }
+        string NextBTeamOpponent { get; }
+        string NextU19Opponent { get; }
+        string NextU15Opponent { get; }
+        string NextBTeamMatchLabel { get; }
+        string NextU19MatchLabel { get; }
+        string NextU15MatchLabel { get; }
+        void PlayNextBTeamMatch();
+        void PlayNextU19Match();
+        void PlayNextU15Match();
         bool CanPromoteAcademyPlayer(string playerId);
         string GetAcademyPromotionLabel(string playerId);
         int GetYouthCoachBonus(string playerId);
@@ -246,6 +258,18 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> U15Players => new List<Player>();
         public IReadOnlyList<Player> BTeamPlayers => new List<Player>();
         public bool HasBTeam => false;
+        public bool HasNextBTeamMatch => false;
+        public bool HasNextU19Match => false;
+        public bool HasNextU15Match => false;
+        public string NextBTeamOpponent => string.Empty;
+        public string NextU19Opponent => string.Empty;
+        public string NextU15Opponent => string.Empty;
+        public string NextBTeamMatchLabel => string.Empty;
+        public string NextU19MatchLabel => string.Empty;
+        public string NextU15MatchLabel => string.Empty;
+        public void PlayNextBTeamMatch() { }
+        public void PlayNextU19Match() { }
+        public void PlayNextU15Match() { }
         public bool CanPromoteAcademyPlayer(string playerId) => false;
         public string GetAcademyPromotionLabel(string playerId) => "Povýšit";
         public int GetYouthCoachBonus(string playerId) => 0;
