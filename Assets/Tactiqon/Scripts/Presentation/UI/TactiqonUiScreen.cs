@@ -48,7 +48,21 @@ namespace Tactiqon.Presentation.UI
         {
             page.Add(TactiqonUiTheme.Heading("Klubový přehled", 25));
             page.Add(TactiqonUiTheme.MutedLabel(data.SeasonLabel + "  •  " + data.CompetitionName));
+            page.Add(TactiqonUiTheme.MutedLabel("Přejeď do strany a projdi si hlavní klubové karty."));
+
+            var dashboardCarousel = new ScrollView(ScrollViewMode.Horizontal);
+            dashboardCarousel.style.width = Length.Percent(100);
+            dashboardCarousel.style.height = 286;
+            dashboardCarousel.style.marginBottom = 12;
+            dashboardCarousel.horizontalScrollerVisibility = ScrollerVisibility.Auto;
+            dashboardCarousel.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            dashboardCarousel.contentContainer.style.flexDirection = FlexDirection.Row;
+            dashboardCarousel.contentContainer.style.alignItems = Align.Stretch;
+
             var hero = Card();
+            hero.style.width = 840;
+            hero.style.flexShrink = 0;
+            hero.style.marginRight = 12;
             hero.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
             hero.Add(TactiqonUiTheme.Heading(data.ClubName, 23));
             hero.Add(TactiqonUiTheme.MutedLabel("SEZÓNNÍ CÍL  •  Umístit se mezi nejlepšími"));
@@ -58,22 +72,31 @@ namespace Tactiqon.Presentation.UI
             stats.Add(Metric((data.ClubBalance / 1000000m).ToString("0.00") + " mil. €", "Finance",
                 data.ClubBalance >= 0 ? TactiqonUiTheme.Green : TactiqonUiTheme.Red));
             hero.Add(stats);
-            page.Add(hero);
+            dashboardCarousel.Add(hero);
 
             var match = Card(true);
+            match.style.width = 840;
+            match.style.flexShrink = 0;
+            match.style.marginRight = 12;
             match.Add(TactiqonUiTheme.MutedLabel("DALŠÍ ZÁPAS"));
             match.Add(TactiqonUiTheme.Heading(data.ClubName + "  vs  " + data.NextOpponent, 18));
             match.Add(TactiqonUiTheme.MutedLabel(data.NextMatchLabel));
             match.Add(TactiqonUiTheme.ActionButton("Otevřít zápasový hub", () => navigate(TactiqonScreen.Matches), true));
-            page.Add(match);
+            dashboardCarousel.Add(match);
 
-            page.Add(TactiqonUiTheme.Heading("Rychlý přístup", 18));
+            var shortcutsCard = Card();
+            shortcutsCard.style.width = 840;
+            shortcutsCard.style.flexShrink = 0;
+            shortcutsCard.style.marginRight = 12;
+            shortcutsCard.Add(TactiqonUiTheme.Heading("Rychlý přístup", 18));
             var shortcuts = TactiqonUiTheme.Row();
             AddShortcut(shortcuts, "Soupiska", () => navigate(TactiqonScreen.Squad));
             AddShortcut(shortcuts, "Taktika", () => navigate(TactiqonScreen.Tactics));
             AddShortcut(shortcuts, "Přestupy", () => navigate(TactiqonScreen.Transfers));
             AddShortcut(shortcuts, "Akademie", () => navigate(TactiqonScreen.Academy));
-            page.Add(shortcuts);
+            shortcutsCard.Add(shortcuts);
+            dashboardCarousel.Add(shortcutsCard);
+            page.Add(dashboardCarousel);
 
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 18));
             var departments = TactiqonUiTheme.Row();
@@ -999,46 +1022,52 @@ namespace Tactiqon.Presentation.UI
                     .Where(player => player != null).ToList();
                 var used = new HashSet<string>(StringComparer.Ordinal);
 
-                List<Player> goalkeepers = SelectLineupGroup(selectedPlayers, used, 1,
-                    player => player.PrimaryPosition == "Goalkeeper");
-                AddTacticsPitchLine(pitch, goalkeepers, data, "BRANKÁŘ", selectedPlayerId, id =>
-                {
-                    selectedPlayerId = id;
-                    refreshPlayerInstruction();
-                    renderPitch();
-                });
+                List<Player> goalkeepers = selectedPlayers.Take(1).ToList();
+                List<Player> defenders = selectedPlayers.Skip(1)
+                    .Take(selectedFormation.Defenders).ToList();
+                List<Player> midfielders = selectedPlayers.Skip(1 + selectedFormation.Defenders)
+                    .Take(selectedFormation.Midfielders).ToList();
+                List<Player> forwards = selectedPlayers.Skip(1 + selectedFormation.Defenders +
+                    selectedFormation.Midfielders).Take(selectedFormation.Forwards).ToList();
 
-                List<Player> defenders = SelectLineupGroup(selectedPlayers, used,
-                    selectedFormation.Defenders, player =>
-                        player.PrimaryPosition == "Centre Back" || player.PrimaryPosition == "Full Back");
-                AddTacticsPitchLine(pitch, defenders, data, "OBRANA", selectedPlayerId, id =>
+                Action<string> selectOnPitch = id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
                     renderPitch();
-                });
+                };
+                Action<string, string> moveOnPitch = (movingId, targetId) =>
+                {
+                    int movingIndex = lineupIds.IndexOf(movingId);
+                    int targetIndex = lineupIds.IndexOf(targetId);
+                    if (movingIndex < 0 && targetIndex < 0) return;
+                    if (movingIndex >= 0 && targetIndex >= 0)
+                    {
+                        string displaced = lineupIds[targetIndex];
+                        lineupIds[targetIndex] = movingId;
+                        lineupIds[movingIndex] = displaced;
+                    }
+                    else if (movingIndex >= 0)
+                        lineupIds[movingIndex] = targetId;
+                    else
+                        lineupIds[targetIndex] = movingId;
 
-                List<Player> midfielders = SelectLineupGroup(selectedPlayers, used,
-                    selectedFormation.Midfielders, player =>
-                        player.PrimaryPosition == "Defensive Midfielder" ||
-                        player.PrimaryPosition == "Central Midfielder" ||
-                        player.PrimaryPosition == "Attacking Midfielder");
-                AddTacticsPitchLine(pitch, midfielders, data, "ZÁLOHA", selectedPlayerId, id =>
-                {
-                    selectedPlayerId = id;
-                    refreshPlayerInstruction();
-                    renderPitch();
-                });
+                    if (data.SetStartingEleven(lineupIds))
+                    {
+                        selectedPlayerId = movingId;
+                        refreshPlayerInstruction();
+                        renderPitch();
+                    }
+                };
 
-                List<Player> forwards = SelectLineupGroup(selectedPlayers, used,
-                    selectedFormation.Forwards, player =>
-                        player.PrimaryPosition == "Winger" || player.PrimaryPosition == "Striker");
-                AddTacticsPitchLine(pitch, forwards, data, "ÚTOK", selectedPlayerId, id =>
-                {
-                    selectedPlayerId = id;
-                    refreshPlayerInstruction();
-                    renderPitch();
-                });
+                AddTacticsPitchLine(pitch, goalkeepers, data, "BRANKÁŘ",
+                    selectedPlayerId, selectOnPitch, moveOnPitch);
+                AddTacticsPitchLine(pitch, defenders, data, "OBRANA",
+                    selectedPlayerId, selectOnPitch, moveOnPitch);
+                AddTacticsPitchLine(pitch, midfielders, data, "ZÁLOHA",
+                    selectedPlayerId, selectOnPitch, moveOnPitch);
+                AddTacticsPitchLine(pitch, forwards, data, "ÚTOK",
+                    selectedPlayerId, selectOnPitch, moveOnPitch);
 
                 List<Player> benchPlayers = eligible.Where(player =>
                     !lineupIds.Contains(player.Id)).Take(9).ToList();
@@ -1057,6 +1086,7 @@ namespace Tactiqon.Presentation.UI
                     reserveButton.style.marginBottom = 4;
                     reserveButton.style.backgroundColor = PlayerCardTierBackground(reserve.OverallRating);
                     reserveButton.style.color = PlayerCardTierColor(reserve.OverallRating);
+                    EnableTacticalDrag(reserveButton, reserve.Id, moveOnPitch);
                     benchRow.Add(reserveButton);
                 }
                 benchContainer.Add(benchRow);
@@ -1242,9 +1272,51 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        private static void EnableTacticalDrag(VisualElement card, string playerId,
+            Action<string, string> movePlayer)
+        {
+            card.userData = playerId;
+            card.AddToClassList("tactiqon-player-card");
+            Vector2 pointerStart = Vector2.zero;
+            int capturedPointerId = -1;
+
+            card.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (capturedPointerId >= 0) return;
+                pointerStart = evt.position;
+                capturedPointerId = evt.pointerId;
+                card.CapturePointer(capturedPointerId);
+            });
+            card.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (capturedPointerId != evt.pointerId) return;
+                int pointerId = capturedPointerId;
+                capturedPointerId = -1;
+                if (card.HasPointerCapture(pointerId))
+                    card.ReleasePointer(pointerId);
+
+                if (Vector2.Distance(pointerStart, evt.position) < 18f || card.panel == null)
+                    return;
+
+                VisualElement target = card.panel.Pick(evt.position);
+                while (target != null && !target.ClassListContains("tactiqon-player-card"))
+                    target = target.parent;
+                if (target != null && target.userData is string targetPlayerId &&
+                    targetPlayerId != playerId)
+                    movePlayer(playerId, targetPlayerId);
+            });
+            card.RegisterCallback<PointerCancelEvent>(evt =>
+            {
+                if (capturedPointerId != evt.pointerId) return;
+                if (card.HasPointerCapture(capturedPointerId))
+                    card.ReleasePointer(capturedPointerId);
+                capturedPointerId = -1;
+            });
+        }
+
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
             ITactiqonUiDataSource data, string lineLabel, string selectedPlayerId,
-            Action<string> selectPlayer)
+            Action<string> selectPlayer, Action<string, string> movePlayer)
         {
             if (players == null || players.Count == 0) return;
             var label = new Label(lineLabel);
@@ -1266,6 +1338,7 @@ namespace Tactiqon.Presentation.UI
                 Color tierColor = PlayerCardTierColor(player.OverallRating);
                 var card = new Button(() => selectPlayer(player.Id));
                 card.text = string.Empty;
+                EnableTacticalDrag(card, player.Id, movePlayer);
                 card.style.flexGrow = 1;
                 card.style.flexShrink = 1;
                 card.style.minWidth = 0;
@@ -1346,22 +1419,22 @@ namespace Tactiqon.Presentation.UI
 
         private static Color PlayerCardTierColor(int overall)
         {
-            if (overall >= 90) return new Color(0.98f, 0.78f, 0.30f, 1f);
-            if (overall >= 85) return new Color(0.72f, 0.57f, 0.98f, 1f);
-            if (overall >= 80) return new Color(0.35f, 0.67f, 0.96f, 1f);
-            if (overall >= 70) return new Color(0.31f, 0.75f, 0.53f, 1f);
-            if (overall >= 60) return new Color(0.82f, 0.78f, 0.43f, 1f);
-            return new Color(0.55f, 0.60f, 0.67f, 1f);
+            if (overall >= 90) return new Color(0.78f, 0.53f, 0.98f, 1f); // Elite purple
+            if (overall >= 85) return new Color(1f, 0.79f, 0.30f, 1f); // Gold
+            if (overall >= 80) return new Color(0.79f, 0.86f, 0.94f, 1f); // Silver
+            if (overall >= 70) return new Color(0.78f, 0.48f, 0.25f, 1f); // Bronze
+            if (overall >= 60) return new Color(0.35f, 0.68f, 0.96f, 1f); // Optional blue tier
+            return new Color(0.57f, 0.60f, 0.65f, 1f);
         }
 
         private static Color PlayerCardTierBackground(int overall)
         {
-            if (overall >= 90) return new Color(0.23f, 0.18f, 0.09f, 1f);
-            if (overall >= 85) return new Color(0.19f, 0.14f, 0.28f, 1f);
-            if (overall >= 80) return new Color(0.10f, 0.19f, 0.29f, 1f);
-            if (overall >= 70) return new Color(0.09f, 0.23f, 0.17f, 1f);
-            if (overall >= 60) return new Color(0.23f, 0.22f, 0.12f, 1f);
-            return new Color(0.16f, 0.18f, 0.21f, 1f);
+            if (overall >= 90) return new Color(0.22f, 0.13f, 0.31f, 1f);
+            if (overall >= 85) return new Color(0.30f, 0.22f, 0.08f, 1f);
+            if (overall >= 80) return new Color(0.22f, 0.25f, 0.29f, 1f);
+            if (overall >= 70) return new Color(0.29f, 0.17f, 0.10f, 1f);
+            if (overall >= 60) return new Color(0.10f, 0.19f, 0.30f, 1f);
+            return new Color(0.16f, 0.17f, 0.20f, 1f);
         }
 
                 private static void BuildMatches(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
