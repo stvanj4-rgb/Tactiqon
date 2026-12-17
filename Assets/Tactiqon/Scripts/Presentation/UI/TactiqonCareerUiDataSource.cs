@@ -700,6 +700,8 @@ namespace Tactiqon.Presentation.UI
             _liveMatch.GetPlannedSubstitutionWindowCount(_managedIsHome);
         public int MatchNextSubstitutionMinute => _liveMatch == null || _liveMatch.IsComplete
             ? 0 : _liveMatch.GetNextSubstitutionMinute();
+        public bool MatchCanScheduleSubstitution => _liveMatch != null &&
+            _liveMatch.CanQueueSubstitution(_managedIsHome);
         public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
 
         public string NextOpponent
