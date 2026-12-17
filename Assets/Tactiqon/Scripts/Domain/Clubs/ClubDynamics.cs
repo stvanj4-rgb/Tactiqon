@@ -81,6 +81,19 @@ namespace Tactiqon.Domain.Clubs
                 _playerTacticalInstructions.Remove(id);
         }
 
+        public void ReconcileTacticalPlayers(IEnumerable<Player> squad)
+        {
+            if (squad == null) throw new ArgumentNullException(nameof(squad));
+            var registered = new HashSet<string>(squad.Where(player => player != null && player.IsActive)
+                .Select(player => player.Id), StringComparer.Ordinal);
+            _startingElevenPlayerIds.RemoveAll(id => !registered.Contains(id));
+            if (_startingElevenPlayerIds.Count != 11)
+                _startingElevenPlayerIds.Clear();
+            foreach (string id in _playerTacticalInstructions.Keys
+                .Where(id => !registered.Contains(id)).ToArray())
+                _playerTacticalInstructions.Remove(id);
+        }
+
         public void SetPlayerTacticalInstruction(string playerId, string role, string focus,
             IEnumerable<Player> squad)
         {
