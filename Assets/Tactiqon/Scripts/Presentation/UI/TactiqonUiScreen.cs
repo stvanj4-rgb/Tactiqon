@@ -1726,7 +1726,7 @@ namespace Tactiqon.Presentation.UI
                 card.style.flexShrink = 1;
                 card.style.minWidth = 78;
                 card.style.maxWidth = 124;
-                card.style.flexBasis = 28;
+                card.style.flexBasis = Length.Percent(28);
                 card.style.marginLeft = 2;
                 card.style.marginRight = 2;
                 line.Add(card);
