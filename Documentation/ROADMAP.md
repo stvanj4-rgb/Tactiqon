@@ -284,3 +284,6 @@ Implementation note (2026-12-17): the live match hub now presents a dedicated co
 
 
 Implementation note (2026-12-17): player profiles and squad rows now have consistent rarity-framed typographic monogram portraits as a temporary visual identity layer. The profile header places the monogram beside the player's name, position, age and OVR; squad search and filters have full mobile widths and larger touch targets. These monograms are placeholders for later authored/generated player portrait artwork, not final portraits. Player data and ratings are unchanged.
+
+
+Implementation note (2026-12-17): club management now visualizes stadium condition, supporter mood, loyalty and club reputation with progress indicators, and staff cards include a quality meter. This makes the consequences of club operations easier to scan on a phone without changing any simulation values or management rules. Pending Unity/device validation.
