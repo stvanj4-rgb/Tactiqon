@@ -996,7 +996,7 @@ namespace Tactiqon.Presentation.UI
 
                 List<Player> goalkeepers = SelectLineupGroup(selectedPlayers, used, 1,
                     player => player.PrimaryPosition == "Goalkeeper");
-                AddTacticsPitchLine(pitch, goalkeepers, selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, goalkeepers, "BRANKÁŘ", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1006,7 +1006,7 @@ namespace Tactiqon.Presentation.UI
                 List<Player> defenders = SelectLineupGroup(selectedPlayers, used,
                     selectedFormation.Defenders, player =>
                         player.PrimaryPosition == "Centre Back" || player.PrimaryPosition == "Full Back");
-                AddTacticsPitchLine(pitch, defenders, selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, defenders, "OBRANA", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1018,7 +1018,7 @@ namespace Tactiqon.Presentation.UI
                         player.PrimaryPosition == "Defensive Midfielder" ||
                         player.PrimaryPosition == "Central Midfielder" ||
                         player.PrimaryPosition == "Attacking Midfielder");
-                AddTacticsPitchLine(pitch, midfielders, selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, midfielders, "ZÁLOHA", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1028,7 +1028,7 @@ namespace Tactiqon.Presentation.UI
                 List<Player> forwards = SelectLineupGroup(selectedPlayers, used,
                     selectedFormation.Forwards, player =>
                         player.PrimaryPosition == "Winger" || player.PrimaryPosition == "Striker");
-                AddTacticsPitchLine(pitch, forwards, selectedPlayerId, id =>
+                AddTacticsPitchLine(pitch, forwards, "ÚTOK", selectedPlayerId, id =>
                 {
                     selectedPlayerId = id;
                     refreshPlayerInstruction();
@@ -1231,9 +1231,16 @@ namespace Tactiqon.Presentation.UI
         }
 
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
-            string selectedPlayerId, Action<string> selectPlayer)
+            string lineLabel, string selectedPlayerId, Action<string> selectPlayer)
         {
             if (players == null || players.Count == 0) return;
+            var label = new Label(lineLabel);
+            label.style.color = new Color(0.78f, 0.9f, 0.82f, 0.9f);
+            label.style.fontSize = 9;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            label.style.marginTop = 4;
+            pitch.Add(label);
             var line = new VisualElement();
             line.style.flexDirection = FlexDirection.Row;
             line.style.justifyContent = Justify.Center;
