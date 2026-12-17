@@ -5204,9 +5204,10 @@ namespace Tactiqon.Editor
                     cupCompetitions.DomesticCups.PlayedRounds.Contains(1),
                 "The world round and domestic cup round must commit only after the managed cup tie reaches full-time.");
 
-            var championsCompetitions = new WorldCompetitionManager(world, 1);
+            GeneratedFootballWorld championsWorld = FootballWorldGenerator.Generate(20261221);
+            var championsCompetitions = new WorldCompetitionManager(championsWorld, 1);
             string championsManagedClubId = championsCompetitions.ChampionsLeague.Participants[0];
-            Club championsManagedClub = world.Clubs[championsManagedClubId];
+            Club championsManagedClub = championsWorld.Clubs[championsManagedClubId];
             MatchLineup championsLineup = MatchSquadAnalyzer.CreateLineup(championsManagedClub,
                 MatchSquadAnalyzer.RecommendFirstTeam(championsManagedClub, formation));
             championsCompetitions.PlayRound(2, worldDate, 20261221,
@@ -5224,7 +5225,7 @@ namespace Tactiqon.Editor
             LiveMatchController europeanController = StartDeferredValidationMatch(championsCompetitions);
             WorldCompetitionSaveSnapshot europeanSnapshot = WorldCompetitionSaveSnapshot.FromJson(
                 WorldCompetitionSaveSnapshot.Capture(championsCompetitions).ToJson());
-            championsCompetitions = europeanSnapshot.Restore(world);
+            championsCompetitions = europeanSnapshot.Restore(championsWorld);
             europeanController = championsCompetitions.DeferredLiveController;
             Require(europeanController != null && championsCompetitions.DeferredMatchKind == 4,
                 "A pending Champions League fixture must survive a complete save and restore.");
