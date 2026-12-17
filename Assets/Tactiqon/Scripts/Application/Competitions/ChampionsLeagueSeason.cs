@@ -221,19 +221,49 @@ namespace Tactiqon.Application.Competitions
 
         public IReadOnlyList<MatchDayResult> PlayLeagueRound(int round, DateTime matchDate, int seed)
         {
-            if (round < 1 || round > LeaguePhaseRounds) throw new ArgumentOutOfRangeException(nameof(round));
-            if (_playoff != null) throw new InvalidOperationException("The Champions League league phase is already closed.");
+            return PlayLeagueRoundCore(round, matchDate, seed, null, out _);
+        }
+
+        public IReadOnlyList<MatchDayResult> PlayLeagueRoundWithDeferredManagedFixture(
+            int round, DateTime matchDate, int seed, string managedClubId,
+            out int deferredFixtureIndex)
+        {
+            if (string.IsNullOrWhiteSpace(managedClubId))
+                throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
+            return PlayLeagueRoundCore(round, matchDate, seed, managedClubId,
+                out deferredFixtureIndex);
+        }
+
+        private IReadOnlyList<MatchDayResult> PlayLeagueRoundCore(int round,
+            DateTime matchDate, int seed, string managedClubId,
+            out int deferredFixtureIndex)
+        {
+            if (round < 1 || round > LeaguePhaseRounds)
+                throw new ArgumentOutOfRangeException(nameof(round));
+            if (_playoff != null)
+                throw new InvalidOperationException("The Champions League league phase is already closed.");
             if (_playedLeagueRounds.Contains(round))
                 throw new InvalidOperationException("This Champions League league round has already been played.");
 
+            deferredFixtureIndex = -1;
             var results = new List<MatchDayResult>();
             for (int index = 0; index < _leagueFixtures.Count; index++)
             {
                 LeagueFixture fixture = _leagueFixtures[index];
                 if (fixture.Round != round) continue;
+                if (_leagueResults.ContainsKey(index)) continue;
+                if (fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId)
+                {
+                    if (deferredFixtureIndex >= 0)
+                        throw new InvalidOperationException("A club cannot have two Champions League fixtures in one round.");
+                    deferredFixtureIndex = index;
+                    continue;
+                }
+
                 Club home = _world.Clubs[fixture.HomeClubId];
                 Club away = _world.Clubs[fixture.AwayClubId];
-                int matchSeed = seed ^ StableHash("champions_league") ^ (round * 7919) ^ (index * 104729);
+                int matchSeed = seed ^ StableHash("champions_league") ^
+                    (round * 7919) ^ (index * 104729);
                 MatchLineup homeLineup = BuildLineup(home, matchSeed);
                 MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
                 MatchTactics homeTactics = BuildTactics(home);
@@ -243,18 +273,58 @@ namespace Tactiqon.Application.Competitions
                 var settings = new MatchDaySettings(matchSeed, SeasonNumber, matchDate, 70, matchId);
                 MatchDayResult result = _simulator.Simulate(home, away, homeLineup, awayLineup,
                     homeTactics, awayTactics, settings);
-                _table.RecordMatch(home.Id, away.Id, result.HomeGoals, result.AwayGoals);
-                home.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
-                away.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
-                home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
-                    away.Commercial.Reputation.Value, 1.2, 1.0, result.HomeGoals, result.AwayGoals);
-                _leagueResults.Add(index, result);
+                RecordLeagueResult(index, matchDate, result);
                 results.Add(result);
             }
-            if (results.Count != 12)
-                throw new InvalidOperationException("Every Champions League round must contain twelve fixtures.");
-            _playedLeagueRounds.Add(round);
+
+            int completedCount = _leagueFixtures.Count(fixture => fixture.Round == round &&
+                _leagueResults.ContainsKey(_leagueFixtures.IndexOf(fixture)));
+            if (deferredFixtureIndex >= 0)
+            {
+                if (completedCount != 11)
+                    throw new InvalidOperationException("A managed Champions League round must simulate its other eleven fixtures first.");
+            }
+            else
+            {
+                if (completedCount != 12)
+                    throw new InvalidOperationException("Every Champions League round must contain twelve fixtures.");
+                _playedLeagueRounds.Add(round);
+            }
             return results.AsReadOnly();
+        }
+
+        public void CompleteDeferredLeagueFixture(int fixtureIndex, DateTime matchDate,
+            MatchDayResult result)
+        {
+            if (fixtureIndex < 0 || fixtureIndex >= _leagueFixtures.Count)
+                throw new ArgumentOutOfRangeException(nameof(fixtureIndex));
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            LeagueFixture fixture = _leagueFixtures[fixtureIndex];
+            if (_playedLeagueRounds.Contains(fixture.Round) ||
+                _leagueResults.ContainsKey(fixtureIndex))
+                throw new InvalidOperationException("The deferred Champions League fixture is already recorded.");
+            if (result.HomeClubId != fixture.HomeClubId || result.AwayClubId != fixture.AwayClubId)
+                throw new InvalidOperationException("The live result does not belong to the deferred Champions League fixture.");
+
+            RecordLeagueResult(fixtureIndex, matchDate, result);
+            int completedCount = _leagueFixtures.Count(item => item.Round == fixture.Round &&
+                _leagueResults.ContainsKey(_leagueFixtures.IndexOf(item)));
+            if (completedCount == 12) _playedLeagueRounds.Add(fixture.Round);
+        }
+
+        private void RecordLeagueResult(int fixtureIndex, DateTime matchDate, MatchDayResult result)
+        {
+            LeagueFixture fixture = _leagueFixtures[fixtureIndex];
+            Club home = _world.Clubs[fixture.HomeClubId];
+            Club away = _world.Clubs[fixture.AwayClubId];
+            string matchId = "champions_league_season_" + SeasonNumber +
+                "_round_" + fixture.Round + "_fixture_" + fixtureIndex;
+            _table.RecordMatch(home.Id, away.Id, result.HomeGoals, result.AwayGoals);
+            home.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+            away.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
+                away.Commercial.Reputation.Value, 1.2, 1.0, result.HomeGoals, result.AwayGoals);
+            _leagueResults.Add(fixtureIndex, result);
         }
 
         public IReadOnlyList<MatchDayResult> PlayPlayoff(DateTime matchDate, int seed)
@@ -263,22 +333,56 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("All eight Champions League league rounds must finish before the playoff.");
             if (_playoff != null) throw new InvalidOperationException("The Champions League playoff has already been played.");
 
+            CreatePlayoff(seed);
+            IReadOnlyList<KnockoutFixture> results = _playoff.PlayRound(matchDate, seed);
+            FinalizePlayoff(seed);
+            return results.Where(item => item.Result != null).Select(item => item.Result).ToList().AsReadOnly();
+        }
+
+        public KnockoutFixture PlayPlayoffWithDeferredManagedFixture(DateTime matchDate,
+            int seed, string managedClubId)
+        {
+            if (!IsLeaguePhaseComplete)
+                throw new InvalidOperationException("All eight Champions League league rounds must finish before the playoff.");
+            if (_playoff != null) throw new InvalidOperationException("The Champions League playoff has already been played.");
+            CreatePlayoff(seed);
+            KnockoutFixture deferred = _playoff.PlayRoundWithDeferredManagedFixture(
+                matchDate, seed, managedClubId);
+            if (deferred == null) FinalizePlayoff(seed);
+            return deferred;
+        }
+
+        public void CompleteDeferredPlayoffFixture(MatchDayResult result)
+        {
+            if (_playoff == null)
+                throw new InvalidOperationException("The Champions League playoff has not started.");
+            _playoff.CompleteDeferredManagedFixture(result);
+            int seed = 0;
+            FinalizePlayoff(seed);
+        }
+
+        private void CreatePlayoff(int seed)
+        {
             List<string> ranked = _table.Standings.Select(item => item.ClubId).ToList();
-            List<string> directByes = ranked.Skip(4).Take(4).ToList();
             List<string> playoffTeams = ranked.Skip(8).Take(16).ToList();
             _playoff = new KnockoutCompetitionSeason("champions_league_playoff", _world,
                 SeasonNumber, playoffTeams, seed);
-            IReadOnlyList<KnockoutFixture> results = _playoff.PlayRound(matchDate, seed);
-            _playoffQualifiers = directByes.Concat(results.Select(item => item.WinnerClubId))
+        }
+
+        private void FinalizePlayoff(int seed)
+        {
+            List<string> ranked = _table.Standings.Select(item => item.ClubId).ToList();
+            List<string> directByes = ranked.Take(4).ToList();
+            _playoffQualifiers = directByes.Concat(_playoff.CompletedFixtures
+                    .Select(item => item.WinnerClubId))
                 .Distinct(StringComparer.Ordinal).ToList();
             if (_playoffQualifiers.Count != 12)
                 throw new InvalidOperationException("Champions League playoff must produce twelve round-of-16 qualifiers.");
-            List<string> roundOf16 = ranked.Take(4).Concat(_playoffQualifiers).ToList();
+            List<string> roundOf16 = ranked.Take(4).Concat(_playoffQualifiers.Skip(4)).ToList();
             if (roundOf16.Count != 16 || roundOf16.Distinct(StringComparer.Ordinal).Count() != 16)
                 throw new InvalidOperationException("Champions League round of 16 must contain sixteen unique clubs.");
             _knockout = new KnockoutCompetitionSeason("champions_league_knockout",
                 _world, SeasonNumber, roundOf16, seed ^ StableHash("round_of_16"));
-            return results.Where(item => item.Result != null).Select(item => item.Result).ToList().AsReadOnly();
         }
 
         public IReadOnlyList<MatchDayResult> PlayKnockoutRound(DateTime matchDate, int seed)
@@ -288,6 +392,35 @@ namespace Tactiqon.Application.Competitions
             if (_knockout.IsComplete)
                 throw new InvalidOperationException("Champions League season is already complete.");
             return _knockout.PlayRound(matchDate, seed).Select(item => item.Result).ToList().AsReadOnly();
+        }
+
+        public KnockoutFixture PlayKnockoutRoundWithDeferredManagedFixture(DateTime matchDate,
+            int seed, string managedClubId)
+        {
+            if (_knockout == null)
+                throw new InvalidOperationException("Champions League playoff must finish before the round of 16.");
+            if (_knockout.IsComplete)
+                throw new InvalidOperationException("Champions League season is already complete.");
+            return _knockout.PlayRoundWithDeferredManagedFixture(matchDate, seed, managedClubId);
+        }
+
+        public void CompleteDeferredKnockoutFixture(MatchDayResult result)
+        {
+            if (_knockout == null)
+                throw new InvalidOperationException("Champions League knockout phase has not started.");
+            _knockout.CompleteDeferredManagedFixture(result);
+        }
+
+        public void RestoreDeferredPlayoffFixture(int fixtureIndex, DateTime matchDate, int seed)
+        {
+            if (_playoff == null) throw new FormatException("Saved Champions League playoff is missing.");
+            _playoff.RestoreDeferredManagedFixture(fixtureIndex, matchDate, seed);
+        }
+
+        public void RestoreDeferredKnockoutFixture(int fixtureIndex, DateTime matchDate, int seed)
+        {
+            if (_knockout == null) throw new FormatException("Saved Champions League knockout phase is missing.");
+            _knockout.RestoreDeferredManagedFixture(fixtureIndex, matchDate, seed);
         }
 
         private static MatchLineup BuildLineup(Club club, int seed)
