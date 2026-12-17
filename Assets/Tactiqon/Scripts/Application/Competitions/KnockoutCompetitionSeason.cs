@@ -42,6 +42,9 @@ namespace Tactiqon.Application.Competitions
         private readonly QuickMatchSimulator _simulator = new QuickMatchSimulator();
         private int _currentRound;
         private bool _complete;
+        private KnockoutFixture _pendingManagedFixture;
+        private DateTime _pendingMatchDate;
+        private int _pendingMatchSeed;
 
         public string CompetitionId { get; }
         public int SeasonNumber { get; }
@@ -105,35 +108,127 @@ namespace Tactiqon.Application.Competitions
 
         public IReadOnlyList<KnockoutFixture> PlayRound(DateTime matchDate, int seed)
         {
-            if (_complete) throw new InvalidOperationException("The knockout competition is already complete.");
-            if (_currentFixtures.Count == 0)
-                throw new InvalidOperationException("The current knockout round has no fixtures.");
+            if (_pendingManagedFixture != null)
+                throw new InvalidOperationException("Complete the deferred managed knockout fixture before advancing the round.");
+            EnsureRoundCanPlay();
+            foreach (KnockoutFixture fixture in _currentFixtures)
+                SimulateFixture(fixture, matchDate, seed);
+            return FinalizeRound();
+        }
+
+        /// <summary>
+        /// Simulates every AI fixture in the current round but leaves the managed
+        /// club's fixture pending for the full live match controller.
+        /// </summary>
+        public KnockoutFixture PlayRoundWithDeferredManagedFixture(DateTime matchDate,
+            int seed, string managedClubId)
+        {
+            if (string.IsNullOrWhiteSpace(managedClubId))
+                throw new ArgumentException("Managed club id is required.", nameof(managedClubId));
+            if (_pendingManagedFixture != null)
+                throw new InvalidOperationException("A managed knockout fixture is already pending.");
+            EnsureRoundCanPlay();
 
             foreach (KnockoutFixture fixture in _currentFixtures)
             {
-                Club home = _world.Clubs[fixture.HomeClubId];
-                Club away = _world.Clubs[fixture.AwayClubId];
-                int matchSeed = seed ^ StableHash(CompetitionId) ^ (_currentRound * 7919) ^ (fixture.Index * 104729);
-                MatchLineup homeLineup = BuildLineup(home, matchSeed);
-                MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
-                MatchTactics homeTactics = BuildTactics(home);
-                MatchTactics awayTactics = BuildTactics(away);
-                string matchId = CompetitionId + "_season_" + SeasonNumber +
-                    "_round_" + _currentRound + "_fixture_" + fixture.Index;
-                var settings = new MatchDaySettings(matchSeed, SeasonNumber, matchDate, 65, matchId);
-                MatchDayResult result = _simulator.Simulate(home, away, homeLineup, awayLineup,
-                    homeTactics, awayTactics, settings);
-                fixture.Result = result;
-                fixture.WinnerClubId = ResolveWinner(home, away, result, matchSeed, out bool penalties);
-                fixture.DecidedByPenalties = penalties;
-                home.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
-                away.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
-                double importance = 1.0 + Math.Min(0.25, _currentRound * 0.035);
-                home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
-                    away.Commercial.Reputation.Value, importance, 1.0,
-                    result.HomeGoals, result.AwayGoals);
+                if (fixture.HomeClubId == managedClubId || fixture.AwayClubId == managedClubId)
+                {
+                    if (_pendingManagedFixture != null)
+                        throw new InvalidOperationException("A club cannot have two fixtures in one knockout round.");
+                    _pendingManagedFixture = fixture;
+                    _pendingMatchDate = matchDate.Date;
+                    _pendingMatchSeed = seed;
+                    continue;
+                }
+                SimulateFixture(fixture, matchDate, seed);
             }
 
+            if (_pendingManagedFixture == null)
+                FinalizeRound();
+            return _pendingManagedFixture;
+        }
+
+        internal void RestoreDeferredManagedFixture(int fixtureIndex, DateTime matchDate, int seed)
+        {
+            if (_pendingManagedFixture != null || _complete)
+                throw new FormatException("Saved knockout deferred fixture cannot be restored into this competition state.");
+            KnockoutFixture fixture = _currentFixtures.FirstOrDefault(item => item.Index == fixtureIndex);
+            if (fixture == null || fixture.Result != null ||
+                _currentFixtures.Any(item => item.Result == null && item.Index != fixtureIndex &&
+                    (item.HomeClubId == fixture.HomeClubId || item.AwayClubId == fixture.HomeClubId ||
+                     item.HomeClubId == fixture.AwayClubId || item.AwayClubId == fixture.AwayClubId)))
+                throw new FormatException("Saved knockout deferred fixture is invalid.");
+            _pendingManagedFixture = fixture;
+            _pendingMatchDate = matchDate.Date;
+            _pendingMatchSeed = seed;
+        }
+
+        public IReadOnlyList<KnockoutFixture> CompleteDeferredManagedFixture(MatchDayResult result)
+        {
+            if (_pendingManagedFixture == null)
+                throw new InvalidOperationException("There is no deferred managed knockout fixture.");
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            KnockoutFixture fixture = _pendingManagedFixture;
+            if (result.HomeClubId != fixture.HomeClubId || result.AwayClubId != fixture.AwayClubId)
+                throw new InvalidOperationException("The live result does not belong to the pending knockout fixture.");
+
+            ApplyResult(fixture, result, _pendingMatchDate, _pendingMatchSeed);
+            _pendingManagedFixture = null;
+            return FinalizeRound();
+        }
+
+        public KnockoutFixture GetCurrentFixture(int fixtureIndex)
+        {
+            return _currentFixtures.FirstOrDefault(item => item.Index == fixtureIndex);
+        }
+
+        private void EnsureRoundCanPlay()
+        {
+            if (_complete) throw new InvalidOperationException("The knockout competition is already complete.");
+            if (_currentFixtures.Count == 0)
+                throw new InvalidOperationException("The current knockout round has no fixtures.");
+        }
+
+        private void SimulateFixture(KnockoutFixture fixture, DateTime matchDate, int seed)
+        {
+            Club home = _world.Clubs[fixture.HomeClubId];
+            Club away = _world.Clubs[fixture.AwayClubId];
+            int matchSeed = seed ^ StableHash(CompetitionId) ^
+                (_currentRound * 7919) ^ (fixture.Index * 104729);
+            MatchLineup homeLineup = BuildLineup(home, matchSeed);
+            MatchLineup awayLineup = BuildLineup(away, ~matchSeed);
+            MatchTactics homeTactics = BuildTactics(home);
+            MatchTactics awayTactics = BuildTactics(away);
+            string matchId = CompetitionId + "_season_" + SeasonNumber +
+                "_round_" + _currentRound + "_fixture_" + fixture.Index;
+            var settings = new MatchDaySettings(matchSeed, SeasonNumber, matchDate, 65, matchId);
+            MatchDayResult result = _simulator.Simulate(home, away, homeLineup, awayLineup,
+                homeTactics, awayTactics, settings);
+            ApplyResult(fixture, result, matchDate, matchSeed);
+        }
+
+        private void ApplyResult(KnockoutFixture fixture, MatchDayResult result,
+            DateTime matchDate, int matchSeed)
+        {
+            Club home = _world.Clubs[fixture.HomeClubId];
+            Club away = _world.Clubs[fixture.AwayClubId];
+            fixture.Result = result;
+            fixture.WinnerClubId = ResolveWinner(home, away, result, matchSeed, out bool penalties);
+            fixture.DecidedByPenalties = penalties;
+            string matchId = CompetitionId + "_season_" + SeasonNumber +
+                "_round_" + _currentRound + "_fixture_" + fixture.Index;
+            home.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
+            away.CompetitionHistory.RecordMatch(SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            double importance = 1.0 + Math.Min(0.25, _currentRound * 0.035);
+            home.Commercial.ProcessHomeMatch(matchId, matchDate, home.Finances,
+                away.Commercial.Reputation.Value, importance, 1.0,
+                result.HomeGoals, result.AwayGoals);
+        }
+
+        private IReadOnlyList<KnockoutFixture> FinalizeRound()
+        {
+            if (_currentFixtures.Any(item => item.Result == null || string.IsNullOrWhiteSpace(item.WinnerClubId)))
+                throw new InvalidOperationException("The knockout round cannot advance until every fixture has a winner.");
             _completedFixtures.AddRange(_currentFixtures);
             List<string> winners = _currentFixtures.Select(item => item.WinnerClubId).ToList();
             winners.AddRange(_byes);
@@ -147,7 +242,7 @@ namespace Tactiqon.Application.Competitions
             }
 
             _currentRound++;
-            CreateFixtures(winners, seed ^ StableHash(CompetitionId) ^ (_currentRound * 65537));
+            CreateFixtures(winners, StableHash(CompetitionId) ^ (_currentRound * 65537));
             return _completedFixtures.Where(item => item.Round == _currentRound - 1).ToList().AsReadOnly();
         }
 
