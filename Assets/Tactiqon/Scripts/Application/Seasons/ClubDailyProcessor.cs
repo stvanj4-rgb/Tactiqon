@@ -25,7 +25,6 @@ namespace Tactiqon.Application.Seasons
             ClubStaffMember fitnessCoach = club.Staff.Best(StaffRole.FitnessCoach);
             int injuryRecoveryBonus = physio == null ? 0 : Math.Max(0, physio.Quality - 50) / 25;
             int fitnessRecoveryBonus = fitnessCoach == null ? 0 : Math.Max(0, fitnessCoach.Quality - 50) / 25;
-            int skippedFutureAppearance = 0;
             foreach (Player player in squadPlayers)
             {
                 // A restored or deferred fixture can leave a player's recorded appearance
@@ -34,7 +33,6 @@ namespace Tactiqon.Application.Seasons
                 if (player.Condition.LastAppearanceDate != DateTime.MinValue &&
                     date.Date < player.Condition.LastAppearanceDate.Date)
                 {
-                    skippedFutureAppearance++;
                     continue;
                 }
 
@@ -54,10 +52,6 @@ namespace Tactiqon.Application.Seasons
             // relationship/leadership scans seven times before any match can use it.
             if (recalculateChemistry)
                 club.Dynamics.RecalculateChemistry(squadPlayers);
-            if (skippedFutureAppearance > 0)
-                UnityEngine.Debug.LogWarning("[Tactiqon] Skipped daily training/recovery for " +
-                    skippedFutureAppearance + " players at " + club.Name +
-                    " because their last appearance is later than " + date.ToString("yyyy-MM-dd") + ".");
             return new ClubDailyReport(club.Id, date.Date, processed, injured, recovered,
                 club.Dynamics.TeamMorale, club.Dynamics.Chemistry);
         }
