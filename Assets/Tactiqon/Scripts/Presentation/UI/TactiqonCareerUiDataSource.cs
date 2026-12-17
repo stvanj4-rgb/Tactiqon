@@ -168,7 +168,8 @@ namespace Tactiqon.Presentation.UI
                         GetClub(fixture.AwayClubId).Name);
                 }
 
-                return results.AsReadOnly();
+                results.Reverse();
+                return results.Take(5).ToList().AsReadOnly();
             }
         }
         public ClubSeasonReport LastClubSeasonReport => _lastClubSeasonReport;
