@@ -5223,14 +5223,40 @@ namespace Tactiqon.Editor
                 "The managed Champions League league-phase fixture must follow the domestic league match.");
 
             LiveMatchController europeanController = StartDeferredValidationMatch(championsCompetitions);
-            WorldCompetitionSaveSnapshot europeanSnapshot = WorldCompetitionSaveSnapshot.FromJson(
-                WorldCompetitionSaveSnapshot.Capture(championsCompetitions).ToJson());
-            championsCompetitions = europeanSnapshot.Restore(championsWorld);
-            europeanController = championsCompetitions.DeferredLiveController;
-            Require(europeanController != null && championsCompetitions.DeferredMatchKind == 4,
-                "A pending Champions League fixture must survive a complete save and restore.");
-            CompleteDeferredValidationMatch(europeanController);
-            championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
+            europeanController.AdvanceFrame(0.5);
+            europeanController.Pause();
+            double savedEuropeanProgress = europeanController.MinuteProgress;
+            int savedEuropeanMinute = europeanController.CurrentMinute;
+            string saveDirectory = Path.Combine(Path.GetTempPath(),
+                "TactiqonChampionsLiveSave_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var career = new CareerState("champions_live_save_validation",
+                    championsManagedClubId, 1, worldDate);
+                var saveStore = new CareerSaveStore(saveDirectory);
+                saveStore.SaveFull(career, championsWorld, championsCompetitions,
+                    "champions_live", new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc));
+                CareerSaveEnvelope loadedCareer = saveStore.LoadFull("champions_live");
+                GeneratedFootballWorld restoredWorld = loadedCareer.RestoreWorld();
+                championsCompetitions = loadedCareer.RestoreCompetitions(restoredWorld);
+                europeanController = championsCompetitions.DeferredLiveController;
+                Require(loadedCareer.RestoreCareerState().ActiveClubId == championsManagedClubId &&
+                        europeanController != null && championsCompetitions.DeferredMatchKind == 4 &&
+                        europeanController.State == MatchPlaybackState.Paused &&
+                        europeanController.CurrentMinute == savedEuropeanMinute &&
+                        Math.Abs(europeanController.MinuteProgress - savedEuropeanProgress) < 0.000001,
+                    "A full career save must restore the active Champions League fixture, paused match clock and managed club identity.");
+                CompleteDeferredValidationMatch(europeanController);
+                championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
+                Require(championsCompetitions.IsRoundPlayed(2) &&
+                        championsCompetitions.ChampionsLeague.PlayedLeagueRounds.Contains(1) &&
+                        championsCompetitions.ChampionsLeague.LeagueResults.Count == 12,
+                    "A restored live Champions League match must finish and commit its world round exactly once.");
+            }
+            finally
+            {
+                if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
+            }
             Require(championsCompetitions.IsRoundPlayed(2) &&
                     championsCompetitions.ChampionsLeague.PlayedLeagueRounds.Contains(1) &&
                     championsCompetitions.ChampionsLeague.LeagueResults.Count == 12,
