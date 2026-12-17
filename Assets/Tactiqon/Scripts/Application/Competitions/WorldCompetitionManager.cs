@@ -472,7 +472,7 @@ namespace Tactiqon.Application.Competitions
             if (team == ClubTeamType.BTeam)
             {
                 MatchSquadRecommendation recommendation = MatchSquadAnalyzer.RecommendBTeam(
-                    club, formation, 9, matchDate);
+                    club, formation, 9, matchDate, maxFirstTeamPlayers: 0);
                 return MatchSquadAnalyzer.CreateLineup(club, recommendation);
             }
             List<Player> available = club.Squads.GetPlayers(team)
