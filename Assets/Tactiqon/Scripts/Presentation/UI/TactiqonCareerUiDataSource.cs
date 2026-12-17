@@ -752,7 +752,21 @@ namespace Tactiqon.Presentation.UI
             ? 0 : _liveMatch.GetNextSubstitutionMinute();
         public bool MatchCanScheduleSubstitution => _liveMatch != null &&
             _liveMatch.CanQueueSubstitution(_managedIsHome);
-        public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
+        public IReadOnlyList<Player> MatchInstructionPlayers
+        {
+            get
+            {
+                if (_liveMatch == null || _liveMatch.IsComplete)
+                    return Array.Empty<Player>();
+                HashSet<string> activeIds = new HashSet<string>(LivePitchFrame.Players
+                    .Where(player => player.IsHome == _managedIsHome && player.IsOnPitch)
+                    .Select(player => player.PlayerId), StringComparer.Ordinal);
+                return MatchPlayerPerformances
+                    .Where(performance => activeIds.Contains(performance.Player.Id))
+                    .Select(performance => performance.Player)
+                    .ToList().AsReadOnly();
+            }
+        }
         public string SelectedMatchInstructionPlayerId => _selectedMatchInstructionPlayerId;
         public MatchPlayerInstruction GetMatchPlayerInstruction(string playerId) =>
             _liveMatch == null ? null : _liveMatch.GetPlayerInstruction(_managedIsHome, playerId);
