@@ -4077,6 +4077,22 @@ namespace Tactiqon.Editor
             Require(eliteValuationPlayer.OverallRating >= 85 && eliteValuation >= 25000000 &&
                     topTierMarketValue > lowerTierMarketValue * 10,
                 "Elite players must reach multi-tens-of-millions valuations, while lower-division values remain scaled to their wage environment.");
+            var worldClassYoungStar = new Player("market_value_young_world_class",
+                "Young World Class", 19, "Winger",
+                new PlayerAttributes(95, 95, 95, 95, 95, 95, 95));
+            worldClassYoungStar.TransferContract(transferDate, transferDate.AddYears(4), 18000);
+            var establishedVeteranStar = new Player("market_value_veteran_star",
+                "Established Veteran", 30, "Winger",
+                new PlayerAttributes(90, 90, 90, 90, 90, 90, 90));
+            establishedVeteranStar.TransferContract(transferDate, transferDate.AddYears(4), 18000);
+            long youngWorldClassValue = TransferMarket.EstimateMarketValue(
+                worldClassYoungStar, transferDate);
+            long veteranStarValue = TransferMarket.EstimateMarketValue(
+                establishedVeteranStar, transferDate);
+            Require(youngWorldClassValue >= 200000000 &&
+                    veteranStarValue >= 70000000 && veteranStarValue <= 130000000 &&
+                    youngWorldClassValue > veteranStarValue * 2,
+                "A 19-year-old 95 OVR world-class player must exceed 200 million, while a 30-year-old 90 OVR star should be around 100 million.");
             Player valuationTestPlayer = CreateValidationPlayer("market_value_validation", 24);
             long longContractValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
                 new DateTime(2026, 7, 15));
