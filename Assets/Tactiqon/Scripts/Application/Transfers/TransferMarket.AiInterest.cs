@@ -48,20 +48,25 @@ namespace Tactiqon.Application.Transfers
             int overall = GetOverall(player);
             PlayerTransferDesireAssessment desire =
                 PlayerTransferDesireAssessment.Evaluate(seller, player, date);
+            List<TransferOffer> existingOffers = _offers.Values.ToList();
+            var incomingCommitmentsByClub = existingOffers
+                .Where(offer => offer.Status == TransferOfferStatus.Pending ||
+                    offer.Status == TransferOfferStatus.Accepted)
+                .GroupBy(offer => offer.BuyingClubId, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+            var interestedBuyerIds = new HashSet<string>(existingOffers
+                .Where(offer => offer.PlayerId == player.Id)
+                .Select(offer => offer.BuyingClubId), StringComparer.Ordinal);
             var candidates = new List<Tuple<Club, double>>();
             foreach (Club buyer in _world.Clubs.Values)
             {
-                int incomingCommitments = _offers.Values.Count(offer =>
-                    offer.BuyingClubId == buyer.Id &&
-                    (offer.Status == TransferOfferStatus.Pending ||
-                     offer.Status == TransferOfferStatus.Accepted));
+                int incomingCommitments = incomingCommitmentsByClub.TryGetValue(
+                    buyer.Id, out int commitments) ? commitments : 0;
                 if (buyer.Id == seller.Id || buyer.Id == managedClub.Id ||
                     buyer.Squads.GetPlayers(ClubTeamType.FirstTeam).Count + incomingCommitments >= 28)
                     continue;
 
-                bool alreadyInterested = _offers.Values.Any(offer =>
-                    offer.PlayerId == player.Id && offer.BuyingClubId == buyer.Id);
-                if (alreadyInterested) continue;
+                if (interestedBuyerIds.Contains(buyer.Id)) continue;
 
                 long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
                 if (!CanAffordTransferCommitment(buyer, indicativeFee,
