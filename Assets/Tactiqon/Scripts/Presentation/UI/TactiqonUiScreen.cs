@@ -1380,6 +1380,31 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
+            var depthCard = Card(true);
+            depthCard.Add(TactiqonUiTheme.Heading("REPORT TÝMU • HLOUBKA KÁDRU", 16));
+            var depthRow = TactiqonUiTheme.Row();
+            depthRow.style.flexWrap = Wrap.Wrap;
+            string[] depthGroups = { "Brankáři", "Obránci", "Záložníci", "Útočníci" };
+            foreach (string group in depthGroups)
+            {
+                List<Player> groupPlayers = squad.Where(player => player != null && player.IsActive &&
+                    SquadPositionGroup(player.PrimaryPosition) == group).ToList();
+                int average = groupPlayers.Count == 0 ? 0 :
+                    Mathf.RoundToInt((float)groupPlayers.Average(player => player.OverallRating));
+                Color depthColor = groupPlayers.Count < 2 ? TactiqonUiTheme.Red :
+                    groupPlayers.Count < 4 ? TactiqonUiTheme.Yellow : TactiqonUiTheme.Green;
+                depthRow.Add(Metric(groupPlayers.Count + " hráčů",
+                    group + " • průměr OVR " + average, depthColor));
+            }
+            depthCard.Add(depthRow);
+            var dynamicsRow = TactiqonUiTheme.Row();
+            dynamicsRow.Add(Metric(data.TeamMorale + " / 100", "Morálka",
+                TactiqonUiTheme.ConditionColor(data.TeamMorale)));
+            dynamicsRow.Add(Metric(data.TeamChemistry + " / 100", "Souhra",
+                TactiqonUiTheme.ConditionColor(data.TeamChemistry)));
+            depthCard.Add(dynamicsRow);
+            page.Add(depthCard);
+
             List<Player> eligible = squad.Where(player => player != null && player.IsActive)
                 .OrderByDescending(player => player.OverallRating)
                 .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase).ToList();
@@ -4898,6 +4923,19 @@ namespace Tactiqon.Presentation.UI
                 case "Link-up player": return "Kombinační hráč";
                 default: return "Vyvážený herní styl";
             }
+        }
+
+        private static string SquadPositionGroup(string position)
+        {
+            if (string.IsNullOrWhiteSpace(position)) return "Záložníci";
+            string value = position.ToLowerInvariant();
+            if (value.Contains("goalkeeper") || value == "gk") return "Brankáři";
+            if (value.Contains("defend") || value.Contains("back") ||
+                value == "cb" || value == "lb" || value == "rb" ||
+                value == "lwb" || value == "rwb") return "Obránci";
+            if (value.Contains("forward") || value.Contains("strik") ||
+                value == "st" || value == "cf") return "Útočníci";
+            return "Záložníci";
         }
 
         private static string PositionName(string position)
