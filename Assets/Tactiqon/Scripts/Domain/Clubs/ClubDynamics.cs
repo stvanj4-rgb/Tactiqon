@@ -109,8 +109,12 @@ namespace Tactiqon.Domain.Clubs
         {
             SetTacticalFormation(string.IsNullOrWhiteSpace(formationName) ? "4-3-3" : formationName);
             SetTeamTactics(pressing, tempo, width, defensiveLine, mentality);
-            if (startingElevenIds != null && startingElevenIds.Length == 11)
-                SetStartingEleven(startingElevenIds, squad);
+            string[] savedStartingEleven = startingElevenIds == null
+                ? Array.Empty<string>() : startingElevenIds.ToArray();
+            if (savedStartingEleven.Length == 11)
+                SetStartingEleven(savedStartingEleven, squad);
+            else if (savedStartingEleven.Length != 0)
+                throw new FormatException("Saved starting eleven must contain exactly eleven players.");
             _playerTacticalInstructions.Clear();
             if (instructions == null) return;
             foreach (ClubPlayerTacticalInstruction instruction in instructions)
