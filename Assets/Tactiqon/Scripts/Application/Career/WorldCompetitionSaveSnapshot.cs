@@ -195,7 +195,7 @@ namespace Tactiqon.Application.Career
                     cup.Validate(SeasonNumber,
                         (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0)) &&
                         DeferredRound != null && DeferredRound.MatchKind == 3 &&
-                        DeferredRound.LeagueId == cup.CountryId);
+                        DeferredRound.LeagueId == cup.CompetitionId);
                     if (!cupIds.Add(cup.CountryId))
                         throw new FormatException("Domestic cup snapshot contains duplicate countries.");
                 }
