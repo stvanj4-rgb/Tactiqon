@@ -138,6 +138,9 @@ namespace Tactiqon.Presentation.UI
 
         public string ClubName => _club.Name;
         public string ClubId => _club.Id;
+        public int SeasonNumber => _career.SeasonNumber;
+        public int TeamMorale => _club.Dynamics.TeamMorale;
+        public int TeamChemistry => _club.Dynamics.Chemistry;
         public string ClubCountryId => _club.CountryId;
         public static string FormatSeasonLabel(DateTime date)
         {
