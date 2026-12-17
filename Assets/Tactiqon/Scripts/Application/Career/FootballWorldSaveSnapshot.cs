@@ -138,7 +138,7 @@ namespace Tactiqon.Application.Career
                         ? Enumerable.Empty<ClubPlayerTacticalInstruction>()
                         : clubData.PlayerTacticalInstructions.Select(item =>
                             new ClubPlayerTacticalInstruction(item.PlayerId, item.Role, item.Focus)),
-                    club.Squads.GetAllPlayers());
+                    club.Squads.GetPlayers(ClubTeamType.FirstTeam));
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
@@ -485,8 +485,7 @@ namespace Tactiqon.Application.Career
                     foreach (PlayerTacticalInstructionData instruction in PlayerTacticalInstructions)
                     {
                         if (instruction == null || string.IsNullOrWhiteSpace(instruction.PlayerId) ||
-                            !FirstTeamIds.Concat(BTeamIds).Concat(U19Ids).Concat(U15Ids)
-                                .Contains(instruction.PlayerId, StringComparer.Ordinal) ||
+                            !FirstTeamIds.Contains(instruction.PlayerId, StringComparer.Ordinal) ||
                             !instructionIds.Add(instruction.PlayerId))
                             throw new FormatException("Saved player tactical instruction is invalid or duplicated.");
                         instruction.Validate();
