@@ -34,6 +34,8 @@ namespace Tactiqon.Presentation.UI
         private const string AutosaveSlot = "career_autosave";
         private const float AutosaveDebounceSeconds = 1.5f;
         private Coroutine _autosaveCoroutine;
+        private bool _careerDirty;
+        private bool _isSaving;
         private Task<GeneratedFootballWorld> _worldGenerationTask;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -417,6 +419,7 @@ namespace Tactiqon.Presentation.UI
 
         private void ScheduleAutosave()
         {
+            _careerDirty = true;
             if (_autosaveCoroutine != null) StopCoroutine(_autosaveCoroutine);
             _autosaveCoroutine = StartCoroutine(SaveAfterInactivity());
         }
@@ -425,18 +428,31 @@ namespace Tactiqon.Presentation.UI
         {
             yield return new WaitForSecondsRealtime(AutosaveDebounceSeconds);
             _autosaveCoroutine = null;
-            SaveCurrentCareer();
+            SaveCurrentCareerIfDirty();
         }
 
         private void SaveCurrentCareer()
         {
-            if (_saveStore == null || _career == null || _world == null || _competitions == null)
+            SaveCareer(force: true);
+        }
+
+        private void SaveCurrentCareerIfDirty()
+        {
+            SaveCareer(force: false);
+        }
+
+        private void SaveCareer(bool force)
+        {
+            if (_saveStore == null || _career == null || _world == null || _competitions == null ||
+                _isSaving || (!force && !_careerDirty))
                 return;
             if (_autosaveCoroutine != null)
             {
                 StopCoroutine(_autosaveCoroutine);
                 _autosaveCoroutine = null;
             }
+
+            _isSaving = true;
             var saveTimer = Stopwatch.StartNew();
             try
             {
@@ -444,6 +460,7 @@ namespace Tactiqon.Presentation.UI
                     (_dataSource as TactiqonCareerUiDataSource)?.LastClubSeasonReport);
                 saveTimer.Stop();
                 long saveBytes = new FileInfo(savePath).Length;
+                _careerDirty = false;
                 UnityEngine.Debug.Log("[Tactiqon][Performance] Career save: " + saveTimer.ElapsedMilliseconds +
                     " ms, " + (saveBytes / 1024) + " KB.");
             }
@@ -453,16 +470,20 @@ namespace Tactiqon.Presentation.UI
                 UnityEngine.Debug.LogError("[Tactiqon] Career autosave failed after " + saveTimer.ElapsedMilliseconds +
                     " ms: " + exception);
             }
+            finally
+            {
+                _isSaving = false;
+            }
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) SaveCurrentCareer();
+            if (paused) SaveCurrentCareerIfDirty();
         }
 
         private void OnApplicationQuit()
         {
-            SaveCurrentCareer();
+            SaveCurrentCareerIfDirty();
         }
 
         private void AddNavButton(VisualElement parent, string title, TactiqonScreen screen)
