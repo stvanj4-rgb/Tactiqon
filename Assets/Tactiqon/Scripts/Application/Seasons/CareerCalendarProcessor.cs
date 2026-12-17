@@ -78,7 +78,12 @@ namespace Tactiqon.Application.Seasons
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
                 WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality, career.ActiveClubId);
-                ProcessAiTransferMarketDay(world, career, nextDate);
+                // The full AI recruitment scan is intentionally weekly, not daily.
+                // Pending offers, contract expiry, loan returns and player recovery still
+                // run every day inside WorldDailyProcessor. This avoids repeating the
+                // expensive all-world scouting/agent search seven times per match week.
+                if (day == daysToAdvance - 1)
+                    ProcessAiTransferMarketDay(world, career, nextDate);
                 career.AdvanceDay();
                 reports.Add(report);
             }
