@@ -10,6 +10,10 @@ namespace Tactiqon.Presentation.UI
         public static readonly Color Surface = Hex("#102238");
         public static readonly Color SurfaceRaised = Hex("#17304A");
         public static readonly Color Orange = Hex("#FF8A1F");
+        public static readonly Color Bronze = Hex("#C77B45");
+        public static readonly Color Silver = Hex("#C8D2DF");
+        public static readonly Color Gold = Hex("#F2C14E");
+        public static readonly Color Purple = Hex("#C78BFA");
         public static readonly Color Green = Hex("#23B26D");
         public static readonly Color Red = Hex("#E45B62");
         public static readonly Color Yellow = Hex("#F2BE4A");
@@ -62,7 +66,7 @@ namespace Tactiqon.Presentation.UI
             chip.style.marginTop = 5;
             chip.style.marginBottom = 5;
             chip.style.unityFontStyleAndWeight = FontStyle.Bold;
-            chip.style.fontSize = 11;
+            chip.style.fontSize = 12;
             return chip;
         }
 
@@ -81,8 +85,8 @@ namespace Tactiqon.Presentation.UI
             element.style.marginBottom = 6;
             element.style.flexGrow = 1;
             element.style.flexBasis = 0;
-            element.style.minWidth = 96;
-            element.style.minHeight = 62;
+            element.style.minWidth = 104;
+            element.style.minHeight = 70;
         }
 
         public static void StyleScreen(VisualElement element)
@@ -92,10 +96,10 @@ namespace Tactiqon.Presentation.UI
             element.style.width = Length.Percent(100);
             element.style.minWidth = 0;
             element.style.backgroundColor = Background;
-            element.style.paddingLeft = 14;
-            element.style.paddingRight = 14;
-            element.style.paddingTop = 16;
-            element.style.paddingBottom = 24;
+            element.style.paddingLeft = 16;
+            element.style.paddingRight = 16;
+            element.style.paddingTop = 18;
+            element.style.paddingBottom = 28;
         }
 
         public static void StyleCard(VisualElement element, bool highlighted = false)
@@ -113,11 +117,11 @@ namespace Tactiqon.Presentation.UI
             element.style.borderBottomColor = Border;
             element.style.borderLeftColor = highlighted ? Orange : Border;
             element.style.borderRightColor = Border;
-            element.style.paddingLeft = 14;
-            element.style.paddingRight = 14;
-            element.style.paddingTop = 13;
-            element.style.paddingBottom = 13;
-            element.style.marginBottom = 12;
+            element.style.paddingLeft = 16;
+            element.style.paddingRight = 16;
+            element.style.paddingTop = 15;
+            element.style.paddingBottom = 15;
+            element.style.marginBottom = 14;
             element.style.minWidth = 0;
         }
 
@@ -138,7 +142,7 @@ namespace Tactiqon.Presentation.UI
             return label;
         }
 
-        public static Label MutedLabel(string value, int size = 12)
+        public static Label MutedLabel(string value, int size = 13)
         {
             var label = new Label(value);
             label.style.color = Muted;
@@ -158,8 +162,8 @@ namespace Tactiqon.Presentation.UI
                     UnityEngine.Debug.LogWarning("[Tactiqon][Performance] Button '" + value + "' action took " +
                         timer.ElapsedMilliseconds + " ms.");
             }) { text = value };
-            button.style.minHeight = 52;
-            button.style.minWidth = 96;
+            button.style.minHeight = 56;
+            button.style.minWidth = 104;
             button.style.flexShrink = 1;
             button.style.whiteSpace = WhiteSpace.Normal;
             button.style.paddingLeft = 14;
@@ -173,7 +177,7 @@ namespace Tactiqon.Presentation.UI
             button.style.backgroundColor = primary ? Orange : SurfaceRaised;
             button.style.color = Text;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
-            button.style.fontSize = 14;
+            button.style.fontSize = 15;
             button.style.borderTopWidth = 0;
             button.style.borderBottomWidth = 0;
             button.style.borderLeftWidth = 0;
