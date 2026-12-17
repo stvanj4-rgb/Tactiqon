@@ -22,6 +22,7 @@ namespace Tactiqon.Simulation.Matches
             public int Assists;
             public int Yellow;
             public int Red;
+            public int RedMinute;
             public int Shots;
             public int KeyPasses;
             public int Tackles;
@@ -256,6 +257,8 @@ namespace Tactiqon.Simulation.Matches
                 {
                     booked.Yellow++;
                     booked.Red++;
+                    booked.RedMinute = random.Next(1, 91);
+                    booked.Minutes = Math.Min(booked.Minutes, booked.RedMinute);
                     team.Red = 1;
                 }
                 else booked.Yellow++;
@@ -354,7 +357,7 @@ namespace Tactiqon.Simulation.Matches
                     events.Add(new MatchEvent(random.Next(1, 91), MatchEventType.YellowCard,
                         team.Club.Id, player.Player.FullName + " is booked"));
                 if (player.Red > 0)
-                    events.Add(new MatchEvent(random.Next(1, 91), MatchEventType.RedCard,
+                    events.Add(new MatchEvent(player.RedMinute, MatchEventType.RedCard,
                         team.Club.Id, player.Player.FullName + " is sent off"));
             }
         }
