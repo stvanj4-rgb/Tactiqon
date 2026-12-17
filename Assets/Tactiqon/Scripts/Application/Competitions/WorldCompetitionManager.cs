@@ -78,6 +78,8 @@ namespace Tactiqon.Application.Competitions
             _deferredManagedRound.MatchKind;
         internal int DeferredTeamType => _deferredManagedRound == null ? 0 : _deferredManagedRound.OptionalTeamType;
         internal string DeferredManagedClubId => _deferredManagedRound == null ? null : _deferredManagedRound.ManagedClubId;
+        public Club DeferredHomeClub => _deferredManagedRound?.Home;
+        public Club DeferredAwayClub => _deferredManagedRound?.Away;
         public MatchLineup DeferredHomeLineup => _deferredManagedRound?.HomeLineup;
         public MatchLineup DeferredAwayLineup => _deferredManagedRound?.AwayLineup;
         public MatchTactics DeferredHomeTactics => _deferredManagedRound?.HomeTactics;
@@ -410,13 +412,25 @@ namespace Tactiqon.Application.Competitions
                     {
                         if (_deferredManagedRound != null)
                             throw new InvalidOperationException("Only one managed fixture can be deferred in a world round.");
+                        MatchLineup deferredHomeLineup = fixture.HomeClubId == managedClubId
+                            ? managedLineup : BuildAiLineup(home, matchSeed);
+                        MatchLineup deferredAwayLineup = fixture.AwayClubId == managedClubId
+                            ? managedLineup : BuildAiLineup(away, ~matchSeed);
+                        MatchTactics deferredHomeTactics = fixture.HomeClubId == managedClubId
+                            ? managedTactics : BuildAiTactics(home, away);
+                        MatchTactics deferredAwayTactics = fixture.AwayClubId == managedClubId
+                            ? managedTactics : BuildAiTactics(away, home);
                         _deferredManagedRound = new DeferredManagedRound
                         {
                             Round = round, MatchDate = matchDate.Date, Results = results,
-                            LeagueResults = seniorLeagueResults, League = league, FixtureIndex = index, Home = home, Away = away,
+                            LeagueResults = seniorLeagueResults, League = league,
+                            FixtureIndex = index, Home = home, Away = away,
                             Settings = settings,
                             WeatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0,
-                            MatchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0
+                            MatchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0,
+                            MatchKind = 0, CompetitionId = definition.Id, ManagedClubId = managedClubId,
+                            HomeLineup = deferredHomeLineup, AwayLineup = deferredAwayLineup,
+                            HomeTactics = deferredHomeTactics, AwayTactics = deferredAwayTactics
                         };
                         continue;
                     }
@@ -444,21 +458,37 @@ namespace Tactiqon.Application.Competitions
             }
 
             bool championsLeagueRound = IsChampionsLeagueScheduledRound(round);
-            // The calendar is continuous for all 35 weeks. A week may have no fixture
-            // for the managed club while other domestic or continental competitions
-            // continue; the world calendar must still advance without inventing matches.
+            // The calendar is continuous for all 35 weeks. Managed first-team ties in
+            // cups and Europe are deferred in sequence after the league fixture.
             if (_deferredManagedRound == null)
             {
                 if (_academyCompetitions.Leagues.Values.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == round)))
                     _academyCompetitions.PlayRound(round, seed ^ StableHash("academy"), _seasonNumber);
-                results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate.AddDays(2), seed ^ StableHash("b_teams")));
+                results.AddRange(_bTeamCompetitions.PlayRound(round, matchDate.AddDays(2),
+                    seed ^ StableHash("b_teams")));
+
+                bool cupDeferred = false;
                 if (round % 4 == 0 && round / 4 <= 7)
-                    results.AddRange(_domesticCups.PlayRound(round / 4, matchDate.AddDays(3),
-                        seed ^ StableHash("domestic_cups")));
-                if (championsLeagueRound)
-                    results.AddRange(PlayChampionsLeagueRound(round, matchDate.AddDays(4), seed));
-                _playedWorldRounds.Add(round);
+                {
+                    if (deferManagedMatch && !string.IsNullOrWhiteSpace(managedClubId))
+                        cupDeferred = TryPrepareManagedCupMatch(round, matchDate, seed,
+                            managedClubId, managedLineup, managedTactics, results, seniorLeagueResults);
+                    else
+                        results.AddRange(_domesticCups.PlayRound(round / 4, matchDate.AddDays(3),
+                            seed ^ StableHash("domestic_cups")));
+                }
+
+                if (!cupDeferred && championsLeagueRound)
+                {
+                    if (deferManagedMatch && !string.IsNullOrWhiteSpace(managedClubId))
+                        TryPrepareManagedChampionsLeagueMatch(round, matchDate, seed,
+                            managedClubId, managedLineup, managedTactics, results, seniorLeagueResults);
+                    else
+                        results.AddRange(PlayChampionsLeagueRound(round, matchDate.AddDays(4), seed));
+                }
+
+                if (_deferredManagedRound == null) _playedWorldRounds.Add(round);
             }
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, seniorLeagueResults);
         }
@@ -538,6 +568,8 @@ namespace Tactiqon.Application.Competitions
                 League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
                 Settings = settings, WeatherFactor = 1.0, MatchImportance = 1.0,
                 IsOptionalTeamMatch = true, OptionalTeamType = (int)team,
+                MatchKind = team == ClubTeamType.BTeam ? 1 : 2,
+                CompetitionId = leagueId,
                 HomeLineup = homeLineup, AwayLineup = awayLineup,
                 HomeTactics = homeTactics, AwayTactics = awayTactics
             };
