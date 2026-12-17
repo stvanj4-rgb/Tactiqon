@@ -110,6 +110,18 @@ namespace Tactiqon.Application.Competitions
             _pendingRound = 0;
         }
 
+        internal void RestoreDeferredManagedFixture(string countryId, int round,
+            int fixtureIndex, DateTime matchDate, int matchSeed)
+        {
+            if (_pendingCountryId != null || round < 1 ||
+                !_cups.TryGetValue(countryId, out KnockoutCompetitionSeason cup) ||
+                cup.CurrentRound != round)
+                throw new FormatException("Saved domestic cup deferred fixture metadata is invalid.");
+            cup.RestoreDeferredManagedFixture(fixtureIndex, matchDate, matchSeed);
+            _pendingCountryId = countryId;
+            _pendingRound = round;
+        }
+
         public KnockoutCompetitionSeason GetCup(string countryId)
         {
             if (string.IsNullOrWhiteSpace(countryId)) throw new ArgumentException("Country id is required.", nameof(countryId));
