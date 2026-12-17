@@ -4061,6 +4061,22 @@ namespace Tactiqon.Editor
             Require(target.Contract != null && target.Contract.WeeklyWage > 0 &&
                     TransferMarket.EstimateMarketValue(target) > 0,
                 "Generated players must have valid contracts and market values.");
+            Player eliteValuationPlayer = new Player("market_value_elite_validation",
+                "Elite Valuation Player", 24, "Striker",
+                new PlayerAttributes(90, 90, 90, 90, 90, 90, 90));
+            long eliteValuation = TransferMarket.EstimateMarketValue(eliteValuationPlayer,
+                new DateTime(2026, 7, 15));
+            Player topTierValueTarget = world.Clubs["castelia_t1_c01"].Squad
+                .OrderByDescending(player => TransferMarket.EstimateMarketValue(player, transferDate))
+                .First();
+            Player lowerTierValueTarget = world.Clubs["castelia_t5_c10"].Squad
+                .OrderByDescending(player => TransferMarket.EstimateMarketValue(player, transferDate))
+                .First();
+            long topTierMarketValue = TransferMarket.EstimateMarketValue(topTierValueTarget, transferDate);
+            long lowerTierMarketValue = TransferMarket.EstimateMarketValue(lowerTierValueTarget, transferDate);
+            Require(eliteValuationPlayer.OverallRating >= 85 && eliteValuation >= 25000000 &&
+                    topTierMarketValue > lowerTierMarketValue * 10,
+                "Elite players must reach multi-tens-of-millions valuations, while lower-division values remain scaled to their wage environment.");
             Player valuationTestPlayer = CreateValidationPlayer("market_value_validation", 24);
             long longContractValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
                 new DateTime(2026, 7, 15));
