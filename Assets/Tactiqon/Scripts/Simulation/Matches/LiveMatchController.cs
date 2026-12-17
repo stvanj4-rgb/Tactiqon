@@ -175,6 +175,14 @@ namespace Tactiqon.Simulation.Matches
             return MatchMomentumAnalyzer.Analyze(Snapshot, _home.Id, _away.Id, windowMinutes);
         }
 
+        public MatchPlayerInstruction GetPlayerInstruction(bool homeTeam, string playerId)
+        {
+            if (string.IsNullOrWhiteSpace(playerId)) return null;
+            IReadOnlyList<MatchPlayerInstruction> instructions = homeTeam
+                ? _liveSession.HomeInstructions : _liveSession.AwayInstructions;
+            return instructions.FirstOrDefault(item => item.PlayerId == playerId);
+        }
+
         public void ChangePlayerInstruction(bool homeTeam, MatchPlayerInstruction instruction)
         {
             EnsureCanMakeDecision();
