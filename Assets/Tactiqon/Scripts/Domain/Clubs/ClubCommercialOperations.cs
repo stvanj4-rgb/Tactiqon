@@ -50,6 +50,39 @@ namespace Tactiqon.Domain.Clubs
             _sponsors.Add(agreement);
         }
 
+        /// <summary>
+        /// Renews expired commercial agreements at the start of a new season.
+        /// Renewal value follows the club's current reputation, while the existing
+        /// brand and performance bonuses are retained. The deterministic yearly ID
+        /// makes the operation safe to repeat after save/load.
+        /// </summary>
+        public int RenewExpiredSponsorships(DateTime seasonStartDate)
+        {
+            DateTime start = seasonStartDate.Date;
+            int renewed = 0;
+            double reputationFactor = Math.Max(0.80,
+                Math.Min(1.25, 1.0 + (Reputation.Value - 50) * 0.003));
+            foreach (SponsorshipAgreement expired in _sponsors
+                .Where(item => item.EndDate < start)
+                .ToArray())
+            {
+                string renewalId = expired.Id + "_renewal_" + start.Year;
+                if (_sponsors.Any(item => item.Id == renewalId)) continue;
+
+                long annualValue = Math.Max(12000,
+                    (long)Math.Round(expired.AnnualValue * reputationFactor));
+                long winBonus = Math.Max(0,
+                    (long)Math.Round(expired.WinBonus * reputationFactor));
+                long cleanSheetBonus = Math.Max(0,
+                    (long)Math.Round(expired.CleanSheetBonus * reputationFactor));
+                AddSponsor(new SponsorshipAgreement(renewalId, expired.SponsorName,
+                    start, start.AddYears(1).AddDays(-1), annualValue,
+                    winBonus, cleanSheetBonus));
+                renewed++;
+            }
+            return renewed;
+        }
+
         /// <summary>Charges monthly stadium operations and performs affordable preventive maintenance.</summary>
         public long ProcessMonthlyStadiumOperations(DateTime date, ClubFinances finances)
         {
