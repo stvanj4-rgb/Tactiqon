@@ -194,7 +194,8 @@ namespace Tactiqon.Application.Career
                     if (cup == null) throw new FormatException("Domestic cup snapshot contains an empty cup.");
                     cup.Validate(SeasonNumber,
                         (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0)) &&
-                        DeferredRound.MatchKind == 3 && DeferredRound.LeagueId == cup.CountryId);
+                        DeferredRound != null && DeferredRound.MatchKind == 3 &&
+                        DeferredRound.LeagueId == cup.CountryId);
                     if (!cupIds.Add(cup.CountryId))
                         throw new FormatException("Domestic cup snapshot contains duplicate countries.");
                 }
@@ -209,9 +210,9 @@ namespace Tactiqon.Application.Career
             if (ChampionsLeague != null)
                 ChampionsLeague.Validate(SeasonNumber,
                     HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0)
-                        ? DeferredRound.MatchKind : 0,
+                        ? (DeferredRound == null ? 0 : DeferredRound.MatchKind) : 0,
                     HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0)
-                        ? DeferredRound.FixtureIndex : -1);
+                        ? (DeferredRound == null ? -1 : DeferredRound.FixtureIndex) : -1);
             if (AcademyLeagues != null)
             {
                 if (AcademyLeagues.Length != 50)
@@ -502,8 +503,12 @@ namespace Tactiqon.Application.Career
                         throw new FormatException("Deferred Champions League playoff state is incomplete.");
                     Playoff.Validate(expectedSeason, "champions_league_playoff", 16,
                         allowPartialCurrent: true);
-                    if (Playoff.CompletedFixtures.Length != 7 || Playoff.CurrentFixtures.Length != 8)
-                        throw new FormatException("Deferred Champions League playoff must contain seven completed fixtures and one pending tie.");
+                    int completedPlayoffTies = Playoff.CurrentFixtures.Count(item =>
+                        item.HasResult || (item.Result != null &&
+                            !string.IsNullOrWhiteSpace(item.Result.HomeClubId)));
+                    if (Playoff.CompletedFixtures.Length != 0 ||
+                        Playoff.CurrentFixtures.Length != 8 || completedPlayoffTies != 7)
+                        throw new FormatException("Deferred Champions League playoff must contain seven simulated ties and one pending tie.");
                     List<string> expectedPlayoffTeams = table.Standings.Skip(8).Take(16)
                         .Select(item => item.ClubId).ToList();
                     if (!new HashSet<string>(Playoff.Participants, StringComparer.Ordinal)
