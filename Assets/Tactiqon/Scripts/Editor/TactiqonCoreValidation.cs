@@ -4178,22 +4178,25 @@ namespace Tactiqon.Editor
             Require(eliteValuationPlayer.OverallRating >= 85 && eliteValuation >= 25000000 &&
                     topTierMarketValue > lowerTierMarketValue * 10,
                 "Elite players must reach multi-tens-of-millions valuations, while lower-division values remain scaled to their wage environment.");
-            var worldClassYoungStar = new Player("market_value_young_world_class",
-                "Young World Class", 19, "Winger",
-                new PlayerAttributes(95, 95, 95, 95, 95, 95, 95));
+            Player worldClassYoungStar = CreateValidationPlayerWithOverall(
+                "market_value_young_world_class", "Young World Class", 19, 95);
             worldClassYoungStar.TransferContract(transferDate, transferDate.AddYears(4), 18000);
-            var establishedVeteranStar = new Player("market_value_veteran_star",
-                "Established Veteran", 30, "Winger",
-                new PlayerAttributes(90, 90, 90, 90, 90, 90, 90));
+            Player establishedVeteranStar = CreateValidationPlayerWithOverall(
+                "market_value_veteran_star", "Established Veteran", 30, 90);
             establishedVeteranStar.TransferContract(transferDate, transferDate.AddYears(4), 18000);
             long youngWorldClassValue = TransferMarket.EstimateMarketValue(
                 worldClassYoungStar, transferDate);
             long veteranStarValue = TransferMarket.EstimateMarketValue(
                 establishedVeteranStar, transferDate);
-            Require(youngWorldClassValue >= 200000000 &&
+            Require(worldClassYoungStar.OverallRating == 95 &&
+                    establishedVeteranStar.OverallRating == 90 &&
+                    youngWorldClassValue >= 200000000 &&
                     veteranStarValue >= 70000000 && veteranStarValue <= 130000000 &&
                     youngWorldClassValue > veteranStarValue * 2,
-                "A 19-year-old 95 OVR world-class player must exceed 200 million, while a 30-year-old 90 OVR star should be around 100 million.");
+                "Transfer valuation regression requires true 19-year-old 95 OVR and 30-year-old 90 OVR players: " +
+                "actual OVR " + worldClassYoungStar.OverallRating + "/" +
+                establishedVeteranStar.OverallRating + ", values " +
+                youngWorldClassValue + "/" + veteranStarValue + ".");
             Player valuationTestPlayer = CreateValidationPlayer("market_value_validation", 24);
             long longContractValue = TransferMarket.EstimateMarketValue(valuationTestPlayer,
                 new DateTime(2026, 7, 15));
@@ -5664,6 +5667,29 @@ namespace Tactiqon.Editor
         {
             return new Player(id, "Validation Player " + id, age, "Central Midfielder",
                 new PlayerAttributes(50, 50, 50, 50, 50, 50, 50));
+        }
+
+        private static Player CreateValidationPlayerWithOverall(string idPrefix,
+            string name, int age, int targetOverall)
+        {
+            // Player OVR combines detailed technical attributes with a generated mental
+            // profile. Supplying seven identical category values alone does not guarantee
+            // the requested OVR, so choose a deterministic profile that really matches it.
+            for (int baseRating = 100; baseRating >= 70; baseRating--)
+            {
+                for (int candidate = 0; candidate < 4096; candidate++)
+                {
+                    string id = idPrefix + "_" + baseRating + "_" + candidate;
+                    var player = new Player(id, name, age, "Winger",
+                        new PlayerAttributes(baseRating, baseRating, baseRating,
+                            baseRating, baseRating, baseRating, baseRating));
+                    if (player.OverallRating == targetOverall)
+                        return player;
+                }
+            }
+
+            throw new InvalidOperationException("Could not create a validation player with OVR " +
+                targetOverall + " for " + idPrefix + ".");
         }
 
         private static void Require(bool condition, string message)
