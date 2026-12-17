@@ -118,6 +118,7 @@ namespace Tactiqon.Editor
                 ValidateDetailedMatchdaySimulation();
                 ValidateLineupAvailabilityAtKickoff();
                 ValidateMatchManagementSystems();
+                ValidateManagedCupAndChampionsLeagueFixtures();
                 validationTimer.Stop();
                 Debug.Log("[Tactiqon] Core validation passed in " +
                     validationTimer.Elapsed.TotalSeconds.ToString("F1") +
@@ -5162,6 +5163,104 @@ namespace Tactiqon.Editor
                 "A first-team player who completed the managed match must not be reused in a B-team fixture two days later.");
             Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
                 "The live match must record player career statistics exactly once at full-time.");
+        }
+
+        private static void ValidateManagedCupAndChampionsLeagueFixtures()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261220);
+            DateTime worldDate = new DateTime(2026, 8, 15);
+            MatchFormation formation = MatchFormation.Create433();
+            var tactics = new MatchTactics(pressing: 55, tempo: 52, width: 50,
+                defensiveLine: 50, mentality: 54);
+
+            var cupCompetitions = new WorldCompetitionManager(world, 1);
+            KnockoutCompetitionSeason casteliaCup = cupCompetitions.DomesticCups.GetCup("castelia");
+            string cupManagedClubId = casteliaCup.CurrentFixtures[0].HomeClubId;
+            Club cupManagedClub = world.Clubs[cupManagedClubId];
+            MatchLineup cupLineup = MatchSquadAnalyzer.CreateLineup(cupManagedClub,
+                MatchSquadAnalyzer.RecommendFirstTeam(cupManagedClub, formation));
+            cupCompetitions.PlayRound(4, worldDate, 20261220, cupManagedClubId,
+                cupLineup, tactics, deferManagedMatch: true);
+            Require(cupCompetitions.HasDeferredManagedMatch &&
+                    cupCompetitions.DeferredMatchKind == 0,
+                "The managed senior league match must be the first live fixture in a multi-competition week.");
+            LiveMatchController leagueController = StartDeferredValidationMatch(cupCompetitions);
+            CompleteDeferredValidationMatch(leagueController);
+            cupCompetitions.CompleteDeferredManagedMatch(leagueController.Result);
+            Require(cupCompetitions.HasDeferredManagedMatch &&
+                    cupCompetitions.DeferredMatchKind == 3,
+                "After the league match, the managed club's domestic cup tie must be queued as a live match.");
+
+            LiveMatchController cupController = StartDeferredValidationMatch(cupCompetitions);
+            WorldCompetitionSaveSnapshot cupSnapshot = WorldCompetitionSaveSnapshot.FromJson(
+                WorldCompetitionSaveSnapshot.Capture(cupCompetitions).ToJson());
+            cupCompetitions = cupSnapshot.Restore(world);
+            cupController = cupCompetitions.DeferredLiveController;
+            Require(cupController != null && cupCompetitions.DeferredMatchKind == 3,
+                "A pending domestic cup match must survive a complete save and restore.");
+            CompleteDeferredValidationMatch(cupController);
+            cupCompetitions.CompleteDeferredManagedMatch(cupController.Result);
+            Require(cupCompetitions.IsRoundPlayed(4) &&
+                    cupCompetitions.DomesticCups.PlayedRounds.Contains(1),
+                "The world round and domestic cup round must commit only after the managed cup tie reaches full-time.");
+
+            var championsCompetitions = new WorldCompetitionManager(world, 1);
+            string championsManagedClubId = championsCompetitions.ChampionsLeague.Participants[0];
+            Club championsManagedClub = world.Clubs[championsManagedClubId];
+            MatchLineup championsLineup = MatchSquadAnalyzer.CreateLineup(championsManagedClub,
+                MatchSquadAnalyzer.RecommendFirstTeam(championsManagedClub, formation));
+            championsCompetitions.PlayRound(2, worldDate, 20261221,
+                championsManagedClubId, championsLineup, tactics, deferManagedMatch: true);
+            Require(championsCompetitions.HasDeferredManagedMatch &&
+                    championsCompetitions.DeferredMatchKind == 0,
+                "The Champions League week must first defer the managed domestic league fixture.");
+            LiveMatchController championsLeagueController = StartDeferredValidationMatch(championsCompetitions);
+            CompleteDeferredValidationMatch(championsLeagueController);
+            championsCompetitions.CompleteDeferredManagedMatch(championsLeagueController.Result);
+            Require(championsCompetitions.HasDeferredManagedMatch &&
+                    championsCompetitions.DeferredMatchKind == 4,
+                "The managed Champions League league-phase fixture must follow the domestic league match.");
+
+            LiveMatchController europeanController = StartDeferredValidationMatch(championsCompetitions);
+            WorldCompetitionSaveSnapshot europeanSnapshot = WorldCompetitionSaveSnapshot.FromJson(
+                WorldCompetitionSaveSnapshot.Capture(championsCompetitions).ToJson());
+            championsCompetitions = europeanSnapshot.Restore(world);
+            europeanController = championsCompetitions.DeferredLiveController;
+            Require(europeanController != null && championsCompetitions.DeferredMatchKind == 4,
+                "A pending Champions League fixture must survive a complete save and restore.");
+            CompleteDeferredValidationMatch(europeanController);
+            championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
+            Require(championsCompetitions.IsRoundPlayed(2) &&
+                    championsCompetitions.ChampionsLeague.PlayedLeagueRounds.Contains(1) &&
+                    championsCompetitions.ChampionsLeague.LeagueResults.Count == 12,
+                "The Champions League round and world calendar must commit after the managed European match reaches full-time.");
+        }
+
+        private static LiveMatchController StartDeferredValidationMatch(
+            WorldCompetitionManager competitions)
+        {
+            var controller = new LiveMatchController(
+                competitions.DeferredHomeClub, competitions.DeferredAwayClub,
+                competitions.DeferredHomeLineup, competitions.DeferredAwayLineup,
+                competitions.DeferredHomeTactics, competitions.DeferredAwayTactics,
+                competitions.GetDeferredManagedMatchSettings());
+            controller.Start();
+            competitions.RegisterDeferredLiveController(controller);
+            return controller;
+        }
+
+        private static void CompleteDeferredValidationMatch(LiveMatchController controller)
+        {
+            int safety = 0;
+            while (!controller.IsComplete && safety++ < 100)
+            {
+                if (controller.State == MatchPlaybackState.HalfTime)
+                    controller.ContinueAfterHalfTime();
+                else
+                    controller.AdvanceFrame(2.0);
+            }
+            Require(controller.IsComplete && controller.Result != null,
+                "A managed competition fixture must reach full-time through the live match controller.");
         }
 
         private static void ValidateOptionalLiveYouthMatches()
