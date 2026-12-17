@@ -33,6 +33,7 @@ namespace Tactiqon.Application.Competitions
         private KnockoutCompetitionSeason _playoff;
         private KnockoutCompetitionSeason _knockout;
         private List<string> _playoffQualifiers = new List<string>();
+        private int _playoffSeed;
 
         public int SeasonNumber { get; }
         public IReadOnlyList<string> Participants => _participants.AsReadOnly();
@@ -357,12 +358,12 @@ namespace Tactiqon.Application.Competitions
             if (_playoff == null)
                 throw new InvalidOperationException("The Champions League playoff has not started.");
             _playoff.CompleteDeferredManagedFixture(result);
-            int seed = 0;
-            FinalizePlayoff(seed);
+            FinalizePlayoff(_playoffSeed);
         }
 
         private void CreatePlayoff(int seed)
         {
+            _playoffSeed = seed;
             List<string> ranked = _table.Standings.Select(item => item.ClubId).ToList();
             List<string> playoffTeams = ranked.Skip(8).Take(16).ToList();
             _playoff = new KnockoutCompetitionSeason("champions_league_playoff", _world,
@@ -372,13 +373,13 @@ namespace Tactiqon.Application.Competitions
         private void FinalizePlayoff(int seed)
         {
             List<string> ranked = _table.Standings.Select(item => item.ClubId).ToList();
-            List<string> directByes = ranked.Take(4).ToList();
+            List<string> directByes = ranked.Skip(4).Take(4).ToList();
             _playoffQualifiers = directByes.Concat(_playoff.CompletedFixtures
                     .Select(item => item.WinnerClubId))
                 .Distinct(StringComparer.Ordinal).ToList();
             if (_playoffQualifiers.Count != 12)
                 throw new InvalidOperationException("Champions League playoff must produce twelve round-of-16 qualifiers.");
-            List<string> roundOf16 = ranked.Take(4).Concat(_playoffQualifiers.Skip(4)).ToList();
+            List<string> roundOf16 = ranked.Take(4).Concat(_playoffQualifiers).ToList();
             if (roundOf16.Count != 16 || roundOf16.Distinct(StringComparer.Ordinal).Count() != 16)
                 throw new InvalidOperationException("Champions League round of 16 must contain sixteen unique clubs.");
             _knockout = new KnockoutCompetitionSeason("champions_league_knockout",
@@ -415,6 +416,8 @@ namespace Tactiqon.Application.Competitions
         {
             if (_playoff == null) throw new FormatException("Saved Champions League playoff is missing.");
             _playoff.RestoreDeferredManagedFixture(fixtureIndex, matchDate, seed);
+            _playoffSeed = seed ^ StableHash("champions_league_playoff") ^
+                (_playoff.CurrentRound * 7919) ^ (fixtureIndex * 104729);
         }
 
         public void RestoreDeferredKnockoutFixture(int fixtureIndex, DateTime matchDate, int seed)
