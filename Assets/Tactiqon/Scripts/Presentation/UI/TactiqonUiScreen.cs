@@ -200,6 +200,23 @@ namespace Tactiqon.Presentation.UI
                 () => navigate(TactiqonScreen.Training), true));
             page.Add(readiness);
 
+            var clubHealth = Card(true);
+            clubHealth.Add(TactiqonUiTheme.Heading("Finance a postavení klubu", 18));
+            var clubHealthMetrics = TactiqonUiTheme.Row();
+            clubHealthMetrics.style.flexWrap = Wrap.Wrap;
+            clubHealthMetrics.Add(Metric(data.ClubBalance.ToString("N0") + " €",
+                "Zůstatek", data.ClubBalance < 0 ? TactiqonUiTheme.Red : TactiqonUiTheme.Green));
+            clubHealthMetrics.Add(Metric(data.TransferBudget.ToString("N0") + " €",
+                "Přestupový rozpočet", TactiqonUiTheme.Orange));
+            clubHealthMetrics.Add(Metric(data.WeeklyWageBudget.ToString("N0") + " €",
+                "Mzdový rozpočet / týden", TactiqonUiTheme.Blue));
+            clubHealthMetrics.Add(Metric(data.ClubReputation.ToString(),
+                "Reputace", TactiqonUiTheme.Yellow));
+            clubHealth.Add(clubHealthMetrics);
+            clubHealth.Add(TactiqonUiTheme.ActionButton("Otevřít finance",
+                () => navigate(TactiqonScreen.Finances), true));
+            page.Add(clubHealth);
+
             page.Add(TactiqonUiTheme.Heading("Všechna oddělení", 18));
             var departments = TactiqonUiTheme.Row();
             AddShortcut(departments, "Finance", () => navigate(TactiqonScreen.Finances));
