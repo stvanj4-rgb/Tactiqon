@@ -227,3 +227,6 @@ Implementation note (2026-12-17): the match substitution workflow now exposes re
 
 
 Implementation note (2026-12-17): the five country-specific player name pools have been expanded to 76–83 first names and 77–82 surnames each. Name generation now retries random combinations and scans the full pool before falling back to an artificial numeric suffix. The club catalogue now contains 95 roots and 30 suffixes; deterministic probing assigns distinct combinations across all 340 clubs before any numbered fallback. Core Validation now asserts that initial player and club names are unique and do not end in generated numeric suffixes. Unity/Core Validation has not yet been run after these changes.
+
+
+Implementation note (2026-12-17): transfer valuations now use a nonlinear ability curve anchored at 15 million for an 80-OVR player before age, contract, potential, form and wage-level modifiers. A bounded wage-to-ability factor helps keep lower-division players in a lower market band while allowing elite players to reach multi-tens-of-millions valuations. Scouting ranges and AI negotiation thresholds share the same valuation calculation. Core Validation now includes elite-player and top-tier-versus-lowest-tier valuation guards. This tuning is not yet confirmed by a Unity/Core Validation run or a full-season AI transfer-economy simulation.
