@@ -410,10 +410,12 @@ namespace Tactiqon.Editor
                         Require(club.Finances.WeeklyWageTotal > 0 &&
                                 club.Finances.WeeklyWageBudget >= club.Finances.WeeklyWageTotal,
                             club.Name + " must start with a wage budget that covers its generated squad.");
-                        Require(club.Finances.TransferBudget <= club.Finances.Balance &&
+                        Require(club.Finances.TransferBudget >=
+                                (long)(club.Finances.Balance * 0.44) &&
+                                club.Finances.TransferBudget <= club.Finances.Balance &&
                                 club.Finances.Balance > club.Finances.WeeklyWageTotal * 4 +
                                     club.Commercial.Stadium.MonthlyOperatingCost,
-                            club.Name + " must have a solvent starting balance after a month of payroll and stadium operations.");
+                            club.Name + " must have a solvent balance and a meaningful tier-scaled starting transfer allocation.");
                         foreach (Player player in club.Squad)
                         {
                             Require(player.Attributes.Pace >= 1 && player.Attributes.Pace <= 100,
