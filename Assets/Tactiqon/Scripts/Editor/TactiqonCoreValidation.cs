@@ -4849,6 +4849,29 @@ namespace Tactiqon.Editor
             Require(world.Clubs.Values.Sum(club => club.Commercial.MatchdayReports.Sum(item => item.TicketRevenue)) > 0,
                 "World matchdays must generate ticket income for home clubs.");
 
+            List<MatchDayResult> quickResults = competitions.Leagues.Values
+                .SelectMany(league => league.DetailedResults.Values).ToList();
+            Require(quickResults.Count == 170,
+                "Every non-managed senior fixture must retain a complete quick-match result.");
+            foreach (MatchDayResult quick in quickResults)
+            {
+                int totalGoals = quick.HomeGoals + quick.AwayGoals;
+                Require(quick.PlayerPerformances.Count >= 22 &&
+                        quick.PlayerPerformances.Sum(item => item.Goals) == totalGoals &&
+                        quick.PlayerPerformances.Sum(item => item.Assists) <= totalGoals &&
+                        quick.Events.Count(item => item.Type == MatchEventType.Goal) == totalGoals,
+                    "Quick fixtures must reconcile scorelines, scorers, assists and goal events.");
+                Require(quick.PlayerPerformances.Where(item => item.MinutesPlayed > 0)
+                        .All(item => item.Rating >= 1m && item.Rating <= 10m) &&
+                        quick.PlayerPerformances.All(item => item.YellowCards <= 2 && item.RedCards <= 1),
+                    "Quick fixtures must produce valid position-aware ratings and disciplinary records.");
+                Require(quick.PlayerPerformances.Take(quick.HomePlayerCount)
+                            .Sum(item => item.MinutesPlayed) == 990 &&
+                        quick.PlayerPerformances.Skip(quick.HomePlayerCount)
+                            .Sum(item => item.MinutesPlayed) == 990,
+                    "Quick fixtures must account for eleven players' minutes and planned substitutions on both teams.");
+            }
+
             foreach (FootballCountry country in world.World.Countries)
             foreach (LeagueDefinition definition in country.Leagues)
             {
