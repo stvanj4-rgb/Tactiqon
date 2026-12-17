@@ -891,6 +891,8 @@ namespace Tactiqon.Presentation.UI
             var formation = new DropdownField("Rozestavení", formationChoices, initialFormationIndex);
             formation.style.marginBottom = 8;
             page.Add(formation);
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Změna rozestavení se uloží a použije od příštího zápasu."));
 
             var pitchCard = Card(true);
             pitchCard.Add(TactiqonUiTheme.Heading("ZÁKLADNÍ SESTAVA", 15));
@@ -950,7 +952,7 @@ namespace Tactiqon.Presentation.UI
             var instructionCard = Card();
             instructionCard.Add(TactiqonUiTheme.Heading("INDIVIDUÁLNÍ TAKTIKA", 16));
             instructionCard.Add(TactiqonUiTheme.MutedLabel(
-                "Vyber kartu hráče na hřišti a nastav mu vlastní roli i chování."));
+                "Nastav roli a chování vybraného hráče. Pokud právě hraje, změna se projeví ihned."));
             instructionCard.Add(roleField);
             instructionCard.Add(focusField);
             var saveInstruction = TactiqonUiTheme.ActionButton("Uložit pokyny hráče", () =>
@@ -1073,7 +1075,7 @@ namespace Tactiqon.Presentation.UI
             var tacticCard = Card();
             tacticCard.Add(TactiqonUiTheme.Heading("CELKOVÁ TAKTIKA", 16));
             tacticCard.Add(TactiqonUiTheme.MutedLabel(
-                "Nastavení se uloží do kariéry a použije při příštím zápase."));
+                "Týmové pokyny se uloží do kariéry; během živého zápasu se změny projeví okamžitě."));
             var pressing = new SliderInt("Presink", 1, 100) { value = data.TacticalPressing };
             var tempo = new SliderInt("Tempo hry", 1, 100) { value = data.TacticalTempo };
             var width = new SliderInt("Šířka hry", 1, 100) { value = data.TacticalWidth };
