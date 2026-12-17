@@ -1358,24 +1358,39 @@ namespace Tactiqon.Presentation.UI
             // Team instructions live directly below the pitch, not on a detached page.
             var teamTactics = Card();
             teamTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 16));
-            teamTactics.Add(TactiqonUiTheme.MutedLabel("Posuvníky jsou dotykové. Změny se ukládají průběžně."));
-            var pressing = new SliderInt("Presink", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalPressing };
-            var tempo = new SliderInt("Tempo", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalTempo };
-            var width = new SliderInt("Šířka", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalWidth };
-            var defensiveLine = new SliderInt("Výška obrany", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalDefensiveLine };
-            var mentality = new SliderInt("Mentalita", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalMentality };
-            SliderInt[] tacticSliders = { pressing, tempo, width, defensiveLine, mentality };
-            foreach (SliderInt slider in tacticSliders)
-            {
-                slider.showInputField = false;
-                slider.style.minHeight = 42;
-                slider.style.marginBottom = 3;
-                teamTactics.Add(slider);
-            }
+            teamTactics.Add(TactiqonUiTheme.MutedLabel("Uprav hodnoty tlačítky. Změny se ukládají průběžně."));
+            int pressing = data.TacticalPressing;
+            int tempo = data.TacticalTempo;
+            int width = data.TacticalWidth;
+            int defensiveLine = data.TacticalDefensiveLine;
+            int mentality = data.TacticalMentality;
             Action applyTeamTactics = () => data.SetTeamTactics(new MatchTactics(
-                pressing.value, tempo.value, width.value, defensiveLine.value, mentality.value));
-            foreach (SliderInt slider in tacticSliders)
-                slider.RegisterValueChangedCallback(_ => applyTeamTactics());
+                pressing, tempo, width, defensiveLine, mentality));
+            teamTactics.Add(CreateTacticalStepControl("Presink", pressing, value =>
+            {
+                pressing = value;
+                applyTeamTactics();
+            }));
+            teamTactics.Add(CreateTacticalStepControl("Tempo", tempo, value =>
+            {
+                tempo = value;
+                applyTeamTactics();
+            }));
+            teamTactics.Add(CreateTacticalStepControl("Šířka", width, value =>
+            {
+                width = value;
+                applyTeamTactics();
+            }));
+            teamTactics.Add(CreateTacticalStepControl("Výška obrany", defensiveLine, value =>
+            {
+                defensiveLine = value;
+                applyTeamTactics();
+            }));
+            teamTactics.Add(CreateTacticalStepControl("Mentalita", mentality, value =>
+            {
+                mentality = value;
+                applyTeamTactics();
+            }));
             pitchCard.Add(teamTactics);
 
             page.Add(TactiqonUiTheme.ActionButton("Kompletní soupiska hráčů",
@@ -1610,6 +1625,75 @@ namespace Tactiqon.Presentation.UI
             bottomPenaltyArea.style.borderLeftColor = lineColor;
             bottomPenaltyArea.style.borderRightColor = lineColor;
             pitch.Add(bottomPenaltyArea);
+        }
+
+        private static VisualElement CreateTacticalStepControl(string label, int initialValue,
+            Action<int> onChanged)
+        {
+            int value = Mathf.Clamp(initialValue, 1, 100);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.minHeight = 54;
+            row.style.marginBottom = 5;
+            row.style.paddingLeft = 8;
+            row.style.paddingRight = 8;
+            row.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+            row.style.borderTopLeftRadius = 10;
+            row.style.borderTopRightRadius = 10;
+            row.style.borderBottomLeftRadius = 10;
+            row.style.borderBottomRightRadius = 10;
+
+            var title = new Label(label);
+            title.style.color = TactiqonUiTheme.Text;
+            title.style.fontSize = 13;
+            title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            title.style.flexGrow = 1;
+            title.style.minWidth = 0;
+            row.Add(title);
+
+            var valueLabel = new Label(value.ToString());
+            valueLabel.style.color = TactiqonUiTheme.Orange;
+            valueLabel.style.fontSize = 17;
+            valueLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            valueLabel.style.width = 36;
+            valueLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            row.Add(valueLabel);
+
+            Button CreateStepButton(string symbol, int delta)
+            {
+                var button = new Button(() =>
+                {
+                    value = Mathf.Clamp(value + delta, 1, 100);
+                    valueLabel.text = value.ToString();
+                    onChanged?.Invoke(value);
+                }) { text = symbol };
+                button.style.width = 46;
+                button.style.height = 44;
+                button.style.minWidth = 46;
+                button.style.minHeight = 44;
+                button.style.marginLeft = 3;
+                button.style.marginRight = 3;
+                button.style.paddingLeft = 0;
+                button.style.paddingRight = 0;
+                button.style.backgroundColor = TactiqonUiTheme.Surface;
+                button.style.color = TactiqonUiTheme.Text;
+                button.style.fontSize = 20;
+                button.style.unityFontStyleAndWeight = FontStyle.Bold;
+                button.style.borderTopWidth = 1;
+                button.style.borderBottomWidth = 1;
+                button.style.borderLeftWidth = 1;
+                button.style.borderRightWidth = 1;
+                button.style.borderTopColor = TactiqonUiTheme.Border;
+                button.style.borderBottomColor = TactiqonUiTheme.Border;
+                button.style.borderLeftColor = TactiqonUiTheme.Border;
+                button.style.borderRightColor = TactiqonUiTheme.Border;
+                return button;
+            }
+
+            row.Add(CreateStepButton("−", -5));
+            row.Add(CreateStepButton("+", 5));
+            return row;
         }
 
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
@@ -2248,23 +2332,38 @@ namespace Tactiqon.Presentation.UI
 
                     var liveTactics = Card();
                     liveTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 15));
-                    var livePressing = new SliderInt("Presink", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalPressing };
-                    var liveTempo = new SliderInt("Tempo", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalTempo };
-                    var liveWidth = new SliderInt("Šířka", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalWidth };
-                    var liveLine = new SliderInt("Výška obrany", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalDefensiveLine };
-                    var liveMentality = new SliderInt("Mentalita", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalMentality };
-                    SliderInt[] liveSliders = { livePressing, liveTempo, liveWidth, liveLine, liveMentality };
-                    foreach (SliderInt slider in liveSliders)
-                    {
-                        slider.showInputField = false;
-                        slider.style.minHeight = 40;
-                        liveTactics.Add(slider);
-                    }
+                    int livePressing = data.TacticalPressing;
+                    int liveTempo = data.TacticalTempo;
+                    int liveWidth = data.TacticalWidth;
+                    int liveLine = data.TacticalDefensiveLine;
+                    int liveMentality = data.TacticalMentality;
                     Action applyLiveTactics = () => data.ApplyMatchTactics(new MatchTactics(
-                        livePressing.value, liveTempo.value, liveWidth.value,
-                        liveLine.value, liveMentality.value));
-                    foreach (SliderInt slider in liveSliders)
-                        slider.RegisterValueChangedCallback(_ => applyLiveTactics());
+                        livePressing, liveTempo, liveWidth, liveLine, liveMentality));
+                    liveTactics.Add(CreateTacticalStepControl("Presink", livePressing, value =>
+                    {
+                        livePressing = value;
+                        applyLiveTactics();
+                    }));
+                    liveTactics.Add(CreateTacticalStepControl("Tempo", liveTempo, value =>
+                    {
+                        liveTempo = value;
+                        applyLiveTactics();
+                    }));
+                    liveTactics.Add(CreateTacticalStepControl("Šířka", liveWidth, value =>
+                    {
+                        liveWidth = value;
+                        applyLiveTactics();
+                    }));
+                    liveTactics.Add(CreateTacticalStepControl("Výška obrany", liveLine, value =>
+                    {
+                        liveLine = value;
+                        applyLiveTactics();
+                    }));
+                    liveTactics.Add(CreateTacticalStepControl("Mentalita", liveMentality, value =>
+                    {
+                        liveMentality = value;
+                        applyLiveTactics();
+                    }));
                     squadCard.Add(liveTactics);
 
                     int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
