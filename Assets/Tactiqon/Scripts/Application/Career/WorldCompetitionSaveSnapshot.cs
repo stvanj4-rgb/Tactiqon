@@ -133,6 +133,7 @@ namespace Tactiqon.Application.Career
             if (PlayedDomesticCupRounds != null)
                 manager.RestorePlayedDomesticCupRounds(PlayedDomesticCupRounds);
             if (ChampionsLeague != null)
+            {
                 int deferredChampionsMatchKind = HasDeferredRound ||
                     (DeferredRound != null && DeferredRound.Round > 0)
                     ? (DeferredRound == null ? 0 : DeferredRound.MatchKind) : 0;
@@ -140,6 +141,7 @@ namespace Tactiqon.Application.Career
                     DeferredRound != null ? DeferredRound.FixtureIndex : -1;
                 manager.RestoreChampionsLeague(ChampionsLeague.Restore(world,
                     deferredChampionsMatchKind, deferredChampionsFixtureIndex));
+            }
             manager.RestorePlayedWorldRounds(PlayedWorldRounds);
             if (HasDeferredRound || (DeferredRound != null && DeferredRound.Round > 0))
             {
