@@ -346,12 +346,8 @@ namespace Tactiqon.Application.Career
                 TacticalWidth = club.Dynamics.TacticalWidth,
                 TacticalDefensiveLine = club.Dynamics.TacticalDefensiveLine,
                 TacticalMentality = club.Dynamics.TacticalMentality,
-                StartingElevenPlayerIds = club.Dynamics.StartingElevenPlayerIds.ToArray(),
-                PlayerTacticalInstructions = club.Dynamics.PlayerTacticalInstructions
-                    .Select(item => new PlayerTacticalInstructionData
-                    {
-                        PlayerId = item.PlayerId, Role = item.Role, Focus = item.Focus
-                    }).ToArray(),
+                StartingElevenPlayerIds = CaptureStartingEleven(club),
+                PlayerTacticalInstructions = CapturePlayerTacticalInstructions(club),
                 TeamMorale = club.Dynamics.TeamMorale,
                 Chemistry = club.Dynamics.Chemistry,
                 ManagementTrust = club.Dynamics.ManagementTrust,
@@ -373,6 +369,27 @@ namespace Tactiqon.Application.Career
                 RecordedMatchIds = club.CompetitionHistory.RecordedMatchIds
                     .OrderBy(id => id, StringComparer.Ordinal).ToArray()
             };
+
+            private static string[] CaptureStartingEleven(Club club)
+            {
+                var firstTeamIds = new HashSet<string>(club.Squad.Select(player => player.Id),
+                    StringComparer.Ordinal);
+                string[] selected = club.Dynamics.StartingElevenPlayerIds.ToArray();
+                return selected.Length == 11 && selected.All(firstTeamIds.Contains)
+                    ? selected : Array.Empty<string>();
+            }
+
+            private static PlayerTacticalInstructionData[] CapturePlayerTacticalInstructions(Club club)
+            {
+                var firstTeamIds = new HashSet<string>(club.Squad.Select(player => player.Id),
+                    StringComparer.Ordinal);
+                return club.Dynamics.PlayerTacticalInstructions
+                    .Where(item => firstTeamIds.Contains(item.PlayerId))
+                    .Select(item => new PlayerTacticalInstructionData
+                    {
+                        PlayerId = item.PlayerId, Role = item.Role, Focus = item.Focus
+                    }).ToArray();
+            }
 
             private static PlayerRelationshipData[] CaptureCurrentPlayerRelationships(Club club)
             {
