@@ -425,6 +425,41 @@ namespace Tactiqon.Presentation.UI
             profileTabHost.Add(attributesTab);
             profileTabHost.Add(developmentTab);
             profileTabHost.Add(careerTab);
+
+            // Recent form is based only on recorded competitive appearances.
+            // Keep the five latest ratings visible regardless of the selected tab.
+            var recentForm = Card(true);
+            recentForm.Add(TactiqonUiTheme.Heading("Aktuální forma", 16));
+            var recentRecords = player.CareerHistory.MatchRecords
+                .Skip(Math.Max(0, player.CareerHistory.MatchRecords.Count - 5)).ToList();
+            if (recentRecords.Count == 0)
+            {
+                recentForm.Add(TactiqonUiTheme.MutedLabel(
+                    "Forma se zobrazí po prvních soutěžních minutách hráče."));
+            }
+            else
+            {
+                var formSummary = TactiqonUiTheme.Row();
+                formSummary.style.alignItems = Align.Center;
+                formSummary.style.flexWrap = Wrap.Wrap;
+                formSummary.Add(Metric(player.RecentFormRating.ToString("0.00"),
+                    "Průměrná forma", TactiqonUiTheme.RatingColor(
+                        (int)Math.Round(player.RecentFormRating))));
+                formSummary.Add(TactiqonUiTheme.MutedLabel(
+                    "Posledních " + recentRecords.Count + " odehraných utkání"));
+                recentForm.Add(formSummary);
+                var ratingRow = TactiqonUiTheme.Row();
+                ratingRow.style.flexWrap = Wrap.Wrap;
+                foreach (PlayerCareerMatchRecord record in recentRecords)
+                {
+                    decimal rating = record.Contribution.Rating;
+                    ratingRow.Add(TactiqonUiTheme.StatusChip(rating.ToString("0.0"),
+                        TactiqonUiTheme.RatingColor((int)Math.Round(rating))));
+                }
+                recentForm.Add(ratingRow);
+            }
+            page.Add(recentForm);
+
             var profileTabButtons = new List<Button>();
             string[] profileTabNames = { "PŘEHLED", "ATRIBUTY", "ROZVOJ", "KARIÉRA" };
             VisualElement[] profileSections = { overviewTab, attributesTab, developmentTab, careerTab };
@@ -590,6 +625,34 @@ namespace Tactiqon.Presentation.UI
                 }
             }
             developmentTab.Add(developmentHistory);
+
+            PlayerSeasonStatistics latestSeason = player.CareerHistory.Seasons
+                .OrderByDescending(item => item.SeasonNumber).FirstOrDefault();
+            var currentSeason = Card();
+            currentSeason.Add(TactiqonUiTheme.Heading("Výkony v poslední evidované sezoně", 17));
+            if (latestSeason == null || latestSeason.MatchesPlayed == 0)
+            {
+                currentSeason.Add(TactiqonUiTheme.MutedLabel(
+                    "Statistiky sezony se zobrazí po prvním soutěžním startu."));
+            }
+            else
+            {
+                currentSeason.Add(TactiqonUiTheme.MutedLabel("Sezona " + latestSeason.SeasonNumber));
+                var seasonMetrics = TactiqonUiTheme.Row();
+                seasonMetrics.style.flexWrap = Wrap.Wrap;
+                seasonMetrics.Add(Metric(latestSeason.MatchesPlayed.ToString(), "Zápasy"));
+                seasonMetrics.Add(Metric(latestSeason.Goals.ToString(), "Góly"));
+                seasonMetrics.Add(Metric(latestSeason.Assists.ToString(), "Asistence"));
+                seasonMetrics.Add(Metric(latestSeason.AverageRating.ToString("0.00"),
+                    "Průměrná známka", TactiqonUiTheme.RatingColor(
+                        (int)Math.Round(latestSeason.AverageRating))));
+                currentSeason.Add(seasonMetrics);
+                currentSeason.Add(TactiqonUiTheme.MutedLabel(
+                    latestSeason.MinutesPlayed + " minut • " + latestSeason.Shots +
+                    " střel • " + latestSeason.KeyPasses + " klíčových přihrávek • " +
+                    latestSeason.Tackles + " obranných zákroků"));
+            }
+            overviewTab.Add(currentSeason);
 
             var contract = Card();
             contract.Add(TactiqonUiTheme.Heading("Smlouva", 17));
