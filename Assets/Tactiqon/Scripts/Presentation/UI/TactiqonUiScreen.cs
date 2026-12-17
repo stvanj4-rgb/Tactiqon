@@ -64,7 +64,47 @@ namespace Tactiqon.Presentation.UI
             hero.style.flexShrink = 0;
             hero.style.marginRight = 12;
             hero.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
-            hero.Add(TactiqonUiTheme.Heading(data.ClubName, 23));
+
+            // Compact club identity block: a restrained monogram crest keeps
+            // the approved home layout recognizable before custom club crests exist.
+            var clubIdentity = TactiqonUiTheme.Row();
+            clubIdentity.style.alignItems = Align.Center;
+            clubIdentity.style.marginBottom = 8;
+            var crest = new VisualElement();
+            crest.style.width = 58;
+            crest.style.height = 58;
+            crest.style.flexShrink = 0;
+            crest.style.alignItems = Align.Center;
+            crest.style.justifyContent = Justify.Center;
+            crest.style.backgroundColor = TactiqonUiTheme.Surface;
+            crest.style.borderTopWidth = 2;
+            crest.style.borderBottomWidth = 2;
+            crest.style.borderLeftWidth = 2;
+            crest.style.borderRightWidth = 2;
+            crest.style.borderTopColor = TactiqonUiTheme.Orange;
+            crest.style.borderBottomColor = TactiqonUiTheme.Orange;
+            crest.style.borderLeftColor = TactiqonUiTheme.Orange;
+            crest.style.borderRightColor = TactiqonUiTheme.Orange;
+            crest.style.borderTopLeftRadius = 14;
+            crest.style.borderTopRightRadius = 14;
+            crest.style.borderBottomLeftRadius = 14;
+            crest.style.borderBottomRightRadius = 14;
+            var monogram = new Label(ClubMonogram(data.ClubName));
+            monogram.style.color = TactiqonUiTheme.Orange;
+            monogram.style.fontSize = 21;
+            monogram.style.unityFontStyleAndWeight = FontStyle.Bold;
+            monogram.style.unityTextAlign = TextAnchor.MiddleCenter;
+            crest.Add(monogram);
+            clubIdentity.Add(crest);
+
+            var clubDetails = new VisualElement();
+            clubDetails.style.flexGrow = 1;
+            clubDetails.style.minWidth = 0;
+            clubDetails.style.marginLeft = 12;
+            clubDetails.Add(TactiqonUiTheme.Heading(data.ClubName, 23));
+            clubDetails.Add(TactiqonUiTheme.MutedLabel(data.SeasonLabel + " • " + data.CompetitionName));
+            clubIdentity.Add(clubDetails);
+            hero.Add(clubIdentity);
             hero.Add(TactiqonUiTheme.MutedLabel("SEZÓNNÍ CÍL  •  Umístit se mezi nejlepšími"));
             var stats = TactiqonUiTheme.Row();
             stats.Add(Metric(data.LeaguePosition > 0 ? data.LeaguePosition.ToString() + "." : "—", "Pozice v lize"));
@@ -120,6 +160,22 @@ namespace Tactiqon.Presentation.UI
             notice.Add(TactiqonUiTheme.Heading("Manažerská schránka", 16));
             notice.Add(TactiqonUiTheme.MutedLabel("Novinky, úkoly vedení a důležitá upozornění se zobrazí zde."));
             page.Add(notice);
+        }
+
+        private static string ClubMonogram(string clubName)
+        {
+            if (string.IsNullOrWhiteSpace(clubName)) return "FC";
+            string[] words = clubName.Split(' ', '-', '.');
+            if (words.Length >= 2)
+            {
+                string first = words[words.Length - 2];
+                string last = words[words.Length - 1];
+                return char.ToUpperInvariant(first[0]).ToString() +
+                    char.ToUpperInvariant(last[0]).ToString();
+            }
+
+            string compact = new string(clubName.Where(char.IsLetterOrDigit).Take(2).ToArray());
+            return compact.Length == 0 ? "FC" : compact.ToUpperInvariant();
         }
 
         private static void BuildSquad(VisualElement page, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate)
