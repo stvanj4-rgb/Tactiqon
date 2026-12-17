@@ -62,6 +62,7 @@ namespace Tactiqon.Application.Competitions
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
             int played = 0;
+            bool foundScheduledFixture = false;
             foreach (KeyValuePair<string, LeagueSeason> pair in _leagues.OrderBy(item => item.Key, StringComparer.Ordinal))
             {
                 LeagueSeason league = pair.Value;
@@ -69,8 +70,8 @@ namespace Tactiqon.Application.Competitions
                 {
                     LeagueFixture fixture = league.Fixtures[index];
                     if (fixture.Round != round) continue;
-                    if (league.IsFixturePlayed(index))
-                        throw new InvalidOperationException("An academy fixture in this round has already been played.");
+                    foundScheduledFixture = true;
+                    if (league.IsFixturePlayed(index)) continue;
 
                     int matchSeed = seed ^ StableHash(pair.Key) ^ (index * 7919);
                     ClubTeamType ageGroup = pair.Key.IndexOf("_u15_", StringComparison.Ordinal) >= 0
@@ -92,7 +93,7 @@ namespace Tactiqon.Application.Competitions
                 }
             }
 
-            if (played == 0)
+            if (!foundScheduledFixture)
                 throw new ArgumentException("No academy fixture exists for the requested round.", nameof(round));
             return played;
         }
