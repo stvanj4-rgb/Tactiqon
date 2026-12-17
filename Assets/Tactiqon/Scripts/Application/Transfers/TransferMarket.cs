@@ -635,7 +635,16 @@ namespace Tactiqon.Application.Transfers
             // should represent a much larger transfer-fee difference.
             double abilityRatio = Math.Max(0.05, Math.Min(1.25, ability / 80.0));
             double abilityValue = 15000000.0 * Math.Pow(abilityRatio, 6.0);
-            return Math.Max(1000, (long)(abilityValue * ageFactor *
+
+            // Generated wages also encode the financial level of the player's current
+            // competition. Use a bounded wage-to-ability ratio so lower-division players
+            // do not inherit top-flight transfer prices solely from their attributes.
+            double referenceWeeklyWage = 200.0 + ability * 30.0;
+            double wageLevelRatio = Math.Max(0.05,
+                player.Contract.WeeklyWage / referenceWeeklyWage);
+            double wageLevelFactor = Math.Max(0.25, Math.Min(1.5, Math.Sqrt(wageLevelRatio)));
+
+            return Math.Max(1000, (long)(abilityValue * wageLevelFactor * ageFactor *
                 contractFactor * potentialFactor * performanceFactor));
         }
 
