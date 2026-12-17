@@ -155,8 +155,8 @@ namespace Tactiqon.Application.Transfers
             if (seller.Id == buyer.Id) throw new InvalidOperationException("A club cannot buy its own player.");
             Player player = GetPlayer(playerId);
             if (player.Contract.IsExpired(date)) throw new InvalidOperationException("The player's contract has expired; negotiate a free transfer instead.");
-            if (!buyer.Finances.CanAffordTransfer(fee)) throw new InvalidOperationException("Transfer budget or club balance is insufficient.");
-            if (!buyer.Finances.CanAffordWeeklyWage(player.Contract.WeeklyWage)) throw new InvalidOperationException("Weekly wage budget is insufficient.");
+            if (!CanAffordTransferCommitment(buyer, fee, player.Contract.WeeklyWage, date))
+                throw new InvalidOperationException("Transfer fee or weekly wage budget is already committed to another active offer.");
             var offer = new TransferOffer(offerId, playerId, seller.Id, buyer.Id, fee, date, sellOnPercentage, addOnBonus);
             if (_offers.ContainsKey(offerId)) throw new InvalidOperationException("Offer id already exists.");
             GetClubRelationship(seller.Id, buyer.Id);
@@ -702,6 +702,41 @@ namespace Tactiqon.Application.Transfers
         private Player GetPlayer(string id) => _world.Players.TryGetValue(id, out Player player) ? player : throw new KeyNotFoundException("Player not found: " + id);
         private TransferOffer GetOffer(string id) => _offers.TryGetValue(id, out TransferOffer offer) ? offer : throw new KeyNotFoundException("Offer not found.");
         private Club FindOwner(string playerId) => _world.Clubs.Values.FirstOrDefault(club => club.Squads.GetAllPlayers().Any(player => player.Id == playerId));
+
+        /// <summary>
+        /// Reserves cash, transfer budget and weekly wage capacity for every live incoming
+        /// offer. Pending negotiations are commitments even before a fee reaches the ledger.
+        /// </summary>
+        private bool CanAffordTransferCommitment(Club buyer, long fee, long weeklyWage,
+            DateTime date, string excludedOfferId = null)
+        {
+            if (buyer == null || fee < 0 || weeklyWage < 0) return false;
+            long reservedFees = 0;
+            long reservedWeeklyWages = 0;
+            foreach (TransferOffer offer in _offers.Values)
+            {
+                if (offer.BuyingClubId != buyer.Id ||
+                    (offer.Status != TransferOfferStatus.Pending &&
+                     offer.Status != TransferOfferStatus.Accepted) ||
+                    offer.Id == excludedOfferId ||
+                    date.Date > offer.OfferDate.Date.AddDays(7))
+                    continue;
+
+                reservedFees = checked(reservedFees + offer.Fee);
+                if (_world.Players.TryGetValue(offer.PlayerId, out Player committedPlayer))
+                    reservedWeeklyWages = checked(reservedWeeklyWages +
+                        committedPlayer.Contract.WeeklyWage);
+            }
+
+            long availableBalance = buyer.Finances.Balance - reservedFees;
+            long availableTransferBudget = buyer.Finances.TransferBudget - reservedFees;
+            long availableWeeklyWageBudget = buyer.Finances.WeeklyWageBudget -
+                buyer.Finances.WeeklyWageTotal - reservedWeeklyWages;
+            return availableBalance >= 0 && availableTransferBudget >= 0 &&
+                availableWeeklyWageBudget >= 0 && fee <= availableBalance &&
+                fee <= availableTransferBudget && weeklyWage <= availableWeeklyWageBudget;
+        }
+
         private void RecalculateWages(Club club) => club.Finances.SetPlayerWages(club.Squads.GetAllPlayers().Sum(player => player.Contract.WeeklyWage));
     }
 
