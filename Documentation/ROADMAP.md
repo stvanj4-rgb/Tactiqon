@@ -278,3 +278,6 @@ Implementation note (2026-12-17): the home dashboard now includes a compact mono
 
 
 Implementation note (2026-12-17): a second mobile readability pass gives finance transactions clearer two-line descriptions and right-aligned amounts, makes ticket-price and loan form fields full-width, gives academy prospects separated touch-friendly cards and wider action buttons, and improves spacing/wrapping for transfer offers, loans, staff and press-conference actions. League rows also receive larger vertical touch areas. These are presentation-only changes; financial, transfer and player progression rules are unchanged. Pending Unity/device validation.
+
+
+Implementation note (2026-12-17): the live match hub now presents a dedicated compact scoreboard with home/away names and a centered score, a highlighted minute/phase indicator and a framed commentary panel. Substitution and individual-instruction dropdowns use full-width mobile touch targets, while match timeline and live squad rows have clearer spacing and separators. Match simulation, events, tactical actions and substitution rules are unchanged. Pending Unity/device validation.
