@@ -2762,7 +2762,25 @@ namespace Tactiqon.Presentation.UI
                         row.style.flexWrap = Wrap.NoWrap;
                         foreach (MatchPlayerPerformance performance in linePlayers)
                         {
-                            var card = CreateLiveMatchPlayerCard(performance, true, null);
+                            var card = CreateLiveMatchPlayerCard(performance, true, null,
+                                playerId =>
+                                {
+                                    data.SelectMatchInstructionPlayer(playerId);
+                                    navigate(TactiqonScreen.Matches);
+                                });
+                            string selectedInstructionId = data.SelectedMatchInstructionPlayerId ??
+                                data.MatchInstructionPlayers.FirstOrDefault()?.Id;
+                            if (selectedInstructionId == performance.Player.Id)
+                            {
+                                card.style.borderTopWidth = 2;
+                                card.style.borderBottomWidth = 2;
+                                card.style.borderLeftWidth = 2;
+                                card.style.borderRightWidth = 2;
+                                card.style.borderTopColor = TactiqonUiTheme.Orange;
+                                card.style.borderBottomColor = TactiqonUiTheme.Orange;
+                                card.style.borderLeftColor = TactiqonUiTheme.Orange;
+                                card.style.borderRightColor = TactiqonUiTheme.Orange;
+                            }
                             card.style.flexGrow = 1;
                             card.style.flexShrink = 1;
                             card.style.minWidth = 0;
@@ -2852,6 +2870,88 @@ namespace Tactiqon.Presentation.UI
                     }));
                     squadCard.Add(liveTactics);
 
+                    var individualInstructions = Card();
+                    individualInstructions.Add(TactiqonUiTheme.Heading("INDIVIDUÁLNÍ POKYNY", 15));
+                    individualInstructions.Add(TactiqonUiTheme.MutedLabel(
+                        "Vyber kartu hráče na hřišti a uprav jeho roli i chování bez opuštění taktického hřiště."));
+                    List<Player> instructionPlayers = data.MatchInstructionPlayers.ToList();
+                    Player selectedInstructionPlayer = instructionPlayers.FirstOrDefault(player =>
+                        player.Id == data.SelectedMatchInstructionPlayerId) ??
+                        instructionPlayers.FirstOrDefault();
+                    if (selectedInstructionPlayer == null)
+                    {
+                        individualInstructions.Add(TactiqonUiTheme.MutedLabel(
+                            "Momentálně není dostupný žádný hráč na hřišti."));
+                    }
+                    else
+                    {
+                        individualInstructions.Add(TactiqonUiTheme.Heading(
+                            selectedInstructionPlayer.FullName + " • OVR " +
+                            selectedInstructionPlayer.OverallRating, 14));
+                        MatchPlayerInstruction liveInstruction =
+                            data.GetMatchPlayerInstruction(selectedInstructionPlayer.Id);
+                        ClubPlayerTacticalInstruction savedInstruction =
+                            data.GetPlayerTacticalInstruction(selectedInstructionPlayer.Id);
+                        MatchPlayerRole selectedRole = liveInstruction?.Role ??
+                            DefaultTacticalRole(selectedInstructionPlayer.PrimaryPosition);
+                        MatchPlayerFocus selectedFocus = liveInstruction?.Focus ??
+                            MatchPlayerFocus.Balanced;
+                        if (liveInstruction == null && savedInstruction != null)
+                        {
+                            if (Enum.TryParse(savedInstruction.Role, out MatchPlayerRole savedRole))
+                                selectedRole = savedRole;
+                            if (Enum.TryParse(savedInstruction.Focus, out MatchPlayerFocus savedFocus))
+                                selectedFocus = savedFocus;
+                        }
+
+                        individualInstructions.Add(TactiqonUiTheme.MutedLabel("ROLE HRÁČE"));
+                        MatchPlayerRole[] roleOptions = Enum.GetValues(typeof(MatchPlayerRole))
+                            .Cast<MatchPlayerRole>().ToArray();
+                        var roleButtons = new List<Button>();
+                        var roleRow = TactiqonUiTheme.Row();
+                        roleRow.style.flexWrap = Wrap.Wrap;
+                        for (int roleIndex = 0; roleIndex < roleOptions.Length; roleIndex++)
+                        {
+                            MatchPlayerRole role = roleOptions[roleIndex];
+                            Button roleButton = CreateTacticalChoiceButton(
+                                TacticalRoleName(role.ToString()), () =>
+                                {
+                                    data.ApplyMatchPlayerInstruction(selectedInstructionPlayer.Id,
+                                        role, selectedFocus);
+                                    navigate(TactiqonScreen.Matches);
+                                });
+                            roleButtons.Add(roleButton);
+                            roleRow.Add(roleButton);
+                        }
+                        StyleTacticalChoiceButtons(roleButtons,
+                            Array.IndexOf(roleOptions, selectedRole));
+                        individualInstructions.Add(roleRow);
+
+                        individualInstructions.Add(TactiqonUiTheme.MutedLabel("ZAMĚŘENÍ"));
+                        MatchPlayerFocus[] focusOptions = Enum.GetValues(typeof(MatchPlayerFocus))
+                            .Cast<MatchPlayerFocus>().ToArray();
+                        var focusButtons = new List<Button>();
+                        var focusRow = TactiqonUiTheme.Row();
+                        focusRow.style.flexWrap = Wrap.Wrap;
+                        for (int focusIndex = 0; focusIndex < focusOptions.Length; focusIndex++)
+                        {
+                            MatchPlayerFocus focus = focusOptions[focusIndex];
+                            Button focusButton = CreateTacticalChoiceButton(
+                                TacticalFocusName(focus.ToString()), () =>
+                                {
+                                    data.ApplyMatchPlayerInstruction(selectedInstructionPlayer.Id,
+                                        selectedRole, focus);
+                                    navigate(TactiqonScreen.Matches);
+                                });
+                            focusButtons.Add(focusButton);
+                            focusRow.Add(focusButton);
+                        }
+                        StyleTacticalChoiceButtons(focusButtons,
+                            Array.IndexOf(focusOptions, selectedFocus));
+                        individualInstructions.Add(focusRow);
+                    }
+                    squadCard.Add(individualInstructions);
+
                     int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
                     int substitutionsRemaining = Math.Max(0, 5 - substitutionsUsed);
                     squadCard.Add(TactiqonUiTheme.MutedLabel(
@@ -2872,6 +2972,8 @@ namespace Tactiqon.Presentation.UI
 
                     var benchCard = Card();
                     benchCard.Add(TactiqonUiTheme.Heading("NÁHRADNÍCI", 15));
+                    benchCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Střídání proveď přetažením karty náhradníka na hráče, který opouští hřiště."));
                     benchCard.Add(TactiqonUiTheme.MutedLabel(data.MatchCanScheduleSubstitution
                         ? "Přetáhni kartu náhradníka na hráče na hřišti."
                         : "V tuto chvíli už nelze naplánovat další střídání."));
@@ -3117,7 +3219,7 @@ namespace Tactiqon.Presentation.UI
 
         private static VisualElement CreateLiveMatchPlayerCard(
             MatchPlayerPerformance performance, bool onPitch,
-            Action<string, string> onDrop)
+            Action<string, string> onDrop, Action<string> onSelect = null)
         {
             Player player = performance.Player;
             Color tierColor = PlayerCardTierColor(player.OverallRating);
@@ -3128,6 +3230,8 @@ namespace Tactiqon.Presentation.UI
             card.AddToClassList(onPitch
                 ? "tactiqon-live-pitch-player" : "tactiqon-live-bench-player");
             card.userData = player.Id;
+            if (onSelect != null)
+                card.RegisterCallback<ClickEvent>(_ => onSelect(player.Id));
             card.style.flexDirection = FlexDirection.Column;
             card.style.alignItems = Align.Stretch;
             card.style.justifyContent = Justify.FlexStart;
