@@ -258,8 +258,8 @@ namespace Tactiqon.Simulation.Matches
                 {
                     booked.Red++;
                     booked.RedMinute = minute;
-                    booked.EndMinute = minute;
-                    booked.Minutes = Math.Max(0, booked.EndMinute - booked.StartMinute);
+                    booked.EndMinute = Math.Max(booked.StartMinute + 1, minute);
+                    booked.Minutes = Math.Max(1, booked.EndMinute - booked.StartMinute);
                 }
             }
 
@@ -411,7 +411,10 @@ namespace Tactiqon.Simulation.Matches
                         new PlayerMatchContribution(line.Minutes, line.Goals, line.Assists,
                             line.Yellow, line.Red, cleanSheet, rating, line.Saves,
                             line.Shots, line.KeyPasses, line.Tackles));
-                    int intensity = Math.Max(1, Math.Min(100, settings.MatchIntensity));
+                    int tacticalLoad = (team.Tactics.Pressing + team.Tactics.Tempo +
+                        team.Tactics.Mentality) / 3;
+                    int intensity = Math.Max(1, Math.Min(100, settings.MatchIntensity +
+                        (int)Math.Round((tacticalLoad - 50) * 0.35)));
                     PlayerConditionEngine.ApplyMatch(player, settings.MatchDate,
                         line.Minutes, intensity, settings.Seed ^ StableHash(player.Id));
                 }
