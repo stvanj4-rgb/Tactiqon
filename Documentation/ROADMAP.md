@@ -221,3 +221,6 @@ The first Android APK installed and launched, but the user reported that the int
 - [ ] Rebuild and verify a fresh Android APK after the above work; user-device testing and Unity Core Validation remain explicit verification steps, not assumed successes.
 
 Implementation note (2026-12-17): live player performance ratings are now exposed from the authoritative in-progress match simulation without writing career history early. The match hub now has a squad panel for active players, bench players and players who have left the pitch. Core Validation coverage was added for live ratings and minutes. This code has not yet been compiled or run in Unity/Android, so the first backlog item remains open pending validation.
+
+
+Implementation note (2026-12-17): the match substitution workflow now exposes remaining substitution allowance, used stoppage windows, the next scheduled minute and the full substitution plan. The UI compares outgoing and incoming players by OVR, fitness and position, and labels each plan as pending or completed. The controller also exposes whether another substitution can legally be queued under the existing five-substitution/three-window rules. Core Validation now checks that multiple substitutions in one stoppage consume only one window. This remains pending Unity/Core Validation and Android verification.
