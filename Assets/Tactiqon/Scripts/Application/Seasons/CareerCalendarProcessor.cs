@@ -88,11 +88,21 @@ namespace Tactiqon.Application.Seasons
             for (int day = 0; day < daysToAdvance; day++)
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
-                var dailyTimer = Stopwatch.StartNew();
-                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality,
-                    career.ActiveClubId, recalculateChemistry: day == daysToAdvance - 1);
-                dailyTimer.Stop();
-                LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
+                WorldDailyReport report;
+                if (world.IsDayProcessed(nextDate))
+                {
+                    // A mid-week cup or European fixture may have already processed
+                    // this recovery day before the next world matchday was requested.
+                    report = new WorldDailyReport(nextDate, new List<ClubDailyReport>());
+                }
+                else
+                {
+                    var dailyTimer = Stopwatch.StartNew();
+                    report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality,
+                        career.ActiveClubId, recalculateChemistry: day == daysToAdvance - 1);
+                    dailyTimer.Stop();
+                    LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
+                }
                 // The full AI recruitment scan is intentionally weekly, not daily.
                 // Pending offers, contract expiry, loan returns and player recovery still
                 // run every day inside WorldDailyProcessor. This avoids repeating the
@@ -112,6 +122,35 @@ namespace Tactiqon.Application.Seasons
             LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
             weeklyPayrollTimer.Stop();
             LogPhase("Weekly payroll", weeklyPayrollTimer.ElapsedMilliseconds);
+            return reports.AsReadOnly();
+        }
+
+        /// <summary>
+        /// Processes the recovery and club-lifecycle days between sequential managed
+        /// fixtures without moving the career's weekly matchday anchor. The next normal
+        /// seven-day advance will skip these dates but still advance the career clock.
+        /// </summary>
+        public IReadOnlyList<WorldDailyReport> ProcessInterveningDays(
+            GeneratedFootballWorld world, CareerState career, DateTime nextMatchDate,
+            int trainingLoad, int medicalQuality)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (career == null) throw new ArgumentNullException(nameof(career));
+            if (nextMatchDate.Date <= career.CurrentDate.Date.AddDays(1))
+                return Array.Empty<WorldDailyReport>();
+
+            var reports = new List<WorldDailyReport>();
+            for (DateTime date = career.CurrentDate.Date.AddDays(1);
+                date < nextMatchDate.Date; date = date.AddDays(1))
+            {
+                if (world.IsDayProcessed(date)) continue;
+                var timer = Stopwatch.StartNew();
+                reports.Add(_dailyProcessor.ProcessDay(world, date,
+                    trainingLoad, medicalQuality, career.ActiveClubId,
+                    recalculateChemistry: false));
+                timer.Stop();
+                LogPhase("Intervening fixture recovery", timer.ElapsedMilliseconds);
+            }
             return reports.AsReadOnly();
         }
 
