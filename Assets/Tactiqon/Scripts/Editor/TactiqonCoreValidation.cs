@@ -495,7 +495,7 @@ namespace Tactiqon.Editor
                 "Career UI adapter must expose the club's actual financial state.");
 
             Require(uiData.FinancialForecast != null &&
-                    uiData.FinancialForecast.ForecastDate == uiCareer.CurrentDate.Date &&
+                    uiData.FinancialForecast.ForecastDate == career.CurrentDate.Date &&
                     uiData.FinancialForecast.MonthlyPayroll > 0 &&
                     uiData.OutstandingPayrollObligations != null,
                 "Career UI adapter must expose a current financial forecast and any outstanding payroll obligations.");
