@@ -23,9 +23,10 @@ namespace Tactiqon.Editor
     /// <summary>Lightweight in-editor checks for the core football domain and season simulation.</summary>
     internal static class TactiqonCoreValidation
     {
-        [MenuItem("Tactiqon/Run Core Validation")]
-        private static void Run()
+        [MenuItem("Tactiqon/Run Extended Validation")]
+        private static void RunExtended()
         {
+            var validationTimer = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 ValidateBootSceneConfiguration();
@@ -82,11 +83,52 @@ namespace Tactiqon.Editor
                 ValidateWorldCompetitionRound();
                 ValidateDeferredLiveWorldRound();
                 ValidateOptionalLiveYouthMatches();
-                Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, optional live B-team and academy matches, in-match tactics, substitutions and individual instructions, multi-seed match balance analysis, 2D pitch presentation, event-focused match camera cues, live HUD commentary and timeline, momentum, post-match debrief, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
+                validationTimer.Stop();
+                Debug.Log("[Tactiqon] Extended validation passed in " +
+                    validationTimer.Elapsed.TotalMinutes.ToString("F1") +
+                    " minutes. Full world, season, match-balance and competition checks passed.");
             }
             catch (Exception exception)
             {
-                Debug.LogError("[Tactiqon] Core validation failed: " + exception.Message);
+                validationTimer.Stop();
+                Debug.LogError("[Tactiqon] Extended validation failed after " +
+                    validationTimer.Elapsed.TotalMinutes.ToString("F1") +
+                    " minutes: " + exception.Message);
+                Debug.LogException(exception);
+            }
+        }
+
+        [MenuItem("Tactiqon/Run Core Validation")]
+        private static void Run()
+        {
+            var validationTimer = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                // Fast everyday gate: representative smoke checks only. The extended
+                // menu retains the exhaustive world-scale and multi-seed stress suite.
+                ValidateBootSceneConfiguration();
+                ValidateCareerSaveMetadata();
+                ValidateCareerSaveStore();
+                ValidatePlayerCareerStatistics();
+                ValidateRecentPlayerForm();
+                ValidatePositionAwareMatchRatings();
+                ValidateAcademyAndSquadRules();
+                ValidatePlayerDevelopment();
+                ValidateDailyPlayerAndClubSystems();
+                ValidateDetailedMatchdaySimulation();
+                ValidateLineupAvailabilityAtKickoff();
+                ValidateMatchManagementSystems();
+                validationTimer.Stop();
+                Debug.Log("[Tactiqon] Core validation passed in " +
+                    validationTimer.Elapsed.TotalSeconds.ToString("F1") +
+                    " seconds. Fast smoke checks passed; use Run Extended Validation for the complete world-scale suite.");
+            }
+            catch (Exception exception)
+            {
+                validationTimer.Stop();
+                Debug.LogError("[Tactiqon] Core validation failed after " +
+                    validationTimer.Elapsed.TotalSeconds.ToString("F1") +
+                    " seconds: " + exception.Message);
                 Debug.LogException(exception);
             }
         }
