@@ -880,10 +880,11 @@ namespace Tactiqon.Presentation.UI
             pitch.style.borderBottomWidth = 2;
             pitch.style.borderLeftWidth = 2;
             pitch.style.borderRightWidth = 2;
-            pitch.style.borderTopColor = new Color(0.36f, 0.59f, 0.45f, 1f);
-            pitch.style.borderBottomColor = pitch.style.borderTopColor.value;
-            pitch.style.borderLeftColor = pitch.style.borderTopColor.value;
-            pitch.style.borderRightColor = pitch.style.borderTopColor.value;
+            Color pitchBorder = new Color(0.36f, 0.59f, 0.45f, 1f);
+            pitch.style.borderTopColor = pitchBorder;
+            pitch.style.borderBottomColor = pitchBorder;
+            pitch.style.borderLeftColor = pitchBorder;
+            pitch.style.borderRightColor = pitchBorder;
             pitch.style.borderTopLeftRadius = 12;
             pitch.style.borderTopRightRadius = 12;
             pitch.style.borderBottomLeftRadius = 12;
@@ -1022,7 +1023,6 @@ namespace Tactiqon.Presentation.UI
             label.style.fontSize = 9;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            label.style.letterSpacing = 1;
             label.style.marginTop = 4;
             pitch.Add(label);
             var line = new VisualElement();
