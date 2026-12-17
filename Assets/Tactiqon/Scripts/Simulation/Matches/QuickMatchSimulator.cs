@@ -18,11 +18,21 @@ namespace Tactiqon.Simulation.Matches
         {
             public Player Player;
             public int Minutes;
+            public int StartMinute;
+            public int EndMinute;
             public int Goals;
             public int Assists;
             public int Yellow;
             public int Red;
             public int RedMinute;
+            public readonly List<int> YellowMinutes = new List<int>();
+        }
+
+        private sealed class GoalFact
+        {
+            public int Minute;
+            public PlayerLine Scorer;
+            public PlayerLine Assister;
             public int Shots;
             public int KeyPasses;
             public int Tackles;
@@ -35,6 +45,7 @@ namespace Tactiqon.Simulation.Matches
             public MatchLineup Lineup;
             public MatchTactics Tactics;
             public List<PlayerLine> Players;
+            public readonly List<GoalFact> GoalFacts = new List<GoalFact>();
             public int Goals;
             public int Shots;
             public int OnTarget;
@@ -123,8 +134,13 @@ namespace Tactiqon.Simulation.Matches
         private static TeamLine BuildTeam(Club club, MatchLineup lineup, MatchTactics tactics)
         {
             var players = lineup.StartingEleven.Concat(lineup.Bench)
-                .Select(player => new PlayerLine { Player = player,
-                    Minutes = lineup.StartingEleven.Contains(player) ? 90 : 0 })
+                .Select(player => new PlayerLine
+                {
+                    Player = player,
+                    Minutes = lineup.StartingEleven.Contains(player) ? 90 : 0,
+                    StartMinute = lineup.StartingEleven.Contains(player) ? 0 : 91,
+                    EndMinute = lineup.StartingEleven.Contains(player) ? 90 : 90
+                })
                 .ToList();
             var team = new TeamLine
             {
@@ -204,8 +220,11 @@ namespace Tactiqon.Simulation.Matches
                 if (outgoing == null || incoming == null || outgoing.Minutes <= 0 ||
                     incoming.Minutes > 0 || !usedOff.Add(plan.PlayerOffId) ||
                     !usedOn.Add(plan.PlayerOnId)) continue;
-                outgoing.Minutes = plan.Minute;
-                incoming.Minutes = 90 - plan.Minute;
+                outgoing.EndMinute = plan.Minute;
+                outgoing.Minutes = Math.Max(0, outgoing.EndMinute - outgoing.StartMinute);
+                incoming.StartMinute = plan.Minute;
+                incoming.EndMinute = 90;
+                incoming.Minutes = Math.Max(0, incoming.EndMinute - incoming.StartMinute);
                 substitutions.Add(new MatchSubstitutionRecord(plan.Minute,
                     plan.PlayerOffId, plan.PlayerOnId));
             }
@@ -228,40 +247,44 @@ namespace Tactiqon.Simulation.Matches
             team.Fouls = 8 + random.Next(0, 9);
             team.Yellow = random.NextDouble() < 0.14 ? 0 : 1 + random.Next(0, 3);
 
+            for (int i = 0; i < team.Yellow; i++)
+            {
+                int minute = random.Next(1, 91);
+                PlayerLine booked = PickDefender(team, random, minute);
+                if (booked == null) continue;
+                booked.Yellow++;
+                booked.YellowMinutes.Add(minute);
+                if (booked.Yellow == 2 && random.NextDouble() < 0.055)
+                {
+                    booked.Red++;
+                    booked.RedMinute = minute;
+                    booked.EndMinute = minute;
+                    booked.Minutes = Math.Max(0, booked.EndMinute - booked.StartMinute);
+                }
+            }
+
             for (int i = 0; i < team.Goals; i++)
             {
-                PlayerLine scorer = PickPlayer(team, random, true, null);
-                if (scorer != null)
+                int minute = random.Next(1, 91);
+                PlayerLine scorer = PickPlayer(team, random, true, null, minute);
+                if (scorer == null) continue;
+                scorer.Goals++;
+                scorer.Shots++;
+                PlayerLine assister = random.NextDouble() < 0.72
+                    ? PickPlayer(team, random, false, scorer, minute) : null;
+                if (assister != null) assister.Assists++;
+                team.GoalFacts.Add(new GoalFact
                 {
-                    scorer.Goals++;
-                    scorer.Shots++;
-                    if (random.NextDouble() < 0.72)
-                    {
-                        PlayerLine assister = PickPlayer(team, random, false, scorer);
-                        if (assister != null) assister.Assists++;
-                    }
-                }
+                    Minute = minute, Scorer = scorer, Assister = assister
+                });
             }
 
             int remainingShots = Math.Max(0, team.Shots - team.Goals);
             for (int i = 0; i < remainingShots; i++)
             {
-                PlayerLine shooter = PickPlayer(team, random, true, null);
+                int minute = random.Next(1, 91);
+                PlayerLine shooter = PickPlayer(team, random, true, null, minute);
                 if (shooter != null) shooter.Shots++;
-            }
-            for (int i = 0; i < team.Yellow; i++)
-            {
-                PlayerLine booked = PickDefender(team, random);
-                if (booked == null) continue;
-                if (booked.Yellow == 1 && random.NextDouble() < 0.055)
-                {
-                    booked.Yellow++;
-                    booked.Red++;
-                    booked.RedMinute = random.Next(1, 91);
-                    booked.Minutes = Math.Min(booked.Minutes, booked.RedMinute);
-                    team.Red = 1;
-                }
-                else booked.Yellow++;
             }
 
             PlayerLine goalkeeper = team.Players.FirstOrDefault(item =>
@@ -296,10 +319,12 @@ namespace Tactiqon.Simulation.Matches
                 Math.Max(0.62, Math.Min(0.91, 0.68 + away.Attack * 0.0017)));
         }
 
-        private static PlayerLine PickPlayer(TeamLine team, Random random, bool scorer, PlayerLine exclude)
+        private static PlayerLine PickPlayer(TeamLine team, Random random, bool scorer,
+            PlayerLine exclude, int minute)
         {
-            List<PlayerLine> eligible = team.Players.Where(item => item.Minutes > 0 &&
-                item != exclude).ToList();
+            List<PlayerLine> eligible = team.Players.Where(item =>
+                item != exclude && item.StartMinute <= minute && minute <= item.EndMinute &&
+                item.Minutes > 0).ToList();
             if (eligible.Count == 0) return null;
             double total = eligible.Sum(item => PlayerWeight(item.Player, scorer));
             double selection = random.NextDouble() * total;
@@ -323,29 +348,25 @@ namespace Tactiqon.Simulation.Matches
             return Math.Max(0.05, role * (0.65 + ability / 180.0));
         }
 
-        private static PlayerLine PickDefender(TeamLine team, Random random)
+        private static PlayerLine PickDefender(TeamLine team, Random random, int minute)
         {
-            List<PlayerLine> eligible = team.Players.Where(item => item.Minutes > 0 &&
+            List<PlayerLine> eligible = team.Players.Where(item =>
+                item.StartMinute <= minute && minute <= item.EndMinute && item.Minutes > 0 &&
                 item.Yellow < 2 && item.Red == 0 && !IsGoalkeeper(item.Player)).ToList();
             if (eligible.Count == 0) return null;
-            return eligible.OrderBy(item => random.Next()).First();
+            return eligible[random.Next(eligible.Count)];
         }
 
         private static void AddGoalEvents(TeamLine team, TeamLine opponent,
             List<MatchEvent> events, Random random)
         {
-            List<PlayerLine> scorers = team.Players.Where(item => item.Goals > 0).ToList();
-            foreach (PlayerLine scorer in scorers)
+            foreach (GoalFact goal in team.GoalFacts)
             {
-                for (int i = 0; i < scorer.Goals; i++)
-                {
-                    PlayerLine assister = team.Players.FirstOrDefault(item =>
-                        item.Assists > 0 && item != scorer);
-                    int minute = random.Next(1, 91);
-                    string description = scorer.Player.FullName + " scores";
-                    if (assister != null) description += " (assist: " + assister.Player.FullName + ")";
-                    events.Add(new MatchEvent(minute, MatchEventType.Goal, team.Club.Id, description));
-                }
+                string description = goal.Scorer.Player.FullName + " scores";
+                if (goal.Assister != null)
+                    description += " (assist: " + goal.Assister.Player.FullName + ")";
+                events.Add(new MatchEvent(goal.Minute, MatchEventType.Goal,
+                    team.Club.Id, description));
             }
         }
 
@@ -353,8 +374,8 @@ namespace Tactiqon.Simulation.Matches
         {
             foreach (PlayerLine player in team.Players)
             {
-                for (int i = 0; i < player.Yellow; i++)
-                    events.Add(new MatchEvent(random.Next(1, 91), MatchEventType.YellowCard,
+                foreach (int minute in player.YellowMinutes)
+                    events.Add(new MatchEvent(minute, MatchEventType.YellowCard,
                         team.Club.Id, player.Player.FullName + " is booked"));
                 if (player.Red > 0)
                     events.Add(new MatchEvent(player.RedMinute, MatchEventType.RedCard,
