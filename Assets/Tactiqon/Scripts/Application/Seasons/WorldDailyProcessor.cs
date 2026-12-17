@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Linq;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using Tactiqon.Domain;
@@ -31,43 +33,49 @@ namespace Tactiqon.Application.Seasons
             transferTimer.Stop();
             LogPhase("Transfer lifecycle", transferTimer.ElapsedMilliseconds);
 
-            var reports = new List<ClubDailyReport>();
+            // Club state is isolated: transfers are already committed before this
+            // phase, and each club owns its players, finances, dynamics and commercial
+            // ledgers. Process clubs in parallel while preserving deterministic report
+            // order. Cap worker concurrency to avoid saturating mobile devices.
+            Club[] clubs = world.Clubs.Values
+                .OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
+            var reports = new ClubDailyReport[clubs.Length];
             long commercialMilliseconds = 0;
             long payrollMilliseconds = 0;
             long recoveryMilliseconds = 0;
-            // A weekly calendar can advance across seven consecutive dates. The first
-            // processed date in any month is guaranteed to fall in days 1–7, so monthly
-            // sponsor and stadium checks only need to run in that window. This avoids
-            // repeatedly scanning every club's ever-growing financial ledger each day.
             bool processMonthlyCommercials = date.Day <= 7 ||
                 !world.IsDayProcessed(date.AddDays(-1));
-            foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
+            int workerCount = Math.Min(4, Math.Max(1, Environment.ProcessorCount));
+            Parallel.For(0, clubs.Length,
+                new ParallelOptions { MaxDegreeOfParallelism = workerCount }, index =>
             {
+                Club club = clubs[index];
                 if (processMonthlyCommercials)
                 {
                     var commercialTimer = Stopwatch.StartNew();
                     club.Commercial.ProcessMonthlySponsorPayments(date, club.Finances);
                     club.Commercial.ProcessMonthlyStadiumOperations(date, club.Finances);
                     commercialTimer.Stop();
-                    commercialMilliseconds += commercialTimer.ElapsedMilliseconds;
+                    Interlocked.Add(ref commercialMilliseconds, commercialTimer.ElapsedMilliseconds);
                 }
 
                 var payrollTimer = Stopwatch.StartNew();
                 club.Finances.SettleOutstandingPayrollObligations(date);
                 payrollTimer.Stop();
-                payrollMilliseconds += payrollTimer.ElapsedMilliseconds;
+                Interlocked.Add(ref payrollMilliseconds, payrollTimer.ElapsedMilliseconds);
 
                 var recoveryTimer = Stopwatch.StartNew();
-                reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality, recalculateChemistry));
+                reports[index] = ClubDailyProcessor.ProcessDay(club, date,
+                    trainingLoad, medicalQuality, recalculateChemistry);
                 recoveryTimer.Stop();
-                recoveryMilliseconds += recoveryTimer.ElapsedMilliseconds;
-            }
+                Interlocked.Add(ref recoveryMilliseconds, recoveryTimer.ElapsedMilliseconds);
+            });
             LogPhase("Monthly commercial ledgers", commercialMilliseconds);
             LogPhase("Payroll arrears", payrollMilliseconds);
             LogPhase("Player recovery and chemistry", recoveryMilliseconds);
 
             world.MarkDayProcessed(date);
-            return new WorldDailyReport(date.Date, reports);
+            return new WorldDailyReport(date.Date, new List<ClubDailyReport>(reports));
         }
 
         private static void LogPhase(string phase, long milliseconds)
