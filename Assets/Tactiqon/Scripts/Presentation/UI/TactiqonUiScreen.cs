@@ -2986,7 +2986,7 @@ namespace Tactiqon.Presentation.UI
                     var benchCard = Card();
                     benchCard.Add(TactiqonUiTheme.Heading("NÁHRADNÍCI", 15));
                     benchCard.Add(TactiqonUiTheme.MutedLabel(
-                        "Střídání proveď přetažením karty náhradníka na hráče, který opouští hřiště."));
+                        "Střídání proveď přetažením karty náhradníka na hráče, který opouští hřiště."));
                     benchCard.Add(TactiqonUiTheme.MutedLabel(data.MatchCanScheduleSubstitution
                         ? "Přetáhni kartu náhradníka na hráče na hřišti."
                         : "V tuto chvíli už nelze naplánovat další střídání."));
