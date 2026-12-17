@@ -11,8 +11,9 @@ using Tactiqon.Simulation.Matches;
 namespace Tactiqon.Application.Competitions
 {
     /// <summary>
-    /// Owns all 25 domestic league seasons for one generated world and advances
-    /// the same round across every competition using detailed player-based matches.
+    /// Owns all domestic and continental competitions for one generated world.
+    /// The managed club's fixture is deferred to the live controller; AI fixtures
+    /// use deterministic quick simulation while retaining full career consequences.
     /// </summary>
     public sealed class WorldCompetitionManager
     {
