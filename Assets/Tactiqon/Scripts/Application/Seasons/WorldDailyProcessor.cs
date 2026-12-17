@@ -68,5 +68,12 @@ namespace Tactiqon.Application.Seasons
             world.MarkDayProcessed(date);
             return new WorldDailyReport(date.Date, reports);
         }
+
+        private static void LogPhase(string phase, long milliseconds)
+        {
+            if (milliseconds >= 50)
+                UnityEngine.Debug.LogWarning("[Tactiqon][Performance] " + phase + ": " +
+                    milliseconds + " ms.");
+        }
     }
 }
