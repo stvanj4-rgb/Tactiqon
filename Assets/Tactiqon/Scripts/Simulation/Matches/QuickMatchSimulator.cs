@@ -296,10 +296,12 @@ namespace Tactiqon.Simulation.Matches
             team.Fouls = Math.Max(team.Fouls, team.Yellow * 2);
             foreach (PlayerLine player in team.Players.Where(item => item.Minutes > 0))
             {
-                if (IsDefender(player.Player)) player.Tackles = random.Next(1, 6);
-                else if (IsMidfielder(player.Player)) player.Tackles = random.Next(0, 4);
+                if (IsDefender(player.Player))
+                    player.Tackles = random.Next(1, 6) * player.Minutes / 90;
+                else if (IsMidfielder(player.Player))
+                    player.Tackles = random.Next(0, 4) * player.Minutes / 90;
                 if (IsMidfielder(player.Player) || IsAttacker(player.Player))
-                    player.KeyPasses = random.Next(0, 4);
+                    player.KeyPasses = random.Next(0, 4) * player.Minutes / 90;
             }
         }
 
