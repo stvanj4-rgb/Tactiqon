@@ -1136,6 +1136,7 @@ namespace Tactiqon.Presentation.UI
             Club home = GetClub(fixture.HomeClubId);
             Club away = GetClub(fixture.AwayClubId);
             _managedIsHome = fixture.HomeClubId == _club.Id;
+            _managedTeam = ClubTeamType.FirstTeam;
             MatchFormation formation = CreateMatchFormation(_club.Dynamics.TacticalFormationName);
             int matchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
                 _leagueSeason, fixture, _club.Id);
