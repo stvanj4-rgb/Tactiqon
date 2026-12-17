@@ -102,6 +102,30 @@ namespace Tactiqon.Presentation.UI
             element.style.paddingBottom = 28;
         }
 
+        public static void StyleInput(VisualElement element)
+        {
+            if (element == null) return;
+            element.style.minWidth = 0;
+            element.style.minHeight = 50;
+            element.style.marginBottom = 6;
+            element.style.paddingLeft = 10;
+            element.style.paddingRight = 10;
+            element.style.backgroundColor = Surface;
+            element.style.color = Text;
+            element.style.borderTopWidth = 1;
+            element.style.borderBottomWidth = 1;
+            element.style.borderLeftWidth = 1;
+            element.style.borderRightWidth = 1;
+            element.style.borderTopColor = Border;
+            element.style.borderBottomColor = Border;
+            element.style.borderLeftColor = Border;
+            element.style.borderRightColor = Border;
+            element.style.borderTopLeftRadius = 10;
+            element.style.borderTopRightRadius = 10;
+            element.style.borderBottomLeftRadius = 10;
+            element.style.borderBottomRightRadius = 10;
+        }
+
         public static void StyleCard(VisualElement element, bool highlighted = false)
         {
             element.style.backgroundColor = highlighted ? SurfaceRaised : Surface;
