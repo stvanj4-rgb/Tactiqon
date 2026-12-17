@@ -674,7 +674,7 @@ namespace Tactiqon.Application.Competitions
         /// world calendar. Its result is committed to the selected youth league at full-time.
         /// </summary>
         public void PrepareOptionalManagedMatch(string leagueId, int fixtureIndex,
-            ClubTeamType team, DateTime matchDate, int seed)
+            ClubTeamType team, DateTime matchDate, int seed, string managedClubId)
         {
             if (_deferredManagedRound != null)
                 throw new InvalidOperationException("Finish the current live match before starting another.");
@@ -693,6 +693,9 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("Only an unplayed youth fixture in the current world-calendar week can be played manually.");
             Club home = GetClub(fixture.HomeClubId);
             Club away = GetClub(fixture.AwayClubId);
+            if (string.IsNullOrWhiteSpace(managedClubId) ||
+                (home.Id != managedClubId && away.Id != managedClubId))
+                throw new InvalidOperationException("The selected optional fixture does not contain the managed club.");
             MatchFormation formation = MatchFormation.Create433();
             MatchLineup homeLineup = BuildOptionalLineup(home, team, formation, matchDate);
             MatchLineup awayLineup = BuildOptionalLineup(away, team, formation, matchDate);
@@ -710,7 +713,7 @@ namespace Tactiqon.Application.Competitions
                 Settings = settings, WeatherFactor = 1.0, MatchImportance = 1.0,
                 IsOptionalTeamMatch = true, OptionalTeamType = (int)team,
                 MatchKind = team == ClubTeamType.BTeam ? 1 : 2,
-                CompetitionId = leagueId, WorldRoundSeed = 0,
+                CompetitionId = leagueId, ManagedClubId = managedClubId, WorldRoundSeed = 0,
                 HomeLineup = homeLineup, AwayLineup = awayLineup,
                 HomeTactics = homeTactics, AwayTactics = awayTactics
             };
