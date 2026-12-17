@@ -16,6 +16,7 @@ namespace Tactiqon.Application.Competitions
         private readonly Dictionary<int, MatchResult> _results = new Dictionary<int, MatchResult>();
         private readonly Dictionary<int, MatchDayResult> _detailedResults = new Dictionary<int, MatchDayResult>();
         private readonly MatchDaySimulator _detailedSimulator = new MatchDaySimulator();
+        private readonly QuickMatchSimulator _quickSimulator = new QuickMatchSimulator();
         private readonly MatchSimulator _simulator;
 
         internal IReadOnlyCollection<int> PlayedFixtureIndexes => _playedFixtureIndexes;
@@ -127,6 +128,47 @@ namespace Tactiqon.Application.Competitions
             {
                 homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.HomeGoals, result.AwayGoals);
                 awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber, matchId, result.AwayGoals, result.HomeGoals);
+            }
+            _detailedResults.Add(fixtureIndex, result);
+            _playedFixtureIndexes.Add(fixtureIndex);
+            return result;
+        }
+
+        /// <summary>
+        /// Simulates an AI-controlled fixture without minute-by-minute playback while
+        /// preserving player statistics, condition, club morale, history and league tables.
+        /// </summary>
+        public MatchDayResult PlayQuickFixture(int fixtureIndex, Club homeClub, Club awayClub,
+            MatchLineup homeLineup, MatchLineup awayLineup, MatchTactics homeTactics,
+            MatchTactics awayTactics, MatchDaySettings settings, bool recordClubHistory = true)
+        {
+            if (fixtureIndex < 0 || fixtureIndex >= Fixtures.Count)
+                throw new ArgumentOutOfRangeException(nameof(fixtureIndex));
+            if (homeClub == null || awayClub == null || settings == null)
+                throw new ArgumentNullException("Both clubs and match settings are required.");
+            if (_playedFixtureIndexes.Contains(fixtureIndex))
+                throw new InvalidOperationException("This fixture has already been played.");
+
+            LeagueFixture fixture = Fixtures[fixtureIndex];
+            if (fixture.HomeClubId != homeClub.Id || fixture.AwayClubId != awayClub.Id)
+                throw new InvalidOperationException("The supplied clubs do not match the scheduled fixture.");
+            string matchId = settings.MatchId ?? LeagueId + "_season_" +
+                settings.SeasonNumber + "_fixture_" + fixtureIndex;
+            if (recordClubHistory &&
+                (homeClub.CompetitionHistory.HasRecorded(matchId) ||
+                 awayClub.CompetitionHistory.HasRecorded(matchId)))
+                throw new InvalidOperationException("This match is already present in a club's permanent history.");
+
+            MatchDayResult result = _quickSimulator.Simulate(homeClub, awayClub,
+                homeLineup, awayLineup, homeTactics, awayTactics, settings);
+            Table.RecordMatch(fixture.HomeClubId, fixture.AwayClubId,
+                result.HomeGoals, result.AwayGoals);
+            if (recordClubHistory)
+            {
+                homeClub.CompetitionHistory.RecordMatch(settings.SeasonNumber,
+                    matchId, result.HomeGoals, result.AwayGoals);
+                awayClub.CompetitionHistory.RecordMatch(settings.SeasonNumber,
+                    matchId, result.AwayGoals, result.HomeGoals);
             }
             _detailedResults.Add(fixtureIndex, result);
             _playedFixtureIndexes.Add(fixtureIndex);
