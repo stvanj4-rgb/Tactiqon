@@ -50,8 +50,9 @@ namespace Tactiqon.Presentation.UI
             selectedSummary.style.marginBottom = 8;
             root.Add(selectedSummary);
 
-            var clubList = new ScrollView(ScrollViewMode.Vertical);
-            clubList.style.maxHeight = 560;
+            // Use the outer page scroller for the entire setup flow. A nested
+            // vertical scroller makes touch gestures unreliable on Android.
+            var clubList = new VisualElement();
             clubList.style.flexGrow = 1;
             root.Add(clubList);
 
@@ -96,9 +97,10 @@ namespace Tactiqon.Presentation.UI
                     card.style.justifyContent = Justify.SpaceBetween;
                     card.style.paddingLeft = 14;
                     card.style.paddingRight = 12;
-                    card.style.paddingTop = 11;
-                    card.style.paddingBottom = 11;
-                    card.style.marginBottom = 7;
+                    card.style.paddingTop = 13;
+                    card.style.paddingBottom = 13;
+                    card.style.minHeight = 86;
+                    card.style.marginBottom = 8;
                     card.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
                     card.style.borderTopLeftRadius = 12;
                     card.style.borderTopRightRadius = 12;
@@ -107,20 +109,22 @@ namespace Tactiqon.Presentation.UI
 
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
+                    details.style.minWidth = 0;
                     var name = new Label(club.Name);
                     name.style.fontSize = 15;
                     name.style.unityFontStyleAndWeight = FontStyle.Bold;
                     name.style.color = TactiqonUiTheme.Text;
                     details.Add(name);
                     var quality = new Label("Průměr atributů kádru: " + Math.Round(average) + " / 100");
-                    quality.style.fontSize = 11;
+                    quality.style.fontSize = 13;
                     quality.style.color = TactiqonUiTheme.Muted;
                     details.Add(quality);
                     card.Add(details);
 
                     var choose = new Button(() => onStartCareer(club.Id)) { text = "Vybrat" };
-                    choose.style.minHeight = 42;
-                    choose.style.minWidth = 82;
+                    choose.style.minHeight = 56;
+                    choose.style.minWidth = 96;
+                    choose.style.flexShrink = 0;
                     choose.style.backgroundColor = TactiqonUiTheme.Orange;
                     choose.style.color = Color.white;
                     choose.style.unityFontStyleAndWeight = FontStyle.Bold;
