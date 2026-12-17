@@ -216,7 +216,7 @@ namespace Tactiqon.Application.Competitions
                     MatchTactics awayTactics = BuildTactics(away);
                     var settings = new MatchDaySettings(matchSeed, _seasonNumber, matchDate, 60,
                         pair.Key + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index);
-                    MatchDayResult result = league.PlayDetailedFixture(index, home, away,
+                    MatchDayResult result = league.PlayQuickFixture(index, home, away,
                         homeLineup, awayLineup, homeTactics, awayTactics, settings,
                         recordClubHistory: false);
                     results.Add(result);
