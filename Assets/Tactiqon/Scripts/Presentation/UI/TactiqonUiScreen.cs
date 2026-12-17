@@ -2781,8 +2781,11 @@ namespace Tactiqon.Presentation.UI
                                     data.SelectMatchInstructionPlayer(playerId);
                                     navigate(TactiqonScreen.Matches);
                                 });
-                            string selectedInstructionId = data.SelectedMatchInstructionPlayerId ??
-                                data.MatchInstructionPlayers.FirstOrDefault()?.Id;
+                            List<Player> currentInstructionPlayers =
+                                data.MatchInstructionPlayers.ToList();
+                            string selectedInstructionId = currentInstructionPlayers.FirstOrDefault(player =>
+                                player.Id == data.SelectedMatchInstructionPlayerId)?.Id ??
+                                currentInstructionPlayers.FirstOrDefault()?.Id;
                             if (selectedInstructionId == performance.Player.Id)
                             {
                                 card.style.borderTopWidth = 2;
