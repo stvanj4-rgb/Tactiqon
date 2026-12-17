@@ -367,6 +367,13 @@ namespace Tactiqon.Editor
             GeneratedFootballWorld generated = FootballWorldGenerator.Generate(20261211);
             Require(generated.ClubCount == 340, "The generated world must contain exactly 340 clubs.");
             Require(generated.PlayerCount == 10540, "The generated world must contain 10,540 initial players.");
+            var initialClubNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Club club in generated.Clubs.Values)
+                Require(initialClubNames.Add(club.Name),
+                    "Generated clubs must have distinct names across all countries and divisions.");
+            Require(initialClubNames.Count == 340 &&
+                    initialClubNames.All(name => name.Length > 0 && !char.IsDigit(name[name.Length - 1])),
+                "The expanded club catalogue must name all 340 clubs without artificial numeric suffixes.");
             Require(generated.ActivePlayerCount == 10540, "Every initial player must be in the active registry.");
             var initialPlayerNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (Club club in generated.Clubs.Values)
