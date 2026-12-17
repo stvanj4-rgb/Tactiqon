@@ -630,7 +630,12 @@ namespace Tactiqon.Application.Transfers
                 performanceFactor = Math.Max(0.85, Math.Min(1.15, 1.0 + ratingDelta * 0.05));
             }
 
-            return Math.Max(1000, (long)(ability * ability * 1000 * ageFactor *
+            // Football valuations rise non-linearly at the top end: a small OVR
+            // difference between an established star and an average professional
+            // should represent a much larger transfer-fee difference.
+            double abilityRatio = Math.Max(0.05, Math.Min(1.25, ability / 80.0));
+            double abilityValue = 15000000.0 * Math.Pow(abilityRatio, 6.0);
+            return Math.Max(1000, (long)(abilityValue * ageFactor *
                 contractFactor * potentialFactor * performanceFactor));
         }
 
