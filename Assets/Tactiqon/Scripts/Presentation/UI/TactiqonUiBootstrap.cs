@@ -525,6 +525,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.PlayerDetail:
                 case TactiqonScreen.Tactics:
                 case TactiqonScreen.Academy:
+                case TactiqonScreen.Training:
                 case TactiqonScreen.Staff:
                     selected = TactiqonScreen.Squad;
                     break;
