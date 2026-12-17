@@ -54,7 +54,7 @@ namespace Tactiqon.Presentation.UI
             dashboardCarousel.style.width = Length.Percent(100);
             dashboardCarousel.style.height = 286;
             dashboardCarousel.style.marginBottom = 12;
-            dashboardCarousel.horizontalScrollerVisibility = ScrollerVisibility.Auto;
+            dashboardCarousel.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             dashboardCarousel.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             dashboardCarousel.contentContainer.style.flexDirection = FlexDirection.Row;
             dashboardCarousel.contentContainer.style.alignItems = Align.Stretch;
@@ -1356,11 +1356,11 @@ namespace Tactiqon.Presentation.UI
             var teamTactics = Card();
             teamTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 16));
             teamTactics.Add(TactiqonUiTheme.MutedLabel("Posuvníky jsou dotykové. Změny se ukládají průběžně."));
-            var pressing = new SliderInt("Presink", 1, 100) { value = data.TacticalPressing };
-            var tempo = new SliderInt("Tempo", 1, 100) { value = data.TacticalTempo };
-            var width = new SliderInt("Šířka", 1, 100) { value = data.TacticalWidth };
-            var defensiveLine = new SliderInt("Výška obrany", 1, 100) { value = data.TacticalDefensiveLine };
-            var mentality = new SliderInt("Mentalita", 1, 100) { value = data.TacticalMentality };
+            var pressing = new SliderInt("Presink", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalPressing };
+            var tempo = new SliderInt("Tempo", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalTempo };
+            var width = new SliderInt("Šířka", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalWidth };
+            var defensiveLine = new SliderInt("Výška obrany", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalDefensiveLine };
+            var mentality = new SliderInt("Mentalita", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalMentality };
             SliderInt[] tacticSliders = { pressing, tempo, width, defensiveLine, mentality };
             foreach (SliderInt slider in tacticSliders)
             {
@@ -1466,13 +1466,17 @@ namespace Tactiqon.Presentation.UI
             Func<Vector2, VisualElement> findTarget = position =>
             {
                 if (card.panel == null) return null;
-                VisualElement target = card.panel.Pick(position);
-                while (target != null && !target.ClassListContains("tactiqon-player-card"))
-                    target = target.parent;
-                if (target == card || target == null ||
-                    !(target.userData is string targetPlayerId) || targetPlayerId == playerId)
-                    return null;
-                return target;
+                // Use world-space card bounds rather than panel picking. This remains
+                // reliable while the dragged element owns pointer capture on touch devices.
+                foreach (VisualElement candidate in card.panel.visualTree
+                    .Query<VisualElement>(className: "tactiqon-player-card").ToList())
+                {
+                    if (candidate == card || !candidate.worldBound.Contains(position) ||
+                        !(candidate.userData is string targetPlayerId) || targetPlayerId == playerId)
+                        continue;
+                    return candidate;
+                }
+                return null;
             };
 
             card.RegisterCallback<PointerDownEvent>(evt =>
@@ -2144,11 +2148,11 @@ namespace Tactiqon.Presentation.UI
 
                     var liveTactics = Card();
                     liveTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 15));
-                    var livePressing = new SliderInt("Presink", 1, 100) { value = data.TacticalPressing };
-                    var liveTempo = new SliderInt("Tempo", 1, 100) { value = data.TacticalTempo };
-                    var liveWidth = new SliderInt("Šířka", 1, 100) { value = data.TacticalWidth };
-                    var liveLine = new SliderInt("Výška obrany", 1, 100) { value = data.TacticalDefensiveLine };
-                    var liveMentality = new SliderInt("Mentalita", 1, 100) { value = data.TacticalMentality };
+                    var livePressing = new SliderInt("Presink", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalPressing };
+                    var liveTempo = new SliderInt("Tempo", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalTempo };
+                    var liveWidth = new SliderInt("Šířka", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalWidth };
+                    var liveLine = new SliderInt("Výška obrany", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalDefensiveLine };
+                    var liveMentality = new SliderInt("Mentalita", 1, 100, SliderDirection.Horizontal, 5) { value = data.TacticalMentality };
                     SliderInt[] liveSliders = { livePressing, liveTempo, liveWidth, liveLine, liveMentality };
                     foreach (SliderInt slider in liveSliders)
                     {
