@@ -72,8 +72,9 @@ namespace Tactiqon.Simulation.Matches
             homeTeam.Goals = SamplePoisson(homeExpectedGoals, random);
             awayTeam.Goals = SamplePoisson(awayExpectedGoals, random);
 
-            ApplySubstitutions(homeTeam, settings.MatchDate, random);
-            ApplySubstitutions(awayTeam, settings.MatchDate, random);
+            var substitutions = new List<MatchSubstitutionRecord>();
+            substitutions.AddRange(ApplySubstitutions(homeTeam));
+            substitutions.AddRange(ApplySubstitutions(awayTeam));
             GenerateTeamEvents(homeTeam, awayTeam, settings, random);
             GenerateTeamEvents(awayTeam, homeTeam, settings, random);
             AllocatePossessionAndPassing(homeTeam, awayTeam, random);
@@ -100,8 +101,8 @@ namespace Tactiqon.Simulation.Matches
             List<Player> awayParticipants = awayTeam.Players.Select(item => item.Player).ToList();
             home.Dynamics.RecordSharedMatch(homeParticipants);
             away.Dynamics.RecordSharedMatch(awayParticipants);
-            home.Dynamics.RecordMatchResult(homeTeam.Goals, awayTeam.Goals, home.Squad);
-            away.Dynamics.RecordMatchResult(awayTeam.Goals, homeTeam.Goals, away.Squad);
+            home.Dynamics.RecordMatchResult(homeTeam.Goals, awayTeam.Goals, homeParticipants);
+            away.Dynamics.RecordMatchResult(awayTeam.Goals, homeTeam.Goals, awayParticipants);
             home.Dynamics.RecalculateChemistry(home.Squads.GetAllPlayers());
             away.Dynamics.RecalculateChemistry(away.Squads.GetAllPlayers());
 
@@ -115,7 +116,7 @@ namespace Tactiqon.Simulation.Matches
                 awayTeam.CompletedPasses, awayTeam.Yellow, awayTeam.Red, awayTeam.Saves);
             return new MatchDayResult(home.Id, away.Id, homeTeam.Goals, awayTeam.Goals,
                 homeStats, awayStats, events, performances,
-                new List<MatchSubstitutionRecord>(), homeTeam.Players.Count);
+                substitutions, homeTeam.Players.Count);
         }
 
         private static TeamLine BuildTeam(Club club, MatchLineup lineup, MatchTactics tactics)
@@ -190,8 +191,9 @@ namespace Tactiqon.Simulation.Matches
             return count - 1;
         }
 
-        private static void ApplySubstitutions(TeamLine team, DateTime matchDate, Random random)
+        private static List<MatchSubstitutionRecord> ApplySubstitutions(TeamLine team)
         {
+            var substitutions = new List<MatchSubstitutionRecord>();
             var usedOff = new HashSet<string>(StringComparer.Ordinal);
             var usedOn = new HashSet<string>(StringComparer.Ordinal);
             foreach (PlannedSubstitution plan in team.Lineup.PlannedSubstitutions.OrderBy(item => item.Minute))
@@ -203,7 +205,10 @@ namespace Tactiqon.Simulation.Matches
                     !usedOn.Add(plan.PlayerOnId)) continue;
                 outgoing.Minutes = plan.Minute;
                 incoming.Minutes = 90 - plan.Minute;
+                substitutions.Add(new MatchSubstitutionRecord(plan.Minute,
+                    plan.PlayerOffId, plan.PlayerOnId));
             }
+            return substitutions;
         }
 
         private static void GenerateTeamEvents(TeamLine team, TeamLine opponent,
