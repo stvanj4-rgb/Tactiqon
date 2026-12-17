@@ -1460,6 +1460,25 @@ namespace Tactiqon.Presentation.UI
             page.Add(TactiqonUiTheme.MutedLabel(
                 "Z = zápasy • V = výhry • R = remízy • P = prohry • +/- = rozdíl skóre • B = body."));
 
+            if (data is TactiqonCareerUiDataSource leagueFormData)
+            {
+                var formCard = Card(true);
+                formCard.Add(TactiqonUiTheme.Heading("Poslední ligové výsledky", 18));
+                formCard.Add(TactiqonUiTheme.MutedLabel(
+                    "Pět posledních skutečně odehraných zápasů tvého klubu."));
+                if (leagueFormData.RecentLeagueResults.Count == 0)
+                {
+                    formCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Výsledky se zde objeví po odehrání prvního ligového utkání."));
+                }
+                else
+                {
+                    foreach (string result in leagueFormData.RecentLeagueResults)
+                        formCard.Add(TactiqonUiTheme.MutedLabel(result));
+                }
+                page.Add(formCard);
+            }
+
             if (data is TactiqonCareerUiDataSource careerData)
             {
                 var cup = careerData.Competitions.DomesticCups.GetCup(careerData.ClubCountryId);
