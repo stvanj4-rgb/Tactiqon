@@ -4930,7 +4930,7 @@ namespace Tactiqon.Presentation.UI
             if (string.IsNullOrWhiteSpace(position)) return "Záložníci";
             string value = position.ToLowerInvariant();
             if (value.Contains("goalkeeper") || value == "gk") return "Brankáři";
-            if (value.Contains("defend") || value.Contains("back") ||
+            if (value.Contains("defender") || value.Contains("back") ||
                 value == "cb" || value == "lb" || value == "rb" ||
                 value == "lwb" || value == "rwb") return "Obránci";
             if (value.Contains("forward") || value.Contains("strik") ||
