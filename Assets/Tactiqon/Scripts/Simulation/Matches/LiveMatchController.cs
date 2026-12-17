@@ -177,7 +177,7 @@ namespace Tactiqon.Simulation.Matches
 
         public MatchPlayerInstruction GetPlayerInstruction(bool homeTeam, string playerId)
         {
-            if (string.IsNullOrWhiteSpace(playerId)) return null;
+            if (_liveSession == null || string.IsNullOrWhiteSpace(playerId)) return null;
             IReadOnlyList<MatchPlayerInstruction> instructions = homeTeam
                 ? _liveSession.HomeInstructions : _liveSession.AwayInstructions;
             return instructions.FirstOrDefault(item => item.PlayerId == playerId);
