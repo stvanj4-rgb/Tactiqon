@@ -19,11 +19,13 @@ namespace Tactiqon.Simulation.Matches
         }
 
         public static MatchSquadRecommendation RecommendBTeam(Club club, MatchFormation formation,
-            int benchSize = 9, DateTime? matchDate = null)
+            int benchSize = 9, DateTime? matchDate = null, int maxFirstTeamPlayers = 3)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
             if (!club.Squads.IsBTeamUnlocked)
                 throw new InvalidOperationException("This club does not have a B-team.");
+            if (maxFirstTeamPlayers < 0 || maxFirstTeamPlayers > 3)
+                throw new ArgumentOutOfRangeException(nameof(maxFirstTeamPlayers));
             DateTime? earliestFirstTeamReturn = matchDate.HasValue
                 ? matchDate.Value.Date.AddDays(-3) : (DateTime?)null;
             List<Player> eligible = club.Squads.GetPlayers(ClubTeamType.BTeam)
@@ -32,7 +34,8 @@ namespace Tactiqon.Simulation.Matches
                     player.Condition.LastAppearanceDate == DateTime.MinValue ||
                     player.Condition.LastAppearanceDate.Date <= earliestFirstTeamReturn.Value))
                 .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
-            return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize, 3, 50);
+            return Recommend(club, ClubTeamType.BTeam, eligible, formation, benchSize,
+                maxFirstTeamPlayers, 50);
         }
 
         public static MatchLineup CreateLineup(Club club, MatchSquadRecommendation recommendation)
