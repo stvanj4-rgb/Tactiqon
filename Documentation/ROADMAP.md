@@ -213,7 +213,7 @@ The first Android APK installed and launched, but the user reported that the int
 - [x] Finish the in-match squad panel: show every managed match player as active, unused substitute, pending substitution or already substituted, with OVR, pre-match fitness, minutes played and provisional live rating.
 - [x] Improve the substitution workflow with outgoing/incoming player comparisons, pending-change feedback, remaining allowance and visible stoppage-window constraints; enforce the five-substitution and three-stoppage limits in the match controller.
 - [ ] Expand each country's first-name and surname pools substantially; avoid excessive numbered duplicate-name suffixes in generated worlds.
-- [ ] Expand the club-name generator's limited root/suffix vocabulary so 340 clubs have more distinctive, believable names.
+- [x] Expand the club-name generator to 135 distinct roots and 44 distinct suffixes (5,940 deterministic combinations), with a coprime traversal stride so the 340 generated clubs remain unique without numeric fallback names.
 - [ ] Revisit transfer valuations and club economics. The user reported that top players were valued at roughly 10 million and wants a more realistic football-market scale; audit valuation formulas, wages, budgets and AI offers together before tuning.
 - [ ] Profile real Android responsiveness: investigate slow buttons, screen rebuilds, scouting/transfer searches and any frame-time spikes; retain instrumentation but fix measured bottlenecks.
 - [ ] Confirm that the non-development Playtest APK does not show the Development Console on the user's device.
