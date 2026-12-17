@@ -3411,6 +3411,48 @@ namespace Tactiqon.Presentation.UI
                     }
                     benchCard.Add(benchRow);
                     squadCard.Add(benchCard);
+
+                    var rosterStatusCard = Card();
+                    rosterStatusCard.Add(TactiqonUiTheme.Heading("PŘEHLED HRÁČŮ V ZÁPASE", 16));
+                    rosterStatusCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Aktuální sestava, nevyužití náhradníci a hráči, kteří už byli vystřídáni."));
+                    var unusedSubstituteIds = new HashSet<string>(
+                        data.MatchSubstitutionInOptions.Select(player => player.Id), StringComparer.Ordinal);
+                    foreach (MatchPlayerPerformance performance in performanceById.Values
+                        .OrderByDescending(item => activeIds.Contains(item.Player.Id))
+                        .ThenByDescending(item => unusedSubstituteIds.Contains(item.Player.Id))
+                        .ThenByDescending(item => item.Player.OverallRating))
+                    {
+                        Player matchPlayer = performance.Player;
+                        bool isOnPitch = activeIds.Contains(matchPlayer.Id);
+                        bool isUnusedSubstitute = unusedSubstituteIds.Contains(matchPlayer.Id);
+                        string status = isOnPitch ? "NA HŘIŠTI" :
+                            isUnusedSubstitute ? "NÁHRADNÍK" : "VYSTŘÍDÁN";
+                        Color statusColor = isOnPitch ? TactiqonUiTheme.Green :
+                            isUnusedSubstitute ? TactiqonUiTheme.Blue : TactiqonUiTheme.Muted;
+                        var playerRow = TactiqonUiTheme.Row();
+                        playerRow.style.alignItems = Align.Center;
+                        playerRow.style.justifyContent = Justify.SpaceBetween;
+                        playerRow.style.paddingTop = 7;
+                        playerRow.style.paddingBottom = 7;
+                        playerRow.style.borderBottomWidth = 1;
+                        playerRow.style.borderBottomColor = TactiqonUiTheme.Border;
+                        var playerDetails = new VisualElement();
+                        playerDetails.style.flexGrow = 1;
+                        playerDetails.style.minWidth = 0;
+                        playerDetails.Add(TactiqonUiTheme.Heading(
+                            matchPlayer.FullName + "  •  " + PositionName(matchPlayer.PrimaryPosition), 13));
+                        string liveRating = performance.MinutesPlayed > 0
+                            ? performance.Rating.ToString("0.0") : "—";
+                        playerDetails.Add(TactiqonUiTheme.MutedLabel(
+                            "OVR " + matchPlayer.OverallRating + "  •  Kondice " +
+                            matchPlayer.Condition.Fitness + "%  •  " + performance.MinutesPlayed +
+                            " min  •  Známka " + liveRating));
+                        playerRow.Add(playerDetails);
+                        playerRow.Add(TactiqonUiTheme.StatusChip(status, statusColor));
+                        rosterStatusCard.Add(playerRow);
+                    }
+                    squadCard.Add(rosterStatusCard);
                     page.Add(squadCard);
 
                 }
