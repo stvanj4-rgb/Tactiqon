@@ -113,7 +113,7 @@ namespace Tactiqon.Application.Competitions
             EnsureRoundCanPlay();
             foreach (KnockoutFixture fixture in _currentFixtures)
                 SimulateFixture(fixture, matchDate, seed);
-            return FinalizeRound();
+            return FinalizeRound(seed);
         }
 
         /// <summary>
@@ -137,14 +137,15 @@ namespace Tactiqon.Application.Competitions
                         throw new InvalidOperationException("A club cannot have two fixtures in one knockout round.");
                     _pendingManagedFixture = fixture;
                     _pendingMatchDate = matchDate.Date;
-                    _pendingMatchSeed = seed;
+                    _pendingMatchSeed = seed ^ StableHash(CompetitionId) ^
+                        (_currentRound * 7919) ^ (fixture.Index * 104729);
                     continue;
                 }
                 SimulateFixture(fixture, matchDate, seed);
             }
 
             if (_pendingManagedFixture == null)
-                FinalizeRound();
+                FinalizeRound(seed);
             return _pendingManagedFixture;
         }
 
@@ -172,9 +173,12 @@ namespace Tactiqon.Application.Competitions
             if (result.HomeClubId != fixture.HomeClubId || result.AwayClubId != fixture.AwayClubId)
                 throw new InvalidOperationException("The live result does not belong to the pending knockout fixture.");
 
-            ApplyResult(fixture, result, _pendingMatchDate, _pendingMatchSeed);
+            int matchSeed = _pendingMatchSeed;
+            ApplyResult(fixture, result, _pendingMatchDate, matchSeed);
             _pendingManagedFixture = null;
-            return FinalizeRound();
+            int roundSeed = matchSeed ^ StableHash(CompetitionId) ^
+                (_currentRound * 7919) ^ (fixture.Index * 104729);
+            return FinalizeRound(roundSeed);
         }
 
         public KnockoutFixture GetCurrentFixture(int fixtureIndex)
@@ -225,7 +229,7 @@ namespace Tactiqon.Application.Competitions
                 result.HomeGoals, result.AwayGoals);
         }
 
-        private IReadOnlyList<KnockoutFixture> FinalizeRound()
+        private IReadOnlyList<KnockoutFixture> FinalizeRound(int seed)
         {
             if (_currentFixtures.Any(item => item.Result == null || string.IsNullOrWhiteSpace(item.WinnerClubId)))
                 throw new InvalidOperationException("The knockout round cannot advance until every fixture has a winner.");
@@ -242,7 +246,7 @@ namespace Tactiqon.Application.Competitions
             }
 
             _currentRound++;
-            CreateFixtures(winners, StableHash(CompetitionId) ^ (_currentRound * 65537));
+            CreateFixtures(winners, seed ^ StableHash(CompetitionId) ^ (_currentRound * 65537));
             return _completedFixtures.Where(item => item.Round == _currentRound - 1).ToList().AsReadOnly();
         }
 
