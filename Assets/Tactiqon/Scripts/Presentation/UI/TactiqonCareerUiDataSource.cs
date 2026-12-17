@@ -973,7 +973,7 @@ namespace Tactiqon.Presentation.UI
                     string.IsNullOrWhiteSpace(_club.BTeamLeagueId))
                     return null;
                 _competitions.BTeamCompetitions.PrepareForMatchDate(
-                    _career.CurrentDate.Date.AddDays(2));
+                    GetNextWorldMatchDate().AddDays(2));
                 if (!_competitions.BTeamCompetitions.Leagues.TryGetValue(
                     _club.BTeamLeagueId, out LeagueSeason bTeamLeague))
                     return null;
@@ -1037,7 +1037,7 @@ namespace Tactiqon.Presentation.UI
             }
             if (_competitions.HasDeferredManagedMatch)
                 throw new InvalidOperationException("Nejprve dokonči právě rozehraný zápas.");
-            DateTime matchDate = _career.CurrentDate.Date.AddDays(
+            DateTime matchDate = GetNextWorldMatchDate().AddDays(
                 team == ClubTeamType.BTeam ? 2 : 0);
             if (team == ClubTeamType.BTeam)
                 _competitions.BTeamCompetitions.PrepareForMatchDate(matchDate);
@@ -1068,6 +1068,13 @@ namespace Tactiqon.Presentation.UI
             _competitions.RegisterDeferredLiveController(_liveMatch);
             if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
             NotifyCareerAdvanced();
+        }
+
+        private DateTime GetNextWorldMatchDate()
+        {
+            return _world.IsDayProcessed(_career.CurrentDate)
+                ? _career.CurrentDate.Date.AddDays(7)
+                : _career.CurrentDate.Date;
         }
 
         private static int StableHash(string value)
