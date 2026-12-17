@@ -238,3 +238,6 @@ Implementation note (2026-12-17): Home dashboard swipe cards now size themselves
 
 
 Implementation note (2026-12-17): transfer-market affordability now reserves the fee and incoming player's weekly wage for all active pending/accepted offers. Manual offers, AI candidate selection, seller responses and final transfer completion all use the same commitment-aware affordability check; expired offers no longer reserve funds. Core Validation includes a regression test that rejects a second simultaneous offer when the combined fees exceed the buyer's transfer budget. Generated clubs now allocate 45% of their starting cash balance to the transfer budget (previously 30%), while preserving the cash-solvency check. These changes still require a fresh Unity/Core Validation run and multi-season AI economy simulation.
+
+
+Implementation note (2026-12-17): the mobile transfer-market overview now separates total transfer budget, fees reserved by active incoming offers and the remaining uncommitted budget. Player offer affordance uses the uncommitted amount so the UI no longer invites bids that the backend will reject solely because of existing transfer-fee reservations. The metrics wrap for narrow phone widths.
