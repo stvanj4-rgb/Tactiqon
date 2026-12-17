@@ -1919,6 +1919,9 @@ namespace Tactiqon.Presentation.UI
                     if (candidate == card || !candidate.worldBound.Contains(position) ||
                         !(candidate.userData is string targetPlayerId) || targetPlayerId == playerId)
                         continue;
+                    if (card.ClassListContains("tactiqon-live-bench-player") &&
+                        !candidate.ClassListContains("tactiqon-live-pitch-player"))
+                        continue;
                     return candidate;
                 }
                 return null;
@@ -3104,6 +3107,8 @@ namespace Tactiqon.Presentation.UI
             var card = new VisualElement();
             card.pickingMode = PickingMode.Position;
             card.AddToClassList("tactiqon-player-card");
+            card.AddToClassList(onPitch
+                ? "tactiqon-live-pitch-player" : "tactiqon-live-bench-player");
             card.userData = player.Id;
             card.style.flexDirection = FlexDirection.Column;
             card.style.alignItems = Align.Stretch;
