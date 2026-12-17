@@ -493,6 +493,136 @@ namespace Tactiqon.Application.Competitions
             return new WorldCompetitionReport(round, matchDate.Date, _leagues.Count, seniorLeagueResults);
         }
 
+        private bool TryPrepareManagedCupMatch(int worldRound, DateTime worldMatchDate,
+            int seed, string managedClubId, MatchLineup managedLineup,
+            MatchTactics managedTactics, List<MatchDayResult> results,
+            List<MatchDayResult> leagueResults)
+        {
+            if (worldRound % 4 != 0 || worldRound / 4 > 7) return false;
+            DateTime cupDate = worldMatchDate.AddDays(3);
+            string countryId;
+            KnockoutFixture fixture = _domesticCups.PlayRoundWithDeferredManagedFixture(
+                worldRound / 4, cupDate, seed ^ StableHash("domestic_cups"),
+                managedClubId, out countryId);
+            if (fixture == null) return false;
+
+            KnockoutCompetitionSeason cup = _domesticCups.GetCup(countryId);
+            SetDeferredKnockoutMatch(worldRound, cupDate, cup.DeferredMatchSeed,
+                countryId, 3, cup, fixture, managedClubId, managedLineup,
+                managedTactics, results, leagueResults, 65,
+                1.0 + Math.Min(0.25, fixture.Round * 0.035));
+            return true;
+        }
+
+        private bool TryPrepareManagedChampionsLeagueMatch(int worldRound,
+            DateTime worldMatchDate, int seed, string managedClubId,
+            MatchLineup managedLineup, MatchTactics managedTactics,
+            List<MatchDayResult> results, List<MatchDayResult> leagueResults)
+        {
+            if (!IsChampionsLeagueScheduledRound(worldRound)) return false;
+            DateTime matchDate = worldMatchDate.AddDays(4);
+
+            if (worldRound >= 2 && worldRound <= 30 && (worldRound - 2) % 4 == 0)
+            {
+                int championsRound = (worldRound - 2) / 4 + 1;
+                int phaseSeed = seed ^ StableHash("champions_league");
+                results.AddRange(_championsLeague.PlayLeagueRoundWithDeferredManagedFixture(
+                    championsRound, matchDate, phaseSeed, managedClubId,
+                    out int fixtureIndex));
+                if (fixtureIndex < 0) return false;
+                LeagueFixture fixture = _championsLeague.LeagueFixtures[fixtureIndex];
+                int matchSeed = phaseSeed ^ StableHash("champions_league") ^
+                    (championsRound * 7919) ^ (fixtureIndex * 104729);
+                Club home = GetClub(fixture.HomeClubId);
+                Club away = GetClub(fixture.AwayClubId);
+                string matchId = "champions_league_season_" + _seasonNumber +
+                    "_round_" + championsRound + "_fixture_" + fixtureIndex;
+                SetDeferredFirstTeamMatch(worldRound, matchDate, matchSeed,
+                    "champions_league", 4, fixtureIndex, matchId, home, away,
+                    null, managedClubId, managedLineup, managedTactics,
+                    results, leagueResults, 70, 1.2);
+                return true;
+            }
+
+            if (worldRound == 31)
+            {
+                int phaseSeed = seed ^ StableHash("champions_playoff");
+                KnockoutFixture fixture = _championsLeague.PlayPlayoffWithDeferredManagedFixture(
+                    matchDate, phaseSeed, managedClubId);
+                if (fixture == null) return false;
+                KnockoutCompetitionSeason playoff = _championsLeague.Playoff;
+                string matchId = playoff.CompetitionId + "_season_" + _seasonNumber +
+                    "_round_" + fixture.Round + "_fixture_" + fixture.Index;
+                SetDeferredKnockoutMatch(worldRound, matchDate, playoff.DeferredMatchSeed,
+                    playoff.CompetitionId, 5, playoff, fixture, managedClubId,
+                    managedLineup, managedTactics, results, leagueResults, 65, 1.25);
+                return true;
+            }
+
+            int knockoutSeed = seed ^ StableHash("champions_knockout") ^ worldRound;
+            KnockoutFixture knockoutFixture = _championsLeague.PlayKnockoutRoundWithDeferredManagedFixture(
+                matchDate, knockoutSeed, managedClubId);
+            if (knockoutFixture == null) return false;
+            KnockoutCompetitionSeason knockout = _championsLeague.Knockout;
+            SetDeferredKnockoutMatch(worldRound, matchDate, knockout.DeferredMatchSeed,
+                knockout.CompetitionId, 6, knockout, knockoutFixture, managedClubId,
+                managedLineup, managedTactics, results, leagueResults, 65, 1.25);
+            return true;
+        }
+
+        private void SetDeferredKnockoutMatch(int worldRound, DateTime matchDate,
+            int matchSeed, string competitionId, int matchKind,
+            KnockoutCompetitionSeason knockout, KnockoutFixture fixture,
+            string managedClubId, MatchLineup managedLineup, MatchTactics managedTactics,
+            List<MatchDayResult> results, List<MatchDayResult> leagueResults,
+            int intensity, double importance)
+        {
+            Club home = GetClub(fixture.HomeClubId);
+            Club away = GetClub(fixture.AwayClubId);
+            string matchId = competitionId + "_season_" + _seasonNumber +
+                "_round_" + fixture.Round + "_fixture_" + fixture.Index;
+            SetDeferredFirstTeamMatch(worldRound, matchDate, matchSeed,
+                competitionId, matchKind, fixture.Index, matchId, home, away,
+                knockout, managedClubId, managedLineup, managedTactics,
+                results, leagueResults, intensity, importance);
+        }
+
+        private void SetDeferredFirstTeamMatch(int worldRound, DateTime matchDate,
+            int matchSeed, string competitionId, int matchKind, int fixtureIndex,
+            string matchId, Club home, Club away, KnockoutCompetitionSeason knockout,
+            string managedClubId, MatchLineup managedLineup, MatchTactics managedTactics,
+            List<MatchDayResult> results, List<MatchDayResult> leagueResults,
+            int intensity, double importance)
+        {
+            if (_deferredManagedRound != null)
+                throw new InvalidOperationException("Only one managed live fixture can be active at a time.");
+            if (managedLineup == null || managedTactics == null ||
+                (home.Id != managedClubId && away.Id != managedClubId))
+                throw new InvalidOperationException("A managed first-team fixture requires the active club's lineup and tactics.");
+
+            MatchLineup homeLineup = home.Id == managedClubId
+                ? managedLineup : BuildAiLineup(home, matchSeed);
+            MatchLineup awayLineup = away.Id == managedClubId
+                ? managedLineup : BuildAiLineup(away, ~matchSeed);
+            MatchTactics homeTactics = home.Id == managedClubId
+                ? managedTactics : BuildAiTactics(home, away);
+            MatchTactics awayTactics = away.Id == managedClubId
+                ? managedTactics : BuildAiTactics(away, home);
+            var settings = new MatchDaySettings(matchSeed, _seasonNumber,
+                matchDate.Date, intensity, matchId);
+            _deferredManagedRound = new DeferredManagedRound
+            {
+                Round = worldRound, MatchDate = matchDate.Date,
+                Results = results, LeagueResults = leagueResults,
+                League = null, FixtureIndex = fixtureIndex, Home = home, Away = away,
+                Settings = settings, WeatherFactor = 1.0,
+                MatchImportance = importance, MatchKind = matchKind,
+                CompetitionId = competitionId, ManagedClubId = managedClubId,
+                Knockout = knockout, HomeLineup = homeLineup, AwayLineup = awayLineup,
+                HomeTactics = homeTactics, AwayTactics = awayTactics
+            };
+        }
+
         private static bool IsChampionsLeagueScheduledRound(int round)
         {
             return (round >= 2 && round <= 30 && (round - 2) % 4 == 0) ||
