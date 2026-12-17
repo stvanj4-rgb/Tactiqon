@@ -1227,6 +1227,7 @@ namespace Tactiqon.Presentation.UI
             renderPitch = () =>
             {
                 pitch.Clear();
+                AddPitchMarkings(pitch);
                 benchContainer.Clear();
                 MatchFormation selectedFormation = FormationFromName(selectedFormationName);
                 List<Player> selectedPlayers = lineupIds.Select(id =>
@@ -1539,6 +1540,74 @@ namespace Tactiqon.Presentation.UI
                 if (card.HasPointerCapture(pointerId)) card.ReleasePointer(pointerId);
                 clearDropTarget();
             });
+        }
+
+        private static void AddPitchMarkings(VisualElement pitch)
+        {
+            Color lineColor = new Color(0.92f, 0.97f, 0.93f, 0.32f);
+
+            var halfway = new VisualElement();
+            halfway.pickingMode = PickingMode.Ignore;
+            halfway.style.position = Position.Absolute;
+            halfway.style.left = Length.Percent(3);
+            halfway.style.right = Length.Percent(3);
+            halfway.style.top = Length.Percent(50);
+            halfway.style.height = 1;
+            halfway.style.backgroundColor = lineColor;
+            pitch.Add(halfway);
+
+            var centreCircle = new VisualElement();
+            centreCircle.pickingMode = PickingMode.Ignore;
+            centreCircle.style.position = Position.Absolute;
+            centreCircle.style.width = 72;
+            centreCircle.style.height = 72;
+            centreCircle.style.left = Length.Percent(50);
+            centreCircle.style.top = Length.Percent(50);
+            centreCircle.style.marginLeft = -36;
+            centreCircle.style.marginTop = -36;
+            centreCircle.style.borderTopWidth = 1;
+            centreCircle.style.borderBottomWidth = 1;
+            centreCircle.style.borderLeftWidth = 1;
+            centreCircle.style.borderRightWidth = 1;
+            centreCircle.style.borderTopColor = lineColor;
+            centreCircle.style.borderBottomColor = lineColor;
+            centreCircle.style.borderLeftColor = lineColor;
+            centreCircle.style.borderRightColor = lineColor;
+            centreCircle.style.borderTopLeftRadius = 36;
+            centreCircle.style.borderTopRightRadius = 36;
+            centreCircle.style.borderBottomLeftRadius = 36;
+            centreCircle.style.borderBottomRightRadius = 36;
+            pitch.Add(centreCircle);
+
+            var topPenaltyArea = new VisualElement();
+            topPenaltyArea.pickingMode = PickingMode.Ignore;
+            topPenaltyArea.style.position = Position.Absolute;
+            topPenaltyArea.style.left = Length.Percent(29);
+            topPenaltyArea.style.top = 0;
+            topPenaltyArea.style.width = Length.Percent(42);
+            topPenaltyArea.style.height = Length.Percent(13);
+            topPenaltyArea.style.borderBottomWidth = 1;
+            topPenaltyArea.style.borderLeftWidth = 1;
+            topPenaltyArea.style.borderRightWidth = 1;
+            topPenaltyArea.style.borderBottomColor = lineColor;
+            topPenaltyArea.style.borderLeftColor = lineColor;
+            topPenaltyArea.style.borderRightColor = lineColor;
+            pitch.Add(topPenaltyArea);
+
+            var bottomPenaltyArea = new VisualElement();
+            bottomPenaltyArea.pickingMode = PickingMode.Ignore;
+            bottomPenaltyArea.style.position = Position.Absolute;
+            bottomPenaltyArea.style.left = Length.Percent(29);
+            bottomPenaltyArea.style.bottom = 0;
+            bottomPenaltyArea.style.width = Length.Percent(42);
+            bottomPenaltyArea.style.height = Length.Percent(13);
+            bottomPenaltyArea.style.borderTopWidth = 1;
+            bottomPenaltyArea.style.borderLeftWidth = 1;
+            bottomPenaltyArea.style.borderRightWidth = 1;
+            bottomPenaltyArea.style.borderTopColor = lineColor;
+            bottomPenaltyArea.style.borderLeftColor = lineColor;
+            bottomPenaltyArea.style.borderRightColor = lineColor;
+            pitch.Add(bottomPenaltyArea);
         }
 
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
@@ -2087,6 +2156,8 @@ namespace Tactiqon.Presentation.UI
                     livePitch.style.paddingTop = 7;
                     livePitch.style.paddingBottom = 7;
                     livePitch.style.minHeight = 390;
+                    livePitch.style.position = Position.Relative;
+                    AddPitchMarkings(livePitch);
 
                     Action<string, IEnumerable<MatchPlayerPerformance>> addLiveLine =
                         (lineName, players) =>
