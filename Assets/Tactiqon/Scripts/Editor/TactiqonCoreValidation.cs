@@ -5478,10 +5478,14 @@ namespace Tactiqon.Editor
             int safety = 0;
             while (!controller.IsComplete && safety++ < 100)
             {
-                if (controller.State == MatchPlaybackState.HalfTime)
+                if (controller.State == MatchPlaybackState.Paused)
+                    controller.Resume();
+                else if (controller.State == MatchPlaybackState.HalfTime)
                     controller.ContinueAfterHalfTime();
-                else
+                else if (controller.State == MatchPlaybackState.Running)
                     controller.AdvanceFrame(2.0);
+                else
+                    break;
             }
             Require(controller.IsComplete && controller.Result != null,
                 "A managed competition fixture must reach full-time through the live match controller.");
