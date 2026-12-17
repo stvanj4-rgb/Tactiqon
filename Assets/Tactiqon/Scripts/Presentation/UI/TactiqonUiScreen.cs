@@ -2781,85 +2781,134 @@ namespace Tactiqon.Presentation.UI
                     livePitch.style.position = Position.Relative;
                     AddPitchMarkings(livePitch);
 
-                    Action<string, IEnumerable<MatchPlayerPerformance>> addLiveLine =
-                        (lineName, players) =>
-                    {
-                        List<MatchPlayerPerformance> linePlayers = players.ToList();
-                        if (linePlayers.Count == 0) return;
-                        var lineLabel = new Label(lineName);
-                        lineLabel.style.color = new Color(0.82f, 0.93f, 0.84f, 0.9f);
-                        lineLabel.style.fontSize = 9;
-                        lineLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
-                        lineLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
-                        lineLabel.style.marginTop = 3;
-                        livePitch.Add(lineLabel);
-                        var row = new VisualElement();
-                        row.style.flexDirection = FlexDirection.Row;
-                        row.style.justifyContent = Justify.Center;
-                        row.style.alignItems = Align.Stretch;
-                        row.style.flexWrap = Wrap.NoWrap;
-                        foreach (MatchPlayerPerformance performance in linePlayers)
-                        {
-                            var card = CreateLiveMatchPlayerCard(performance, true, null,
-                                playerId =>
-                                {
-                                    data.SelectMatchInstructionPlayer(playerId);
-                                    navigate(TactiqonScreen.Matches);
-                                });
-                            List<Player> currentInstructionPlayers =
-                                data.MatchInstructionPlayers.ToList();
-                            string selectedInstructionId = currentInstructionPlayers.FirstOrDefault(player =>
-                                player.Id == data.SelectedMatchInstructionPlayerId)?.Id ??
-                                currentInstructionPlayers.FirstOrDefault()?.Id;
-                            if (selectedInstructionId == performance.Player.Id)
-                            {
-                                card.style.borderTopWidth = 2;
-                                card.style.borderBottomWidth = 2;
-                                card.style.borderLeftWidth = 2;
-                                card.style.borderRightWidth = 2;
-                                card.style.borderTopColor = TactiqonUiTheme.Orange;
-                                card.style.borderBottomColor = TactiqonUiTheme.Orange;
-                                card.style.borderLeftColor = TactiqonUiTheme.Orange;
-                                card.style.borderRightColor = TactiqonUiTheme.Orange;
-                            }
-                            card.style.flexGrow = 1;
-                            card.style.flexShrink = 1;
-                            card.style.minWidth = 0;
-                            card.style.maxWidth = 96;
-                            card.style.flexBasis = 0;
-                            card.style.marginLeft = 1;
-                            card.style.marginRight = 1;
-                            row.Add(card);
-                        }
-                        livePitch.Add(row);
-                    };
+                    livePitch.style.height = 470;
+                    livePitch.style.minHeight = 470;
+                    livePitch.style.maxHeight = 470;
+                    livePitch.style.flexGrow = 0;
+                    livePitch.style.flexShrink = 0;
 
-                    List<MatchPlayerPerformance> ResolveRoleGroup(
-                        Func<MatchPlayerRole, bool> predicate)
+                    Vector2 ToPortraitPitchPosition(MatchPitchPoint point)
                     {
-                        return activeStates.Where(state => predicate(state.Role) &&
-                                performanceById.ContainsKey(state.PlayerId))
-                            .Select(state => performanceById[state.PlayerId])
-                            .OrderByDescending(item => item.Player.OverallRating).ToList();
+                        return new Vector2(
+                            data.ManagedMatchTeamIsHome ? point.Y : 1f - point.Y,
+                            data.ManagedMatchTeamIsHome ? 1f - point.X : point.X);
                     }
 
-                    // Portrait match board: attack at the top, managed goalkeeper at the bottom.
-                    addLiveLine("ÚTOK", ResolveRoleGroup(role =>
-                        role == MatchPlayerRole.Striker || role == MatchPlayerRole.Winger ||
-                        role == MatchPlayerRole.AttackingMidfielder));
-                    addLiveLine("ZÁLOHA", ResolveRoleGroup(role =>
-                        role == MatchPlayerRole.CentralMidfielder ||
-                        role == MatchPlayerRole.DefensiveMidfielder));
-                    addLiveLine("OBRANA", ResolveRoleGroup(role =>
-                        role == MatchPlayerRole.CentreBack || role == MatchPlayerRole.FullBack));
-                    addLiveLine("BRANKÁŘ", ResolveRoleGroup(role =>
-                        role == MatchPlayerRole.Goalkeeper));
-                    var ownGoalLabel = new Label("VLASTNÍ BRANKA  ↓");
-                    ownGoalLabel.style.color = new Color(0.82f, 0.93f, 0.84f, 0.9f);
-                    ownGoalLabel.style.fontSize = 9;
+                    // Opponents remain visible as compact blue markers; the managed
+                    // eleven are full cards with ratings and rarity colors.
+                    if (liveFrame != null)
+                    {
+                        foreach (MatchPitchPlayerState opponent in liveFrame.Players.Where(player =>
+                            player.IsOnPitch && player.IsHome != data.ManagedMatchTeamIsHome))
+                        {
+                            Vector2 position = ToPortraitPitchPosition(opponent.Position);
+                            var marker = new VisualElement();
+                            marker.pickingMode = PickingMode.Ignore;
+                            marker.style.position = Position.Absolute;
+                            marker.style.left = Length.Percent(position.x * 100f);
+                            marker.style.top = Length.Percent(position.y * 100f);
+                            marker.style.width = 12;
+                            marker.style.height = 12;
+                            marker.style.marginLeft = -6;
+                            marker.style.marginTop = -6;
+                            marker.style.backgroundColor = new Color(0.16f, 0.62f, 0.96f, 0.95f);
+                            marker.style.borderTopLeftRadius = 6;
+                            marker.style.borderTopRightRadius = 6;
+                            marker.style.borderBottomLeftRadius = 6;
+                            marker.style.borderBottomRightRadius = 6;
+                            livePitch.Add(marker);
+                        }
+                    }
+
+                    List<Player> currentInstructionPlayers = data.MatchInstructionPlayers.ToList();
+                    string selectedInstructionId = currentInstructionPlayers.FirstOrDefault(player =>
+                        player.Id == data.SelectedMatchInstructionPlayerId)?.Id ??
+                        currentInstructionPlayers.FirstOrDefault()?.Id;
+                    foreach (MatchPitchPlayerState state in activeStates)
+                    {
+                        if (!performanceById.TryGetValue(state.PlayerId,
+                            out MatchPlayerPerformance performance))
+                            continue;
+                        Vector2 position = ToPortraitPitchPosition(state.Position);
+                        var card = CreateLiveMatchPlayerCard(performance, true, null,
+                            playerId =>
+                            {
+                                data.SelectMatchInstructionPlayer(playerId);
+                                navigate(TactiqonScreen.Matches);
+                            });
+                        card.style.position = Position.Absolute;
+                        card.style.left = Length.Percent(position.x * 100f);
+                        card.style.top = Length.Percent(position.y * 100f);
+                        card.style.width = 80;
+                        card.style.minWidth = 80;
+                        card.style.maxWidth = 80;
+                        card.style.minHeight = 60;
+                        card.style.maxHeight = 64;
+                        card.style.flexGrow = 0;
+                        card.style.flexShrink = 0;
+                        card.style.marginLeft = -40;
+                        card.style.marginTop = -32;
+                        if (selectedInstructionId == performance.Player.Id)
+                        {
+                            card.style.borderTopWidth = 2;
+                            card.style.borderBottomWidth = 2;
+                            card.style.borderLeftWidth = 2;
+                            card.style.borderRightWidth = 2;
+                            card.style.borderTopColor = TactiqonUiTheme.Orange;
+                            card.style.borderBottomColor = TactiqonUiTheme.Orange;
+                            card.style.borderLeftColor = TactiqonUiTheme.Orange;
+                            card.style.borderRightColor = TactiqonUiTheme.Orange;
+                        }
+                        livePitch.Add(card);
+                        card.BringToFront();
+                    }
+
+                    if (liveFrame != null)
+                    {
+                        Vector2 ballPosition = ToPortraitPitchPosition(liveFrame.Ball);
+                        var ballMarker = new VisualElement();
+                        ballMarker.pickingMode = PickingMode.Ignore;
+                        ballMarker.style.position = Position.Absolute;
+                        ballMarker.style.left = Length.Percent(ballPosition.x * 100f);
+                        ballMarker.style.top = Length.Percent(ballPosition.y * 100f);
+                        ballMarker.style.width = 13;
+                        ballMarker.style.height = 13;
+                        ballMarker.style.marginLeft = -6.5f;
+                        ballMarker.style.marginTop = -6.5f;
+                        ballMarker.style.backgroundColor = new Color(1f, 0.82f, 0.22f, 1f);
+                        ballMarker.style.borderTopLeftRadius = 7;
+                        ballMarker.style.borderTopRightRadius = 7;
+                        ballMarker.style.borderBottomLeftRadius = 7;
+                        ballMarker.style.borderBottomRightRadius = 7;
+                        livePitch.Add(ballMarker);
+                        ballMarker.BringToFront();
+                    }
+
+                    var opponentGoalLabel = new Label("SOUPEŘOVA BRANKA  ↑");
+                    opponentGoalLabel.pickingMode = PickingMode.Ignore;
+                    opponentGoalLabel.style.position = Position.Absolute;
+                    opponentGoalLabel.style.left = 0;
+                    opponentGoalLabel.style.right = 0;
+                    opponentGoalLabel.style.top = 2;
+                    opponentGoalLabel.style.color = new Color(0.88f, 0.96f, 0.90f, 0.9f);
+                    opponentGoalLabel.style.fontSize = 8;
+                    opponentGoalLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+                    opponentGoalLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    livePitch.Add(opponentGoalLabel);
+                    opponentGoalLabel.BringToFront();
+
+                    var ownGoalLabel = new Label("TVÁ BRANKA  ↓");
+                    ownGoalLabel.pickingMode = PickingMode.Ignore;
+                    ownGoalLabel.style.position = Position.Absolute;
+                    ownGoalLabel.style.left = 0;
+                    ownGoalLabel.style.right = 0;
+                    ownGoalLabel.style.bottom = 2;
+                    ownGoalLabel.style.color = new Color(0.88f, 0.96f, 0.90f, 0.9f);
+                    ownGoalLabel.style.fontSize = 8;
                     ownGoalLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
                     ownGoalLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
                     livePitch.Add(ownGoalLabel);
+                    ownGoalLabel.BringToFront();
                     squadCard.Add(livePitch);
 
                     var liveTactics = Card();
