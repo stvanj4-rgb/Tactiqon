@@ -4871,6 +4871,16 @@ namespace Tactiqon.Editor
                         quick.Substitutions.Count == quick.Events.Count(item =>
                             item.Type == MatchEventType.Substitution),
                     "Quick fixtures must produce valid ratings, cards and substitution event records.");
+                Require(quick.HomeStatistics.Goals == quick.HomeGoals &&
+                        quick.AwayStatistics.Goals == quick.AwayGoals &&
+                        quick.HomeStatistics.Shots >= quick.HomeStatistics.ShotsOnTarget &&
+                        quick.HomeStatistics.ShotsOnTarget >= quick.HomeGoals &&
+                        quick.AwayStatistics.Shots >= quick.AwayStatistics.ShotsOnTarget &&
+                        quick.AwayStatistics.ShotsOnTarget >= quick.AwayGoals &&
+                        quick.HomeStatistics.Possession + quick.AwayStatistics.Possession == 100 &&
+                        quick.HomeStatistics.PassesCompleted <= quick.HomeStatistics.PassesAttempted &&
+                        quick.AwayStatistics.PassesCompleted <= quick.AwayStatistics.PassesAttempted,
+                    "Quick fixtures must keep team score, shot, possession and passing summaries internally consistent.");
                 Require(quick.PlayerPerformances.Take(quick.HomePlayerCount)
                             .Sum(item => item.MinutesPlayed) <= 990 &&
                         quick.PlayerPerformances.Take(quick.HomePlayerCount)
