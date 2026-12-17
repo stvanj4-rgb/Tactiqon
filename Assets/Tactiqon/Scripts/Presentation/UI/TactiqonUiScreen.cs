@@ -1262,6 +1262,19 @@ namespace Tactiqon.Presentation.UI
             card.AddToClassList("tactiqon-player-card");
             Vector2 pointerStart = Vector2.zero;
             int capturedPointerId = -1;
+            VisualElement hoveredTarget = null;
+            Color originalTargetBackground = Color.clear;
+            Color originalTargetBorder = Color.clear;
+            float originalTargetBorderWidth = 2f;
+
+            Action clearDropTarget = () =>
+            {
+                if (hoveredTarget == null) return;
+                hoveredTarget.style.backgroundColor = originalTargetBackground;
+                hoveredTarget.style.borderTopColor = originalTargetBorder;
+                hoveredTarget.style.borderTopWidth = originalTargetBorderWidth;
+                hoveredTarget = null;
+            };
 
             card.RegisterCallback<PointerDownEvent>(evt =>
             {
@@ -1270,20 +1283,50 @@ namespace Tactiqon.Presentation.UI
                 capturedPointerId = evt.pointerId;
                 card.CapturePointer(capturedPointerId);
             });
-            card.RegisterCallback<PointerUpEvent>(evt =>
+            card.RegisterCallback<PointerMoveEvent>(evt =>
             {
-                if (capturedPointerId != evt.pointerId) return;
-                int pointerId = capturedPointerId;
-                capturedPointerId = -1;
-                if (card.HasPointerCapture(pointerId))
-                    card.ReleasePointer(pointerId);
-
-                if (Vector2.Distance(pointerStart, (Vector2)evt.position) < 18f || card.panel == null)
+                if (capturedPointerId != evt.pointerId || card.panel == null ||
+                    Vector2.Distance(pointerStart, (Vector2)evt.position) < 18f)
                     return;
 
                 VisualElement target = card.panel.Pick((Vector2)evt.position);
                 while (target != null && !target.ClassListContains("tactiqon-player-card"))
                     target = target.parent;
+                if (target == card || target == null ||
+                    !(target.userData is string targetPlayerId) || targetPlayerId == playerId)
+                    target = null;
+
+                if (target == hoveredTarget) return;
+                clearDropTarget();
+                if (target == null) return;
+
+                hoveredTarget = target;
+                originalTargetBackground = target.resolvedStyle.backgroundColor;
+                originalTargetBorder = target.resolvedStyle.borderTopColor;
+                originalTargetBorderWidth = target.resolvedStyle.borderTopWidth;
+                target.style.backgroundColor = Color.Lerp(originalTargetBackground,
+                    TactiqonUiTheme.Orange, 0.22f);
+                target.style.borderTopColor = TactiqonUiTheme.Orange;
+                target.style.borderTopWidth = 4;
+            });
+            card.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (capturedPointerId != evt.pointerId) return;
+                int pointerId = capturedPointerId;
+                bool moved = Vector2.Distance(pointerStart, (Vector2)evt.position) >= 18f;
+                VisualElement target = null;
+                if (moved && card.panel != null)
+                {
+                    target = card.panel.Pick((Vector2)evt.position);
+                    while (target != null && !target.ClassListContains("tactiqon-player-card"))
+                        target = target.parent;
+                }
+
+                capturedPointerId = -1;
+                if (card.HasPointerCapture(pointerId))
+                    card.ReleasePointer(pointerId);
+                clearDropTarget();
+
                 if (target != null && target.userData is string targetPlayerId &&
                     targetPlayerId != playerId)
                     movePlayer(playerId, targetPlayerId);
@@ -1294,6 +1337,7 @@ namespace Tactiqon.Presentation.UI
                 if (card.HasPointerCapture(capturedPointerId))
                     card.ReleasePointer(capturedPointerId);
                 capturedPointerId = -1;
+                clearDropTarget();
             });
         }
 
