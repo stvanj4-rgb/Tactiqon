@@ -136,14 +136,14 @@ namespace Tactiqon.Application.Seasons
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (career == null) throw new ArgumentNullException(nameof(career));
-            if (nextMatchDate.Date <= career.CurrentDate.Date.AddDays(1))
+            if (nextMatchDate.Date < career.CurrentDate.Date)
                 return Array.Empty<WorldDailyReport>();
 
             var reports = new List<WorldDailyReport>();
             DateTime firstUnprocessedDate = world.IsDayProcessed(career.CurrentDate.Date)
                 ? career.CurrentDate.Date.AddDays(1) : career.CurrentDate.Date;
             for (DateTime date = firstUnprocessedDate;
-                date < nextMatchDate.Date; date = date.AddDays(1))
+                date <= nextMatchDate.Date; date = date.AddDays(1))
             {
                 if (world.IsDayProcessed(date)) continue;
                 var timer = Stopwatch.StartNew();
