@@ -2357,11 +2357,21 @@ namespace Tactiqon.Presentation.UI
             page.Add(TactiqonUiTheme.Heading("Přestupový trh", 25));
             page.Add(TactiqonUiTheme.MutedLabel("Hráči z celého světa, volní hráči a odeslané nabídky"));
 
+            long committedTransferFees = data.TransferOffers
+                .Where(offer => offer.BuyingClubId == data.ClubId &&
+                    (offer.Status == TransferOfferStatus.Pending ||
+                     offer.Status == TransferOfferStatus.Accepted))
+                .Sum(offer => offer.Fee);
+            long availableTransferBudget = Math.Max(0, data.TransferBudget - committedTransferFees);
+
             var overview = Card(true);
             overview.Add(TactiqonUiTheme.Heading("Přestupové okno", 18));
             overview.Add(TactiqonUiTheme.MutedLabel(data.TransferWindowStatus));
             var metrics = TactiqonUiTheme.Row();
+            metrics.style.flexWrap = Wrap.Wrap;
             metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.0") + " mil. €", "Přestupový rozpočet"));
+            metrics.Add(Metric((committedTransferFees / 1000000m).ToString("0.0") + " mil. €", "Rezervováno v nabídkách"));
+            metrics.Add(Metric((availableTransferBudget / 1000000m).ToString("0.0") + " mil. €", "Volný rozpočet"));
             metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
             metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Přestupové nabídky"));
             overview.Add(metrics);
@@ -2641,7 +2651,7 @@ namespace Tactiqon.Presentation.UI
                 long remainingWageBudget = data.WeeklyWageBudget - data.WeeklyWageTotal;
                 bool canAffordWage = player.Contract.WeeklyWage <= remainingWageBudget;
                 bool canAffordTransfer = freeAgent ||
-                    (value <= data.TransferBudget && value <= data.ClubBalance);
+                    (value <= availableTransferBudget && value <= data.ClubBalance);
                 bool canMakeMove = data.IsTransferWindowOpen && canAffordWage && canAffordTransfer;
                 string restriction = !data.IsTransferWindowOpen ? "Přestupové okno je zavřené" :
                     !canAffordWage ? "Nedostatečný mzdový rozpočet" :
