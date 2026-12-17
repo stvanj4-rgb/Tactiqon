@@ -1259,18 +1259,7 @@ namespace Tactiqon.Presentation.UI
                 {
                     foreach (MatchEvent item in data.MatchPlaybackEvents.Reverse().Take(10))
                     {
-                        var eventRow = TactiqonUiTheme.Row();
-                        var minute = new Label(item.Minute + "'");
-                        minute.style.minWidth = 34;
-                        minute.style.color = TactiqonUiTheme.Orange;
-                        minute.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
-                        var description = new Label(item.Description);
-                        description.style.flexGrow = 1;
-                        description.style.whiteSpace = WhiteSpace.Normal;
-                        description.style.color = TactiqonUiTheme.Text;
-                        eventRow.Add(minute);
-                        eventRow.Add(description);
-                        timeline.Add(eventRow);
+                        AddMatchTimelineEvent(timeline, item);
                     }
                 }
                 page.Add(timeline);
@@ -1316,18 +1305,7 @@ namespace Tactiqon.Presentation.UI
                             timeline.Add(TactiqonUiTheme.Heading("Časová osa utkání", 17));
                             foreach (MatchEvent item in data.MatchPlaybackEvents.Reverse().Take(10))
                             {
-                                var eventRow = TactiqonUiTheme.Row();
-                                var minute = new Label(item.Minute + "'");
-                                minute.style.minWidth = 34;
-                                minute.style.color = TactiqonUiTheme.Orange;
-                                minute.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
-                                var description = new Label(item.Description);
-                                description.style.flexGrow = 1;
-                                description.style.whiteSpace = WhiteSpace.Normal;
-                                description.style.color = TactiqonUiTheme.Text;
-                                eventRow.Add(minute);
-                                eventRow.Add(description);
-                                timeline.Add(eventRow);
+                                AddMatchTimelineEvent(timeline, item);
                             }
                         }
                         if (data.MatchPlaybackIsHalfTime)
@@ -1351,6 +1329,67 @@ namespace Tactiqon.Presentation.UI
             navigation.Add(TactiqonUiTheme.ActionButton("Ligová tabulka", () => navigate(TactiqonScreen.Competitions)));
             navigation.Add(TactiqonUiTheme.ActionButton("Statistiky hráčů", () => navigate(TactiqonScreen.Statistics)));
             page.Add(navigation);
+        }
+
+        private static void AddMatchTimelineEvent(VisualElement timeline, MatchEvent item)
+        {
+            var eventRow = TactiqonUiTheme.Row();
+            eventRow.style.alignItems = Align.FlexStart;
+            var minute = new Label(item.Minute + "'");
+            minute.style.minWidth = 34;
+            minute.style.color = TactiqonUiTheme.Orange;
+            minute.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+
+            var marker = new Label(MatchEventMarker(item.Type));
+            marker.style.minWidth = 72;
+            marker.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+            marker.style.fontSize = 10;
+            marker.style.color = MatchEventColor(item.Type);
+
+            var description = new Label(item.Description);
+            description.style.flexGrow = 1;
+            description.style.minWidth = 0;
+            description.style.whiteSpace = WhiteSpace.Normal;
+            description.style.color = TactiqonUiTheme.Text;
+            eventRow.Add(minute);
+            eventRow.Add(marker);
+            eventRow.Add(description);
+            timeline.Add(eventRow);
+        }
+
+        private static string MatchEventMarker(MatchEventType type)
+        {
+            switch (type)
+            {
+                case MatchEventType.Goal: return "GÓL";
+                case MatchEventType.YellowCard: return "ŽLUTÁ KARTA";
+                case MatchEventType.RedCard: return "ČERVENÁ KARTA";
+                case MatchEventType.Substitution: return "STŘÍDÁNÍ";
+                case MatchEventType.Shot: return "STŘELA";
+                case MatchEventType.Save: return "ZÁKROK";
+                case MatchEventType.Corner: return "ROH";
+                case MatchEventType.HalfTime: return "POLOČAS";
+                case MatchEventType.FullTime: return "KONEC";
+                case MatchEventType.Foul: return "FAUL";
+                case MatchEventType.TacticalChange: return "TAKTIKA";
+                case MatchEventType.KeyPass: return "KLÍČ. PŘIHRÁVKA";
+                case MatchEventType.Tackle: return "ODEBRÁNÍ";
+                default: return "UDÁLOST";
+            }
+        }
+
+        private static Color MatchEventColor(MatchEventType type)
+        {
+            switch (type)
+            {
+                case MatchEventType.Goal: return TactiqonUiTheme.Green;
+                case MatchEventType.RedCard: return TactiqonUiTheme.Red;
+                case MatchEventType.YellowCard: return TactiqonUiTheme.Yellow;
+                case MatchEventType.Substitution:
+                case MatchEventType.TacticalChange:
+                case MatchEventType.InstructionChange: return TactiqonUiTheme.Blue;
+                default: return TactiqonUiTheme.Muted;
+            }
         }
 
         private static float PassingAccuracy(MatchTeamStatistics statistics)
