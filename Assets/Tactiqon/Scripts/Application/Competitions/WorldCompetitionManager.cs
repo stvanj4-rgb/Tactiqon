@@ -142,14 +142,18 @@ namespace Tactiqon.Application.Competitions
                 int cupRound = round / 4;
                 if (round % 4 != 0 || cupRound < 1 || cupRound > 7)
                     throw new FormatException("Saved domestic cup world round is invalid.");
-                knockout = _domesticCups.GetCup(leagueId);
+                string countryId = leagueId.EndsWith("_domestic_cup", StringComparison.Ordinal)
+                    ? leagueId.Substring(0, leagueId.Length - "_domestic_cup".Length) : null;
+                if (string.IsNullOrWhiteSpace(countryId))
+                    throw new FormatException("Saved domestic cup competition identity is invalid.");
+                knockout = _domesticCups.GetCup(countryId);
                 knockoutFixture = knockout.GetCurrentFixture(fixtureIndex);
                 if (knockoutFixture == null || knockoutFixture.Round != cupRound ||
                     knockoutFixture.Result != null)
                     throw new FormatException("Saved domestic cup fixture is invalid.");
                 home = GetClub(knockoutFixture.HomeClubId);
                 away = GetClub(knockoutFixture.AwayClubId);
-                _domesticCups.RestoreDeferredManagedFixture(leagueId, cupRound,
+                _domesticCups.RestoreDeferredManagedFixture(countryId, cupRound,
                     fixtureIndex, matchDate, liveMatch.Seed);
                 expectedId = knockout.CompetitionId + "_season_" + _seasonNumber +
                     "_round_" + cupRound + "_fixture_" + fixtureIndex;
@@ -508,7 +512,7 @@ namespace Tactiqon.Application.Competitions
 
             KnockoutCompetitionSeason cup = _domesticCups.GetCup(countryId);
             SetDeferredKnockoutMatch(worldRound, cupDate, cup.DeferredMatchSeed,
-                countryId, 3, cup, fixture, managedClubId, managedLineup,
+                cup.CompetitionId, 3, cup, fixture, managedClubId, managedLineup,
                 managedTactics, results, leagueResults, 65,
                 1.0 + Math.Min(0.25, fixture.Round * 0.035));
             return true;
