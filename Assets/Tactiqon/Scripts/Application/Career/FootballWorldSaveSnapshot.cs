@@ -130,6 +130,15 @@ namespace Tactiqon.Application.Career
                         ? Enumerable.Empty<PlayerRelationship>()
                         : clubData.PlayerRelationships.Select(item => item.Restore()),
                     club.Squads.GetAllPlayers());
+                club.Dynamics.RestoreTacticalSettings(clubData.TacticalFormationName,
+                    clubData.TacticalPressing, clubData.TacticalTempo, clubData.TacticalWidth,
+                    clubData.TacticalDefensiveLine, clubData.TacticalMentality,
+                    clubData.StartingElevenPlayerIds ?? Array.Empty<string>(),
+                    clubData.PlayerTacticalInstructions == null
+                        ? Enumerable.Empty<ClubPlayerTacticalInstruction>()
+                        : clubData.PlayerTacticalInstructions.Select(item =>
+                            new ClubPlayerTacticalInstruction(item.PlayerId, item.Role, item.Focus)),
+                    club.Squads.GetAllPlayers());
                 club.Staff.RestoreMembers(clubData.Staff.Select(member => member.Restore()).ToArray(),
                     club.Finances);
                 clubData.Commercial.Restore(club.Commercial);
@@ -309,6 +318,11 @@ namespace Tactiqon.Application.Career
         {
             public string Id, Name, CountryId, BTeamLeagueId;
             public bool BTeamUnlocked;
+            public string TacticalFormationName;
+            public int TacticalPressing, TacticalTempo, TacticalWidth,
+                TacticalDefensiveLine, TacticalMentality;
+            public string[] StartingElevenPlayerIds;
+            public PlayerTacticalInstructionData[] PlayerTacticalInstructions;
             public int TeamMorale, Chemistry, ManagementTrust = 50;
             public string CaptainPlayerId, ViceCaptainPlayerId;
             public string[] LeadershipGroupPlayerIds;
@@ -326,6 +340,18 @@ namespace Tactiqon.Application.Career
                 Id = club.Id, Name = club.Name, CountryId = club.CountryId,
                 BTeamLeagueId = club.BTeamLeagueId,
                 BTeamUnlocked = club.Squads.IsBTeamUnlocked,
+                TacticalFormationName = club.Dynamics.TacticalFormationName,
+                TacticalPressing = club.Dynamics.TacticalPressing,
+                TacticalTempo = club.Dynamics.TacticalTempo,
+                TacticalWidth = club.Dynamics.TacticalWidth,
+                TacticalDefensiveLine = club.Dynamics.TacticalDefensiveLine,
+                TacticalMentality = club.Dynamics.TacticalMentality,
+                StartingElevenPlayerIds = club.Dynamics.StartingElevenPlayerIds.ToArray(),
+                PlayerTacticalInstructions = club.Dynamics.PlayerTacticalInstructions
+                    .Select(item => new PlayerTacticalInstructionData
+                    {
+                        PlayerId = item.PlayerId, Role = item.Role, Focus = item.Focus
+                    }).ToArray(),
                 TeamMorale = club.Dynamics.TeamMorale,
                 Chemistry = club.Dynamics.Chemistry,
                 ManagementTrust = club.Dynamics.ManagementTrust,
