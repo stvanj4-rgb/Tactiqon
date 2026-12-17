@@ -90,7 +90,7 @@ namespace Tactiqon.Presentation.UI
         bool IsTransferWindowOpen { get; }
         string TransferWindowStatus { get; }
         string GetPlayerClubName(string playerId);
-        bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0);
+        bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0, long offerFee = 0);
         bool SignFreeAgent(string playerId);
         bool CompleteAcceptedTransfer(string offerId);
         bool RespondToTransferOffer(string offerId, bool accept);
