@@ -70,7 +70,8 @@ namespace Tactiqon.Application.Seasons
             if (daysToAdvance == 0)
             {
                 var dailyTimer = Stopwatch.StartNew();
-                reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality, career.ActiveClubId));
+                reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality,
+                    career.ActiveClubId, recalculateChemistry: true));
                 dailyTimer.Stop();
                 LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
                 var marketTimer = Stopwatch.StartNew();
@@ -88,7 +89,8 @@ namespace Tactiqon.Application.Seasons
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
                 var dailyTimer = Stopwatch.StartNew();
-                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality, career.ActiveClubId);
+                WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality,
+                    career.ActiveClubId, recalculateChemistry: day == daysToAdvance - 1);
                 dailyTimer.Stop();
                 LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
                 // The full AI recruitment scan is intentionally weekly, not daily.
