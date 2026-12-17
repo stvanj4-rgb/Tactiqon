@@ -1203,7 +1203,7 @@ namespace Tactiqon.Presentation.UI
                     roleValues[Math.Max(0, roleField.index)],
                     focusValues[Math.Max(0, focusField.index)]);
             }, true));
-            pitchCard.Add(instructionCard);
+            page.Add(instructionCard);
 
             Action refreshPlayerInstruction = () =>
             {
@@ -1391,7 +1391,7 @@ namespace Tactiqon.Presentation.UI
                 mentality = value;
                 applyTeamTactics();
             }));
-            pitchCard.Add(teamTactics);
+            page.Add(teamTactics);
 
             page.Add(TactiqonUiTheme.ActionButton("Kompletní soupiska hráčů",
                 () => navigate(TactiqonScreen.Tactics), false));
@@ -1713,7 +1713,8 @@ namespace Tactiqon.Presentation.UI
             line.style.flexDirection = FlexDirection.Row;
             line.style.justifyContent = Justify.Center;
             line.style.alignItems = Align.Stretch;
-            line.style.flexWrap = Wrap.NoWrap;
+            line.style.flexWrap = Wrap.Wrap;
+            line.style.justifyContent = Justify.Center;
             line.style.marginTop = 5;
             line.style.marginBottom = 5;
             foreach (Player player in players)
@@ -1723,8 +1724,9 @@ namespace Tactiqon.Presentation.UI
                     () => selectPlayer(player.Id), movePlayer);
                 card.style.flexGrow = 1;
                 card.style.flexShrink = 1;
-                card.style.minWidth = 0;
+                card.style.minWidth = 78;
                 card.style.maxWidth = 124;
+                card.style.flexBasis = 28;
                 card.style.marginLeft = 2;
                 card.style.marginRight = 2;
                 line.Add(card);
