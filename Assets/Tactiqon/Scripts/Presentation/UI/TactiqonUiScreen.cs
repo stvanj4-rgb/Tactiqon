@@ -869,8 +869,9 @@ namespace Tactiqon.Presentation.UI
             List<Player> eligible = squad.Where(player => player != null && player.IsActive)
                 .OrderByDescending(player => player.OverallRating)
                 .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase).ToList();
-            var lineupIds = data.StartingElevenPlayerIds.Count == 11 &&
-                data.StartingElevenPlayerIds.All(id => eligible.Any(player => player.Id == id))
+            bool hasSavedLineup = data.StartingElevenPlayerIds.Count == 11 &&
+                data.StartingElevenPlayerIds.All(id => eligible.Any(player => player.Id == id));
+            var lineupIds = hasSavedLineup
                 ? data.StartingElevenPlayerIds.ToList()
                 : BuildSuggestedLineup(eligible);
             if (lineupIds.Count != 11)
@@ -881,6 +882,8 @@ namespace Tactiqon.Presentation.UI
                     "Otevřít kompletní soupisku", () => navigate(TactiqonScreen.Squad), true));
                 return;
             }
+            if (!hasSavedLineup)
+                data.SetStartingEleven(lineupIds);
 
             var formationChoices = new List<string>
                 { "4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-4-1" };
@@ -1055,8 +1058,15 @@ namespace Tactiqon.Presentation.UI
                     benchRow.Add(reserveButton);
                 }
                 benchContainer.Add(benchRow);
+                int unavailableStarters = selectedPlayers.Count(player => !player.Condition.IsMatchFit);
                 lineupSummary.text = "Rozestavení " + selectedFormation.Name + " • " +
-                    selectedPlayers.Count + "/11 hráčů. Vyber kartu a poté hráče z lavičky nebo soupisky.";
+                    selectedPlayers.Count + "/11 hráčů" +
+                    (unavailableStarters > 0
+                        ? " • " + unavailableStarters + " nedostupných, před zápasem bude nutná změna."
+                        : string.Empty) +
+                    ". Vyber kartu a poté hráče z lavičky nebo soupisky.";
+                lineupSummary.style.color = unavailableStarters > 0
+                    ? TactiqonUiTheme.Red : TactiqonUiTheme.Muted;
             };
 
             Action applyTeamTactics = null;
