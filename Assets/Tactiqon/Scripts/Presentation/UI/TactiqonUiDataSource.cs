@@ -158,6 +158,7 @@ namespace Tactiqon.Presentation.UI
         bool MatchCanScheduleSubstitution { get; }
         IReadOnlyList<Player> MatchInstructionPlayers { get; }
         string SelectedMatchInstructionPlayerId { get; }
+        MatchPlayerInstruction GetMatchPlayerInstruction(string playerId);
         void SelectMatchInstructionPlayer(string playerId);
         void QueueMatchSubstitution(string playerOffId, string playerOnId);
         void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus);
@@ -322,6 +323,7 @@ namespace Tactiqon.Presentation.UI
         public bool MatchCanScheduleSubstitution => false;
         public IReadOnlyList<Player> MatchInstructionPlayers => new List<Player>();
         public string SelectedMatchInstructionPlayerId => null;
+        public MatchPlayerInstruction GetMatchPlayerInstruction(string playerId) => null;
         public void SelectMatchInstructionPlayer(string playerId) { }
         public void QueueMatchSubstitution(string playerOffId, string playerOnId) { }
         public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus) { }
