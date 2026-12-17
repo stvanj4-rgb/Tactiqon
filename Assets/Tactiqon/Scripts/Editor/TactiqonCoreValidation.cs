@@ -3779,6 +3779,15 @@ namespace Tactiqon.Editor
                 "Expired sponsorships must renew once for the next season with the same brand and a reputation-adjusted annual value.");
             Require(ClubFinancialForecast.Calculate(club, renewalDate).MonthlySponsorIncome > 0,
                 "Renewed sponsorship agreements must restore recurring sponsor income in the next season's financial forecast.");
+
+            DateTime secondRenewalDate = new DateTime(2028, 7, 1);
+            int secondRenewals = club.Commercial.RenewExpiredSponsorships(secondRenewalDate);
+            Require(secondRenewals == 1 &&
+                    club.Commercial.Sponsors.Count(item => item.IsActive(secondRenewalDate)) == 1 &&
+                    club.Commercial.Sponsors.Any(item =>
+                        item.Id == renewedSponsor.Id + "_renewal_2028") &&
+                    club.Commercial.RenewExpiredSponsorships(secondRenewalDate) == 0,
+                "Multi-season sponsorship renewals must extend only the latest agreement and must not multiply duplicate active deals.");
             Require(club.Finances.Transactions.Count == transactionCount,
                 "Calculating a financial forecast must not mutate the club ledger.");
         }
