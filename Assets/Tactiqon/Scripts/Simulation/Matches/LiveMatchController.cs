@@ -32,6 +32,9 @@ namespace Tactiqon.Simulation.Matches
         public MatchLineup AwayLineup => _awayLineup;
         public IReadOnlyList<PlannedSubstitution> HomePlannedSubstitutions => _homeSubs.AsReadOnly();
         public IReadOnlyList<PlannedSubstitution> AwayPlannedSubstitutions => _awaySubs.AsReadOnly();
+        public int GetPlannedSubstitutionWindowCount(bool homeTeam) =>
+            (homeTeam ? _homeSubs : _awaySubs).Select(plan => plan.Minute).Distinct().Count();
+        public int GetNextSubstitutionMinute() => NextDecisionMinute();
         public MatchPlaybackState State { get; private set; } = MatchPlaybackState.Ready;
         public int CurrentMinute { get; private set; }
         public int SpeedMultiplier { get; private set; } = 1;
