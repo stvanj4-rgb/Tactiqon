@@ -5225,6 +5225,21 @@ namespace Tactiqon.Editor
             LiveMatchController europeanController = StartDeferredValidationMatch(championsCompetitions);
             europeanController.AdvanceFrame(0.5);
             europeanController.Pause();
+            Require(europeanController.HomeLineup.Bench.Count > 0 &&
+                    europeanController.HomeLineup.StartingEleven.Count == 11,
+                "The managed Champions League lineup must provide a valid starter and substitute for the decision-journal test.");
+            string playerOffId = europeanController.HomeLineup.StartingEleven[10].Id;
+            string playerOnId = europeanController.HomeLineup.Bench[0].Id;
+            var changedHomeTactics = new MatchTactics(72, 66, 58, 61, 74);
+            europeanController.QueueSubstitution(true, playerOffId, playerOnId);
+            europeanController.ChangeTactics(true, changedHomeTactics);
+            LiveMatchControllerSaveSnapshot decisionCheckpoint = europeanController.CaptureSaveSnapshot();
+            Require(decisionCheckpoint.Decisions.Length == 2 &&
+                    decisionCheckpoint.Decisions.Any(item => item.Kind == (int)LiveMatchDecisionKind.Substitution &&
+                        item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
+                    decisionCheckpoint.Decisions.Any(item => item.Kind == (int)LiveMatchDecisionKind.Tactics &&
+                        item.Tactics != null && item.Tactics.Pressing == 72),
+                "The live-match checkpoint must contain the scheduled substitution and tactical change before saving.");
             double savedEuropeanProgress = europeanController.MinuteProgress;
             int savedEuropeanMinute = europeanController.CurrentMinute;
             string saveDirectory = Path.Combine(Path.GetTempPath(),
@@ -5240,12 +5255,25 @@ namespace Tactiqon.Editor
                 GeneratedFootballWorld restoredWorld = loadedCareer.RestoreWorld();
                 championsCompetitions = loadedCareer.RestoreCompetitions(restoredWorld);
                 europeanController = championsCompetitions.DeferredLiveController;
+                LiveMatchControllerSaveSnapshot restoredDecisionCheckpoint =
+                    europeanController == null ? null : europeanController.CaptureSaveSnapshot();
                 Require(loadedCareer.RestoreCareerState().ActiveClubId == championsManagedClubId &&
                         europeanController != null && championsCompetitions.DeferredMatchKind == 4 &&
                         europeanController.State == MatchPlaybackState.Paused &&
                         europeanController.CurrentMinute == savedEuropeanMinute &&
-                        Math.Abs(europeanController.MinuteProgress - savedEuropeanProgress) < 0.000001,
-                    "A full career save must restore the active Champions League fixture, paused match clock and managed club identity.");
+                        Math.Abs(europeanController.MinuteProgress - savedEuropeanProgress) < 0.000001 &&
+                        restoredDecisionCheckpoint != null &&
+                        restoredDecisionCheckpoint.Decisions.Length == 2 &&
+                        restoredDecisionCheckpoint.Decisions.Any(item =>
+                            item.Kind == (int)LiveMatchDecisionKind.Substitution &&
+                            item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
+                        restoredDecisionCheckpoint.Decisions.Any(item =>
+                            item.Kind == (int)LiveMatchDecisionKind.Tactics &&
+                            item.Tactics != null && item.Tactics.Pressing == 72) &&
+                        europeanController.HomePlannedSubstitutions.Any(item =>
+                            item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
+                        europeanController.HomeTactics.Pressing == 72,
+                    "A full career restore must replay the manager's planned substitution and tactical change as well as the live match clock.");
                 CompleteDeferredValidationMatch(europeanController);
                 championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
                 Require(championsCompetitions.IsRoundPlayed(2) &&
