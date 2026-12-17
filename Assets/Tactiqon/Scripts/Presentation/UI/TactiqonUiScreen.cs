@@ -833,8 +833,18 @@ namespace Tactiqon.Presentation.UI
             stadium.Add(TactiqonUiTheme.Heading(data.StadiumName, 19));
             var stadiumMetrics = TactiqonUiTheme.Row();
             stadiumMetrics.Add(Metric(data.StadiumCapacity.ToString("N0"), "Kapacita míst"));
-            stadiumMetrics.Add(Metric(data.StadiumCondition + " %", "Stav stadionu"));
+            stadiumMetrics.Add(Metric(data.StadiumCondition + " %", "Stav stadionu",
+                TactiqonUiTheme.ConditionColor(data.StadiumCondition)));
             stadium.Add(stadiumMetrics);
+            var stadiumCondition = new ProgressBar();
+            stadiumCondition.lowValue = 0;
+            stadiumCondition.highValue = 100;
+            stadiumCondition.value = Mathf.Clamp(data.StadiumCondition, 0, 100);
+            stadiumCondition.title = "Technický stav stadionu • " + data.StadiumCondition + " %";
+            stadiumCondition.style.height = 12;
+            stadiumCondition.style.marginTop = 5;
+            stadiumCondition.style.marginBottom = 9;
+            stadium.Add(stadiumCondition);
             stadium.Add(TactiqonUiTheme.MutedLabel("Měsíční provoz: " + data.StadiumCapacity.ToString("N0") +
                 " € • údržba nyní: " + data.StadiumMaintenanceCost.ToString("N0") + " €"));
             stadium.Add(TactiqonUiTheme.Heading("Rozšíření stadionu", 15));
@@ -878,9 +888,29 @@ namespace Tactiqon.Presentation.UI
             supporterMetrics.Add(Metric(data.SupporterBase.ToString("N0"), "Fanouškovská základna"));
             supporterMetrics.Add(Metric(data.SupporterMood + " %", "Nálada"));
             supporters.Add(supporterMetrics);
-            supporters.Add(TactiqonUiTheme.MutedLabel("Věrnost " + data.SupporterLoyalty +
-                " % • očekávání " + data.SupporterExpectations + " %"));
+            var moodBar = new ProgressBar();
+            moodBar.lowValue = 0;
+            moodBar.highValue = 100;
+            moodBar.value = Mathf.Clamp(data.SupporterMood, 0, 100);
+            moodBar.title = "Nálada fanoušků • " + data.SupporterMood + " %";
+            moodBar.style.height = 10;
+            supporters.Add(moodBar);
+            var loyaltyBar = new ProgressBar();
+            loyaltyBar.lowValue = 0;
+            loyaltyBar.highValue = 100;
+            loyaltyBar.value = Mathf.Clamp(data.SupporterLoyalty, 0, 100);
+            loyaltyBar.title = "Věrnost • " + data.SupporterLoyalty + " %";
+            loyaltyBar.style.height = 10;
+            supporters.Add(loyaltyBar);
+            supporters.Add(TactiqonUiTheme.MutedLabel("Očekávání fanoušků " + data.SupporterExpectations + " %"));
             supporters.Add(TactiqonUiTheme.MutedLabel("Reputace klubu " + data.ClubReputation + " / 100"));
+            var reputationBar = new ProgressBar();
+            reputationBar.lowValue = 0;
+            reputationBar.highValue = 100;
+            reputationBar.value = Mathf.Clamp(data.ClubReputation, 0, 100);
+            reputationBar.title = "Klubová reputace • " + data.ClubReputation + " / 100";
+            reputationBar.style.height = 10;
+            supporters.Add(reputationBar);
             page.Add(supporters);
 
             var sponsors = Card();
@@ -3186,6 +3216,14 @@ namespace Tactiqon.Presentation.UI
                     details.Add(TactiqonUiTheme.MutedLabel("Kvalita " + member.Quality +
                         " • zkušenosti " + member.ExperienceYears + " let"));
                     details.Add(TactiqonUiTheme.MutedLabel(member.WeeklyWage.ToString("N0") + " € / týden"));
+                    var qualityBar = new ProgressBar();
+                    qualityBar.lowValue = 0;
+                    qualityBar.highValue = 100;
+                    qualityBar.value = Mathf.Clamp(member.Quality, 0, 100);
+                    qualityBar.title = "Kvalita " + member.Quality + " / 100";
+                    qualityBar.style.height = 8;
+                    qualityBar.style.maxWidth = 210;
+                    details.Add(qualityBar);
                     row.Add(details);
                     row.Add(TactiqonUiTheme.ActionButton("Propustit", () =>
                     {
