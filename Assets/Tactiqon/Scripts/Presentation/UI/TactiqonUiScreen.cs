@@ -1293,8 +1293,12 @@ namespace Tactiqon.Presentation.UI
                 position.style.fontSize = 9;
                 position.style.unityTextAlign = TextAnchor.MiddleCenter;
                 position.style.whiteSpace = WhiteSpace.Normal;
-                var fitness = new Label(player.Condition.Fitness + "% kondice");
-                fitness.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
+                var fitness = new Label(player.Condition.IsMatchFit
+                    ? player.Condition.Fitness + "% kondice"
+                    : "NEDOSTUPNÝ • " + player.Condition.Fitness + "%");
+                fitness.style.color = player.Condition.IsMatchFit
+                    ? TactiqonUiTheme.ConditionColor(player.Condition.Fitness)
+                    : TactiqonUiTheme.Red;
                 fitness.style.fontSize = 9;
                 fitness.style.unityTextAlign = TextAnchor.MiddleCenter;
                 card.Add(rating);
