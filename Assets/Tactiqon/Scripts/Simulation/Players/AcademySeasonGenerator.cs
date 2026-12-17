@@ -44,7 +44,7 @@ namespace Tactiqon.Simulation.Players
                 // that either academy side can field a valid starting eleven.
                 int ageGroupSize = count / 2;
                 bool youngerGroup = i < ageGroupSize;
-                int age = youngerGroup ? random.Next(12, 16) : random.Next(16, 20);
+                int age = youngerGroup ? random.Next(12, 16) : random.Next(16, 19);
                 string position = i == 0 || i == ageGroupSize
                     ? "Goalkeeper"
                     : Positions[random.Next(1, Positions.Length)];
