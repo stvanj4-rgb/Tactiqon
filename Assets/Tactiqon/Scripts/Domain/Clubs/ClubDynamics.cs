@@ -11,6 +11,20 @@ namespace Tactiqon.Domain.Clubs
         private readonly List<string> _leadershipGroupPlayerIds = new List<string>();
         private readonly Dictionary<string, PlayerRelationship> _relationships =
             new Dictionary<string, PlayerRelationship>(StringComparer.Ordinal);
+        private readonly List<string> _startingElevenPlayerIds = new List<string>();
+        private readonly Dictionary<string, ClubPlayerTacticalInstruction> _playerTacticalInstructions =
+            new Dictionary<string, ClubPlayerTacticalInstruction>(StringComparer.Ordinal);
+        public string TacticalFormationName { get; private set; } = "4-3-3";
+        public int TacticalPressing { get; private set; } = 58;
+        public int TacticalTempo { get; private set; } = 54;
+        public int TacticalWidth { get; private set; } = 52;
+        public int TacticalDefensiveLine { get; private set; } = 50;
+        public int TacticalMentality { get; private set; } = 55;
+        public IReadOnlyList<string> StartingElevenPlayerIds =>
+            _startingElevenPlayerIds.AsReadOnly();
+        public IReadOnlyList<ClubPlayerTacticalInstruction> PlayerTacticalInstructions =>
+            _playerTacticalInstructions.Values.OrderBy(item => item.PlayerId, StringComparer.Ordinal)
+                .ToList().AsReadOnly();
         public IReadOnlyCollection<PlayerRelationship> PlayerRelationships =>
             _relationships.Values.OrderBy(item => item.FirstPlayerId, StringComparer.Ordinal)
                 .ThenBy(item => item.SecondPlayerId, StringComparer.Ordinal).ToList().AsReadOnly();
@@ -21,6 +35,95 @@ namespace Tactiqon.Domain.Clubs
         public string ViceCaptainPlayerId { get; private set; }
         public IReadOnlyList<string> LeadershipGroupPlayerIds => _leadershipGroupPlayerIds.AsReadOnly();
         public int LeadershipStrength { get; private set; }
+
+        public void SetTacticalFormation(string formationName)
+        {
+            string[] supported = { "4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-4-1" };
+            if (!supported.Contains(formationName, StringComparer.Ordinal))
+                throw new ArgumentException("Unsupported tactical formation.", nameof(formationName));
+            TacticalFormationName = formationName;
+        }
+
+        public void SetTeamTactics(int pressing, int tempo, int width,
+            int defensiveLine, int mentality)
+        {
+            ValidateTacticalValue(pressing, nameof(pressing));
+            ValidateTacticalValue(tempo, nameof(tempo));
+            ValidateTacticalValue(width, nameof(width));
+            ValidateTacticalValue(defensiveLine, nameof(defensiveLine));
+            ValidateTacticalValue(mentality, nameof(mentality));
+            TacticalPressing = pressing;
+            TacticalTempo = tempo;
+            TacticalWidth = width;
+            TacticalDefensiveLine = defensiveLine;
+            TacticalMentality = mentality;
+        }
+
+        public void SetStartingEleven(IEnumerable<string> playerIds, IEnumerable<Player> squad)
+        {
+            if (playerIds == null) throw new ArgumentNullException(nameof(playerIds));
+            if (squad == null) throw new ArgumentNullException(nameof(squad));
+            List<string> selected = playerIds.ToList();
+            if (selected.Count != 11 || selected.Any(string.IsNullOrWhiteSpace) ||
+                selected.Distinct(StringComparer.Ordinal).Count() != 11)
+                throw new InvalidOperationException("The starting eleven must contain exactly 11 different players.");
+            Dictionary<string, Player> registered = squad.Where(player => player != null && player.IsActive)
+                .GroupBy(player => player.Id, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            foreach (string id in selected)
+            {
+                if (!registered.TryGetValue(id, out Player player))
+                    throw new InvalidOperationException("A selected starter is not registered in the active squad.");
+                if (!player.Condition.IsMatchFit)
+                    throw new InvalidOperationException("An unavailable player cannot be selected: " + player.FullName);
+            }
+            _startingElevenPlayerIds.Clear();
+            _startingElevenPlayerIds.AddRange(selected);
+            foreach (string id in _playerTacticalInstructions.Keys.Where(id => !registered.ContainsKey(id)).ToArray())
+                _playerTacticalInstructions.Remove(id);
+        }
+
+        public void SetPlayerTacticalInstruction(string playerId, string role, string focus,
+            IEnumerable<Player> squad)
+        {
+            if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(role) ||
+                string.IsNullOrWhiteSpace(focus))
+                throw new ArgumentException("Player instruction requires a player, role and focus.");
+            if (squad == null || !squad.Any(player => player != null &&
+                player.Id == playerId && player.IsActive))
+                throw new InvalidOperationException("Player instruction must belong to an active squad member.");
+            _playerTacticalInstructions[playerId] =
+                new ClubPlayerTacticalInstruction(playerId, role, focus);
+        }
+
+        public ClubPlayerTacticalInstruction GetPlayerTacticalInstruction(string playerId)
+        {
+            return string.IsNullOrWhiteSpace(playerId) ? null :
+                (_playerTacticalInstructions.TryGetValue(playerId, out ClubPlayerTacticalInstruction item)
+                    ? item : null);
+        }
+
+        internal void RestoreTacticalSettings(string formationName, int pressing, int tempo,
+            int width, int defensiveLine, int mentality, IEnumerable<string> startingElevenIds,
+            IEnumerable<ClubPlayerTacticalInstruction> instructions, IEnumerable<Player> squad)
+        {
+            SetTacticalFormation(string.IsNullOrWhiteSpace(formationName) ? "4-3-3" : formationName);
+            SetTeamTactics(pressing, tempo, width, defensiveLine, mentality);
+            if (startingElevenIds != null && startingElevenIds.Length == 11)
+                SetStartingEleven(startingElevenIds, squad);
+            _playerTacticalInstructions.Clear();
+            if (instructions == null) return;
+            foreach (ClubPlayerTacticalInstruction instruction in instructions)
+            {
+                if (instruction == null) throw new FormatException("Saved tactical instructions contain an empty entry.");
+                SetPlayerTacticalInstruction(instruction.PlayerId, instruction.Role, instruction.Focus, squad);
+            }
+        }
+
+        private static void ValidateTacticalValue(int value, string parameterName)
+        {
+            if (value < 1 || value > 100) throw new ArgumentOutOfRangeException(parameterName);
+        }
 
         public void SetCaptain(string playerId, IEnumerable<Player> squad)
         {
@@ -269,6 +372,20 @@ namespace Tactiqon.Domain.Clubs
         private static int Clamp(int value, int min, int max)
         {
             return value < min ? min : value > max ? max : value;
+        }
+    }
+
+    public sealed class ClubPlayerTacticalInstruction
+    {
+        public string PlayerId { get; }
+        public string Role { get; }
+        public string Focus { get; }
+
+        public ClubPlayerTacticalInstruction(string playerId, string role, string focus)
+        {
+            PlayerId = playerId ?? throw new ArgumentNullException(nameof(playerId));
+            Role = role ?? throw new ArgumentNullException(nameof(role));
+            Focus = focus ?? throw new ArgumentNullException(nameof(focus));
         }
     }
 }
