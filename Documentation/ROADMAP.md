@@ -296,3 +296,12 @@ Mobile visual baseline – 2026-12-17:
 - Refined new-career club selection with mobile-sized country/league/search controls, a clear club-count strip, compact club monograms and squad-strength meters.
 - Added consistent button alignment, disabled-state styling and rounded form-control treatment in the runtime USS.
 - This is a foundational UI pass, not final artwork: club/player monograms are typographic placeholders. Unity compilation, Core Validation, APK rebuild and real-device layout checks remain pending.
+
+
+Match simulation performance split – 2026-12-17:
+- The user's managed first-team fixture continues to use the authoritative minute-by-minute live match controller with tactical changes, substitutions, live events, pitch presentation and full-time commit.
+- Other senior-league fixtures, B-team fixtures, Champions League league-phase fixtures and knockout/cup fixtures now use a deterministic event-focused quick simulator. It uses player quality, role, fitness, morale, club chemistry, team tactics, opponent strength and home advantage rather than random score generation.
+- Quick results retain scorelines, scorers, assists, cards, substitutions, minutes, player ratings, shots, passing/possession summaries, player career contributions, match load/injury checks, morale/chemistry changes, club history, league tables and matchday commercial processing.
+- Academy matches retain their existing lightweight age-group simulation.
+- Core Validation now checks quick-result score/scorer/assist/event reconciliation, valid ratings and cards, and player-minute totals.
+- This changes simulation architecture only for AI-controlled fixtures; the user's live match engine is not downgraded. Unity compilation, Core Validation and Android performance measurements are still required before claiming success.
