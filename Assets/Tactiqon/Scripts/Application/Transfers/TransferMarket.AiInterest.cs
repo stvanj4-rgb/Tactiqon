@@ -177,9 +177,12 @@ namespace Tactiqon.Application.Transfers
 
         private List<Player> GetRotatingAiCandidatePool(DateTime date, int seed, int maximumScan)
         {
+            var loanedPlayerIds = new HashSet<string>(_loans.Values
+                .Where(loan => loan.Status == LoanAgreementStatus.Active)
+                .Select(loan => loan.PlayerId), StringComparer.Ordinal);
             Player[] available = _world.Players.Values.Where(player => player.IsActive &&
                 !_world.FreeAgents.ContainsKey(player.Id) &&
-                !player.Contract.IsExpired(date) && !IsPlayerOnActiveLoan(player.Id)).ToArray();
+                !player.Contract.IsExpired(date) && !loanedPlayerIds.Contains(player.Id)).ToArray();
             if (available.Length == 0) return new List<Player>();
             int scanCount = Math.Min(available.Length, Math.Max(1, maximumScan));
             long rotation = (long)date.DayOfYear * 7919L + (seed & 0x7fffffff);
