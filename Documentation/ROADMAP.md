@@ -230,3 +230,8 @@ Implementation note (2026-12-17): the five country-specific player name pools ha
 
 
 Implementation note (2026-12-17): transfer valuations now use a nonlinear ability curve anchored at 15 million for an 80-OVR player before age, contract, potential, form and wage-level modifiers. A bounded wage-to-ability factor helps keep lower-division players in a lower market band while allowing elite players to reach multi-tens-of-millions valuations. Scouting ranges and AI negotiation thresholds share the same valuation calculation. Core Validation now includes elite-player and top-tier-versus-lowest-tier valuation guards. This tuning is not yet confirmed by a Unity/Core Validation run or a full-season AI transfer-economy simulation.
+
+
+Implementation note (2026-12-17): transfer valuations have been rebalanced with a steeper nonlinear ability curve (25 million base at 80 OVR, exponent 8.5) and a more granular age/resale curve. The existing contract, potential, recent-form and wage-environment factors remain active and are shared by direct valuations, scouting estimates and AI negotiation thresholds. Core Validation now includes a 19-year-old 95 OVR player expected to exceed 200 million and a 30-year-old 90 OVR star expected to remain around 100 million. These thresholds still require a local Unity/Core Validation run and a multi-season AI transfer-economy simulation before the market can be considered balanced.
+
+Implementation note (2026-12-17): Home dashboard swipe cards now size themselves from the actual mobile viewport instead of using a fixed 840-unit width. The existing safe-area padding and touch-target sizing were confirmed in the current UI bootstrap/theme. Device-level layout and responsiveness still require a fresh APK playtest.
