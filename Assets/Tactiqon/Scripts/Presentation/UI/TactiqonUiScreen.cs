@@ -2061,141 +2061,157 @@ namespace Tactiqon.Presentation.UI
 
                 if (!data.MatchPlaybackIsComplete)
                 {
-                    var squadCard = Card(true);
-                    squadCard.Add(TactiqonUiTheme.Heading("Soupiska zápasu", 18));
-                    squadCard.Add(TactiqonUiTheme.MutedLabel(
-                        "Průběžné známky se počítají z aktuálního výkonu. Kondice ukazuje stav před výkopem; odehrané minuty zobrazují zatížení."));
-                    var activeIds = new HashSet<string>(
-                        data.LivePitchFrame == null
-                            ? Enumerable.Empty<string>()
-                            : data.LivePitchFrame.Players
-                                .Where(player => player.IsHome == data.ManagedMatchTeamIsHome && player.IsOnPitch)
-                                .Select(player => player.PlayerId),
+                    var livePerformances = data.MatchPlayerPerformances;
+                    var performanceById = livePerformances.ToDictionary(item => item.Player.Id,
+                        item => item, StringComparer.Ordinal);
+                    MatchPitchFrame liveFrame = data.LivePitchFrame;
+                    List<MatchPitchPlayerState> managedStates = liveFrame == null
+                        ? new List<MatchPitchPlayerState>()
+                        : liveFrame.Players.Where(player =>
+                            player.IsHome == data.ManagedMatchTeamIsHome).ToList();
+                    var activeStates = managedStates.Where(player => player.IsOnPitch).ToList();
+                    var activeIds = new HashSet<string>(activeStates.Select(player => player.PlayerId),
                         StringComparer.Ordinal);
-                    IReadOnlyList<MatchPlayerPerformance> livePerformances = data.MatchPlayerPerformances;
 
-                    squadCard.Add(TactiqonUiTheme.MutedLabel("NA HŘIŠTI"));
-                    foreach (MatchPlayerPerformance performance in livePerformances
-                        .Where(item => activeIds.Contains(item.Player.Id))
-                        .OrderBy(item => item.Player.PrimaryPosition, StringComparer.Ordinal))
+                    var squadCard = Card(true);
+                    squadCard.Add(TactiqonUiTheme.Heading("TVÉ ROZESTAVENÍ", 18));
+                    squadCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Přehled známek a výkonů přímo na hřišti. Náhradníka přetáhni na hráče, kterého chceš vystřídat."));
+                    var livePitch = new VisualElement();
+                    livePitch.style.flexDirection = FlexDirection.Column;
+                    livePitch.style.justifyContent = Justify.SpaceAround;
+                    livePitch.style.alignItems = Align.Stretch;
+                    livePitch.style.backgroundColor = new Color(0.055f, 0.235f, 0.17f, 1f);
+                    livePitch.style.borderTopWidth = 2;
+                    livePitch.style.borderBottomWidth = 2;
+                    livePitch.style.borderLeftWidth = 2;
+                    livePitch.style.borderRightWidth = 2;
+                    Color livePitchBorder = new Color(0.36f, 0.59f, 0.45f, 1f);
+                    livePitch.style.borderTopColor = livePitchBorder;
+                    livePitch.style.borderBottomColor = livePitchBorder;
+                    livePitch.style.borderLeftColor = livePitchBorder;
+                    livePitch.style.borderRightColor = livePitchBorder;
+                    livePitch.style.borderTopLeftRadius = 12;
+                    livePitch.style.borderTopRightRadius = 12;
+                    livePitch.style.borderBottomLeftRadius = 12;
+                    livePitch.style.borderBottomRightRadius = 12;
+                    livePitch.style.paddingLeft = 4;
+                    livePitch.style.paddingRight = 4;
+                    livePitch.style.paddingTop = 7;
+                    livePitch.style.paddingBottom = 7;
+                    livePitch.style.minHeight = 390;
+
+                    Action<string, IEnumerable<MatchPlayerPerformance>> addLiveLine =
+                        (lineName, players) =>
                     {
-                        AddLiveMatchSquadRow(squadCard, performance, "HRAJE");
+                        List<MatchPlayerPerformance> linePlayers = players.ToList();
+                        if (linePlayers.Count == 0) return;
+                        var lineLabel = new Label(lineName);
+                        lineLabel.style.color = new Color(0.82f, 0.93f, 0.84f, 0.9f);
+                        lineLabel.style.fontSize = 9;
+                        lineLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+                        lineLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                        lineLabel.style.marginTop = 3;
+                        livePitch.Add(lineLabel);
+                        var row = new VisualElement();
+                        row.style.flexDirection = FlexDirection.Row;
+                        row.style.justifyContent = Justify.Center;
+                        row.style.alignItems = Align.Stretch;
+                        foreach (MatchPlayerPerformance performance in linePlayers)
+                        {
+                            var card = CreateLiveMatchPlayerCard(performance, true, null);
+                            card.style.flexGrow = 1;
+                            card.style.flexShrink = 1;
+                            card.style.minWidth = 0;
+                            card.style.maxWidth = 160;
+                            card.style.marginLeft = 2;
+                            card.style.marginRight = 2;
+                            row.Add(card);
+                        }
+                        livePitch.Add(row);
+                    };
+
+                    List<MatchPlayerPerformance> ResolveRoleGroup(
+                        Func<MatchPlayerRole, bool> predicate)
+                    {
+                        return activeStates.Where(state => predicate(state.Role) &&
+                                performanceById.ContainsKey(state.PlayerId))
+                            .Select(state => performanceById[state.PlayerId])
+                            .OrderByDescending(item => item.Player.OverallRating).ToList();
                     }
 
-                    squadCard.Add(TactiqonUiTheme.MutedLabel("LAVIČKA"));
-                    foreach (MatchPlayerPerformance performance in livePerformances
-                        .Where(item => item.MinutesPlayed == 0 && !activeIds.Contains(item.Player.Id))
-                        .OrderByDescending(item => item.Player.OverallRating))
-                    {
-                        AddLiveMatchSquadRow(squadCard, performance, "NÁHRADNÍK");
-                    }
+                    // Portrait match board: attack at the top, managed goalkeeper at the bottom.
+                    addLiveLine("ÚTOK", ResolveRoleGroup(role =>
+                        role == MatchPlayerRole.Striker || role == MatchPlayerRole.Winger ||
+                        role == MatchPlayerRole.AttackingMidfielder));
+                    addLiveLine("ZÁLOHA", ResolveRoleGroup(role =>
+                        role == MatchPlayerRole.CentralMidfielder ||
+                        role == MatchPlayerRole.DefensiveMidfielder));
+                    addLiveLine("OBRANA", ResolveRoleGroup(role =>
+                        role == MatchPlayerRole.CentreBack || role == MatchPlayerRole.FullBack));
+                    addLiveLine("BRANKÁŘ", ResolveRoleGroup(role =>
+                        role == MatchPlayerRole.Goalkeeper));
+                    var ownGoalLabel = new Label("VLASTNÍ BRANKA  ↓");
+                    ownGoalLabel.style.color = new Color(0.82f, 0.93f, 0.84f, 0.9f);
+                    ownGoalLabel.style.fontSize = 9;
+                    ownGoalLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+                    ownGoalLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    livePitch.Add(ownGoalLabel);
+                    squadCard.Add(livePitch);
 
-                    var offPitch = livePerformances
-                        .Where(item => item.MinutesPlayed > 0 && !activeIds.Contains(item.Player.Id))
-                        .OrderByDescending(item => item.MinutesPlayed).ToList();
-                    if (offPitch.Count > 0)
-                    {
-                        squadCard.Add(TactiqonUiTheme.MutedLabel("VYSTŘÍDANÍ / MIMO HŘIŠTĚ"));
-                        foreach (MatchPlayerPerformance performance in offPitch)
-                            AddLiveMatchSquadRow(squadCard, performance, "MIMO HŘIŠTĚ");
-                    }
-                    page.Add(squadCard);
-
-                    var management = Card(true);
-                    management.Add(TactiqonUiTheme.Heading("Střídání", 18));
                     int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
                     int substitutionsRemaining = Math.Max(0, 5 - substitutionsUsed);
-                    management.Add(TactiqonUiTheme.MutedLabel(
-                        "Zbývá " + substitutionsRemaining + " z 5 střídání  •  " +
-                        data.MatchSubstitutionWindowsUsed + " ze 3 přerušení využito"));
-                    management.Add(TactiqonUiTheme.MutedLabel(
-                        data.MatchNextSubstitutionMinute > 0
-                            ? "Nové střídání se zařadí na " + data.MatchNextSubstitutionMinute + ". minutu."
-                            : "Zápas už nelze upravovat."));
-
-                    IReadOnlyList<MatchPlayerPerformance> comparisonData = data.MatchPlayerPerformances;
+                    squadCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Střídání: " + substitutionsRemaining + "/5 zbývá  •  " +
+                        data.MatchSubstitutionWindowsUsed + "/3 přerušení využito"));
                     if (data.MatchPlannedSubstitutions.Count > 0)
                     {
-                        management.Add(TactiqonUiTheme.MutedLabel("NAPLÁNOVANÁ STŘÍDÁNÍ"));
-                        var performanceById = comparisonData.ToDictionary(item => item.Player.Id,
-                            item => item, StringComparer.Ordinal);
-                        foreach (PlannedSubstitution plan in data.MatchPlannedSubstitutions
-                            .OrderBy(item => item.Minute))
+                        foreach (PlannedSubstitution plan in data.MatchPlannedSubstitutions.OrderBy(item => item.Minute))
                         {
-                            string offName = performanceById.TryGetValue(plan.PlayerOffId, out MatchPlayerPerformance offPerformance)
-                                ? offPerformance.Player.FullName : plan.PlayerOffId;
-                            string onName = performanceById.TryGetValue(plan.PlayerOnId, out MatchPlayerPerformance onPerformance)
-                                ? onPerformance.Player.FullName : plan.PlayerOnId;
-                            string planState = plan.Minute <= data.MatchPlaybackMinute
-                            ? "PROVEDENO" : "NAPLÁNOVÁNO";
-                        management.Add(TactiqonUiTheme.MutedLabel(
-                            plan.Minute + ". min  •  " + offName + "  →  " + onName +
-                            "  •  " + planState));
+                            string offName = performanceById.TryGetValue(plan.PlayerOffId, out MatchPlayerPerformance off)
+                                ? off.Player.FullName : plan.PlayerOffId;
+                            string onName = performanceById.TryGetValue(plan.PlayerOnId, out MatchPlayerPerformance on)
+                                ? on.Player.FullName : plan.PlayerOnId;
+                            squadCard.Add(TactiqonUiTheme.MutedLabel(
+                                plan.Minute + "'  •  " + offName + "  →  " + onName));
                         }
                     }
 
-                    if (data.MatchCanScheduleSubstitution && substitutionsRemaining > 0 &&
-                        data.MatchSubstitutionOutOptions.Count > 0 && data.MatchSubstitutionInOptions.Count > 0)
+                    var benchCard = Card();
+                    benchCard.Add(TactiqonUiTheme.Heading("NÁHRADNÍCI", 15));
+                    benchCard.Add(TactiqonUiTheme.MutedLabel(data.MatchCanScheduleSubstitution
+                        ? "Přetáhni kartu náhradníka na hráče na hřišti."
+                        : "V tuto chvíli už nelze naplánovat další střídání."));
+                    var benchRow = new VisualElement();
+                    benchRow.style.flexDirection = FlexDirection.Row;
+                    benchRow.style.flexWrap = Wrap.Wrap;
+                    benchRow.style.justifyContent = Justify.Center;
+                    foreach (Player reserve in data.MatchSubstitutionInOptions
+                        .OrderByDescending(player => player.OverallRating))
                     {
-                        var outgoing = data.MatchSubstitutionOutOptions.ToList();
-                        var incoming = data.MatchSubstitutionInOptions.ToList();
-                        var outgoingChoices = outgoing.Select(player => player.FullName + " • " +
-                            PositionName(player.PrimaryPosition)).ToList();
-                        var incomingChoices = incoming.Select(player => player.FullName + " • " +
-                            PositionName(player.PrimaryPosition)).ToList();
-                        var outgoingField = new DropdownField("Hráč, který odchází", outgoingChoices, 0);
-                        var incomingField = new DropdownField("Hráč, který nastoupí", incomingChoices, 0);
-                        var outgoingInfo = TactiqonUiTheme.MutedLabel(string.Empty);
-                        var incomingInfo = TactiqonUiTheme.MutedLabel(string.Empty);
-
-                        void RefreshSubstitutionComparison()
+                        if (!performanceById.TryGetValue(reserve.Id, out MatchPlayerPerformance performance))
+                            continue;
+                        Action<string, string> scheduleSubstitution = (incomingId, outgoingId) =>
                         {
-                            Player off = outgoing[Math.Max(0, Math.Min(outgoing.Count - 1, outgoingField.index))];
-                            Player on = incoming[Math.Max(0, Math.Min(incoming.Count - 1, incomingField.index))];
-                            outgoingInfo.text = "ODCHÁZÍ  •  OVR " + off.OverallRating +
-                                "  •  kondice " + off.Condition.Fitness + " %  •  " +
-                                PositionName(off.PrimaryPosition);
-                            incomingInfo.text = "PŘICHÁZÍ  •  OVR " + on.OverallRating +
-                                "  •  kondice " + on.Condition.Fitness + " %  •  " +
-                                PositionName(on.PrimaryPosition);
-                        }
-
-                        outgoingField.style.width = Length.Percent(100);
-                        incomingField.style.width = Length.Percent(100);
-                        outgoingField.style.minHeight = 54;
-                        incomingField.style.minHeight = 54;
-                        outgoingField.style.marginBottom = 7;
-                        incomingField.style.marginBottom = 7;
-                        management.Add(outgoingField);
-                        management.Add(outgoingInfo);
-                        management.Add(incomingField);
-                        management.Add(incomingInfo);
-                        outgoingField.RegisterValueChangedCallback(_ => RefreshSubstitutionComparison());
-                        incomingField.RegisterValueChangedCallback(_ => RefreshSubstitutionComparison());
-                        RefreshSubstitutionComparison();
-                        management.Add(TactiqonUiTheme.ActionButton("Naplánovat střídání", () =>
-                        {
-                            Player off = outgoing[outgoingField.index];
-                            Player on = incoming[incomingField.index];
-                            data.QueueMatchSubstitution(off.Id, on.Id);
+                            if (!data.MatchCanScheduleSubstitution ||
+                                !data.MatchSubstitutionOutOptions.Any(player => player.Id == outgoingId))
+                                return;
+                            data.QueueMatchSubstitution(outgoingId, incomingId);
                             navigate(TactiqonScreen.Matches);
-                        }, true));
+                        };
+                        var reserveCard = CreateLiveMatchPlayerCard(performance, false,
+                            data.MatchCanScheduleSubstitution ? scheduleSubstitution : null);
+                        reserveCard.style.flexGrow = 1;
+                        reserveCard.style.flexShrink = 1;
+                        reserveCard.style.minWidth = 100;
+                        reserveCard.style.maxWidth = 210;
+                        reserveCard.style.marginRight = 3;
+                        reserveCard.style.marginBottom = 5;
+                        benchRow.Add(reserveCard);
                     }
-                    else if (substitutionsRemaining == 0)
-                    {
-                        management.Add(TactiqonUiTheme.MutedLabel("Všech pět střídání už je naplánováno."));
-                    }
-                    else if (!data.MatchCanScheduleSubstitution)
-                    {
-                        management.Add(TactiqonUiTheme.MutedLabel(
-                            "Byla vyčerpána tři povolená přerušení. Další střídání už nelze naplánovat."));
-                    }
-                    else
-                    {
-                        management.Add(TactiqonUiTheme.MutedLabel(
-                            "Momentálně není k dispozici platná dvojice hráčů pro střídání."));
-                    }
-                    page.Add(management);
+                    benchCard.Add(benchRow);
+                    page.Add(squadCard);
+                    page.Add(benchCard);
 
                     var instructions = Card();
                     instructions.Add(TactiqonUiTheme.Heading("Individuální pokyny", 16));
@@ -2396,6 +2412,92 @@ namespace Tactiqon.Presentation.UI
         {
             return statistics == null || statistics.PassesAttempted <= 0 ? 0f :
                 (float)statistics.PassesCompleted * 100f / statistics.PassesAttempted;
+        }
+
+        private static VisualElement CreateLiveMatchPlayerCard(
+            MatchPlayerPerformance performance, bool onPitch,
+            Action<string, string> onDrop)
+        {
+            Player player = performance.Player;
+            Color tierColor = PlayerCardTierColor(player.OverallRating);
+            Color tierBackground = PlayerCardTierBackground(player.OverallRating);
+            var card = new VisualElement();
+            card.pickingMode = PickingMode.Position;
+            card.AddToClassList("tactiqon-player-card");
+            card.userData = player.Id;
+            card.style.flexDirection = FlexDirection.Column;
+            card.style.alignItems = Align.Stretch;
+            card.style.justifyContent = Justify.FlexStart;
+            card.style.paddingLeft = 5;
+            card.style.paddingRight = 5;
+            card.style.paddingTop = 5;
+            card.style.paddingBottom = 5;
+            card.style.minHeight = 72;
+            card.style.backgroundColor = tierBackground;
+            card.style.borderTopWidth = 2;
+            card.style.borderBottomWidth = 2;
+            card.style.borderLeftWidth = 2;
+            card.style.borderRightWidth = 2;
+            card.style.borderTopColor = tierColor;
+            card.style.borderBottomColor = tierColor;
+            card.style.borderLeftColor = tierColor;
+            card.style.borderRightColor = tierColor;
+            card.style.borderTopLeftRadius = 8;
+            card.style.borderTopRightRadius = 8;
+            card.style.borderBottomLeftRadius = 8;
+            card.style.borderBottomRightRadius = 8;
+
+            var top = new VisualElement();
+            top.style.flexDirection = FlexDirection.Row;
+            top.style.justifyContent = Justify.SpaceBetween;
+            top.style.alignItems = Align.Center;
+            var overall = new Label(player.OverallRating.ToString());
+            overall.style.color = tierColor;
+            overall.style.fontSize = 15;
+            overall.style.unityFontStyleAndWeight = FontStyle.Bold;
+            top.Add(overall);
+            var matchRating = new Label(performance.MinutesPlayed <= 0
+                ? "—" : performance.Rating.ToString("0.0"));
+            matchRating.style.color = performance.MinutesPlayed <= 0
+                ? TactiqonUiTheme.Muted
+                : performance.Rating >= 7.0m ? TactiqonUiTheme.Green
+                : performance.Rating >= 6.0m ? TactiqonUiTheme.Yellow
+                : TactiqonUiTheme.Red;
+            matchRating.style.fontSize = 14;
+            matchRating.style.unityFontStyleAndWeight = FontStyle.Bold;
+            top.Add(matchRating);
+            card.Add(top);
+
+            var name = new Label(player.FullName);
+            name.style.color = TactiqonUiTheme.Text;
+            name.style.fontSize = 11;
+            name.style.unityFontStyleAndWeight = FontStyle.Bold;
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.style.whiteSpace = WhiteSpace.Normal;
+            name.style.maxHeight = 28;
+            card.Add(name);
+
+            var detail = new Label(onPitch
+                ? PositionName(player.PrimaryPosition) + " • " + performance.MinutesPlayed + "'"
+                : PositionName(player.PrimaryPosition) + " • " + player.Condition.Fitness + "%");
+            detail.style.color = TactiqonUiTheme.Muted;
+            detail.style.fontSize = 9;
+            detail.style.unityTextAlign = TextAnchor.MiddleCenter;
+            card.Add(detail);
+
+            if (performance.Goals > 0 || performance.Assists > 0)
+            {
+                var contribution = new Label(performance.Goals + " G  •  " + performance.Assists + " A");
+                contribution.style.color = TactiqonUiTheme.Orange;
+                contribution.style.fontSize = 9;
+                contribution.style.unityFontStyleAndWeight = FontStyle.Bold;
+                contribution.style.unityTextAlign = TextAnchor.MiddleCenter;
+                card.Add(contribution);
+            }
+
+            if (!onPitch && onDrop != null)
+                EnableTacticalDrag(card, player.Id, null, onDrop);
+            return card;
         }
 
         private static void AddLiveMatchSquadRow(VisualElement parent,
