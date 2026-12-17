@@ -42,7 +42,7 @@ namespace Tactiqon.Presentation.UI
         public static int DefaultMatchPitchCameraIndex =>
             (int)DefaultMatchPitchCameraMode;
 
-        public static IReadOnlyList<string> MatchPitchCameraLabels { get; } =
+        public static IReadOnlyList<string> MatchPitchCameraLabels =>
             new[] { "Celé hřiště", "Sledovat míč", "Taktický pohled" };
     }
 }
