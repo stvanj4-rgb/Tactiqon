@@ -68,28 +68,55 @@ namespace Tactiqon.Application.Seasons
 
             if (daysToAdvance == 0)
             {
+                var dailyTimer = Stopwatch.StartNew();
                 reports.Add(_dailyProcessor.ProcessDay(world, career.CurrentDate, trainingLoad, medicalQuality, career.ActiveClubId));
+                dailyTimer.Stop();
+                LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
+                var marketTimer = Stopwatch.StartNew();
                 ProcessAiTransferMarketDay(world, career, career.CurrentDate);
+                marketTimer.Stop();
+                LogPhase("AI transfer market", marketTimer.ElapsedMilliseconds);
+                var payrollTimer = Stopwatch.StartNew();
                 LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
+                payrollTimer.Stop();
+                LogPhase("Weekly payroll", payrollTimer.ElapsedMilliseconds);
                 return reports.AsReadOnly();
             }
 
             for (int day = 0; day < daysToAdvance; day++)
             {
                 DateTime nextDate = career.CurrentDate.AddDays(1);
+                var dailyTimer = Stopwatch.StartNew();
                 WorldDailyReport report = _dailyProcessor.ProcessDay(world, nextDate, trainingLoad, medicalQuality, career.ActiveClubId);
+                dailyTimer.Stop();
+                LogPhase("Daily world processing", dailyTimer.ElapsedMilliseconds);
                 // The full AI recruitment scan is intentionally weekly, not daily.
                 // Pending offers, contract expiry, loan returns and player recovery still
                 // run every day inside WorldDailyProcessor. This avoids repeating the
                 // expensive all-world scouting/agent search seven times per match week.
                 if (day == daysToAdvance - 1)
+                {
+                    var marketTimer = Stopwatch.StartNew();
                     ProcessAiTransferMarketDay(world, career, nextDate);
+                    marketTimer.Stop();
+                    LogPhase("AI transfer market", marketTimer.ElapsedMilliseconds);
+                }
                 career.AdvanceDay();
                 reports.Add(report);
             }
 
+            var weeklyPayrollTimer = Stopwatch.StartNew();
             LastPayrollReport = _payrollProcessor.ProcessWeek(world, career.CurrentDate);
+            weeklyPayrollTimer.Stop();
+            LogPhase("Weekly payroll", weeklyPayrollTimer.ElapsedMilliseconds);
             return reports.AsReadOnly();
+        }
+
+        private static void LogPhase(string phase, long milliseconds)
+        {
+            if (milliseconds >= 50)
+                UnityEngine.Debug.LogWarning("[Tactiqon][Performance] " + phase + ": " +
+                    milliseconds + " ms.");
         }
     }
 }
