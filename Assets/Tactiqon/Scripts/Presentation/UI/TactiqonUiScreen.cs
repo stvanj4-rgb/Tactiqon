@@ -4187,12 +4187,13 @@ namespace Tactiqon.Presentation.UI
                 bool canAffordWage = availableWeeklyWageBudget >= 0 &&
                     player.Contract.WeeklyWage <= availableWeeklyWageBudget;
                 bool canAffordTransfer = freeAgent ||
-                    (value <= availableTransferBudget && value <= data.ClubBalance);
+                    (availableTransferBudget > 0 && data.ClubBalance > 0);
                 bool canMakeMove = data.IsTransferWindowOpen && canAffordWage && canAffordTransfer;
                 string restriction = !data.IsTransferWindowOpen ? "Přestupové okno je zavřené" :
                     !canAffordWage ? "Nedostatečný mzdový rozpočet" :
                     !canAffordTransfer ? "Nedostatek prostředků na přestup" :
-                    "Hráč je dostupný";
+                    (!freeAgent && proposedFee.value > availableTransferBudget)
+                        ? "Uprav částku podle volného rozpočtu" : "Hráč je dostupný";
                 Color restrictionColor = canMakeMove ? TactiqonUiTheme.Green : TactiqonUiTheme.Yellow;
                 row.Add(TactiqonUiTheme.StatusChip(restriction, restrictionColor));
 
@@ -4216,7 +4217,8 @@ namespace Tactiqon.Presentation.UI
                                     sellOnPercentage.value, proposedFee.value);
                             if (success) navigate(TactiqonScreen.Transfers);
                         }
-                        catch (InvalidOperationException exception)
+                        catch (Exception exception) when (exception is InvalidOperationException ||
+                            exception is ArgumentException)
                         {
                             container.Clear();
                             container.Add(TactiqonUiTheme.MutedLabel(exception.Message));
