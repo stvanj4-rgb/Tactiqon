@@ -12,7 +12,8 @@ namespace Tactiqon.Application.Seasons
     public sealed class WorldDailyProcessor
     {
         public WorldDailyReport ProcessDay(GeneratedFootballWorld world, DateTime date,
-            int trainingLoad, int medicalQuality, string managedClubId = null)
+            int trainingLoad, int medicalQuality, string managedClubId = null,
+            bool recalculateChemistry = true)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (world.IsDayProcessed(date))
@@ -57,7 +58,7 @@ namespace Tactiqon.Application.Seasons
                 payrollMilliseconds += payrollTimer.ElapsedMilliseconds;
 
                 var recoveryTimer = Stopwatch.StartNew();
-                reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality));
+                reports.Add(ClubDailyProcessor.ProcessDay(club, date, trainingLoad, medicalQuality, recalculateChemistry));
                 recoveryTimer.Stop();
                 recoveryMilliseconds += recoveryTimer.ElapsedMilliseconds;
             }
