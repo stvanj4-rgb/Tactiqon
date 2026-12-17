@@ -877,7 +877,7 @@ namespace Tactiqon.Presentation.UI
             if (lineupIds.Count != 11)
             {
                 page.Add(TactiqonUiTheme.MutedLabel(
-                    "Pro sestavení základní jedenáctky je potřeba alespoň 11 dostupných hráčů."));
+                    "Pro sestavení základní jedenáctky je potřeba alespoň 11 hráčů v A-týmu."));
                 page.Add(TactiqonUiTheme.ActionButton(
                     "Otevřít kompletní soupisku", () => navigate(TactiqonScreen.Squad), true));
                 return;
