@@ -4863,8 +4863,14 @@ namespace Tactiqon.Editor
                     "Quick fixtures must reconcile scorelines, scorers, assists and goal events.");
                 Require(quick.PlayerPerformances.Where(item => item.MinutesPlayed > 0)
                         .All(item => item.Rating >= 1m && item.Rating <= 10m) &&
-                        quick.PlayerPerformances.All(item => item.YellowCards <= 2 && item.RedCards <= 1),
-                    "Quick fixtures must produce valid position-aware ratings and disciplinary records.");
+                        quick.PlayerPerformances.All(item => item.YellowCards <= 2 && item.RedCards <= 1) &&
+                        quick.Events.Count(item => item.Type == MatchEventType.YellowCard) ==
+                            quick.PlayerPerformances.Sum(item => item.YellowCards) &&
+                        quick.Events.Count(item => item.Type == MatchEventType.RedCard) ==
+                            quick.PlayerPerformances.Sum(item => item.RedCards) &&
+                        quick.Substitutions.Count == quick.Events.Count(item =>
+                            item.Type == MatchEventType.Substitution),
+                    "Quick fixtures must produce valid ratings, cards and substitution event records.");
                 Require(quick.PlayerPerformances.Take(quick.HomePlayerCount)
                             .Sum(item => item.MinutesPlayed) <= 990 &&
                         quick.PlayerPerformances.Take(quick.HomePlayerCount)
