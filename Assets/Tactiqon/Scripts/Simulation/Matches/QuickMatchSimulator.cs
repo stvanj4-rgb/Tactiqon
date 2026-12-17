@@ -193,7 +193,7 @@ namespace Tactiqon.Simulation.Matches
             double tactics = 1.0 + (attack.Tactics.Mentality - 50) * 0.003 +
                 (attack.Tactics.Tempo - 50) * 0.0015 -
                 Math.Max(0, attack.Tactics.Pressing - 78) * 0.001;
-            double expected = 1.08 * Math.Pow(ratio, 1.18) * tactics;
+            double expected = 0.97 * Math.Pow(ratio, 1.18) * tactics;
             if (home) expected *= 1.035;
             return Math.Max(0.18, Math.Min(3.35, expected));
         }
@@ -234,11 +234,11 @@ namespace Tactiqon.Simulation.Matches
         private static void GenerateTeamEvents(TeamLine team, TeamLine opponent,
             MatchDaySettings settings, Random random)
         {
-            int extraShots = Math.Max(0, (int)Math.Round(6 + team.Attack * 0.055 +
-                team.Tactics.Tempo * 0.035 + random.NextDouble() * 5));
+            int extraShots = Math.Max(0, (int)Math.Round(8 + team.Attack * 0.070 +
+                team.Tactics.Tempo * 0.040 + random.NextDouble() * 5));
             team.Shots = Math.Max(team.Goals, extraShots);
             double accuracy = Math.Max(0.28, Math.Min(0.68,
-                0.34 + (team.Attack - opponent.Defence) * 0.002 +
+                0.40 + (team.Attack - opponent.Defence) * 0.002 +
                 (team.Tactics.Mentality - 50) * 0.001));
             team.OnTarget = Math.Min(team.Shots, Math.Max(team.Goals,
                 (int)Math.Round(team.Shots * accuracy)));
@@ -314,9 +314,9 @@ namespace Tactiqon.Simulation.Matches
             home.Passes = 300 + random.Next(0, 181);
             away.Passes = 300 + random.Next(0, 181);
             home.CompletedPasses = (int)Math.Round(home.Passes *
-                Math.Max(0.62, Math.Min(0.91, 0.68 + home.Attack * 0.0017)));
+                Math.Max(0.62, Math.Min(0.91, 0.63 + home.Attack * 0.0014)));
             away.CompletedPasses = (int)Math.Round(away.Passes *
-                Math.Max(0.62, Math.Min(0.91, 0.68 + away.Attack * 0.0017)));
+                Math.Max(0.62, Math.Min(0.91, 0.63 + away.Attack * 0.0014)));
         }
 
         private static PlayerLine PickPlayer(TeamLine team, Random random, bool scorer,
