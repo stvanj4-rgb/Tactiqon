@@ -17,21 +17,22 @@ namespace Tactiqon.Simulation.Players
             int count, int seed, HashSet<string> usedNames = null)
         {
             if (seasonNumber < 1) throw new ArgumentOutOfRangeException(nameof(seasonNumber));
-            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, usedNames);
+            return Generate(clubId, countryId, "s" + seasonNumber, count, seed, false, usedNames);
         }
 
         public static IReadOnlyList<Player> GenerateInitialCohort(string clubId, string countryId,
             int count, int seed, HashSet<string> usedNames = null)
         {
-            return Generate(clubId, countryId, "initial", count, seed, usedNames);
+            return Generate(clubId, countryId, "initial", count, seed, true, usedNames);
         }
 
         private static IReadOnlyList<Player> Generate(string clubId, string countryId,
-            string cohortKey, int count, int seed, HashSet<string> sharedUsedNames = null)
+            string cohortKey, int count, int seed, bool ensureBothAgeGroups,
+            HashSet<string> sharedUsedNames = null)
         {
             if (string.IsNullOrWhiteSpace(clubId)) throw new ArgumentException("Club id is required.", nameof(clubId));
             if (string.IsNullOrWhiteSpace(countryId)) throw new ArgumentException("Country id is required.", nameof(countryId));
-            if (count < 2 || count > 25)
+            if (count < (ensureBothAgeGroups ? 2 : 1) || count > 25)
                 throw new ArgumentOutOfRangeException(nameof(count));
             var random = new Random(seed);
             var players = new List<Player>(count);
