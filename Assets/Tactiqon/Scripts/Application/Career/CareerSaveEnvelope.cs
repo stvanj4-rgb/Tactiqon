@@ -111,7 +111,7 @@ namespace Tactiqon.Application.Career
         public WorldCompetitionManager RestoreCompetitions(GeneratedFootballWorld restoredWorld)
         {
             Validate();
-            return Competitions.Restore(restoredWorld);
+            return Competitions.Restore(restoredWorld, Career.ActiveClubId);
         }
 
         public ClubSeasonReport RestoreLastClubSeasonReport()
