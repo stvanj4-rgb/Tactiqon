@@ -1256,31 +1256,62 @@ namespace Tactiqon.Presentation.UI
                 page.Add(currentSeasonCard);
             }
 
-            AddCareerPlayerRanking(page, "Nejlepší střelci", data.CareerTopScorers,
+            var attackingRankings = CreateStatisticsGroup("Útok a tvorba hry");
+            AddCareerPlayerRanking(attackingRankings, "Nejlepší střelci", data.CareerTopScorers,
                 entry => entry.Value.ToString("0") + " G  •  " +
                     entry.Player.CareerHistory.Assists + " A", data, navigate);
-            AddCareerPlayerRanking(page, "Nejlepší nahrávači", data.CareerTopAssists,
+            AddCareerPlayerRanking(attackingRankings, "Nejlepší nahrávači", data.CareerTopAssists,
                 entry => entry.Value.ToString("0") + " A  •  " +
                     entry.Player.CareerHistory.Goals + " G", data, navigate);
-            AddCareerPlayerRanking(page, "Nejvíce odehraných zápasů", data.CareerTopAppearances,
+            AddCareerPlayerRanking(attackingRankings, "Nejvíce střel", data.CareerTopShots,
+                entry => entry.Value.ToString("0") + " střel", data, navigate);
+            AddCareerPlayerRanking(attackingRankings, "Klíčové přihrávky", data.CareerTopKeyPasses,
+                entry => entry.Value.ToString("0") + " klíčových přihrávek", data, navigate);
+            page.Add(attackingRankings);
+
+            var goalkeeperRankings = CreateStatisticsGroup("Brankáři");
+            AddCareerPlayerRanking(goalkeeperRankings, "Nejvíce zákroků", data.CareerTopGoalkeeperSaves,
+                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
+            AddCareerPlayerRanking(goalkeeperRankings, "Nejvíce čistých kont", data.CareerTopCleanSheets,
+                entry => entry.Value.ToString("0") + " čistých kont", data, navigate);
+            page.Add(goalkeeperRankings);
+
+            var performanceRankings = CreateStatisticsGroup("Výkonnost a vytížení");
+            AddCareerPlayerRanking(performanceRankings, "Nejvíce odehraných zápasů", data.CareerTopAppearances,
                 entry => entry.Value.ToString("0") + " záp.  •  " +
                     entry.Player.CareerHistory.MinutesPlayed + " min.", data, navigate);
-            AddCareerPlayerRanking(page, "Brankáři • zákroky", data.CareerTopGoalkeeperSaves,
-                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
-            AddCareerPlayerRanking(page, "Brankáři • čistá konta", data.CareerTopCleanSheets,
-                entry => entry.Value.ToString("0") + " čistých kont", data, navigate);
-            AddCareerPlayerRanking(page, "Nejvíce střel", data.CareerTopShots,
-                entry => entry.Value.ToString("0") + " střel", data, navigate);
-            AddCareerPlayerRanking(page, "Nejlepší tvůrci hry • klíčové přihrávky", data.CareerTopKeyPasses,
-                entry => entry.Value.ToString("0") + " klíčových přihrávek", data, navigate);
-            AddCareerPlayerRanking(page, "Nejlepší obránci • obranné zákroky", data.CareerTopTackles,
-                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
-            AddCareerPlayerRanking(page, "Nejlepší průměrné hodnocení", data.CareerTopRatedPlayers,
+            AddCareerPlayerRanking(performanceRankings, "Nejlepší průměrné hodnocení", data.CareerTopRatedPlayers,
                 entry => entry.AverageRating.ToString("0.00") + " • " +
                     entry.Player.CareerHistory.MatchesPlayed + " záp.", data, navigate);
+            page.Add(performanceRankings);
+
+            var defensiveRankings = CreateStatisticsGroup("Obrana");
+            AddCareerPlayerRanking(defensiveRankings, "Obranné zákroky", data.CareerTopTackles,
+                entry => entry.Value.ToString("0") + " zákroků", data, navigate);
+            page.Add(defensiveRankings);
 
             page.Add(TactiqonUiTheme.MutedLabel(
                 "Průměrné hodnocení se zobrazuje až po minimálně deseti odehraných zápasech. Otevři hráče v žebříčku pro detail jeho celé kariéry."));
+        }
+
+        private static Foldout CreateStatisticsGroup(string title)
+        {
+            var group = new Foldout
+            {
+                text = title,
+                value = false
+            };
+            group.style.marginBottom = 8;
+            group.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+            group.style.borderTopLeftRadius = 12;
+            group.style.borderTopRightRadius = 12;
+            group.style.borderBottomLeftRadius = 12;
+            group.style.borderBottomRightRadius = 12;
+            group.style.paddingLeft = 8;
+            group.style.paddingRight = 8;
+            group.style.paddingTop = 6;
+            group.style.paddingBottom = 6;
+            return group;
         }
 
         private static void AddCareerPlayerRanking(VisualElement parent, string title,
