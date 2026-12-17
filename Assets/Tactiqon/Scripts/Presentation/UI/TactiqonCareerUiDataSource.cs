@@ -970,9 +970,12 @@ namespace Tactiqon.Presentation.UI
             if (team == ClubTeamType.BTeam)
             {
                 if (!_club.Squads.IsBTeamUnlocked ||
-                    string.IsNullOrWhiteSpace(_club.BTeamLeagueId) ||
-                    !_competitions.BTeamCompetitions.Leagues.TryGetValue(
-                        _club.BTeamLeagueId, out LeagueSeason bTeamLeague))
+                    string.IsNullOrWhiteSpace(_club.BTeamLeagueId))
+                    return null;
+                _competitions.BTeamCompetitions.PrepareForMatchDate(
+                    _career.CurrentDate.Date.AddDays(2));
+                if (!_competitions.BTeamCompetitions.Leagues.TryGetValue(
+                    _club.BTeamLeagueId, out LeagueSeason bTeamLeague))
                     return null;
                 candidates = new[] { bTeamLeague };
             }
