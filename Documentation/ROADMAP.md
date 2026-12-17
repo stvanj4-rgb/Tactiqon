@@ -254,3 +254,15 @@ Regression coverage was added for payroll arrears priority and sponsorship renew
 
 
 Additional implementation detail (2026-12-17): transfer-market affordability feedback now also includes weekly wages reserved by active incoming offers, and the player action state uses the remaining uncommitted wage headroom. The finance UI exposes outstanding payroll arrears. Sponsorship renewal chains were hardened and tested across multiple seasons so only the newest agreement is renewed; older contracts cannot multiply into duplicate active deals.
+
+
+## Phase 14 — Mobile-first visual and interaction polish
+
+- [ ] Use a 720 × 1280 UI reference resolution so standard Android phone layouts do not shrink touch targets and text excessively; verify on both 720p- and 1080p-class devices.
+- [ ] Convert Android safe-area pixel insets into UI Toolkit panel units and re-evaluate them after layout so notches and gesture areas do not cover controls.
+- [ ] Improve the fixed bottom navigation with larger targets, clear active-state treatment and readable labels.
+- [ ] Increase the baseline readability of cards, metrics, form fields and tactical player cards while preserving responsive wrapping.
+- [ ] Add clear in-context instructions for drag-and-drop lineup editing and retain tap-to-select behavior.
+- [ ] Review every screen on a narrow portrait viewport for horizontal overflow, clipped labels, dense rows and inaccessible actions before producing the next APK.
+
+Implementation note (2026-12-17): the first shared mobile polish pass changes the UI reference resolution from 1080 × 1920 to 720 × 1280, scales safe-area insets from physical pixels into panel units, enlarges the save and bottom-navigation touch targets, adds a restrained orange active-navigation indicator, increases card/metric/form readability, and enlarges tactical player-card typography. This is committed but still requires Unity import/compile, Core Validation and real-device layout verification.
