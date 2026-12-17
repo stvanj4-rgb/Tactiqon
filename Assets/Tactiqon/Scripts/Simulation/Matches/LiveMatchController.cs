@@ -44,6 +44,9 @@ namespace Tactiqon.Simulation.Matches
             ? Array.Empty<MatchEvent>() : _liveSession.Events;
         public MatchTeamStatistics LiveHomeStatistics => _liveSession == null ? null : _liveSession.HomeStatistics;
         public MatchTeamStatistics LiveAwayStatistics => _liveSession == null ? null : _liveSession.AwayStatistics;
+        public IReadOnlyList<MatchPlayerPerformance> GetLivePerformances(bool homeTeam) =>
+            _liveSession == null ? Array.Empty<MatchPlayerPerformance>() :
+                _liveSession.GetLivePerformances(homeTeam);
         public bool IsComplete => State == MatchPlaybackState.FullTime;
         internal double MinuteProgress => _minuteProgress;
         public MatchLiveStateSnapshot Snapshot => new MatchLiveStateSnapshot(State, CurrentMinute,
