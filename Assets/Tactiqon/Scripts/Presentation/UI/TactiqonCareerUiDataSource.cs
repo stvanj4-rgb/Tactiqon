@@ -965,7 +965,10 @@ namespace Tactiqon.Presentation.UI
             selectedLeague = null;
             selectedIndex = -1;
             int nextRound = _competitions.GetNextWorldRound();
-            if (nextRound < 1 || nextRound > 35) return null;
+            if (nextRound < 1 || nextRound > 35 ||
+                _club.Squads.GetPlayers(team).Count(player =>
+                    player.IsActive && player.Condition.IsMatchFit) < 11)
+                return null;
             IEnumerable<LeagueSeason> candidates;
             if (team == ClubTeamType.BTeam)
             {
