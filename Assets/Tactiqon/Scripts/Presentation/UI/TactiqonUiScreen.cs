@@ -13,7 +13,7 @@ namespace Tactiqon.Presentation.UI
 {
     internal enum TactiqonScreen
     {
-        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Scouting, Staff, Finances, Competitions, Statistics, Club, Press, Settings, Departments
+        Home, Squad, PlayerDetail, Tactics, Matches, Transfers, Academy, Training, Scouting, Staff, Finances, Competitions, Statistics, Club, Press, Settings, Departments
     }
 
     internal static class TactiqonUiScreenBuilder
@@ -31,6 +31,7 @@ namespace Tactiqon.Presentation.UI
                 case TactiqonScreen.Matches: BuildMatches(page, data, navigate); break;
                 case TactiqonScreen.Transfers: BuildTransfers(page, data, navigate); break;
                 case TactiqonScreen.Academy: BuildAcademy(page, data, navigate); break;
+                case TactiqonScreen.Training: BuildTraining(page, data, navigate); break;
                 case TactiqonScreen.Scouting: BuildScouting(page, data, navigate); break;
                 case TactiqonScreen.Staff: BuildStaff(page, data, navigate); break;
                 case TactiqonScreen.Finances: BuildFinances(page, data); break;
@@ -3512,6 +3513,173 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+
+        private static void BuildTraining(VisualElement page, ITactiqonUiDataSource data,
+            Action<TactiqonScreen> navigate)
+        {
+            page.Add(TactiqonUiTheme.Heading("Tréninkové centrum", 25));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Řiď dlouhodobý rozvoj všech čtyř týmových úrovní. Zaměření se projeví při sezonním rozvoji hráče."));
+
+            var overview = Card(true);
+            overview.Add(TactiqonUiTheme.Heading("Připravenost mužstva", 18));
+            var allPlayers = data.FirstTeamPlayers.Concat(data.BTeamPlayers)
+                .Concat(data.U19Players).Concat(data.U15Players)
+                .Where(player => player != null && player.IsActive).ToList();
+            int fit = allPlayers.Count(player => player.Condition.IsMatchFit);
+            int injured = allPlayers.Count(player => player.Condition.IsInjured ||
+                player.Condition.IsInRehabilitation);
+            int averageFitness = allPlayers.Count == 0 ? 0 :
+                (int)Math.Round(allPlayers.Average(player => player.Condition.Fitness));
+            int averageSharpness = allPlayers.Count == 0 ? 0 :
+                (int)Math.Round(allPlayers.Average(player => player.Condition.MatchSharpness));
+            var metrics = TactiqonUiTheme.Row();
+            metrics.style.flexWrap = Wrap.Wrap;
+            metrics.Add(Metric(allPlayers.Count.ToString(), "Hráči v klubu"));
+            metrics.Add(Metric(fit.ToString(), "Připravení", TactiqonUiTheme.Green));
+            metrics.Add(Metric(injured.ToString(), "Zranění / rehabilitace",
+                injured > 0 ? TactiqonUiTheme.Red : TactiqonUiTheme.Green));
+            metrics.Add(Metric(averageFitness + " %", "Průměrná kondice",
+                TactiqonUiTheme.ConditionColor(averageFitness)));
+            metrics.Add(Metric(averageSharpness + " %", "Rozehranost",
+                TactiqonUiTheme.ConditionColor(averageSharpness)));
+            overview.Add(metrics);
+            overview.Add(TactiqonUiTheme.MutedLabel(
+                "Denní zátěž se automaticky přizpůsobuje kondici, výdrži, věku a nedávným zápasům. Zranění a rehabilitace mají omezenou zátěž."));
+            page.Add(overview);
+
+            string[] groupNames = { "A-TÝM", "B-TÝM", "U19", "U15" };
+            IReadOnlyList<Player>[] groups =
+            {
+                data.FirstTeamPlayers, data.BTeamPlayers, data.U19Players, data.U15Players
+            };
+            var groupButtons = new List<Button>();
+            var groupRow = TactiqonUiTheme.Row();
+            groupRow.style.flexWrap = Wrap.Wrap;
+            var search = new TextField("Hledat hráče");
+            search.style.width = Length.Percent(100);
+            search.style.minHeight = 50;
+            search.style.marginBottom = 8;
+            var roster = new VisualElement();
+            int selectedGroup = 0;
+
+            Action<int> renderGroup = null;
+            renderGroup = index =>
+            {
+                selectedGroup = Mathf.Clamp(index, 0, groupNames.Length - 1);
+                StyleTacticalChoiceButtons(groupButtons, selectedGroup);
+                roster.Clear();
+                IReadOnlyList<Player> source = groups[selectedGroup] ?? Array.Empty<Player>();
+                string query = (search.value ?? string.Empty).Trim();
+                List<Player> players = source.Where(player => player != null && player.IsActive &&
+                    (string.IsNullOrEmpty(query) ||
+                     player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
+                    .OrderByDescending(player => player.OverallRating)
+                    .ThenBy(player => player.FullName, StringComparer.OrdinalIgnoreCase).ToList();
+
+                var groupSummary = Card();
+                groupSummary.Add(TactiqonUiTheme.Heading(groupNames[selectedGroup] + " • " +
+                    source.Count + " hráčů", 16));
+                if (players.Count > 0)
+                {
+                    int groupFit = players.Count(player => player.Condition.IsMatchFit);
+                    int groupInjured = players.Count(player => player.Condition.IsInjured ||
+                        player.Condition.IsInRehabilitation);
+                    groupSummary.Add(TactiqonUiTheme.MutedLabel(
+                        groupFit + " připravených • " + groupInjured +
+                        " zraněných / v rehabilitaci • průměrné OVR " +
+                        players.Average(player => player.OverallRating).ToString("0.0")));
+                }
+                else
+                {
+                    groupSummary.Add(TactiqonUiTheme.MutedLabel(
+                        source.Count == 0 ? "V této kategorii zatím nejsou žádní hráči." :
+                        "Hledání neodpovídá žádnému hráči."));
+                }
+                roster.Add(groupSummary);
+
+                PlayerTrainingFocus[] focusValues =
+                    (PlayerTrainingFocus[])Enum.GetValues(typeof(PlayerTrainingFocus));
+                List<string> focusLabels = focusValues.Select(TrainingFocusName).ToList();
+                foreach (Player player in players)
+                {
+                    var playerCard = Card();
+                    playerCard.style.marginBottom = 8;
+                    var header = TactiqonUiTheme.Row();
+                    header.style.alignItems = Align.Center;
+                    var identity = new VisualElement();
+                    identity.style.flexGrow = 1;
+                    identity.style.minWidth = 0;
+                    identity.Add(TactiqonUiTheme.Heading(player.FullName, 15));
+                    identity.Add(TactiqonUiTheme.MutedLabel(
+                        player.Age + " let • " + PositionName(player.PrimaryPosition) +
+                        " • OVR " + player.OverallRating + " • potenciál " +
+                        player.PotentialOverallRating));
+                    header.Add(identity);
+                    header.Add(TactiqonUiTheme.StatusChip(
+                        player.Condition.IsInjured ? "ZRANĚN" :
+                        player.Condition.IsInRehabilitation ? "REHABILITACE" :
+                        player.Condition.IsMatchFit ? "PŘIPRAVEN" : "OMEZENÁ KONDICE",
+                        player.Condition.IsInjured ? TactiqonUiTheme.Red :
+                        player.Condition.IsInRehabilitation ? TactiqonUiTheme.Yellow :
+                        player.Condition.IsMatchFit ? TactiqonUiTheme.Green : TactiqonUiTheme.Blue));
+                    playerCard.Add(header);
+
+                    var condition = TactiqonUiTheme.Row();
+                    condition.style.flexWrap = Wrap.Wrap;
+                    condition.Add(Metric(player.Condition.Fitness + "%", "Kondice",
+                        TactiqonUiTheme.ConditionColor(player.Condition.Fitness)));
+                    condition.Add(Metric(player.Condition.MatchSharpness + "%", "Rozehranost",
+                        TactiqonUiTheme.ConditionColor(player.Condition.MatchSharpness)));
+                    condition.Add(Metric(player.Condition.Morale + "%", "Morálka",
+                        TactiqonUiTheme.ConditionColor(player.Condition.Morale)));
+                    playerCard.Add(condition);
+
+                    playerCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Aktuální zaměření: " + TrainingFocusName(player.DevelopmentProfile.TrainingFocus) +
+                        " • tempo rozvoje " + player.DevelopmentProfile.DevelopmentRate + " / 135" +
+                        (player.Age <= 19 ? " • trenér mládeže +" +
+                            data.GetYouthCoachBonus(player.Id) : string.Empty)));
+                    if (data.CanManagePlayerDevelopment(player.Id))
+                    {
+                        var focusField = new DropdownField("Dlouhodobé zaměření",
+                            focusLabels, Math.Max(0, Array.IndexOf(focusValues,
+                                player.DevelopmentProfile.TrainingFocus)));
+                        focusField.style.width = Length.Percent(100);
+                        focusField.style.minHeight = 48;
+                        focusField.RegisterValueChangedCallback(change =>
+                        {
+                            int focusIndex = focusLabels.IndexOf(change.newValue);
+                            if (focusIndex >= 0 &&
+                                data.SetPlayerTrainingFocus(player.Id, focusValues[focusIndex]))
+                                navigate(TactiqonScreen.Training);
+                        });
+                        playerCard.Add(focusField);
+                    }
+                    playerCard.Add(TactiqonUiTheme.ActionButton("Otevřít hráčský profil", () =>
+                    {
+                        data.SelectPlayer(player.Id);
+                        navigate(TactiqonScreen.PlayerDetail);
+                    }));
+                    roster.Add(playerCard);
+                }
+            };
+
+            for (int i = 0; i < groupNames.Length; i++)
+            {
+                int groupIndex = i;
+                Button button = CreateTacticalChoiceButton(groupNames[i], () => renderGroup(groupIndex));
+                groupButtons.Add(button);
+                groupRow.Add(button);
+            }
+            page.Add(groupRow);
+            page.Add(search);
+            page.Add(roster);
+            search.RegisterValueChangedCallback(_ => renderGroup(selectedGroup));
+            renderGroup(0);
+        }
+
         private static void BuildScouting(VisualElement page, ITactiqonUiDataSource data,
             Action<TactiqonScreen> navigate)
         {
@@ -3943,6 +4111,7 @@ namespace Tactiqon.Presentation.UI
             squad.Add(TactiqonUiTheme.Heading("Sportovní úsek", 17));
             AddShortcut(squad, "Taktika a sestava", () => navigate(TactiqonScreen.Squad));
             AddShortcut(squad, "Akademie", () => navigate(TactiqonScreen.Academy));
+            AddShortcut(squad, "Tréninkové centrum", () => navigate(TactiqonScreen.Training));
             AddShortcut(squad, "Skauting", () => navigate(TactiqonScreen.Scouting));
             AddShortcut(squad, "Personál klubu", () => navigate(TactiqonScreen.Staff));
             AddShortcut(squad, "Přestupový trh", () => navigate(TactiqonScreen.Transfers));
