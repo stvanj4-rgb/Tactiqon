@@ -2385,6 +2385,8 @@ namespace Tactiqon.Presentation.UI
                 scoreboard.style.paddingBottom = 12;
                 scoreboard.style.minHeight = 86;
                 var homeScoreName = new Label(data.MatchHomeName);
+                string displayedHomeName = data.MatchHomeName;
+                string displayedAwayName = data.MatchAwayName;
                 homeScoreName.style.flexGrow = 1;
                 homeScoreName.style.minWidth = 0;
                 homeScoreName.style.whiteSpace = WhiteSpace.Normal;
@@ -2891,6 +2893,14 @@ namespace Tactiqon.Presentation.UI
                         }
 
                         data.AdvanceMatchPlayback(0.2);
+                        if (data.MatchHomeName != displayedHomeName ||
+                            data.MatchAwayName != displayedAwayName)
+                        {
+                            // A world week can contain a league tie followed by a cup
+                            // or European tie. Rebuild the live board for the next fixture.
+                            navigate(TactiqonScreen.Matches);
+                            return;
+                        }
                         scoreLabel.text = data.MatchHomeGoals + " : " + data.MatchAwayGoals;
                         phaseLabel.text = data.MatchPlaybackMinute + ". MINUTA  •  " +
                             data.MatchPlaybackMinute + " / 90";
