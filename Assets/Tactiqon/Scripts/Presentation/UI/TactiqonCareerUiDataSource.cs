@@ -1056,24 +1056,41 @@ namespace Tactiqon.Presentation.UI
                 _career.SeasonNumber * 104729 + StableHash(league.LeagueId));
             _competitions.PrepareOptionalManagedMatch(league.LeagueId,
                 fixtureIndex, team, matchDate, seed, _club.Id);
+            StartDeferredLiveMatch();
+        }
+
+        private void StartDeferredLiveMatch()
+        {
+            if (!_competitions.HasDeferredManagedMatch)
+                throw new InvalidOperationException("There is no deferred managed fixture to start.");
+            Club home = _competitions.DeferredHomeClub;
+            Club away = _competitions.DeferredAwayClub;
+            MatchLineup homeLineup = _competitions.DeferredHomeLineup;
+            MatchLineup awayLineup = _competitions.DeferredAwayLineup;
+            MatchTactics homeTactics = _competitions.DeferredHomeTactics;
+            MatchTactics awayTactics = _competitions.DeferredAwayTactics;
+            if (home == null || away == null || homeLineup == null || awayLineup == null ||
+                homeTactics == null || awayTactics == null ||
+                (home.Id != _club.Id && away.Id != _club.Id))
+                throw new InvalidOperationException("The deferred match is missing the managed club's lineup or tactics.");
+
             _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
-            _managedIsHome = fixture.HomeClubId == _club.Id;
-            _managedLineup = _managedIsHome
-                ? _competitions.DeferredHomeLineup : _competitions.DeferredAwayLineup;
-            _managedTeam = team;
+            _managedIsHome = home.Id == _club.Id;
+            int matchKind = _competitions.DeferredMatchKind;
+            _managedTeam = matchKind == 1 || matchKind == 2
+                ? (ClubTeamType)_competitions.DeferredTeamType
+                : ClubTeamType.FirstTeam;
+            _managedLineup = _managedIsHome ? homeLineup : awayLineup;
             _queuedSubstitutionOff.Clear();
             _queuedSubstitutionOn.Clear();
-            Club home = GetClub(fixture.HomeClubId);
-            Club away = GetClub(fixture.AwayClubId);
             _matchHomeName = home.Name;
             _matchAwayName = away.Name;
-            _liveMatch = new LiveMatchController(home, away,
-                _competitions.DeferredHomeLineup, _competitions.DeferredAwayLineup,
-                _competitions.DeferredHomeTactics, _competitions.DeferredAwayTactics,
-                _liveMatchSettings);
+            _liveMatch = new LiveMatchController(home, away, homeLineup, awayLineup,
+                homeTactics, awayTactics, _liveMatchSettings);
             _liveMatch.Start();
             _competitions.RegisterDeferredLiveController(_liveMatch);
             if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
+            RefreshMatchPitchPresentation();
             NotifyCareerAdvanced();
         }
 
@@ -1153,66 +1170,36 @@ namespace Tactiqon.Presentation.UI
             }
 
             int fixtureIndex = FindNextFixtureIndex();
-            // The active club may finish its domestic league before the continental
-            // competition ends. Continue those scheduled world rounds without opening
-            // a fictitious managed-club live match.
-            if (fixtureIndex < 0)
-            {
-                if (!_competitions.HasScheduledRound(nextWorldRound))
-                    throw new InvalidOperationException("There are no remaining scheduled world competition fixtures.");
-                PrepareNextMatchdayWithTiming();
-                int automatedSeed = unchecked(20261212 + nextWorldRound * 7919 +
-                    _career.SeasonNumber * 104729);
-                _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
-                    _career.CurrentDate, automatedSeed);
-                NotifyCareerAdvanced();
-                return;
-            }
+            if (fixtureIndex < 0 && !_competitions.HasScheduledRound(nextWorldRound))
+                throw new InvalidOperationException("There are no remaining scheduled world competition fixtures.");
 
-            // Advance the world calendar only when the previous managed matchday has finished.
-            // The first matchday processes the career start date without skipping a week.
+            // Advance the complete world calendar once. The active club can now receive
+            // a live first-team fixture from its league, cup or continental competition.
             PrepareNextMatchdayWithTiming();
-
-            LeagueFixture fixture = _leagueSeason.Fixtures[fixtureIndex];
-            Club home = GetClub(fixture.HomeClubId);
-            Club away = GetClub(fixture.AwayClubId);
-            _managedIsHome = fixture.HomeClubId == _club.Id;
-            _managedTeam = ClubTeamType.FirstTeam;
             MatchFormation formation = CreateMatchFormation(_club.Dynamics.TacticalFormationName);
-            int matchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
-                _leagueSeason, fixture, _club.Id);
+            int matchImportance = fixtureIndex >= 0
+                ? MatchImportanceCalculator.CalculateLeagueFixtureImportance(
+                    _leagueSeason, _leagueSeason.Fixtures[fixtureIndex], _club.Id)
+                : 50;
             MatchLineup managedLineup = BuildManagedLineup(_club, formation, matchImportance);
-            Club opponent = _managedIsHome ? away : home;
-            int opponentMatchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
-                _leagueSeason, fixture, opponent.Id);
-            MatchLineup opponentLineup = BuildLineup(opponent,
-                MatchFormation.Create433(), opponentMatchImportance);
-            MatchLineup homeLineup = _managedIsHome ? managedLineup : opponentLineup;
-            MatchLineup awayLineup = _managedIsHome ? opponentLineup : managedLineup;
             var managedTactics = new MatchTactics(
                 _club.Dynamics.TacticalPressing, _club.Dynamics.TacticalTempo,
                 _club.Dynamics.TacticalWidth, _club.Dynamics.TacticalDefensiveLine,
                 _club.Dynamics.TacticalMentality);
-            var opponentTactics = new MatchTactics(pressing: 48, tempo: 51, width: 50,
-                defensiveLine: 48, mentality: 50);
+            int seed = unchecked(20261212 + nextWorldRound * 7919 +
+                _career.SeasonNumber * 104729);
+            _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
+                _career.CurrentDate, seed, _club.Id, managedLineup,
+                managedTactics, deferManagedMatch: true);
 
-            int seed = unchecked(20261212 + fixture.Round * 7919 + _career.SeasonNumber * 104729);
-            _lastMatchdayReport = PlayWorldRoundWithTiming(fixture.Round, _career.CurrentDate,
-                seed, _club.Id, managedLineup, managedTactics, deferManagedMatch: true);
-            _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
-            _managedLineup = managedLineup;
-            _queuedSubstitutionOff.Clear();
-            _queuedSubstitutionOn.Clear();
-            _matchHomeName = home.Name;
-            _matchAwayName = away.Name;
-            _liveMatch = new LiveMatchController(home, away, homeLineup, awayLineup,
-                _managedIsHome ? managedTactics : opponentTactics,
-                _managedIsHome ? opponentTactics : managedTactics,
-                _liveMatchSettings);
-            _liveMatch.Start();
-            _competitions.RegisterDeferredLiveController(_liveMatch);
-            if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
-            NotifyCareerAdvanced();
+            if (_competitions.HasDeferredManagedMatch)
+                StartDeferredLiveMatch();
+            else
+            {
+                _liveMatch = null;
+                _liveMatchSettings = null;
+                NotifyCareerAdvanced();
+            }
         }
 
         private void CompleteCareerSeason()
@@ -1340,8 +1327,12 @@ namespace Tactiqon.Presentation.UI
             RefreshMatchPitchPresentation();
             if (_liveMatch.IsComplete && _competitions.HasDeferredManagedMatch)
             {
-                _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(_liveMatch.Result);
-                NotifyCareerAdvanced();
+                MatchDayResult completedResult = _liveMatch.Result;
+                _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(completedResult);
+                if (_competitions.HasDeferredManagedMatch)
+                    StartDeferredLiveMatch();
+                else
+                    NotifyCareerAdvanced();
             }
         }
 
