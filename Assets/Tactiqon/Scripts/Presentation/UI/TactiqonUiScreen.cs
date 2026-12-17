@@ -4161,9 +4161,16 @@ namespace Tactiqon.Presentation.UI
 
                 var addOnBonus = new IntegerField("Bonus po 20 zápasech (€)") { value = 0 };
                 var sellOnPercentage = new IntegerField("Podíl z dalšího prodeje (%)") { value = 0 };
+                var proposedFee = new IntegerField("Nabízená přestupní částka (€)")
+                {
+                    value = freeAgent ? 0 : (int)Math.Min(int.MaxValue, Math.Max(0, value))
+                };
                 sellOnPercentage.tooltip = "Procento z příští přestupní částky, které při dalším prodeji obdrží současný prodávající klub.";
                 if (!freeAgent)
                 {
+                    proposedFee.style.width = Length.Percent(100);
+                    proposedFee.style.minHeight = 50;
+                    row.Add(proposedFee);
                     var terms = TactiqonUiTheme.Row();
                     terms.style.flexWrap = Wrap.Wrap;
                     addOnBonus.style.flexGrow = 1;
@@ -4198,9 +4205,15 @@ namespace Tactiqon.Presentation.UI
                                 throw new ArgumentOutOfRangeException(nameof(addOnBonus), "Bonus nemůže být záporný.");
                             if (sellOnPercentage.value < 0 || sellOnPercentage.value > 100)
                                 throw new ArgumentOutOfRangeException(nameof(sellOnPercentage), "Podíl z dalšího prodeje musí být 0–100 %.");
+                            if (!freeAgent && proposedFee.value <= 0)
+                                throw new ArgumentOutOfRangeException(nameof(proposedFee), "Nabízená částka musí být vyšší než 0 €.");
+                            if (!freeAgent && (proposedFee.value > availableTransferBudget ||
+                                proposedFee.value > data.ClubBalance))
+                                throw new InvalidOperationException("Nabízená částka překračuje dostupný přestupový rozpočet nebo zůstatek klubu.");
                             bool success = freeAgent
                                 ? data.SignFreeAgent(player.Id)
-                                : data.MakeTransferOffer(player.Id, addOnBonus.value, sellOnPercentage.value);
+                                : data.MakeTransferOffer(player.Id, addOnBonus.value,
+                                    sellOnPercentage.value, proposedFee.value);
                             if (success) navigate(TactiqonScreen.Transfers);
                         }
                         catch (InvalidOperationException exception)
