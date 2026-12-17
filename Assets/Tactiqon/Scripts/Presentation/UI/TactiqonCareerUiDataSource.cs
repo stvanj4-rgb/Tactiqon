@@ -661,6 +661,7 @@ namespace Tactiqon.Presentation.UI
         }
         public MatchDebrief MatchDebrief => _liveMatch == null || !_liveMatch.IsComplete
             ? null : MatchDebriefBuilder.Build(_liveMatch.Result);
+        public bool ManagedMatchTeamIsHome => _managedIsHome;
         public IReadOnlyList<MatchPlayerPerformance> MatchPlayerPerformances =>
             _liveMatch == null || _liveMatch.IsComplete
                 ? Array.Empty<MatchPlayerPerformance>()
