@@ -1415,6 +1415,9 @@ namespace Tactiqon.Editor
             Player captain = financeTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam)[0];
             List<Player> tacticalTestSquad = financeTestClub.Squads.GetPlayers(ClubTeamType.FirstTeam).ToList();
             string[] tacticalTestLineup = tacticalTestSquad.Take(11).Select(player => player.Id).ToArray();
+            string tacticalSwap = tacticalTestLineup[0];
+            tacticalTestLineup[0] = tacticalTestLineup[1];
+            tacticalTestLineup[1] = tacticalSwap;
             financeTestClub.Dynamics.SetTacticalFormation("4-2-3-1");
             financeTestClub.Dynamics.SetTeamTactics(81, 63, 70, 62, 75);
             financeTestClub.Dynamics.SetStartingEleven(tacticalTestLineup, tacticalTestSquad);
