@@ -2754,7 +2754,7 @@ namespace Tactiqon.Presentation.UI
                     var squadCard = Card(true);
                     squadCard.Add(TactiqonUiTheme.Heading("TVÉ ROZESTAVENÍ", 18));
                     squadCard.Add(TactiqonUiTheme.MutedLabel(
-                        "Přehled známek a výkonů přímo na hřišti. Náhradníka přetáhni na hráče, kterého chceš vystřídat."));
+                        "Tvé hráče vidíš jako barevné karty, soupeře jako modré body. Klepni na kartu pro individuální pokyny; náhradníka přetáhni na hráče, kterého chceš vystřídat."));
                     var livePitch = new VisualElement();
                     livePitch.style.flexDirection = FlexDirection.Column;
                     livePitch.style.justifyContent = Justify.SpaceAround;
