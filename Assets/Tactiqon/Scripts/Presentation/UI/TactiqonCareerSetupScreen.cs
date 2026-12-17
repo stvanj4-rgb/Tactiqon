@@ -19,8 +19,27 @@ namespace Tactiqon.Presentation.UI
 
             var root = new VisualElement();
             TactiqonUiTheme.StyleScreen(root);
-            root.Add(TactiqonUiTheme.Heading("Nová kariéra", 26));
-            root.Add(TactiqonUiTheme.MutedLabel("Vyber si klub a převezmi jeho vedení. K dispozici je všech 340 klubů v pěti fiktivních zemích."));
+            var intro = new VisualElement();
+            TactiqonUiTheme.StyleCard(intro, true);
+            intro.style.marginTop = 8;
+            intro.style.paddingTop = 16;
+            intro.style.paddingBottom = 16;
+            var eyebrow = new Label("NOVÝ ZAČÁTEK");
+            eyebrow.style.fontSize = 11;
+            eyebrow.style.color = TactiqonUiTheme.Orange;
+            eyebrow.style.unityFontStyleAndWeight = FontStyle.Bold;
+            eyebrow.style.letterSpacing = 1f;
+            intro.Add(eyebrow);
+            intro.Add(TactiqonUiTheme.Heading("Vyber svůj klub", 24));
+            var introText = TactiqonUiTheme.MutedLabel("Rozhodni, kde začne tvoje cesta. Každý klub má vlastní kádr, finance i ambice.");
+            introText.style.fontSize = 14;
+            intro.Add(introText);
+            var worldFacts = TactiqonUiTheme.Row();
+            worldFacts.style.marginTop = 10;
+            worldFacts.Add(TactiqonUiTheme.StatusChip("5 ZEMÍ", TactiqonUiTheme.Blue));
+            worldFacts.Add(TactiqonUiTheme.StatusChip("340 KLUBŮ", TactiqonUiTheme.Orange));
+            intro.Add(worldFacts);
+            root.Add(intro);
             if (onContinueCareer != null)
             {
                 var continueButton = TactiqonUiTheme.ActionButton(
@@ -31,23 +50,40 @@ namespace Tactiqon.Presentation.UI
 
             var countryNames = world.World.Countries.Select(country => country.Name).ToList();
             var countryPicker = new DropdownField("Země", countryNames, 0);
-            countryPicker.style.marginTop = 12;
+            countryPicker.style.marginTop = 5;
             countryPicker.style.marginBottom = 8;
+            countryPicker.style.width = Length.Percent(100);
+            countryPicker.style.minHeight = 56;
             root.Add(countryPicker);
 
             FootballCountry initialCountry = world.World.Countries[0];
             var leagueNames = initialCountry.Leagues.Select(league => league.Name).ToList();
             var leaguePicker = new DropdownField("Soutěž", leagueNames, 0);
             leaguePicker.style.marginBottom = 8;
+            leaguePicker.style.width = Length.Percent(100);
+            leaguePicker.style.minHeight = 56;
             root.Add(leaguePicker);
 
             var search = new TextField("Hledat klub");
             search.style.marginBottom = 10;
+            search.style.width = Length.Percent(100);
+            search.style.minHeight = 56;
             root.Add(search);
 
             var selectedSummary = new Label("Vyber klub ze seznamu.");
-            selectedSummary.style.color = TactiqonUiTheme.Muted;
-            selectedSummary.style.marginBottom = 8;
+            selectedSummary.style.color = TactiqonUiTheme.Text;
+            selectedSummary.style.fontSize = 13;
+            selectedSummary.style.unityFontStyleAndWeight = FontStyle.Bold;
+            selectedSummary.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+            selectedSummary.style.paddingLeft = 11;
+            selectedSummary.style.paddingRight = 11;
+            selectedSummary.style.paddingTop = 10;
+            selectedSummary.style.paddingBottom = 10;
+            selectedSummary.style.marginBottom = 10;
+            selectedSummary.style.borderTopLeftRadius = 9;
+            selectedSummary.style.borderTopRightRadius = 9;
+            selectedSummary.style.borderBottomLeftRadius = 9;
+            selectedSummary.style.borderBottomRightRadius = 9;
             root.Add(selectedSummary);
 
             // Use the outer page scroller for the entire setup flow. A nested
@@ -107,6 +143,38 @@ namespace Tactiqon.Presentation.UI
                     card.style.borderBottomLeftRadius = 12;
                     card.style.borderBottomRightRadius = 12;
 
+                    var clubMark = new VisualElement();
+                    clubMark.style.width = 42;
+                    clubMark.style.height = 42;
+                    clubMark.style.flexShrink = 0;
+                    clubMark.style.marginRight = 10;
+                    clubMark.style.alignItems = Align.Center;
+                    clubMark.style.justifyContent = Justify.Center;
+                    clubMark.style.backgroundColor = TactiqonUiTheme.Surface;
+                    clubMark.style.borderTopLeftRadius = 12;
+                    clubMark.style.borderTopRightRadius = 12;
+                    clubMark.style.borderBottomLeftRadius = 12;
+                    clubMark.style.borderBottomRightRadius = 12;
+                    clubMark.style.borderTopWidth = 2;
+                    clubMark.style.borderBottomWidth = 2;
+                    clubMark.style.borderLeftWidth = 2;
+                    clubMark.style.borderRightWidth = 2;
+                    clubMark.style.borderTopColor = TactiqonUiTheme.Orange;
+                    clubMark.style.borderBottomColor = TactiqonUiTheme.Orange;
+                    clubMark.style.borderLeftColor = TactiqonUiTheme.Orange;
+                    clubMark.style.borderRightColor = TactiqonUiTheme.Orange;
+                    string[] clubWords = club.Name.Split(new[] { ' ', '-', '.' }, StringSplitOptions.RemoveEmptyEntries);
+                    string clubInitials = clubWords.Length >= 2
+                        ? char.ToUpperInvariant(clubWords[0][0]).ToString() + char.ToUpperInvariant(clubWords[1][0])
+                        : new string(club.Name.Where(char.IsLetterOrDigit).Take(2).Select(char.ToUpperInvariant).ToArray());
+                    var clubMarkText = new Label(string.IsNullOrEmpty(clubInitials) ? "FC" : clubInitials);
+                    clubMarkText.style.color = TactiqonUiTheme.Orange;
+                    clubMarkText.style.fontSize = 15;
+                    clubMarkText.style.unityFontStyleAndWeight = FontStyle.Bold;
+                    clubMarkText.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    clubMark.Add(clubMarkText);
+                    card.Add(clubMark);
+
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
                     details.style.minWidth = 0;
@@ -116,14 +184,23 @@ namespace Tactiqon.Presentation.UI
                     name.style.color = TactiqonUiTheme.Text;
                     details.Add(name);
                     var quality = new Label("Průměr atributů kádru: " + Math.Round(average) + " / 100");
-                    quality.style.fontSize = 13;
+                    quality.style.fontSize = 12;
                     quality.style.color = TactiqonUiTheme.Muted;
                     details.Add(quality);
+                    var strength = new ProgressBar();
+                    strength.lowValue = 0;
+                    strength.highValue = 100;
+                    strength.value = Mathf.Clamp((float)average, 0, 100);
+                    strength.title = "Síla kádru";
+                    strength.style.height = 9;
+                    strength.style.marginTop = 5;
+                    strength.style.maxWidth = 190;
+                    details.Add(strength);
                     card.Add(details);
 
                     var choose = new Button(() => onStartCareer(club.Id)) { text = "Vybrat" };
-                    choose.style.minHeight = 56;
-                    choose.style.minWidth = 96;
+                    choose.style.minHeight = 58;
+                    choose.style.minWidth = 88;
                     choose.style.flexShrink = 0;
                     choose.style.backgroundColor = TactiqonUiTheme.Orange;
                     choose.style.color = Color.white;
