@@ -5377,15 +5377,22 @@ namespace Tactiqon.Editor
             // Exercise the later European phases independently: the playoff must
             // produce the round-of-16 bracket before a managed knockout tie can defer.
             var europeanPhases = new ChampionsLeagueSeason(championsWorld, 1, 20261222);
+            DateTime lastEuropeanRecoveryDate = worldDate;
             for (int round = 1; round <= ChampionsLeagueSeason.LeaguePhaseRounds; round++)
-                europeanPhases.PlayLeagueRound(round, worldDate.AddDays(round * 7), 20261222 ^ round);
+            {
+                DateTime europeanMatchDate = worldDate.AddDays(round * 7);
+                RecoverWorldPlayersUntil(championsWorld, ref lastEuropeanRecoveryDate, europeanMatchDate);
+                europeanPhases.PlayLeagueRound(round, europeanMatchDate, 20261222 ^ round);
+            }
             Require(europeanPhases.IsLeaguePhaseComplete &&
                     europeanPhases.Standings.Count == 24,
                 "The Champions League league phase must be complete before testing later live phases.");
 
             string playoffManagedClubId = europeanPhases.Standings[8].ClubId;
+            DateTime playoffMatchDate = worldDate.AddDays(70);
+            RecoverWorldPlayersUntil(championsWorld, ref lastEuropeanRecoveryDate, playoffMatchDate);
             KnockoutFixture playoffFixture = europeanPhases.PlayPlayoffWithDeferredManagedFixture(
-                worldDate.AddDays(70), 20261223, playoffManagedClubId);
+                playoffMatchDate, 20261223, playoffManagedClubId);
             Require(playoffFixture != null &&
                     (playoffFixture.HomeClubId == playoffManagedClubId ||
                      playoffFixture.AwayClubId == playoffManagedClubId),
