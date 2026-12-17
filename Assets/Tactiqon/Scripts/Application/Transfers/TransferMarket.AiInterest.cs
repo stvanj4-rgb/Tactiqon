@@ -96,9 +96,9 @@ namespace Tactiqon.Application.Transfers
                 Club buyer = candidate.Item1;
                 int offerSeed = StableHash(seed + "|" + player.Id + "|" + buyer.Id + "|" + date.ToString("yyyyMMdd"));
                 var random = new Random(offerSeed);
-                Club seller = FindOwner(player.Id);
-                if (seller == null) continue;
-                long minimumAcceptedFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
+                Club currentSeller = FindOwner(player.Id);
+                if (currentSeller == null) continue;
+                long minimumAcceptedFee = EstimateMinimumAcceptedFee(player, currentSeller, buyer, date);
                 // AI bids should normally be credible enough to complete a deal.
                 // A modest deterministic premium reflects competition without the
                 // previous broad 0.82-1.12 market-value range rejecting nearly every bid.
