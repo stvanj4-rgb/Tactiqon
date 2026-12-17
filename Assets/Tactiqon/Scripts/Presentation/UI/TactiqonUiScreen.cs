@@ -758,12 +758,22 @@ namespace Tactiqon.Presentation.UI
             foreach (FinancialTransaction transaction in data.RecentTransactions)
             {
                 var row = TactiqonUiTheme.Row();
+                row.style.minHeight = 62;
+                row.style.paddingTop = 7;
+                row.style.paddingBottom = 7;
+                row.style.borderBottomWidth = 1;
+                row.style.borderBottomColor = TactiqonUiTheme.Border;
                 var description = new VisualElement();
                 description.style.flexGrow = 1;
+                description.style.minWidth = 150;
                 description.Add(TactiqonUiTheme.Heading(transaction.Description, 14));
                 description.Add(TactiqonUiTheme.MutedLabel(transaction.Date.ToString("dd.MM.yyyy") + " • " + TransactionName(transaction.Type)));
                 var amount = new Label(transaction.Amount.ToString("N0") + " €");
                 amount.style.color = IsIncome(transaction.Type) ? TactiqonUiTheme.Green : TactiqonUiTheme.Orange;
+                amount.style.fontSize = 15;
+                amount.style.unityFontStyleAndWeight = FontStyle.Bold;
+                amount.style.minWidth = 92;
+                amount.style.unityTextAlign = TextAnchor.MiddleRight;
                 row.Add(description);
                 row.Add(amount);
                 transactions.Add(row);
@@ -803,6 +813,12 @@ namespace Tactiqon.Presentation.UI
             var generalPrice = new IntegerField("Běžná") { value = data.StadiumGeneralTicketPrice };
             var premiumPrice = new IntegerField("Premium") { value = data.StadiumPremiumTicketPrice };
             var familyPrice = new IntegerField("Rodinná") { value = data.StadiumFamilyTicketPrice };
+            foreach (IntegerField ticketField in new[] { generalPrice, premiumPrice, familyPrice })
+            {
+                ticketField.style.width = Length.Percent(100);
+                ticketField.style.minHeight = 54;
+                ticketField.style.marginBottom = 7;
+            }
             stadium.Add(generalPrice);
             stadium.Add(premiumPrice);
             stadium.Add(familyPrice);
@@ -969,8 +985,9 @@ namespace Tactiqon.Presentation.UI
             {
                 var row = TactiqonUiTheme.Row();
                 row.style.alignItems = Align.Center;
-                row.style.paddingTop = 7;
-                row.style.paddingBottom = 7;
+                row.style.minHeight = 58;
+                row.style.paddingTop = 9;
+                row.style.paddingBottom = 9;
                 row.style.borderBottomWidth = 1;
                 row.style.borderBottomColor = TactiqonUiTheme.Border;
 
@@ -2434,9 +2451,20 @@ namespace Tactiqon.Presentation.UI
                 .ThenByDescending(Overall))
             {
                 var row = TactiqonUiTheme.Row();
-                row.style.alignItems = Align.Center;
+                row.style.alignItems = Align.Stretch;
+                row.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+                row.style.borderTopLeftRadius = 11;
+                row.style.borderTopRightRadius = 11;
+                row.style.borderBottomLeftRadius = 11;
+                row.style.borderBottomRightRadius = 11;
+                row.style.paddingLeft = 10;
+                row.style.paddingRight = 10;
+                row.style.paddingTop = 10;
+                row.style.paddingBottom = 10;
+                row.style.marginBottom = 8;
                 var details = new VisualElement();
                 details.style.flexGrow = 1;
+                details.style.minWidth = 0;
                 var name = new Label(player.FullName);
                 name.style.color = TactiqonUiTheme.Text;
                 name.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
@@ -2450,11 +2478,14 @@ namespace Tactiqon.Presentation.UI
                     data.GetYouthCoachBonus(player.Id)));
                 row.Add(details);
                 var actions = TactiqonUiTheme.Row();
+                actions.style.width = Length.Percent(100);
                 var profileButton = TactiqonUiTheme.ActionButton("Profil", () =>
                 {
                     data.SelectPlayer(player.Id);
                     navigate(TactiqonScreen.PlayerDetail);
                 });
+                profileButton.style.flexGrow = 1;
+                profileButton.style.minWidth = 112;
                 actions.Add(profileButton);
 
                 bool canPromote = data.CanPromoteAcademyPlayer(player.Id);
@@ -2465,6 +2496,8 @@ namespace Tactiqon.Presentation.UI
                             navigate(TactiqonScreen.Academy);
                     });
                 promoteButton.SetEnabled(canPromote);
+                promoteButton.style.flexGrow = 1;
+                promoteButton.style.minWidth = 132;
                 actions.Add(promoteButton);
                 row.Add(actions);
                 card.Add(row);
@@ -2516,6 +2549,8 @@ namespace Tactiqon.Presentation.UI
             searchCard.Add(TactiqonUiTheme.Heading("Vyhledat hráče", 18));
             var search = new TextField("Jméno nebo pozice");
             search.style.marginTop = 6;
+            search.style.width = Length.Percent(100);
+            search.style.minHeight = 54;
             searchCard.Add(search);
             page.Add(searchCard);
 
@@ -2539,8 +2574,12 @@ namespace Tactiqon.Presentation.UI
                 foreach (TransferOffer offer in data.TransferOffers.OrderByDescending(item => item.OfferDate))
                 {
                     var row = TactiqonUiTheme.Row();
+                    row.style.alignItems = Align.Stretch;
+                    row.style.paddingTop = 8;
+                    row.style.paddingBottom = 8;
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
+                    details.style.minWidth = 150;
                     string playerName = data.GetPlayerName(offer.PlayerId);
                     details.Add(TactiqonUiTheme.Heading(playerName + " • " + offer.Fee.ToString("N0") + " €", 14));
                     string direction = offer.SellingClubId == data.ClubId
@@ -2611,6 +2650,12 @@ namespace Tactiqon.Presentation.UI
                 var loanDuration = new DropdownField("Délka hostování",
                     new System.Collections.Generic.List<string> { "90 dní", "180 dní", "365 dní" }, 1);
                 var loanFee = new IntegerField("Poplatek za hostování (€)") { value = 0 };
+                foreach (VisualElement field in new VisualElement[] { loanPlayer, loanClub, loanDuration, loanFee })
+                {
+                    field.style.width = Length.Percent(100);
+                    field.style.minHeight = 54;
+                    field.style.marginBottom = 7;
+                }
                 loansCard.Add(loanPlayer);
                 loansCard.Add(loanClub);
                 loansCard.Add(loanDuration);
@@ -2649,8 +2694,12 @@ namespace Tactiqon.Presentation.UI
             foreach (LoanAgreement loan in data.LoanAgreements)
             {
                 var loanRow = TactiqonUiTheme.Row();
+                loanRow.style.alignItems = Align.Stretch;
+                loanRow.style.paddingTop = 8;
+                loanRow.style.paddingBottom = 8;
                 var loanDetails = new VisualElement();
                 loanDetails.style.flexGrow = 1;
+                loanDetails.style.minWidth = 150;
                 loanDetails.Add(TactiqonUiTheme.Heading(data.GetPlayerName(loan.PlayerId), 14));
                 loanDetails.Add(TactiqonUiTheme.MutedLabel(
                     "Klub: " + data.GetClubName(loan.ParentClubId) + " → " +
@@ -3021,8 +3070,11 @@ namespace Tactiqon.Presentation.UI
                 {
                     var row = TactiqonUiTheme.Row();
                     row.style.alignItems = Align.Center;
+                    row.style.paddingTop = 8;
+                    row.style.paddingBottom = 8;
                     var details = new VisualElement();
                     details.style.flexGrow = 1;
+                    details.style.minWidth = 150;
                     details.Add(TactiqonUiTheme.Heading(member.Name, 14));
                     details.Add(TactiqonUiTheme.MutedLabel("Kvalita " + member.Quality +
                         " • zkušenosti " + member.ExperienceYears + " let"));
@@ -3175,9 +3227,12 @@ namespace Tactiqon.Presentation.UI
             PressConferenceApproach approach)
         {
             var row = TactiqonUiTheme.Row();
-            row.style.alignItems = Align.Center;
+            row.style.alignItems = Align.Stretch;
+            row.style.paddingTop = 8;
+            row.style.paddingBottom = 8;
             var details = new VisualElement();
             details.style.flexGrow = 1;
+            details.style.minWidth = 150;
             details.Add(TactiqonUiTheme.Heading(title, 14));
             details.Add(TactiqonUiTheme.MutedLabel(description));
             row.Add(details);
