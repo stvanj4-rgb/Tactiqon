@@ -1196,6 +1196,9 @@ namespace Tactiqon.Presentation.UI
             PrepareNextMatchdayWithTiming();
             int seed = unchecked(20261212 + nextWorldRound * 7919 +
                 _career.SeasonNumber * 104729);
+            if (fixtureIndex < 0)
+                _calendarProcessor.ProcessInterveningDays(_world, _career,
+                    _career.CurrentDate.AddDays(2), 55, 80);
             if (!_competitions.HasManagedFirstTeamFixture(nextWorldRound, _club.Id))
             {
                 _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
@@ -1356,6 +1359,9 @@ namespace Tactiqon.Presentation.UI
             if (_liveMatch.IsComplete && _competitions.HasDeferredManagedMatch)
             {
                 MatchDayResult completedResult = _liveMatch.Result;
+                if (_competitions.DeferredMatchKind == 0)
+                    _calendarProcessor.ProcessInterveningDays(_world, _career,
+                        _liveMatchSettings.MatchDate.AddDays(2), 55, 80);
                 _lastMatchdayReport = _competitions.CompleteDeferredManagedMatch(completedResult);
                 if (_competitions.HasDeferredManagedMatch)
                     StartDeferredLiveMatch();
