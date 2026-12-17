@@ -386,6 +386,9 @@ namespace Tactiqon.Editor
             foreach (Player player in generated.Players.Values)
                 Require(initialPlayerNames.Add(player.FullName),
                     "Initial senior and academy player names must be unique across the world.");
+            Require(initialPlayerNames.Count == 10540 &&
+                    initialPlayerNames.All(name => name.Length > 0 && !char.IsDigit(name[name.Length - 1])),
+                "Expanded country-specific name pools must provide unique initial player names without artificial numeric suffixes.");
             foreach (FootballCountry country in generated.World.Countries)
             {
                 foreach (LeagueDefinition league in country.Leagues)
