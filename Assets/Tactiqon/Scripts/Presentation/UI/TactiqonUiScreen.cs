@@ -905,30 +905,30 @@ namespace Tactiqon.Presentation.UI
                 var selected = new List<Player>();
                 var goalkeepers = SelectTacticsPlayers(squad, selected, 1,
                     player => player.PrimaryPosition == "Goalkeeper");
-                AddTacticsPitchLine(pitch, goalkeepers, selected, data, navigate, "BRANKÁŘ");
+                AddTacticsPitchLine(pitch, goalkeepers, data, navigate, "BRANKÁŘ");
 
                 var defenders = SelectTacticsPlayers(squad, selected, selectedFormation.Defenders,
                     player => player.PrimaryPosition == "Centre Back" ||
                         player.PrimaryPosition == "Full Back");
-                AddTacticsPitchLine(pitch, defenders, selected, data, navigate, "OBRANA");
+                AddTacticsPitchLine(pitch, defenders, data, navigate, "OBRANA");
 
                 var midfielders = SelectTacticsPlayers(squad, selected, selectedFormation.Midfielders,
                     player => player.PrimaryPosition == "Defensive Midfielder" ||
                         player.PrimaryPosition == "Central Midfielder" ||
                         player.PrimaryPosition == "Attacking Midfielder");
-                AddTacticsPitchLine(pitch, midfielders, selected, data, navigate, "ZÁLOHA");
+                AddTacticsPitchLine(pitch, midfielders, data, navigate, "ZÁLOHA");
 
                 var forwards = SelectTacticsPlayers(squad, selected, selectedFormation.Forwards,
                     player => player.PrimaryPosition == "Winger" ||
                         player.PrimaryPosition == "Striker");
-                AddTacticsPitchLine(pitch, forwards, selected, data, navigate, "ÚTOK");
+                AddTacticsPitchLine(pitch, forwards, data, navigate, "ÚTOK");
 
                 int missing = 11 - selected.Count;
                 if (missing > 0)
                 {
                     List<Player> flexible = SelectTacticsPlayers(squad, selected, missing, player => true);
                     if (flexible.Count > 0)
-                        AddTacticsPitchLine(pitch, flexible, selected, data, navigate, "DALŠÍ HRÁČI");
+                        AddTacticsPitchLine(pitch, flexible, data, navigate, "DALŠÍ HRÁČI");
                 }
 
                 lineupSummary.text = "Rozestavení " + selectedFormation.Name + " • " +
@@ -1014,10 +1014,17 @@ namespace Tactiqon.Presentation.UI
         }
 
         private static void AddTacticsPitchLine(VisualElement pitch, IReadOnlyList<Player> players,
-            List<Player> selected, ITactiqonUiDataSource data, Action<TactiqonScreen> navigate,
-            string lineLabel)
+            ITactiqonUiDataSource data, Action<TactiqonScreen> navigate, string lineLabel)
         {
             if (players == null || players.Count == 0) return;
+            var label = new Label(lineLabel);
+            label.style.color = new Color(0.78f, 0.9f, 0.82f, 0.85f);
+            label.style.fontSize = 9;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            label.style.letterSpacing = 1;
+            label.style.marginTop = 4;
+            pitch.Add(label);
             var line = new VisualElement();
             line.style.flexDirection = FlexDirection.Row;
             line.style.justifyContent = Justify.Center;
@@ -1074,9 +1081,14 @@ namespace Tactiqon.Presentation.UI
                 position.style.fontSize = 9;
                 position.style.unityTextAlign = TextAnchor.MiddleCenter;
                 position.style.whiteSpace = WhiteSpace.Normal;
+                var fitness = new Label(player.Condition.Fitness + "% kondice");
+                fitness.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
+                fitness.style.fontSize = 9;
+                fitness.style.unityTextAlign = TextAnchor.MiddleCenter;
                 card.Add(rating);
                 card.Add(name);
                 card.Add(position);
+                card.Add(fitness);
                 line.Add(card);
             }
             pitch.Add(line);
