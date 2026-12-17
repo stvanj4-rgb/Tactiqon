@@ -4222,6 +4222,54 @@ namespace Tactiqon.Editor
             Require(TransferMarket.ForWorld(calendarWorld).Offers.Any(offer =>
                     offer.BuyingClubId != activeClubId),
                 "The career calendar must automatically create AI transfer interest during an open transfer window.");
+
+            GeneratedFootballWorld marketCycleWorld = FootballWorldGenerator.Generate(20261237);
+            const string marketCycleManagedClubId = "valtorra_t1_c01";
+            TransferMarket marketCycle = TransferMarket.ForWorld(marketCycleWorld);
+            DateTime[] marketWindows =
+            {
+                new DateTime(2026, 8, 14),
+                new DateTime(2027, 1, 15),
+                new DateTime(2027, 8, 14)
+            };
+            int generatedAcrossWindows = 0;
+            int completedAcrossWindows = 0;
+            for (int windowIndex = 0; windowIndex < marketWindows.Length; windowIndex++)
+            {
+                DateTime windowDate = marketWindows[windowIndex];
+                IReadOnlyList<TransferOffer> windowOffers = marketCycle.GenerateAiMarketInterest(
+                    marketCycleManagedClubId, windowDate, 20261237 + windowIndex, 3, 2);
+                generatedAcrossWindows += windowOffers.Count;
+                Require(windowOffers.Select(offer => offer.Id).Distinct(StringComparer.Ordinal).Count() ==
+                        windowOffers.Count &&
+                        windowOffers.All(offer => offer.OfferDate == windowDate.Date &&
+                            offer.BuyingClubId != marketCycleManagedClubId),
+                    "AI market interest must produce unique, date-bound offers without bypassing the managed club.");
+                DateTime responseDate = windowDate.AddDays(3);
+                marketCycle.ProcessPendingOffers(responseDate, marketCycleManagedClubId);
+                completedAcrossWindows += marketCycle.CompleteAcceptedAiTransfers(
+                    responseDate, marketCycleManagedClubId);
+                Require(marketCycle.GenerateAiMarketInterest(
+                        marketCycleManagedClubId, windowDate, 20261237 + windowIndex, 3, 2).Count == 0,
+                    "Repeated AI market processing for the same transfer-window date must remain idempotent.");
+                foreach (Club club in marketCycleWorld.Clubs.Values)
+                {
+                    Require(club.Finances.Balance >= 0 &&
+                            club.Finances.TransferBudget >= 0 &&
+                            club.Finances.WeeklyWageBudget >= club.Finances.WeeklyWageTotal,
+                        "AI transfers must preserve cash solvency and wage-budget limits across successive windows: " +
+                        club.Id + ".");
+                    Require(club.Squads.GetPlayers(ClubTeamType.FirstTeam).Count <= 28,
+                        "AI transfers must not grow a first-team squad beyond the configured 28-player limit.");
+                }
+            }
+            Require(generatedAcrossWindows > 0 && completedAcrossWindows > 0,
+                "The multi-window AI transfer-economy simulation must generate and complete real AI-to-AI deals.");
+            foreach (IGrouping<string, Player> rosterGroup in marketCycleWorld.Clubs.Values
+                .SelectMany(club => club.Squads.GetAllPlayers())
+                .GroupBy(player => player.Id, StringComparer.Ordinal))
+                Require(rosterGroup.Count() == 1,
+                    "A player must belong to exactly one club after successive AI transfer windows.");
         }
 
         private static void ValidateTransfersAndClubOperations()
