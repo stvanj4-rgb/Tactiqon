@@ -68,7 +68,7 @@ namespace Tactiqon.Application.Transfers
 
                 if (interestedBuyerIds.Contains(buyer.Id)) continue;
 
-                long indicativeFee = Math.Max(1000, (long)(marketValue * 0.82));
+                long indicativeFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
                 if (!CanAffordTransferCommitment(buyer, indicativeFee,
                     player.Contract.WeeklyWage, date)) continue;
 
@@ -96,8 +96,14 @@ namespace Tactiqon.Application.Transfers
                 Club buyer = candidate.Item1;
                 int offerSeed = StableHash(seed + "|" + player.Id + "|" + buyer.Id + "|" + date.ToString("yyyyMMdd"));
                 var random = new Random(offerSeed);
-                double bidFactor = 0.82 + random.NextDouble() * 0.30;
-                long fee = Math.Max(1000, (long)(marketValue * bidFactor));
+                Club seller = FindOwner(player.Id);
+                if (seller == null) continue;
+                long minimumAcceptedFee = EstimateMinimumAcceptedFee(player, seller, buyer, date);
+                // AI bids should normally be credible enough to complete a deal.
+                // A modest deterministic premium reflects competition without the
+                // previous broad 0.82-1.12 market-value range rejecting nearly every bid.
+                double bidFactor = 1.02 + random.NextDouble() * 0.08;
+                long fee = Math.Max(1000, (long)(minimumAcceptedFee * bidFactor));
                 if (!CanAffordTransferCommitment(buyer, fee,
                     player.Contract.WeeklyWage, date)) continue;
 
