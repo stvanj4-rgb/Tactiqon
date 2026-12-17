@@ -1824,9 +1824,12 @@ namespace Tactiqon.Presentation.UI
                     squadCard.Add(TactiqonUiTheme.MutedLabel(
                         "Průběžné známky se počítají z aktuálního výkonu. Kondice ukazuje stav před výkopem; odehrané minuty zobrazují zatížení."));
                     var activeIds = new HashSet<string>(
-                        data.MatchInstructionPlayers.Select(player => player.Id), StringComparer.Ordinal);
-                    var benchIds = new HashSet<string>(
-                        data.MatchSubstitutionInOptions.Select(player => player.Id), StringComparer.Ordinal);
+                        data.LivePitchFrame == null
+                            ? Enumerable.Empty<string>()
+                            : data.LivePitchFrame.Players
+                                .Where(player => player.IsHome == data.ManagedMatchTeamIsHome && player.IsOnPitch)
+                                .Select(player => player.PlayerId),
+                        StringComparer.Ordinal);
                     IReadOnlyList<MatchPlayerPerformance> livePerformances = data.MatchPlayerPerformances;
 
                     squadCard.Add(TactiqonUiTheme.MutedLabel("NA HŘIŠTI"));
@@ -1839,15 +1842,14 @@ namespace Tactiqon.Presentation.UI
 
                     squadCard.Add(TactiqonUiTheme.MutedLabel("LAVIČKA"));
                     foreach (MatchPlayerPerformance performance in livePerformances
-                        .Where(item => benchIds.Contains(item.Player.Id))
+                        .Where(item => item.MinutesPlayed == 0 && !activeIds.Contains(item.Player.Id))
                         .OrderByDescending(item => item.Player.OverallRating))
                     {
                         AddLiveMatchSquadRow(squadCard, performance, "NÁHRADNÍK");
                     }
 
                     var offPitch = livePerformances
-                        .Where(item => item.MinutesPlayed > 0 &&
-                            !activeIds.Contains(item.Player.Id) && !benchIds.Contains(item.Player.Id))
+                        .Where(item => item.MinutesPlayed > 0 && !activeIds.Contains(item.Player.Id))
                         .OrderByDescending(item => item.MinutesPlayed).ToList();
                     if (offPitch.Count > 0)
                     {
