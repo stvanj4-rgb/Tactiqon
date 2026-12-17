@@ -86,6 +86,10 @@ namespace Tactiqon.Application.Career
                 throw new FormatException("Saved club season report does not belong to the active career club.");
             if (Career.SeasonNumber != Competitions.SeasonNumber)
                 throw new FormatException("Career metadata and competition snapshot use different seasons.");
+            if (Competitions.HasDeferredRound && Competitions.DeferredRound != null &&
+                !string.IsNullOrWhiteSpace(Competitions.DeferredRound.ManagedClubId) &&
+                Competitions.DeferredRound.ManagedClubId != Career.ActiveClubId)
+                throw new FormatException("Deferred live fixture does not belong to the active career club.");
             if (!World.Clubs.Any(club => club.Id == Career.ActiveClubId))
                 throw new FormatException("Active career club is missing from the saved football world.");
             var savedLeagueIds = World.Countries.SelectMany(country => country.Leagues)
