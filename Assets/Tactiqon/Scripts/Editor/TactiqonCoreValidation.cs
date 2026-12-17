@@ -5179,7 +5179,7 @@ namespace Tactiqon.Editor
                     (bTeamLeague.Fixtures[index].HomeClubId == managedClub.Id ||
                      bTeamLeague.Fixtures[index].AwayClubId == managedClub.Id));
             competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.BTeam,
-                bTeamLeague.LeagueId, bTeamFixtureIndex, worldRoundDate.AddDays(2),
+                bTeamLeague.LeagueId, bTeamFixtureIndex, managedClub.Id, worldRoundDate.AddDays(2),
                 20261216, true);
 
             LeagueSeason u19League = competitions.AcademyCompetitions.Leagues.Values
@@ -5191,7 +5191,7 @@ namespace Tactiqon.Editor
                     (u19League.Fixtures[index].HomeClubId == managedClub.Id ||
                      u19League.Fixtures[index].AwayClubId == managedClub.Id));
             competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.U19,
-                u19League.LeagueId, u19FixtureIndex, worldRoundDate, 20261217, true);
+                u19League.LeagueId, u19FixtureIndex, managedClub.Id, worldRoundDate, 20261217, true);
 
             LeagueSeason u15League = competitions.AcademyCompetitions.Leagues.Values
                 .Where(item => item.LeagueId.IndexOf("u15", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -5202,7 +5202,7 @@ namespace Tactiqon.Editor
                     (u15League.Fixtures[index].HomeClubId == managedClub.Id ||
                      u15League.Fixtures[index].AwayClubId == managedClub.Id));
             competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.U15,
-                u15League.LeagueId, u15FixtureIndex, worldRoundDate, 20261218, false);
+                u15League.LeagueId, u15FixtureIndex, managedClub.Id, worldRoundDate, 20261218, false);
 
             WorldCompetitionReport report = competitions.PlayRound(1, worldRoundDate, 20261219);
             Require(report.MatchesPlayed == 170 && competitions.IsRoundPlayed(1) &&
@@ -5219,11 +5219,11 @@ namespace Tactiqon.Editor
 
         private static WorldCompetitionManager PlayOptionalLiveFixture(
             WorldCompetitionManager competitions, GeneratedFootballWorld world,
-            ClubTeamType team, string leagueId, int fixtureIndex, DateTime matchDate,
-            int seed, bool verifySaveRestore)
+            ClubTeamType team, string leagueId, int fixtureIndex, string managedClubId,
+            DateTime matchDate, int seed, bool verifySaveRestore)
         {
             competitions.PrepareOptionalManagedMatch(leagueId, fixtureIndex,
-                team, matchDate, seed);
+                team, matchDate, seed, managedClubId);
             var controller = new LiveMatchController(
                 world.Clubs[GetFixtureClubId(competitions, team, leagueId, fixtureIndex, true)],
                 world.Clubs[GetFixtureClubId(competitions, team, leagueId, fixtureIndex, false)],
