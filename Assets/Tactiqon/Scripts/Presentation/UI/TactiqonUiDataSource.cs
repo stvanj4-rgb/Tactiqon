@@ -50,6 +50,8 @@ namespace Tactiqon.Presentation.UI
         bool ExpandStadium(int additionalSeats);
         bool MaintainStadium();
         int ClubReputation { get; }
+        int TeamMorale { get; }
+        int TeamChemistry { get; }
         int LeaguePosition { get; }
         int LeaguePoints { get; }
         IReadOnlyList<Player> FirstTeamPlayers { get; }
@@ -213,6 +215,8 @@ namespace Tactiqon.Presentation.UI
         public bool ExpandStadium(int additionalSeats) => false;
         public bool MaintainStadium() => false;
         public int ClubReputation => 0;
+        public int TeamMorale => 0;
+        public int TeamChemistry => 0;
         public int LeaguePosition => 0;
         public int LeaguePoints => 0;
         public IReadOnlyList<Player> FirstTeamPlayers => new List<Player>();
