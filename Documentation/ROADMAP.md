@@ -266,3 +266,6 @@ Additional implementation detail (2026-12-17): transfer-market affordability fee
 - [ ] Review every screen on a narrow portrait viewport for horizontal overflow, clipped labels, dense rows and inaccessible actions before producing the next APK.
 
 Implementation note (2026-12-17): the first shared mobile polish pass changes the UI reference resolution from 1080 × 1920 to 720 × 1280, scales safe-area insets from physical pixels into panel units, enlarges the save and bottom-navigation touch targets, adds a restrained orange active-navigation indicator, increases card/metric/form readability, and enlarges tactical player-card typography. This is committed but still requires Unity import/compile, Core Validation and real-device layout verification.
+
+
+Implementation note (2026-12-17): the mobile polish pass now also replaces the old inert Settings placeholder cards with a real in-game control guide covering portrait layout, bottom navigation, dashboard swipes, player profiles, drag-and-drop lineup editing and matchday controls. Squad and transfer-market OVR badges now share the approved bronze/silver/gold/purple/blue rarity palette; roster rows have larger tap areas and clearer separation. These changes remain pending Unity and device validation.
