@@ -497,6 +497,7 @@ namespace Tactiqon.Editor
             Require(uiData.FinancialForecast != null &&
                     uiData.FinancialForecast.ForecastDate == career.CurrentDate.Date &&
                     uiData.FinancialForecast.MonthlyPayroll > 0 &&
+                    uiData.CommittedIncomingWeeklyWages >= 0 &&
                     uiData.OutstandingPayrollObligations != null,
                 "Career UI adapter must expose a current financial forecast and any outstanding payroll obligations.");
             string selectedPlayerId = uiData.FirstTeamPlayers[1].Id;
