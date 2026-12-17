@@ -746,9 +746,10 @@ namespace Tactiqon.Application.Career
                     return;
                 }
 
-                if (TeamType != (int)ClubTeamType.BTeam &&
-                    TeamType != (int)ClubTeamType.U15 && TeamType != (int)ClubTeamType.U19)
-                    throw new FormatException("Deferred optional match has an invalid team type.");
+                if ((MatchKind == 1 && TeamType != (int)ClubTeamType.BTeam) ||
+                    (MatchKind == 2 && TeamType != (int)ClubTeamType.U15 &&
+                        TeamType != (int)ClubTeamType.U19))
+                    throw new FormatException("Deferred optional match has an invalid team type for its competition.");
                 if (fixture.Round != Round || liveMatch.HomeClubId != fixture.HomeClubId ||
                     liveMatch.AwayClubId != fixture.AwayClubId ||
                     liveMatch.HomeTeam != TeamType || liveMatch.AwayTeam != TeamType ||
