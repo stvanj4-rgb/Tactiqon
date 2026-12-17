@@ -2832,11 +2832,14 @@ namespace Tactiqon.Editor
                     ClubDailyProcessor.CalculateIndividualTrainingLoad(
                     zeroMinuteLoadPlayer, 70, new DateTime(2026, 8, 20)),
                 "A zero-minute matchday record must not reset the player's recovery window.");
+            DateTime lastRecordedAppearance = congestedLoadPlayer.Condition.LastAppearanceDate;
+            Require(lastRecordedAppearance == new DateTime(2026, 8, 15),
+                "The daily training validation fixture must retain its last real appearance date.");
             bool invalidRecoveryDateRejected = false;
             try
             {
                 ClubDailyProcessor.CalculateIndividualTrainingLoad(congestedLoadPlayer, 70,
-                    new DateTime(2026, 8, 14));
+                    lastRecordedAppearance.AddDays(-1));
             }
             catch (ArgumentOutOfRangeException) { invalidRecoveryDateRejected = true; }
             Require(invalidRecoveryDateRejected,
