@@ -1201,7 +1201,7 @@ namespace Tactiqon.Presentation.UI
                     roleValues[Math.Max(0, roleField.index)],
                     focusValues[Math.Max(0, focusField.index)]);
             }, true));
-            page.Add(instructionCard);
+            pitchCard.Add(instructionCard);
 
             Action refreshPlayerInstruction = () =>
             {
@@ -1489,7 +1489,7 @@ namespace Tactiqon.Presentation.UI
                     Vector2.Distance(pointerStart, (Vector2)evt.position) < 12f)
                     return;
 
-                VisualElement target = findTarget(evt.position);
+                VisualElement target = findTarget((Vector2)evt.position);
                 if (target == hoveredTarget) return;
                 clearDropTarget();
                 if (target == null) return;
@@ -1513,7 +1513,7 @@ namespace Tactiqon.Presentation.UI
                 // while this card owns capture can return the dragged card itself.
                 capturedPointerId = -1;
                 if (card.HasPointerCapture(pointerId)) card.ReleasePointer(pointerId);
-                VisualElement target = moved ? findTarget(evt.position) : null;
+                VisualElement target = moved ? findTarget((Vector2)evt.position) : null;
                 clearDropTarget();
 
                 if (moved)
@@ -2038,23 +2038,6 @@ namespace Tactiqon.Presentation.UI
                             ? "⏸ Pozastavit přenos" : "▶ Pokračovat v přenosu";
                     });
                     match.Add(autoPlaybackButton);
-                    var decisions = Card();
-                    decisions.Add(TactiqonUiTheme.Heading("Manažerské pokyny", 16));
-                    decisions.Add(TactiqonUiTheme.MutedLabel("Změny se projeví od následující herní minuty."));
-                    decisions.Add(TactiqonUiTheme.ActionButton("Vysoký presink a rychlé tempo", () =>
-                    {
-                        data.ApplyMatchTactics(new Tactiqon.Simulation.Matches.MatchTactics(
-                            pressing: 72, tempo: 68, width: 62, defensiveLine: 61, mentality: 66));
-                        navigate(TactiqonScreen.Matches);
-                    }));
-                    decisions.Add(TactiqonUiTheme.ActionButton("Kompaktní defenzivní blok", () =>
-                    {
-                        data.ApplyMatchTactics(new Tactiqon.Simulation.Matches.MatchTactics(
-                            pressing: 42, tempo: 44, width: 43, defensiveLine: 38, mentality: 34));
-                        navigate(TactiqonScreen.Matches);
-                    }));
-                    match.Add(decisions);
-
                     match.Add(TactiqonUiTheme.MutedLabel("Přenos je řízen skutečnou minutovou simulací. O poločase se automaticky zastaví; výsledek se do tabulky zapíše až po závěrečném hvizdu."));
                 }
                 page.Add(match);
@@ -2159,6 +2142,27 @@ namespace Tactiqon.Presentation.UI
                     livePitch.Add(ownGoalLabel);
                     squadCard.Add(livePitch);
 
+                    var liveTactics = Card();
+                    liveTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 15));
+                    var livePressing = new SliderInt("Presink", 1, 100) { value = data.TacticalPressing };
+                    var liveTempo = new SliderInt("Tempo", 1, 100) { value = data.TacticalTempo };
+                    var liveWidth = new SliderInt("Šířka", 1, 100) { value = data.TacticalWidth };
+                    var liveLine = new SliderInt("Výška obrany", 1, 100) { value = data.TacticalDefensiveLine };
+                    var liveMentality = new SliderInt("Mentalita", 1, 100) { value = data.TacticalMentality };
+                    SliderInt[] liveSliders = { livePressing, liveTempo, liveWidth, liveLine, liveMentality };
+                    foreach (SliderInt slider in liveSliders)
+                    {
+                        slider.showInputField = false;
+                        slider.style.minHeight = 40;
+                        liveTactics.Add(slider);
+                    }
+                    Action applyLiveTactics = () => data.ApplyMatchTactics(new MatchTactics(
+                        livePressing.value, liveTempo.value, liveWidth.value,
+                        liveLine.value, liveMentality.value));
+                    foreach (SliderInt slider in liveSliders)
+                        slider.RegisterValueChangedCallback(_ => applyLiveTactics());
+                    squadCard.Add(liveTactics);
+
                     int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
                     int substitutionsRemaining = Math.Max(0, 5 - substitutionsUsed);
                     squadCard.Add(TactiqonUiTheme.MutedLabel(
@@ -2257,7 +2261,7 @@ namespace Tactiqon.Presentation.UI
                     {
                         instructions.Add(TactiqonUiTheme.MutedLabel("Žádný hráč není momentálně k dispozici."));
                     }
-                    page.Add(instructions);
+                    squadCard.Add(instructions);
 
                 }
 
