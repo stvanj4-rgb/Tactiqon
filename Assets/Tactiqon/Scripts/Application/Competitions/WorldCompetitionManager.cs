@@ -884,14 +884,13 @@ namespace Tactiqon.Application.Competitions
                 {
                     IReadOnlyList<MatchDayResult> academyResults =
                         _academyCompetitions.PlayRound(pending.Round,
-                            pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^
-                            (pending.FixtureIndex * 7919) ^ StableHash("academy"),
+                            pending.WorldRoundSeed ^ StableHash("academy"),
                             _seasonNumber);
                     pending.Results.AddRange(academyResults);
                 }
                 pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round,
                     pending.MatchDate.AddDays(2),
-                    pending.Settings.Seed ^ StableHash("b_teams")));
+                    pending.WorldRoundSeed ^ StableHash("b_teams")));
 
                 _deferredManagedRound = null;
                 _deferredLiveController = null;
