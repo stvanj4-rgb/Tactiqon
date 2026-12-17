@@ -81,6 +81,7 @@ namespace Tactiqon.Editor
                 ValidateClubFinancialForecast();
                 ValidateWorldCompetitionRound();
                 ValidateDeferredLiveWorldRound();
+                ValidateOptionalLiveYouthMatches();
                 Debug.Log("[Tactiqon] Core validation passed. World generation, competitions, player careers, academy progression, full-world seasons, daily player condition, detailed matchdays, minute-by-minute live match simulation, in-match tactics, substitutions and individual instructions, multi-seed match balance analysis, 2D pitch presentation, event-focused match camera cues, live HUD commentary and timeline, momentum, post-match debrief, transfers, contracts, scouting, staff, club finances, stadiums, supporters, ticketing, sponsorships and club reputation, full-world league rounds and match presentation are consistent.");
             }
             catch (Exception exception)
@@ -5109,6 +5110,117 @@ namespace Tactiqon.Editor
                 "A first-team player who completed the managed match must not be reused in a B-team fixture two days later.");
             Require(trackedHomePlayer.CareerHistory.MatchesPlayed == homePlayerMatchesBefore + 1,
                 "The live match must record player career statistics exactly once at full-time.");
+        }
+
+        private static void ValidateOptionalLiveYouthMatches()
+        {
+            GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261216);
+            var competitions = new WorldCompetitionManager(world, 1);
+            Club managedClub = world.Clubs["valtorra_t1_c01"];
+            DateTime worldRoundDate = new DateTime(2026, 8, 15);
+
+            competitions.BTeamCompetitions.PrepareForMatchDate(worldRoundDate.AddDays(2));
+            LeagueSeason bTeamLeague = competitions.BTeamCompetitions.GetLeague(managedClub.BTeamLeagueId);
+            int bTeamFixtureIndex = Enumerable.Range(0, bTeamLeague.Fixtures.Count)
+                .First(index => bTeamLeague.Fixtures[index].Round == 1 &&
+                    (bTeamLeague.Fixtures[index].HomeClubId == managedClub.Id ||
+                     bTeamLeague.Fixtures[index].AwayClubId == managedClub.Id));
+            competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.BTeam,
+                bTeamLeague.LeagueId, bTeamFixtureIndex, worldRoundDate.AddDays(2),
+                20261216, true);
+
+            LeagueSeason u19League = competitions.AcademyCompetitions.Leagues.Values
+                .Where(item => item.LeagueId.IndexOf("u19", StringComparison.OrdinalIgnoreCase) >= 0)
+                .First(item => item.Fixtures.Any(fixture => fixture.Round == 1 &&
+                    (fixture.HomeClubId == managedClub.Id || fixture.AwayClubId == managedClub.Id)));
+            int u19FixtureIndex = Enumerable.Range(0, u19League.Fixtures.Count)
+                .First(index => u19League.Fixtures[index].Round == 1 &&
+                    (u19League.Fixtures[index].HomeClubId == managedClub.Id ||
+                     u19League.Fixtures[index].AwayClubId == managedClub.Id));
+            competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.U19,
+                u19League.LeagueId, u19FixtureIndex, worldRoundDate, 20261217, false);
+
+            LeagueSeason u15League = competitions.AcademyCompetitions.Leagues.Values
+                .Where(item => item.LeagueId.IndexOf("u15", StringComparison.OrdinalIgnoreCase) >= 0)
+                .First(item => item.Fixtures.Any(fixture => fixture.Round == 1 &&
+                    (fixture.HomeClubId == managedClub.Id || fixture.AwayClubId == managedClub.Id)));
+            int u15FixtureIndex = Enumerable.Range(0, u15League.Fixtures.Count)
+                .First(index => u15League.Fixtures[index].Round == 1 &&
+                    (u15League.Fixtures[index].HomeClubId == managedClub.Id ||
+                     u15League.Fixtures[index].AwayClubId == managedClub.Id));
+            competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.U15,
+                u15League.LeagueId, u15FixtureIndex, worldRoundDate, 20261218, false);
+
+            WorldCompetitionReport report = competitions.PlayRound(1, worldRoundDate, 20261219);
+            Require(report.MatchesPlayed == 170 && competitions.IsRoundPlayed(1) &&
+                    competitions.BTeamCompetitions.PlayedRounds.Contains(1),
+                "A world round must simulate every remaining AI fixture after optional B-team and academy live matches.");
+            Require(competitions.BTeamCompetitions.GetLeague(managedClub.BTeamLeagueId)
+                        .DetailedResults.ContainsKey(bTeamFixtureIndex) &&
+                    competitions.AcademyCompetitions.GetLeague(u19League.LeagueId)
+                        .DetailedResults.ContainsKey(u19FixtureIndex) &&
+                    competitions.AcademyCompetitions.GetLeague(u15League.LeagueId)
+                        .DetailedResults.ContainsKey(u15FixtureIndex),
+                "Manually played B-team, U19 and U15 fixtures must remain recorded exactly once when their world round is simulated.");
+        }
+
+        private static WorldCompetitionManager PlayOptionalLiveFixture(
+            WorldCompetitionManager competitions, GeneratedFootballWorld world,
+            ClubTeamType team, string leagueId, int fixtureIndex, DateTime matchDate,
+            int seed, bool verifySaveRestore)
+        {
+            competitions.PrepareOptionalManagedMatch(leagueId, fixtureIndex,
+                team, matchDate, seed);
+            var controller = new LiveMatchController(
+                world.Clubs[competitions.DeferredLiveController == null
+                    ? GetFixtureClubId(competitions, team, leagueId, fixtureIndex, true)
+                    : competitions.DeferredLiveController.HomeClubId],
+                world.Clubs[GetFixtureClubId(competitions, team, leagueId, fixtureIndex, false)],
+                competitions.DeferredHomeLineup, competitions.DeferredAwayLineup,
+                competitions.DeferredHomeTactics, competitions.DeferredAwayTactics,
+                competitions.GetDeferredManagedMatchSettings());
+            controller.Start();
+            competitions.RegisterDeferredLiveController(controller);
+
+            if (verifySaveRestore)
+            {
+                WorldCompetitionSaveSnapshot snapshot = WorldCompetitionSaveSnapshot.FromJson(
+                    WorldCompetitionSaveSnapshot.Capture(competitions).ToJson());
+                competitions = snapshot.Restore(world);
+                controller = competitions.DeferredLiveController;
+                Require(controller != null && !controller.IsComplete,
+                    "An active optional youth match must restore its live controller from a career competition save.");
+            }
+
+            int safety = 0;
+            while (!controller.IsComplete && safety++ < 100)
+            {
+                if (controller.State == MatchPlaybackState.HalfTime)
+                    controller.ContinueAfterHalfTime();
+                else
+                    controller.AdvanceFrame(2.0);
+            }
+            Require(controller.IsComplete && controller.Result != null,
+                "An optional B-team or academy match must reach full-time through the shared live controller.");
+            competitions.CompleteDeferredManagedMatch(controller.Result);
+
+            LeagueSeason league = team == ClubTeamType.BTeam
+                ? competitions.BTeamCompetitions.GetLeague(leagueId)
+                : competitions.AcademyCompetitions.GetLeague(leagueId);
+            Require(league.IsFixturePlayed(fixtureIndex) &&
+                    league.DetailedResults.ContainsKey(fixtureIndex),
+                "The optional live match result must be committed to its original youth competition.");
+            return competitions;
+        }
+
+        private static string GetFixtureClubId(WorldCompetitionManager competitions,
+            ClubTeamType team, string leagueId, int fixtureIndex, bool home)
+        {
+            LeagueSeason league = team == ClubTeamType.BTeam
+                ? competitions.BTeamCompetitions.GetLeague(leagueId)
+                : competitions.AcademyCompetitions.GetLeague(leagueId);
+            LeagueFixture fixture = league.Fixtures[fixtureIndex];
+            return home ? fixture.HomeClubId : fixture.AwayClubId;
         }
 
         private static void ValidatePlayerClubRequests()
