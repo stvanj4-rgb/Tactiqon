@@ -227,7 +227,7 @@ namespace Tactiqon.Presentation.UI
             hero.Add(TactiqonUiTheme.MutedLabel(
                 "OVR zohledňuje technické atributy i mentální schopnosti podle hráčovy pozice."));
             var metrics = TactiqonUiTheme.Row();
-            metrics.Add(Metric(overall.ToString(), "Celkové hodnocení", TactiqonUiTheme.RatingColor(overall)));
+            metrics.Add(Metric(overall.ToString(), "Celkové hodnocení", PlayerCardTierColor(overall)));
             metrics.Add(Metric(player.Condition.Fitness + " %", "Kondice", TactiqonUiTheme.ConditionColor(player.Condition.Fitness)));
             metrics.Add(Metric(player.Condition.Morale + " %", "Morálka", TactiqonUiTheme.ConditionColor(player.Condition.Morale)));
             metrics.Add(Metric(player.Condition.MatchSharpness + " %", "Rozehranost", TactiqonUiTheme.ConditionColor(player.Condition.MatchSharpness)));
@@ -3318,7 +3318,7 @@ namespace Tactiqon.Presentation.UI
             right.style.alignItems = Align.FlexEnd;
             right.style.minWidth = 104;
             right.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
-                TactiqonUiTheme.RatingColor(Overall(player))));
+                PlayerCardTierColor(Overall(player))));
             var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
             condition.style.color = TactiqonUiTheme.ConditionColor(player.Condition.Fitness);
             condition.style.unityFontStyleAndWeight = FontStyle.Bold;
