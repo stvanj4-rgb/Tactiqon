@@ -2789,9 +2789,10 @@ namespace Tactiqon.Presentation.UI
 
                     Vector2 ToPortraitPitchPosition(MatchPitchPoint point)
                     {
+                        float vertical = data.ManagedMatchTeamIsHome ? 1f - point.X : point.X;
                         return new Vector2(
                             data.ManagedMatchTeamIsHome ? point.Y : 1f - point.Y,
-                            data.ManagedMatchTeamIsHome ? 1f - point.X : point.X);
+                            0.12f + vertical * 0.76f);
                     }
 
                     // Opponents remain visible as compact blue markers; the managed
@@ -2839,15 +2840,15 @@ namespace Tactiqon.Presentation.UI
                         card.style.position = Position.Absolute;
                         card.style.left = Length.Percent(position.x * 100f);
                         card.style.top = Length.Percent(position.y * 100f);
-                        card.style.width = 80;
-                        card.style.minWidth = 80;
-                        card.style.maxWidth = 80;
-                        card.style.minHeight = 60;
-                        card.style.maxHeight = 64;
+                        card.style.width = 74;
+                        card.style.minWidth = 74;
+                        card.style.maxWidth = 74;
+                        card.style.minHeight = 82;
+                        card.style.maxHeight = 88;
                         card.style.flexGrow = 0;
                         card.style.flexShrink = 0;
-                        card.style.marginLeft = -40;
-                        card.style.marginTop = -32;
+                        card.style.marginLeft = -37;
+                        card.style.marginTop = -41;
                         if (selectedInstructionId == performance.Player.Id)
                         {
                             card.style.borderTopWidth = 2;
