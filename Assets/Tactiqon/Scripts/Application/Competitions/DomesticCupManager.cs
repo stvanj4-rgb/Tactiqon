@@ -42,6 +42,8 @@ namespace Tactiqon.Application.Competitions
         public IReadOnlyList<MatchDayResult> PlayRound(int round, DateTime matchDate, int seed)
         {
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (_pendingCountryId != null)
+                throw new InvalidOperationException("Complete the deferred managed cup fixture before advancing another round.");
             if (_playedRounds.Contains(round))
                 throw new InvalidOperationException("This domestic cup round has already been played.");
             var results = new List<MatchDayResult>();
@@ -113,7 +115,7 @@ namespace Tactiqon.Application.Competitions
         internal void RestoreDeferredManagedFixture(string countryId, int round,
             int fixtureIndex, DateTime matchDate, int matchSeed)
         {
-            if (_pendingCountryId != null || round < 1 ||
+            if (_pendingCountryId != null || round < 1 || _playedRounds.Contains(round) ||
                 !_cups.TryGetValue(countryId, out KnockoutCompetitionSeason cup) ||
                 cup.CurrentRound != round)
                 throw new FormatException("Saved domestic cup deferred fixture metadata is invalid.");
