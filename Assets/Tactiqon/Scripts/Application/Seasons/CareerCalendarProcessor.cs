@@ -140,7 +140,9 @@ namespace Tactiqon.Application.Seasons
                 return Array.Empty<WorldDailyReport>();
 
             var reports = new List<WorldDailyReport>();
-            for (DateTime date = career.CurrentDate.Date.AddDays(1);
+            DateTime firstUnprocessedDate = world.IsDayProcessed(career.CurrentDate.Date)
+                ? career.CurrentDate.Date.AddDays(1) : career.CurrentDate.Date;
+            for (DateTime date = firstUnprocessedDate;
                 date < nextMatchDate.Date; date = date.AddDays(1))
             {
                 if (world.IsDayProcessed(date)) continue;
