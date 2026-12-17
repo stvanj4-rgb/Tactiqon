@@ -482,7 +482,8 @@ namespace Tactiqon.Application.Competitions
 
         private static MatchTactics BuildOptionalTactics(Club club, ClubTeamType team)
         {
-            IReadOnlyList<Player> players = club.Squads.GetPlayers(team);
+            IReadOnlyList<Player> players = club.Squads.GetPlayers(team)
+                .Where(player => player.IsActive && player.Condition.IsMatchFit).ToList();
             double passing = players.Average(player => player.Attributes.Passing);
             double stamina = players.Average(player => player.Attributes.Stamina);
             double pace = players.Average(player => player.Attributes.Pace);
