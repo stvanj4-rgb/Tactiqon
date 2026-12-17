@@ -81,13 +81,14 @@ namespace Tactiqon.Application.Seasons
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (baseTrainingLoad < 0 || baseTrainingLoad > 100)
                 throw new ArgumentOutOfRangeException(nameof(baseTrainingLoad));
-            // A delayed calendar cursor or a restored match snapshot can leave an
-            // appearance timestamp ahead of the day currently being processed.
-            // Treat that day as a protected rest day instead of throwing and aborting
-            // the entire world-calendar update.
+            // A delayed calendar cursor or restored match snapshot can leave an
+            // appearance timestamp ahead of the requested training date. The caller
+            // must not calculate training retroactively; club-day processing filters
+            // these players before reaching this method.
             if (player.Condition.LastAppearanceDate != DateTime.MinValue &&
                 date.Date < player.Condition.LastAppearanceDate.Date)
-                return 0;
+                throw new ArgumentOutOfRangeException(nameof(date),
+                    "Training load cannot be calculated before the player's last appearance.");
 
             int daysSinceAppearance = player.Condition.LastAppearanceDate == DateTime.MinValue
                 ? int.MaxValue
