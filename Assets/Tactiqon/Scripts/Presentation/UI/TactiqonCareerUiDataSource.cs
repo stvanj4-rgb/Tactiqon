@@ -46,6 +46,9 @@ namespace Tactiqon.Presentation.UI
         private IReadOnlyList<Player> _freeAgentsCache;
         private Dictionary<string, string> _playerClubNameCache;
         private IReadOnlyList<FinancialTransaction> _recentTransactionsCache;
+        private IReadOnlyList<MatchdayFinancialReport> _matchdayReportsCache;
+        private IReadOnlyList<PressConferenceRecord> _pressConferenceHistoryCache;
+        private ClubFinancialForecast _financialForecastCache;
         private IReadOnlyList<TransferOffer> _transferOffersCache;
         private IReadOnlyList<LoanAgreement> _loanAgreementsCache;
         private IReadOnlyList<Player> _loanCandidatesCache;
@@ -115,6 +118,9 @@ namespace Tactiqon.Presentation.UI
             _freeAgentsCache = null;
             _playerClubNameCache = null;
             _recentTransactionsCache = null;
+            _matchdayReportsCache = null;
+            _pressConferenceHistoryCache = null;
+            _financialForecastCache = null;
             _transferOffersCache = null;
             _loanAgreementsCache = null;
             _loanCandidatesCache = null;
@@ -143,6 +149,9 @@ namespace Tactiqon.Presentation.UI
         public long TransferBudget => _club.Finances.TransferBudget;
         public long WeeklyWageBudget => _club.Finances.WeeklyWageBudget;
         public long WeeklyWageTotal => _club.Finances.WeeklyWageTotal;
+        public ClubFinancialForecast FinancialForecast =>
+            _financialForecastCache ?? (_financialForecastCache =
+                ClubFinancialForecast.Calculate(_club, _career.CurrentDate));
         public IReadOnlyList<FinancialTransaction> RecentTransactions
         {
             get
@@ -167,15 +176,31 @@ namespace Tactiqon.Presentation.UI
             SponsorshipAgreement agreement = _club.Commercial.Sponsors.FirstOrDefault(item => item.Id == sponsorshipId);
             return agreement != null && agreement.IsActive(_career.CurrentDate);
         }
-        public IReadOnlyList<MatchdayFinancialReport> MatchdayReports => _club.Commercial.MatchdayReports
-            .Reverse().Take(8).ToList().AsReadOnly();
+        public IReadOnlyList<MatchdayFinancialReport> MatchdayReports
+        {
+            get
+            {
+                if (_matchdayReportsCache == null)
+                    _matchdayReportsCache = _club.Commercial.MatchdayReports
+                        .Reverse().Take(8).ToList().AsReadOnly();
+                return _matchdayReportsCache;
+            }
+        }
         public int SupporterBase => _club.Commercial.Supporters.SupporterBase;
         public int SupporterMood => _club.Commercial.Supporters.Mood;
         public int SupporterLoyalty => _club.Commercial.Supporters.Loyalty;
         public int SupporterExpectations => _club.Commercial.Supporters.Expectations;
         public int MediaReputation => _club.Media.Reputation;
-        public IReadOnlyList<PressConferenceRecord> PressConferenceHistory => _club.Media.History
-            .Reverse().ToList().AsReadOnly();
+        public IReadOnlyList<PressConferenceRecord> PressConferenceHistory
+        {
+            get
+            {
+                if (_pressConferenceHistoryCache == null)
+                    _pressConferenceHistoryCache = _club.Media.History
+                        .Reverse().ToList().AsReadOnly();
+                return _pressConferenceHistoryCache;
+            }
+        }
         public bool CanHoldPressConference => _club.Media.CanHoldConference(_career.CurrentDate);
 
         public bool HoldPressConference(PressConferenceApproach approach)
