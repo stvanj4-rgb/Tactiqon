@@ -204,3 +204,20 @@ Each phase should produce a working, reviewable result. Avoid implementing large
 - [x] Balance professional fixture congestion: apply only modest post-match training adjustments, add calendar-date-based recovery support, and validate that a fit player can sustain 18 full appearances spaced three days apart without becoming exhausted.
 - [x] Base first-team eligibility for B-team matches on actual appearance minutes rather than matchday records, so unused substitutes remain available while recent full appearances observe the recovery cooldown.
 - [x] Make first-team squad recommendations aware of match importance: prioritize rotation/readiness more in routine fixtures and place greater weight on player quality in decisive matches; derive managed league-fixture importance from season stage, title/relegation positions and points gaps.
+
+
+## Phase 13 — Post-APK mobile feedback and finishing work
+
+The first Android APK installed and launched, but the user reported that the interface and controls were too difficult to use for meaningful testing. Treat the following as the active finishing backlog; do not mark an item complete until its implementation and relevant validation are both confirmed.
+
+- [ ] Finish the in-match squad panel: show the actual active XI, unused substitutes and players who have left the pitch, with OVR, pre-match fitness, minutes played and a provisional live match rating.
+- [ ] Improve the substitution workflow beyond the existing basic two-dropdown control: clearer player comparison, pending-change feedback, remaining substitution allowance and stoppage-window constraints.
+- [ ] Expand each country's first-name and surname pools substantially; avoid excessive numbered duplicate-name suffixes in generated worlds.
+- [ ] Expand the club-name generator's limited root/suffix vocabulary so 340 clubs have more distinctive, believable names.
+- [ ] Revisit transfer valuations and club economics. The user reported that top players were valued at roughly 10 million and wants a more realistic football-market scale; audit valuation formulas, wages, budgets and AI offers together before tuning.
+- [ ] Profile real Android responsiveness: investigate slow buttons, screen rebuilds, scouting/transfer searches and any frame-time spikes; retain instrumentation but fix measured bottlenecks.
+- [ ] Confirm that the non-development Playtest APK does not show the Development Console on the user's device.
+- [ ] Complete consistent mobile-first visual polish across every screen, not only Home and Tactics: safe-area behavior, readable hierarchy, touch targets, scrolling and dense data layouts.
+- [ ] Rebuild and verify a fresh Android APK after the above work; user-device testing and Unity Core Validation remain explicit verification steps, not assumed successes.
+
+Implementation note (2026-12-17): live player performance ratings are now exposed from the authoritative in-progress match simulation without writing career history early. The match hub now has a squad panel for active players, bench players and players who have left the pitch. Core Validation coverage was added for live ratings and minutes. This code has not yet been compiled or run in Unity/Android, so the first backlog item remains open pending validation.
