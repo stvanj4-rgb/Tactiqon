@@ -72,10 +72,8 @@ namespace Tactiqon.Domain.Clubs
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
             foreach (string id in selected)
             {
-                if (!registered.TryGetValue(id, out Player player))
+                if (!registered.ContainsKey(id))
                     throw new InvalidOperationException("A selected starter is not registered in the active squad.");
-                if (!player.Condition.IsMatchFit)
-                    throw new InvalidOperationException("An unavailable player cannot be selected: " + player.FullName);
             }
             _startingElevenPlayerIds.Clear();
             _startingElevenPlayerIds.AddRange(selected);
