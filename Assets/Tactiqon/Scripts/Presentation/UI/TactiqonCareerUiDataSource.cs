@@ -1173,9 +1173,21 @@ namespace Tactiqon.Presentation.UI
             if (fixtureIndex < 0 && !_competitions.HasScheduledRound(nextWorldRound))
                 throw new InvalidOperationException("There are no remaining scheduled world competition fixtures.");
 
-            // Advance the complete world calendar once. The active club can now receive
-            // a live first-team fixture from its league, cup or continental competition.
+            // Advance the complete world calendar once. Only build a managed lineup
+            // when the club actually has a first-team fixture in this world week.
             PrepareNextMatchdayWithTiming();
+            int seed = unchecked(20261212 + nextWorldRound * 7919 +
+                _career.SeasonNumber * 104729);
+            if (!_competitions.HasManagedFirstTeamFixture(nextWorldRound, _club.Id))
+            {
+                _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
+                    _career.CurrentDate, seed);
+                _liveMatch = null;
+                _liveMatchSettings = null;
+                NotifyCareerAdvanced();
+                return;
+            }
+
             MatchFormation formation = CreateMatchFormation(_club.Dynamics.TacticalFormationName);
             int matchImportance = fixtureIndex >= 0
                 ? MatchImportanceCalculator.CalculateLeagueFixtureImportance(
@@ -1186,8 +1198,6 @@ namespace Tactiqon.Presentation.UI
                 _club.Dynamics.TacticalPressing, _club.Dynamics.TacticalTempo,
                 _club.Dynamics.TacticalWidth, _club.Dynamics.TacticalDefensiveLine,
                 _club.Dynamics.TacticalMentality);
-            int seed = unchecked(20261212 + nextWorldRound * 7919 +
-                _career.SeasonNumber * 104729);
             _lastMatchdayReport = PlayWorldRoundWithTiming(nextWorldRound,
                 _career.CurrentDate, seed, _club.Id, managedLineup,
                 managedTactics, deferManagedMatch: true);
