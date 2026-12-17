@@ -45,6 +45,10 @@ namespace Tactiqon.Application.Competitions
             public double MatchImportance;
             public bool IsOptionalTeamMatch;
             public int OptionalTeamType;
+            public int MatchKind;
+            public string CompetitionId;
+            public string ManagedClubId;
+            public KnockoutCompetitionSeason Knockout;
             public MatchLineup HomeLineup;
             public MatchLineup AwayLineup;
             public MatchTactics HomeTactics;
@@ -64,13 +68,14 @@ namespace Tactiqon.Application.Competitions
         public LiveMatchController DeferredLiveController => _deferredLiveController;
         internal int DeferredRoundNumber => _deferredManagedRound == null ? 0 : _deferredManagedRound.Round;
         internal DateTime DeferredRoundDate => _deferredManagedRound == null ? default(DateTime) : _deferredManagedRound.MatchDate;
-        internal string DeferredLeagueId => _deferredManagedRound == null ? null : _deferredManagedRound.League.LeagueId;
+        internal string DeferredLeagueId => _deferredManagedRound == null ? null :
+            (_deferredManagedRound.League == null ? _deferredManagedRound.CompetitionId :
+                _deferredManagedRound.League.LeagueId);
         internal int DeferredFixtureIndex => _deferredManagedRound == null ? -1 : _deferredManagedRound.FixtureIndex;
         internal double DeferredWeatherFactor => _deferredManagedRound == null ? 0 : _deferredManagedRound.WeatherFactor;
         internal double DeferredMatchImportance => _deferredManagedRound == null ? 0 : _deferredManagedRound.MatchImportance;
         internal int DeferredMatchKind => _deferredManagedRound == null ? 0 :
-            (_deferredManagedRound.IsOptionalTeamMatch
-                ? (_deferredManagedRound.OptionalTeamType == (int)ClubTeamType.BTeam ? 1 : 2) : 0);
+            _deferredManagedRound.MatchKind;
         internal int DeferredTeamType => _deferredManagedRound == null ? 0 : _deferredManagedRound.OptionalTeamType;
         public MatchLineup DeferredHomeLineup => _deferredManagedRound?.HomeLineup;
         public MatchLineup DeferredAwayLineup => _deferredManagedRound?.AwayLineup;
@@ -91,65 +96,133 @@ namespace Tactiqon.Application.Competitions
         }
 
         internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
-            int fixtureIndex, double weatherFactor, double matchImportance,
-            LiveMatchControllerSaveSnapshot liveMatch)
-        {
-            RestoreDeferredManagedRound(round, matchDate, leagueId, fixtureIndex,
-                weatherFactor, matchImportance, 0, (int)ClubTeamType.FirstTeam, liveMatch);
-        }
-
-        internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
             int fixtureIndex, double weatherFactor, double matchImportance, int matchKind,
             int teamType, LiveMatchControllerSaveSnapshot liveMatch)
         {
-            LeagueSeason league;
-            bool optional = matchKind != 0;
-            if (matchKind == 0) _leagues.TryGetValue(leagueId, out league);
-            else if (matchKind == 1) _bTeamCompetitions.Leagues.TryGetValue(leagueId, out league);
-            else if (matchKind == 2) _academyCompetitions.Leagues.TryGetValue(leagueId, out league);
-            else throw new FormatException("Saved deferred match competition type is invalid.");
             if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
                 round < 1 || round > 35 || string.IsNullOrWhiteSpace(leagueId) ||
-                league == null || fixtureIndex < 0 || fixtureIndex >= league.Fixtures.Count ||
-                double.IsNaN(weatherFactor) || double.IsInfinity(weatherFactor) || weatherFactor <= 0 ||
-                double.IsNaN(matchImportance) || double.IsInfinity(matchImportance) || matchImportance <= 0 ||
-                liveMatch == null ||
-                (optional && teamType != (int)ClubTeamType.BTeam &&
-                    teamType != (int)ClubTeamType.U15 && teamType != (int)ClubTeamType.U19))
+                fixtureIndex < 0 || double.IsNaN(weatherFactor) || double.IsInfinity(weatherFactor) ||
+                weatherFactor <= 0 || double.IsNaN(matchImportance) ||
+                double.IsInfinity(matchImportance) || matchImportance <= 0 || liveMatch == null)
                 throw new FormatException("Saved deferred managed fixture metadata is invalid.");
-            LeagueFixture fixture = league.Fixtures[fixtureIndex];
-            if (fixture.Round != round || league.IsFixturePlayed(fixtureIndex))
-                throw new FormatException("Saved deferred fixture is already played or belongs to another round.");
-            if (!_world.TryGetClub(fixture.HomeClubId, out Club home) ||
-                !_world.TryGetClub(fixture.AwayClubId, out Club away))
-                throw new FormatException("Saved deferred fixture references an unknown club.");
-            var settings = new MatchDaySettings(liveMatch.Seed, _seasonNumber, matchDate,
-                liveMatch.MatchIntensity, liveMatch.MatchId);
+
+            LeagueSeason league = null;
+            KnockoutCompetitionSeason knockout = null;
+            LeagueFixture leagueFixture = null;
+            KnockoutFixture knockoutFixture = null;
+            Club home;
+            Club away;
+            string expectedId;
+            bool optional = matchKind == 1 || matchKind == 2;
+
+            if (matchKind >= 0 && matchKind <= 2)
+            {
+                if (matchKind == 0) _leagues.TryGetValue(leagueId, out league);
+                else if (matchKind == 1) _bTeamCompetitions.Leagues.TryGetValue(leagueId, out league);
+                else _academyCompetitions.Leagues.TryGetValue(leagueId, out league);
+                if (league == null || fixtureIndex >= league.Fixtures.Count)
+                    throw new FormatException("Saved deferred league fixture references an unknown competition.");
+                leagueFixture = league.Fixtures[fixtureIndex];
+                if (leagueFixture.Round != round || league.IsFixturePlayed(fixtureIndex))
+                    throw new FormatException("Saved deferred league fixture is already played or belongs to another round.");
+                home = GetClub(leagueFixture.HomeClubId);
+                away = GetClub(leagueFixture.AwayClubId);
+                expectedId = leagueId + "_season_" + _seasonNumber +
+                    "_round_" + round + "_fixture_" + fixtureIndex +
+                    (optional ? "_team_" + teamType : string.Empty);
+                if (optional && teamType != (int)ClubTeamType.BTeam &&
+                    teamType != (int)ClubTeamType.U15 && teamType != (int)ClubTeamType.U19)
+                    throw new FormatException("Saved optional team type is invalid.");
+            }
+            else if (matchKind == 3)
+            {
+                int cupRound = round / 4;
+                if (round % 4 != 0 || cupRound < 1 || cupRound > 7)
+                    throw new FormatException("Saved domestic cup world round is invalid.");
+                knockout = _domesticCups.GetCup(leagueId);
+                knockoutFixture = knockout.GetCurrentFixture(fixtureIndex);
+                if (knockoutFixture == null || knockoutFixture.Round != cupRound ||
+                    knockoutFixture.Result != null)
+                    throw new FormatException("Saved domestic cup fixture is invalid.");
+                home = GetClub(knockoutFixture.HomeClubId);
+                away = GetClub(knockoutFixture.AwayClubId);
+                _domesticCups.RestoreDeferredManagedFixture(leagueId, cupRound,
+                    fixtureIndex, matchDate, liveMatch.Seed);
+                expectedId = knockout.CompetitionId + "_season_" + _seasonNumber +
+                    "_round_" + cupRound + "_fixture_" + fixtureIndex;
+            }
+            else if (matchKind == 4)
+            {
+                int championsRound = (round - 2) / 4 + 1;
+                if (round < 2 || round > 30 || (round - 2) % 4 != 0)
+                    throw new FormatException("Saved Champions League league-phase world round is invalid.");
+                if (fixtureIndex >= _championsLeague.LeagueFixtures.Count)
+                    throw new FormatException("Saved Champions League fixture index is invalid.");
+                leagueFixture = _championsLeague.LeagueFixtures[fixtureIndex];
+                if (leagueFixture.Round != championsRound ||
+                    _championsLeague.LeagueResults.ContainsKey(fixtureIndex) ||
+                    _championsLeague.PlayedLeagueRounds.Contains(championsRound))
+                    throw new FormatException("Saved Champions League fixture is already played or belongs to another round.");
+                home = GetClub(leagueFixture.HomeClubId);
+                away = GetClub(leagueFixture.AwayClubId);
+                expectedId = "champions_league_season_" + _seasonNumber +
+                    "_round_" + championsRound + "_fixture_" + fixtureIndex;
+            }
+            else if (matchKind == 5 || matchKind == 6)
+            {
+                knockout = matchKind == 5 ? _championsLeague.Playoff : _championsLeague.Knockout;
+                if (knockout == null)
+                    throw new FormatException("Saved Champions League knockout competition is missing.");
+                knockoutFixture = knockout.GetCurrentFixture(fixtureIndex);
+                if (knockoutFixture == null || knockoutFixture.Result != null)
+                    throw new FormatException("Saved Champions League knockout fixture is invalid.");
+                home = GetClub(knockoutFixture.HomeClubId);
+                away = GetClub(knockoutFixture.AwayClubId);
+                if (matchKind == 5)
+                    _championsLeague.RestoreDeferredPlayoffFixture(fixtureIndex, matchDate, liveMatch.Seed);
+                else
+                    _championsLeague.RestoreDeferredKnockoutFixture(fixtureIndex, matchDate, liveMatch.Seed);
+                expectedId = knockout.CompetitionId + "_season_" + _seasonNumber +
+                    "_round_" + knockoutFixture.Round + "_fixture_" + fixtureIndex;
+            }
+            else
+            {
+                throw new FormatException("Saved deferred match competition type is invalid.");
+            }
+
+            var settings = new MatchDaySettings(liveMatch.Seed, _seasonNumber,
+                matchDate, liveMatch.MatchIntensity, liveMatch.MatchId);
             DateTime liveMatchDate = DateTime.Parse(liveMatch.MatchDate,
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.RoundtripKind);
-            if (liveMatchDate.Date != matchDate.Date)
-                throw new FormatException("Saved live match and deferred world round use different dates.");
-            string expectedId = leagueId + "_season_" + _seasonNumber +
-                "_round_" + round + "_fixture_" + fixtureIndex +
-                (optional ? "_team_" + teamType : string.Empty);
-            if (settings.MatchId != expectedId ||
-                (optional && (liveMatch.HomeTeam != teamType || liveMatch.AwayTeam != teamType)))
+            if (liveMatchDate.Date != matchDate.Date || settings.MatchId != expectedId ||
+                (optional && (liveMatch.HomeTeam != teamType || liveMatch.AwayTeam != teamType)) ||
+                (!optional && (liveMatch.HomeTeam != (int)ClubTeamType.FirstTeam ||
+                    liveMatch.AwayTeam != (int)ClubTeamType.FirstTeam)))
                 throw new FormatException("Saved live controller does not match the deferred fixture identity.");
+
             var results = new List<MatchDayResult>();
-            if (!optional)
+            var leagueResults = new List<MatchDayResult>();
+            if (matchKind == 0)
             {
                 foreach (LeagueSeason item in _leagues.Values)
                 foreach (KeyValuePair<int, MatchDayResult> result in item.DetailedResults)
-                    if (item.Fixtures[result.Key].Round == round) results.Add(result.Value);
+                    if (item.Fixtures[result.Key].Round == round)
+                    {
+                        results.Add(result.Value);
+                        leagueResults.Add(result.Value);
+                    }
             }
             _deferredManagedRound = new DeferredManagedRound
             {
                 Round = round, MatchDate = matchDate.Date, Results = results,
-                LeagueResults = new List<MatchDayResult>(results),
-                League = league, FixtureIndex = fixtureIndex, Home = home, Away = away,
-                Settings = settings, WeatherFactor = weatherFactor, MatchImportance = matchImportance,
-                IsOptionalTeamMatch = optional, OptionalTeamType = teamType
+                LeagueResults = leagueResults, League = league,
+                FixtureIndex = fixtureIndex, Home = home, Away = away,
+                Settings = settings, WeatherFactor = weatherFactor,
+                MatchImportance = matchImportance, IsOptionalTeamMatch = optional,
+                OptionalTeamType = teamType, MatchKind = matchKind,
+                CompetitionId = leagueId, Knockout = knockout,
+                ManagedClubId = home.Id == liveMatch.HomeClubId ? home.Id : away.Id
             };
             _deferredLiveController = liveMatch.Restore(_world);
             _deferredManagedRound.HomeLineup = _deferredLiveController.HomeLineup;
