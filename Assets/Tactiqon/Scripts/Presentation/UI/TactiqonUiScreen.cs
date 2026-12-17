@@ -5257,6 +5257,9 @@ namespace Tactiqon.Presentation.UI
         private static void AddPlayer(VisualElement parent, Player player, Action onClick)
         {
             var row = new Button(onClick);
+            row.style.width = Length.Percent(100);
+            row.style.minWidth = 0;
+            row.style.flexShrink = 0;
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.justifyContent = Justify.SpaceBetween;
@@ -5302,13 +5305,15 @@ namespace Tactiqon.Presentation.UI
             row.Add(avatar);
             var left = new VisualElement();
             left.style.flexGrow = 1;
+            left.style.flexShrink = 1;
             left.style.minWidth = 0;
             left.Add(TactiqonUiTheme.Heading(player.FullName, 15));
             left.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) + " • " + player.Age + " let"));
             row.Add(left);
             var right = new VisualElement();
             right.style.alignItems = Align.FlexEnd;
-            right.style.minWidth = 104;
+            right.style.flexShrink = 0;
+            right.style.minWidth = 88;
             right.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
                 PlayerCardTierColor(Overall(player))));
             var condition = TactiqonUiTheme.MutedLabel("Kondice " + player.Condition.Fitness + " %");
@@ -5320,7 +5325,7 @@ namespace Tactiqon.Presentation.UI
             fitnessBar.highValue = 100;
             fitnessBar.value = Mathf.Clamp(player.Condition.Fitness, 0, 100);
             fitnessBar.title = string.Empty;
-            fitnessBar.style.width = 96;
+            fitnessBar.style.width = 84;
             fitnessBar.style.height = 6;
             fitnessBar.style.marginTop = 3;
             right.Add(fitnessBar);
