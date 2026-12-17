@@ -102,7 +102,7 @@ namespace Tactiqon.Domain
                         }
                         var club = new Club(clubId, clubName, country.Id, squad, false, finances);
                         IReadOnlyList<Player> initialAcademy = AcademySeasonGenerator.GenerateInitialCohort(
-                            clubId, country.Id, 6, random.Next(), usedPlayerNames);
+                            clubId, country.Id, 24, random.Next(), usedPlayerNames);
                         foreach (Player youth in initialAcademy)
                             club.Squads.AddPlayer(youth.Age <= 15 ? ClubTeamType.U15 : ClubTeamType.U19, youth);
                         // Academy registrations and the staff department are initialized after the
