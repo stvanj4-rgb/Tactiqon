@@ -847,7 +847,7 @@ namespace Tactiqon.Application.Career
                 {
                     int cupRound = Round / 4;
                     DomesticCupData cup = (domesticCups ?? Array.Empty<DomesticCupData>())
-                        .SingleOrDefault(item => item.CountryId == LeagueId);
+                        .SingleOrDefault(item => item.CompetitionId == LeagueId);
                     if (Round % 4 != 0 || cup == null || cupRound < 1 || cupRound > 7 ||
                         (playedCupRounds ?? Array.Empty<int>()).Contains(cupRound) ||
                         FixtureIndex >= cup.CurrentFixtures.Length)
