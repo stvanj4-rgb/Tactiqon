@@ -74,7 +74,7 @@ namespace Tactiqon.Presentation.UI
 
             if (runtimeTheme == null)
             {
-                Debug.LogError("[Tactiqon] Missing runtime theme. Expected Assets/Resources/TactiqonRuntimeTheme.tss.");
+                UnityEngine.Debug.LogError("[Tactiqon] Missing runtime theme. Expected Assets/Resources/TactiqonRuntimeTheme.tss.");
                 Destroy(_panelSettings);
                 enabled = false;
                 return;
@@ -355,7 +355,7 @@ namespace Tactiqon.Presentation.UI
         {
             if (_world == null || !_world.TryGetClub(activeClubId, out _))
             {
-                Debug.LogError("[Tactiqon] Cannot start a career: selected club does not exist.");
+                UnityEngine.Debug.LogError("[Tactiqon] Cannot start a career: selected club does not exist.");
                 return;
             }
 
@@ -396,7 +396,7 @@ namespace Tactiqon.Presentation.UI
             }
             catch (Exception exception)
             {
-                Debug.LogError("[Tactiqon] Saved career could not be restored: " + exception);
+                UnityEngine.Debug.LogError("[Tactiqon] Saved career could not be restored: " + exception);
                 ShowEntryScreen();
             }
         }
