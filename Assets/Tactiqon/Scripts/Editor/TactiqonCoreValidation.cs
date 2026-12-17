@@ -1636,8 +1636,8 @@ namespace Tactiqon.Editor
                 "validation_initial_academy", "valtorra", 24, 7655);
             Require(initialAcademy.Count(player => player.Age <= 15) == 12 &&
                     initialAcademy.Count(player => player.Age >= 16) == 12 &&
-                    initialAcademy.Take(12).Any(player => player.PrimaryPosition == "Goalkeeper") &&
-                    initialAcademy.Skip(12).Any(player => player.PrimaryPosition == "Goalkeeper"),
+                    initialAcademy.Take(12).Count(player => player.PrimaryPosition == "Goalkeeper") >= 2 &&
+                    initialAcademy.Skip(12).Count(player => player.PrimaryPosition == "Goalkeeper") >= 2,
                 "Initial academies must have balanced U15/U19 groups with at least one goalkeeper in each.");
 
             var squad = new ClubSquadSystem(new[]
