@@ -4439,6 +4439,53 @@ namespace Tactiqon.Presentation.UI
                         });
                         playerCard.Add(focusField);
                     }
+
+                    IReadOnlyList<PlayerDevelopmentRecord> developmentHistory =
+                        player.DevelopmentHistory;
+                    var progressCard = Card();
+                    progressCard.Add(TactiqonUiTheme.Heading("Vývoj hráče", 14));
+                    if (developmentHistory.Count == 0)
+                    {
+                        progressCard.Add(TactiqonUiTheme.MutedLabel(
+                            "Hráč zatím nemá zaznamenaný žádný dokončený sezonní rozvoj. Zvolené zaměření se vyhodnotí při sezonním přepočtu."));
+                    }
+                    else
+                    {
+                        foreach (PlayerDevelopmentRecord record in developmentHistory
+                            .OrderByDescending(item => item.SeasonNumber).Take(3))
+                        {
+                            int overallChange = record.NewOverallRating -
+                                record.PreviousOverallRating;
+                            string changeLabel = overallChange > 0 ? "+" + overallChange :
+                                overallChange.ToString();
+                            Color changeColor = overallChange > 0 ? TactiqonUiTheme.Green :
+                                overallChange < 0 ? TactiqonUiTheme.Red : TactiqonUiTheme.Blue;
+                            var seasonRow = TactiqonUiTheme.Row();
+                            seasonRow.style.alignItems = Align.Center;
+                            var seasonDetails = new VisualElement();
+                            seasonDetails.style.flexGrow = 1;
+                            seasonDetails.style.minWidth = 0;
+                            seasonDetails.Add(TactiqonUiTheme.Heading(
+                                "Sezona " + record.SeasonNumber + " • věk " +
+                                record.PreviousAge + " → " + record.NewAge, 13));
+                            seasonDetails.Add(TactiqonUiTheme.MutedLabel(
+                                "Zaměření: " + TrainingFocusName(record.TrainingFocus)));
+                            string attributeChanges = DevelopmentAttributeChanges(record);
+                            if (!string.IsNullOrWhiteSpace(attributeChanges))
+                                seasonDetails.Add(TactiqonUiTheme.MutedLabel(attributeChanges));
+                            else
+                                seasonDetails.Add(TactiqonUiTheme.MutedLabel(
+                                    "Bez změny hlavních sledovaných atributů."));
+                            seasonRow.Add(seasonDetails);
+                            seasonRow.Add(TactiqonUiTheme.StatusChip(
+                                "OVR " + record.PreviousOverallRating + " → " +
+                                record.NewOverallRating + " (" + changeLabel + ")",
+                                changeColor));
+                            progressCard.Add(seasonRow);
+                        }
+                    }
+                    playerCard.Add(progressCard);
+
                     playerCard.Add(TactiqonUiTheme.ActionButton("Otevřít hráčský profil", () =>
                     {
                         data.SelectPlayer(player.Id);
