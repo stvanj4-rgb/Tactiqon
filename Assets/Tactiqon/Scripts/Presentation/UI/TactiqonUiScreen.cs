@@ -3418,17 +3418,28 @@ namespace Tactiqon.Presentation.UI
                         "Aktuální sestava, nevyužití náhradníci a hráči, kteří už byli vystřídáni."));
                     var unusedSubstituteIds = new HashSet<string>(
                         data.MatchSubstitutionInOptions.Select(player => player.Id), StringComparer.Ordinal);
+                    var pendingOffIds = new HashSet<string>(
+                        data.MatchPlannedSubstitutions.Select(item => item.PlayerOffId), StringComparer.Ordinal);
+                    var pendingOnIds = new HashSet<string>(
+                        data.MatchPlannedSubstitutions.Select(item => item.PlayerOnId), StringComparer.Ordinal);
                     foreach (MatchPlayerPerformance performance in performanceById.Values
                         .OrderByDescending(item => activeIds.Contains(item.Player.Id))
+                        .ThenByDescending(item => pendingOffIds.Contains(item.Player.Id))
+                        .ThenByDescending(item => pendingOnIds.Contains(item.Player.Id))
                         .ThenByDescending(item => unusedSubstituteIds.Contains(item.Player.Id))
                         .ThenByDescending(item => item.Player.OverallRating))
                     {
                         Player matchPlayer = performance.Player;
                         bool isOnPitch = activeIds.Contains(matchPlayer.Id);
                         bool isUnusedSubstitute = unusedSubstituteIds.Contains(matchPlayer.Id);
-                        string status = isOnPitch ? "NA HŘIŠTI" :
-                            isUnusedSubstitute ? "NÁHRADNÍK" : "VYSTŘÍDÁN";
-                        Color statusColor = isOnPitch ? TactiqonUiTheme.Green :
+                        bool isPendingOff = pendingOffIds.Contains(matchPlayer.Id);
+                        bool isPendingOn = pendingOnIds.Contains(matchPlayer.Id);
+                        string status = isOnPitch
+                            ? isPendingOff ? "ODCHOD V PLÁNU" : "NA HŘIŠTI"
+                            : isPendingOn ? "PŘÍCHOD V PLÁNU"
+                            : isUnusedSubstitute ? "NÁHRADNÍK" : "VYSTŘÍDÁN";
+                        Color statusColor = isPendingOff || isPendingOn ? TactiqonUiTheme.Yellow :
+                            isOnPitch ? TactiqonUiTheme.Green :
                             isUnusedSubstitute ? TactiqonUiTheme.Blue : TactiqonUiTheme.Muted;
                         var playerRow = TactiqonUiTheme.Row();
                         playerRow.style.alignItems = Align.Center;
