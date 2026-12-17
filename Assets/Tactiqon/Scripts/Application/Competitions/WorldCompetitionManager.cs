@@ -526,7 +526,7 @@ namespace Tactiqon.Application.Competitions
             if (pending.IsOptionalTeamMatch)
             {
                 var optionalReport = new WorldCompetitionReport(pending.Round, pending.MatchDate,
-                    _leagues.Count, Array.Empty<MatchDayResult>());
+                    _leagues.Count, new[] { committed });
                 _deferredManagedRound = null;
                 _deferredLiveController = null;
                 return optionalReport;
