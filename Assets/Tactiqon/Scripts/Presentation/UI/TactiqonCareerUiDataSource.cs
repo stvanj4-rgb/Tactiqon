@@ -271,9 +271,7 @@ namespace Tactiqon.Presentation.UI
             _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
                 tactics.DefensiveLine, tactics.Mentality);
             if (_liveMatch != null && !_liveMatch.IsComplete)
-                _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
-                tactics.DefensiveLine, tactics.Mentality);
-            _liveMatch.ChangeTactics(_managedIsHome, tactics);
+                _liveMatch.ChangeTactics(_managedIsHome, tactics);
             RefreshMatchPitchPresentation();
             NotifyCareerAdvanced();
             return true;
@@ -1131,6 +1129,8 @@ namespace Tactiqon.Presentation.UI
         {
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
+            _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
+                tactics.DefensiveLine, tactics.Mentality);
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
             RefreshMatchPitchPresentation();
             NotifyCareerAdvanced();
