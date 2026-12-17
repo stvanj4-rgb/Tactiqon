@@ -238,6 +238,21 @@ namespace Tactiqon.Application.Competitions
             List<string> winners = _currentFixtures.Select(item => item.WinnerClubId).ToList();
             winners.AddRange(_byes);
             _byes.Clear();
+
+            // The Champions League playoff is a qualifying round, not a complete
+            // knockout tournament: its eight winners advance alongside four byes.
+            // Mark this stage complete after its first round so the parent season
+            // can build the round-of-16 bracket from all eight completed ties.
+            if (string.Equals(CompetitionId, "champions_league_playoff", StringComparison.Ordinal) &&
+                _currentRound == 1)
+            {
+                _complete = true;
+                WinnerClubId = null;
+                _currentFixtures.Clear();
+                return _completedFixtures.Where(item => item.Round == _currentRound)
+                    .ToList().AsReadOnly();
+            }
+
             if (winners.Count == 1)
             {
                 WinnerClubId = winners[0];
