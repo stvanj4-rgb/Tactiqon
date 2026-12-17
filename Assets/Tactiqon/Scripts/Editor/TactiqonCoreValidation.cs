@@ -5355,8 +5355,8 @@ namespace Tactiqon.Editor
                             item.Kind == (int)LiveMatchDecisionKind.Instruction &&
                             item.Instruction != null && item.Instruction.PlayerId == instructedPlayerId &&
                             item.Instruction.Focus == (int)MatchPlayerFocus.Press) &&
-                        restoredDecisionCheckpoint.HomeInstructions.Any(item =>
-                            item.PlayerId == instructedPlayerId && item.Focus == (int)MatchPlayerFocus.Press),
+                        europeanController.GetPlayerInstruction(true, instructedPlayerId) != null &&
+                        europeanController.GetPlayerInstruction(true, instructedPlayerId).Focus == MatchPlayerFocus.Press,
                     "A full career restore must replay the manager's substitution, tactical change and individual player instruction as well as the live match clock.");
                 CompleteDeferredValidationMatch(europeanController);
                 championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
