@@ -3329,6 +3329,25 @@ namespace Tactiqon.Presentation.UI
             search.style.width = Length.Percent(100);
             search.style.minHeight = 54;
             searchCard.Add(search);
+            var marketFilters = TactiqonUiTheme.Row();
+            marketFilters.style.flexWrap = Wrap.Wrap;
+            var positionChoices = new List<string> { "Všechny pozice" };
+            positionChoices.AddRange(data.TransferTargets.Concat(data.FreeAgents)
+                .Select(player => PositionName(player.PrimaryPosition))
+                .Distinct().OrderBy(position => position, StringComparer.Ordinal));
+            var positionFilter = new DropdownField("Pozice", positionChoices, 0);
+            var overallChoices = new List<string> { "Všichni", "60+", "70+", "80+", "90+" };
+            var overallFilter = new DropdownField("Minimální OVR", overallChoices, 0);
+            foreach (VisualElement filter in new VisualElement[] { positionFilter, overallFilter })
+            {
+                filter.style.flexGrow = 1;
+                filter.style.flexBasis = 0;
+                filter.style.minWidth = 130;
+                filter.style.minHeight = 50;
+            }
+            marketFilters.Add(positionFilter);
+            marketFilters.Add(overallFilter);
+            searchCard.Add(marketFilters);
             page.Add(searchCard);
 
             var contractedSection = Card();
@@ -3540,26 +3559,40 @@ namespace Tactiqon.Presentation.UI
             IReadOnlyList<Player> orderedFreeAgents = data.FreeAgents
                 .OrderByDescending(Overall).ThenBy(player => player.Age)
                 .ToList().AsReadOnly();
-            Action<string> render = query =>
+            Action render = () =>
             {
+                string query = search.value ?? string.Empty;
+                string position = positionFilter.index <= 0
+                    ? null : positionFilter.value;
+                int[] minimumRatings = { 0, 60, 70, 80, 90 };
+                int minimumOverall = minimumRatings[Math.Max(0,
+                    Math.Min(minimumRatings.Length - 1, overallFilter.index))];
                 RenderTransferPlayerList(contractedResults, orderedContractedPlayers,
-                    query, data, false, availableTransferBudget, availableWeeklyWageBudget, navigate);
+                    query, position, minimumOverall, data, false,
+                    availableTransferBudget, availableWeeklyWageBudget, navigate);
                 RenderTransferPlayerList(freeResults, orderedFreeAgents,
-                    query, data, true, availableTransferBudget, availableWeeklyWageBudget, navigate);
+                    query, position, minimumOverall, data, true,
+                    availableTransferBudget, availableWeeklyWageBudget, navigate);
             };
-            search.RegisterValueChangedCallback(evt => render(evt.newValue));
-            render(string.Empty);
+            search.RegisterValueChangedCallback(_ => render());
+            positionFilter.RegisterValueChangedCallback(_ => render());
+            overallFilter.RegisterValueChangedCallback(_ => render());
+            render();
         }
 
         private static void RenderTransferPlayerList(VisualElement container, IReadOnlyList<Player> players,
-            string query, ITactiqonUiDataSource data, bool freeAgent,
+            string query, string selectedPosition, int minimumOverall,
+            ITactiqonUiDataSource data, bool freeAgent,
             long availableTransferBudget, long availableWeeklyWageBudget, Action<TactiqonScreen> navigate)
         {
             container.Clear();
             IEnumerable<Player> filtered = players.Where(player =>
-                string.IsNullOrWhiteSpace(query) ||
-                player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+                (string.IsNullOrWhiteSpace(query) ||
+                 player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) &&
+                (string.IsNullOrWhiteSpace(selectedPosition) ||
+                 PositionName(player.PrimaryPosition) == selectedPosition) &&
+                player.OverallRating >= minimumOverall);
             // Input lists are already ranked. Filtering can stop as soon as the
             // first 31 matches are found instead of sorting thousands of players
             // again on every keystroke.
