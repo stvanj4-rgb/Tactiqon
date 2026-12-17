@@ -858,14 +858,19 @@ namespace Tactiqon.Presentation.UI
                 ? clubName : string.Empty;
         }
 
-        public bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0)
+        public bool MakeTransferOffer(string playerId, long addOnBonus = 0, int sellOnPercentage = 0, long offerFee = 0)
         {
             if (addOnBonus < 0) throw new ArgumentOutOfRangeException(nameof(addOnBonus));
             if (sellOnPercentage < 0 || sellOnPercentage > 100)
                 throw new ArgumentOutOfRangeException(nameof(sellOnPercentage));
+            if (offerFee < 0) throw new ArgumentOutOfRangeException(nameof(offerFee));
             Player player = _world.Players.TryGetValue(playerId, out Player found) ? found : null;
             if (player == null || string.IsNullOrEmpty(GetPlayerClubName(playerId))) return false;
-            long fee = TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
+            long fee = offerFee > 0
+                ? offerFee
+                : TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
+            if (fee > _club.Finances.TransferBudget || fee > _club.Finances.Balance)
+                throw new InvalidOperationException("Nabízená částka překračuje dostupný přestupový rozpočet nebo zůstatek klubu.");
             string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate, sellOnPercentage, addOnBonus);
             NotifyCareerAdvanced();
