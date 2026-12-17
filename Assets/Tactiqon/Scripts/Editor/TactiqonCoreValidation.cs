@@ -2954,6 +2954,20 @@ namespace Tactiqon.Editor
             Require(restoredClub.Finances.SettleOutstandingPayrollObligations(dueDate.AddDays(2)) == 0 &&
                 restoredClub.Finances.Transactions.Count(item => item.Id == obligationId) == 1,
                 "A settled payroll obligation must never be charged a second time.");
+
+            GeneratedFootballWorld priorityWorld = snapshot.RestoreWorld();
+            Club priorityClub = priorityWorld.Clubs[club.Id];
+            priorityClub.Finances.RecordIncome("validation_priority_arrears_funding",
+                dueDate.AddDays(1), FinancialTransactionType.OtherIncome,
+                expectedWages, "Validation: fund one overdue payroll.");
+            new WorldWeeklyPayrollProcessor().ProcessWeek(priorityWorld, dueDate.AddDays(7));
+            string nextPayrollId = "payroll_world_" + priorityClub.Id + "_" +
+                dueDate.AddDays(7).ToString("yyyyMMdd");
+            Require(priorityClub.Finances.Transactions.Count(item => item.Id == obligationId) == 1 &&
+                    priorityClub.Finances.OutstandingPayrollObligations.Any(item =>
+                        item.Id == nextPayrollId) &&
+                    !priorityClub.Finances.Transactions.Any(item => item.Id == nextPayrollId),
+                "New weekly payroll must not consume cash before an older unpaid payroll obligation is settled.");
         }
 
         private static void ValidateLineupAvailabilityAtKickoff()
