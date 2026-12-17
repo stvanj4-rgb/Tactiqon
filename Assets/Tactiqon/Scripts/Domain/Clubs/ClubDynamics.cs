@@ -108,7 +108,11 @@ namespace Tactiqon.Domain.Clubs
             IEnumerable<ClubPlayerTacticalInstruction> instructions, IEnumerable<Player> squad)
         {
             SetTacticalFormation(string.IsNullOrWhiteSpace(formationName) ? "4-3-3" : formationName);
-            SetTeamTactics(pressing, tempo, width, defensiveLine, mentality);
+            bool legacyDefaults = pressing == 0 && tempo == 0 && width == 0 &&
+                defensiveLine == 0 && mentality == 0;
+            SetTeamTactics(legacyDefaults ? 58 : pressing, legacyDefaults ? 54 : tempo,
+                legacyDefaults ? 52 : width, legacyDefaults ? 50 : defensiveLine,
+                legacyDefaults ? 55 : mentality);
             string[] savedStartingEleven = startingElevenIds == null
                 ? Array.Empty<string>() : startingElevenIds.ToArray();
             if (savedStartingEleven.Length == 11)
