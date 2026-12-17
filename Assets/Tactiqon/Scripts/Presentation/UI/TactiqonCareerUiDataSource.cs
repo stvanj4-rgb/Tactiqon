@@ -1040,15 +1040,29 @@ namespace Tactiqon.Presentation.UI
         {
             List<Player> eligible = club.Squad.Where(player => player != null &&
                 player.IsActive && player.Condition.IsMatchFit).ToList();
-            List<string> selectedIds = club.Dynamics.StartingElevenPlayerIds.ToList();
-            bool savedLineupValid = selectedIds.Count == 11 &&
-                selectedIds.Distinct(StringComparer.Ordinal).Count() == 11 &&
-                selectedIds.All(id => eligible.Any(player => player.Id == id));
-            if (!savedLineupValid)
+            List<string> savedIds = club.Dynamics.StartingElevenPlayerIds.ToList();
+            bool savedLineupValid = savedIds.Count == 11 &&
+                savedIds.Distinct(StringComparer.Ordinal).Count() == 11 &&
+                savedIds.All(id => club.Squad.Any(player => player.Id == id && player.IsActive));
+            List<string> selectedIds = savedLineupValid
+                ? savedIds.Where(id => eligible.Any(player => player.Id == id)).ToList()
+                : new List<string>();
+            if (selectedIds.Count < 11)
             {
                 MatchSquadRecommendation recommendation =
                     MatchSquadAnalyzer.RecommendFirstTeam(club, formation, 9, matchImportance);
-                selectedIds = recommendation.StartingEleven.Select(player => player.Id).ToList();
+                foreach (Player recommended in recommendation.StartingEleven)
+                {
+                    if (selectedIds.Count >= 11) break;
+                    if (!selectedIds.Contains(recommended.Id, StringComparer.Ordinal))
+                        selectedIds.Add(recommended.Id);
+                }
+                foreach (Player candidate in eligible.OrderByDescending(player => player.OverallRating))
+                {
+                    if (selectedIds.Count >= 11) break;
+                    if (!selectedIds.Contains(candidate.Id, StringComparer.Ordinal))
+                        selectedIds.Add(candidate.Id);
+                }
             }
 
             var selectedSet = new HashSet<string>(selectedIds, StringComparer.Ordinal);
