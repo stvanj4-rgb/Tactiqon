@@ -77,6 +77,7 @@ namespace Tactiqon.Application.Competitions
         internal int DeferredMatchKind => _deferredManagedRound == null ? 0 :
             _deferredManagedRound.MatchKind;
         internal int DeferredTeamType => _deferredManagedRound == null ? 0 : _deferredManagedRound.OptionalTeamType;
+        internal string DeferredManagedClubId => _deferredManagedRound == null ? null : _deferredManagedRound.ManagedClubId;
         public MatchLineup DeferredHomeLineup => _deferredManagedRound?.HomeLineup;
         public MatchLineup DeferredAwayLineup => _deferredManagedRound?.AwayLineup;
         public MatchTactics DeferredHomeTactics => _deferredManagedRound?.HomeTactics;
@@ -97,7 +98,7 @@ namespace Tactiqon.Application.Competitions
 
         internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
             int fixtureIndex, double weatherFactor, double matchImportance, int matchKind,
-            int teamType, LiveMatchControllerSaveSnapshot liveMatch)
+            int teamType, LiveMatchControllerSaveSnapshot liveMatch, string managedClubId = null)
         {
             if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
                 round < 1 || round > 35 || string.IsNullOrWhiteSpace(leagueId) ||
@@ -213,6 +214,9 @@ namespace Tactiqon.Application.Competitions
                         leagueResults.Add(result.Value);
                     }
             }
+            if (string.IsNullOrWhiteSpace(managedClubId) ||
+                (home.Id != managedClubId && away.Id != managedClubId))
+                throw new FormatException("Saved deferred match does not contain the managed career club.");
             _deferredManagedRound = new DeferredManagedRound
             {
                 Round = round, MatchDate = matchDate.Date, Results = results,
@@ -222,7 +226,7 @@ namespace Tactiqon.Application.Competitions
                 MatchImportance = matchImportance, IsOptionalTeamMatch = optional,
                 OptionalTeamType = teamType, MatchKind = matchKind,
                 CompetitionId = leagueId, Knockout = knockout,
-                ManagedClubId = home.Id == liveMatch.HomeClubId ? home.Id : away.Id
+                ManagedClubId = managedClubId
             };
             _deferredLiveController = liveMatch.Restore(_world);
             _deferredManagedRound.HomeLineup = _deferredLiveController.HomeLineup;
