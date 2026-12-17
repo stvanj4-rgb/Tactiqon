@@ -1038,6 +1038,27 @@ namespace Tactiqon.Presentation.UI
                 return;
             }
 
+            long recentIncome = data.RecentTransactions
+                .Where(transaction => IsIncome(transaction.Type)).Sum(transaction => transaction.Amount);
+            long recentExpenses = data.RecentTransactions
+                .Where(transaction => !IsIncome(transaction.Type)).Sum(transaction => transaction.Amount);
+            var recentSummary = Card(true);
+            recentSummary.Add(TactiqonUiTheme.Heading("Bilance posledních transakcí", 17));
+            recentSummary.Add(TactiqonUiTheme.MutedLabel(
+                "Součet nejvýše osmi posledních zaúčtovaných pohybů, nikoli celý účetní měsíc."));
+            var recentMetrics = TactiqonUiTheme.Row();
+            recentMetrics.style.flexWrap = Wrap.Wrap;
+            recentMetrics.Add(Metric("+" + recentIncome.ToString("N0") + " €",
+                "Příjmy", TactiqonUiTheme.Green));
+            recentMetrics.Add(Metric("−" + recentExpenses.ToString("N0") + " €",
+                "Výdaje", TactiqonUiTheme.Red));
+            long recentNet = recentIncome - recentExpenses;
+            recentMetrics.Add(Metric((recentNet >= 0 ? "+" : "−") +
+                Math.Abs(recentNet).ToString("N0") + " €", "Čistá bilance",
+                recentNet >= 0 ? TactiqonUiTheme.Green : TactiqonUiTheme.Red));
+            recentSummary.Add(recentMetrics);
+            page.Add(recentSummary);
+
             var transactions = Card();
             foreach (FinancialTransaction transaction in data.RecentTransactions)
             {
@@ -4734,13 +4755,34 @@ namespace Tactiqon.Presentation.UI
             page.Add(TactiqonUiTheme.Heading("Personál klubu", 25));
             page.Add(TactiqonUiTheme.MutedLabel("Spravuj trenéry, zdravotníky, skauty a další členy klubového vedení."));
 
+            long staffWeeklyWages = data.StaffMembers.Sum(member => member.WeeklyWage);
+            long playerWeeklyWages = Math.Max(0L, data.WeeklyWageTotal - staffWeeklyWages);
+            float staffWageShare = data.WeeklyWageTotal <= 0 ? 0f :
+                Mathf.Clamp01((float)staffWeeklyWages / data.WeeklyWageTotal) * 100f;
             var finances = Card(true);
             finances.Add(TactiqonUiTheme.Heading("Mzdový přehled", 17));
-            finances.Add(TactiqonUiTheme.MutedLabel("Mzdy personálu: " +
-                data.StaffMembers.Sum(member => member.WeeklyWage).ToString("N0") + " € / týden"));
+            var staffMetrics = TactiqonUiTheme.Row();
+            staffMetrics.style.flexWrap = Wrap.Wrap;
+            staffMetrics.Add(Metric(staffWeeklyWages.ToString("N0") + " €",
+                "Mzdy personálu / týden", TactiqonUiTheme.Orange));
+            staffMetrics.Add(Metric(playerWeeklyWages.ToString("N0") + " €",
+                "Mzdy hráčů / týden", TactiqonUiTheme.Blue));
+            staffMetrics.Add(Metric(staffWageShare.ToString("0") + " %",
+                "Podíl personálu na mzdách"));
+            finances.Add(staffMetrics);
             finances.Add(TactiqonUiTheme.MutedLabel("Zbývá z mzdového rozpočtu: " +
                 Math.Max(0, data.WeeklyWageBudget - data.WeeklyWageTotal).ToString("N0") + " € / týden"));
             finances.Add(TactiqonUiTheme.MutedLabel("Celkem zaměstnanců: " + data.StaffMembers.Count));
+            var totalWageBar = new ProgressBar();
+            totalWageBar.lowValue = 0;
+            totalWageBar.highValue = 100;
+            float totalWageUsage = data.WeeklyWageBudget <= 0 ? 0f :
+                Mathf.Clamp((float)data.WeeklyWageTotal / data.WeeklyWageBudget * 100f, 0f, 100f);
+            totalWageBar.value = totalWageUsage;
+            totalWageBar.title = "Využití celkového mzdového limitu • " +
+                totalWageUsage.ToString("0") + " %";
+            totalWageBar.style.height = 10;
+            finances.Add(totalWageBar);
             page.Add(finances);
 
             var roles = new[]
