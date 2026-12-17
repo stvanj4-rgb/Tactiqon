@@ -64,7 +64,8 @@ namespace Tactiqon.Application.Career
                     MatchImportance = manager.DeferredMatchImportance,
                     MatchKind = manager.DeferredMatchKind,
                     TeamType = manager.DeferredTeamType,
-                    ManagedClubId = manager.DeferredManagedClubId
+                    ManagedClubId = manager.DeferredManagedClubId,
+                    WorldSeed = manager.DeferredWorldRoundSeed
                 } : null,
                 LiveMatch = manager.HasDeferredManagedRound
                     ? manager.DeferredLiveController.CaptureSaveSnapshot() : null
@@ -137,7 +138,8 @@ namespace Tactiqon.Application.Career
                     DeferredRound.LeagueId, DeferredRound.FixtureIndex,
                     DeferredRound.WeatherFactor, DeferredRound.MatchImportance,
                     DeferredRound.MatchKind, DeferredRound.TeamType, LiveMatch,
-                    string.IsNullOrWhiteSpace(managedClubId) ? DeferredRound.ManagedClubId : managedClubId);
+                    string.IsNullOrWhiteSpace(managedClubId) ? DeferredRound.ManagedClubId : managedClubId,
+                    DeferredRound.WorldSeed);
             }
             return manager;
         }
@@ -748,7 +750,7 @@ namespace Tactiqon.Application.Career
         [Serializable]
         public sealed class DeferredRoundData
         {
-            public int Round, FixtureIndex;
+            public int Round, FixtureIndex, WorldSeed;
             public int MatchKind, TeamType;
             public string MatchDate, LeagueId, ManagedClubId;
             public double WeatherFactor, MatchImportance;
