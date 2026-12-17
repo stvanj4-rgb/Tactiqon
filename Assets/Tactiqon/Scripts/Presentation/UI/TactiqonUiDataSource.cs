@@ -24,6 +24,7 @@ namespace Tactiqon.Presentation.UI
         long WeeklyWageBudget { get; }
         long WeeklyWageTotal { get; }
         ClubFinancialForecast FinancialForecast { get; }
+        IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.FinancialTransaction> RecentTransactions { get; }
         string StadiumName { get; }
         int StadiumCapacity { get; }
@@ -169,6 +170,8 @@ namespace Tactiqon.Presentation.UI
         public long WeeklyWageBudget => 0;
         public long WeeklyWageTotal => 0;
         public ClubFinancialForecast FinancialForecast => null;
+        public IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations =>
+            Array.Empty<OutstandingPayrollObligation>();
         public IReadOnlyList<Tactiqon.Domain.Clubs.FinancialTransaction> RecentTransactions => new List<Tactiqon.Domain.Clubs.FinancialTransaction>();
         public string StadiumName => "Stadion není načten";
         public int StadiumCapacity => 0;
