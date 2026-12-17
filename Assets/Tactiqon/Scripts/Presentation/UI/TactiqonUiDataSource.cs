@@ -23,6 +23,7 @@ namespace Tactiqon.Presentation.UI
         long TransferBudget { get; }
         long WeeklyWageBudget { get; }
         long WeeklyWageTotal { get; }
+        long CommittedIncomingWeeklyWages { get; }
         ClubFinancialForecast FinancialForecast { get; }
         IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations { get; }
         IReadOnlyList<Tactiqon.Domain.Clubs.FinancialTransaction> RecentTransactions { get; }
@@ -169,6 +170,7 @@ namespace Tactiqon.Presentation.UI
         public long TransferBudget => 0;
         public long WeeklyWageBudget => 0;
         public long WeeklyWageTotal => 0;
+        public long CommittedIncomingWeeklyWages => 0;
         public ClubFinancialForecast FinancialForecast => null;
         public IReadOnlyList<OutstandingPayrollObligation> OutstandingPayrollObligations =>
             Array.Empty<OutstandingPayrollObligation>();
