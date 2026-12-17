@@ -138,6 +138,7 @@ namespace Tactiqon.Presentation.UI
 
         public string ClubName => _club.Name;
         public string ClubId => _club.Id;
+        public string ClubCountryId => _club.CountryId;
         public static string FormatSeasonLabel(DateTime date)
         {
             int seasonStartYear = date.Month >= 7 ? date.Year : date.Year - 1;
