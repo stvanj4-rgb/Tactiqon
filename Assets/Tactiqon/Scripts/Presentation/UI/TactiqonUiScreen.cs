@@ -1094,6 +1094,121 @@ namespace Tactiqon.Presentation.UI
             }
             page.Add(table);
             page.Add(TactiqonUiTheme.MutedLabel("Tabulka se bude měnit po odehrání jednotlivých kol."));
+
+            if (data is TactiqonCareerUiDataSource careerData)
+            {
+                var cup = careerData.Competitions.DomesticCups.GetCup(careerData.ClubCountryId);
+                var cupCard = Card(true);
+                cupCard.Add(TactiqonUiTheme.Heading("Domácí pohár", 18));
+                cupCard.Add(TactiqonUiTheme.MutedLabel(cup.IsComplete
+                    ? "Soutěž je dokončena • vítěz: " + data.GetClubName(cup.WinnerClubId)
+                    : "Aktuální fáze • " + cup.CurrentRound + ". kolo"));
+                var managedCupFixture = cup.CurrentFixtures.FirstOrDefault(item =>
+                    item.HomeClubId == data.ClubId || item.AwayClubId == data.ClubId);
+                if (managedCupFixture != null)
+                {
+                    cupCard.Add(TactiqonUiTheme.Heading(
+                        data.GetClubName(managedCupFixture.HomeClubId) + "  vs  " +
+                        data.GetClubName(managedCupFixture.AwayClubId), 16));
+                    cupCard.Add(TactiqonUiTheme.StatusChip("NEJBLIŽŠÍ POHÁROVÝ ZÁPAS",
+                        TactiqonUiTheme.Orange));
+                }
+                else if (!cup.IsComplete && !cup.CompletedFixtures.Any(item =>
+                    item.HomeClubId == data.ClubId || item.AwayClubId == data.ClubId))
+                {
+                    cupCard.Add(TactiqonUiTheme.MutedLabel("Klub zatím nemá v aktuálním pohárovém kole potvrzeného soupeře."));
+                }
+                var cupHistory = cup.CompletedFixtures
+                    .Where(item => item.HomeClubId == data.ClubId || item.AwayClubId == data.ClubId)
+                    .OrderByDescending(item => item.Round).Take(5).ToList();
+                if (cupHistory.Count > 0)
+                {
+                    cupCard.Add(TactiqonUiTheme.MutedLabel("POSLEDNÍ POHÁROVÉ VÝSLEDKY"));
+                    foreach (var fixture in cupHistory)
+                    {
+                        if (fixture.Result == null) continue;
+                        cupCard.Add(TactiqonUiTheme.MutedLabel(
+                            fixture.Round + ". kolo  •  " +
+                            data.GetClubName(fixture.HomeClubId) + " " +
+                            fixture.Result.HomeGoals + ":" + fixture.Result.AwayGoals + " " +
+                            data.GetClubName(fixture.AwayClubId) +
+                            (fixture.DecidedByPenalties ? " • penalty" : string.Empty)));
+                    }
+                }
+                page.Add(cupCard);
+
+                var champions = careerData.Competitions.ChampionsLeague;
+                var championsCard = Card();
+                championsCard.Add(TactiqonUiTheme.Heading("Liga mistrů", 18));
+                bool qualified = champions.Participants.Contains(data.ClubId);
+                if (!qualified)
+                {
+                    championsCard.Add(TactiqonUiTheme.MutedLabel(
+                        "Klub se v této sezoně do Ligy mistrů nekvalifikoval."));
+                }
+                else
+                {
+                    var standing = champions.Standings.FirstOrDefault(item => item.ClubId == data.ClubId);
+                    championsCard.Add(TactiqonUiTheme.StatusChip(
+                        champions.IsComplete ? "SOUTĚŽ DOKONČENA" :
+                        champions.IsLeaguePhaseComplete ? "VYŘAZOVACÍ FÁZE" : "LIGOVÁ FÁZE",
+                        champions.IsComplete ? TactiqonUiTheme.Green : TactiqonUiTheme.Blue));
+                    if (standing != null)
+                    {
+                        int rank = champions.Standings.ToList().FindIndex(item => item.ClubId == data.ClubId) + 1;
+                        championsCard.Add(TactiqonUiTheme.Heading(
+                            rank + ". místo • " + standing.Points + " bodů • " +
+                            standing.Played + " odehraných zápasů", 16));
+                    }
+                    championsCard.Add(TactiqonUiTheme.MutedLabel(
+                        "První čtyři týmy postupují přímo do osmifinále, další účastníci se určí v play-off."));
+                    championsCard.Add(TactiqonUiTheme.Heading("Zápasy tvého klubu", 15));
+                    bool anyFixture = false;
+                    for (int i = 0; i < champions.LeagueFixtures.Count; i++)
+                    {
+                        var fixture = champions.LeagueFixtures[i];
+                        if (fixture.HomeClubId != data.ClubId && fixture.AwayClubId != data.ClubId)
+                            continue;
+                        anyFixture = true;
+                        string score = champions.LeagueResults.TryGetValue(i, out var result)
+                            ? result.HomeGoals + ":" + result.AwayGoals : "—";
+                        championsCard.Add(TactiqonUiTheme.MutedLabel(
+                            "Kolo " + fixture.Round + " • " +
+                            data.GetClubName(fixture.HomeClubId) + " " + score + " " +
+                            data.GetClubName(fixture.AwayClubId)));
+                    }
+                    if (!anyFixture)
+                        championsCard.Add(TactiqonUiTheme.MutedLabel("Rozpis zápasů zatím není k dispozici."));
+                    if (champions.Playoff != null)
+                    {
+                        championsCard.Add(TactiqonUiTheme.Heading("Play-off", 15));
+                        foreach (var fixture in champions.Playoff.CompletedFixtures.Where(item =>
+                            item.HomeClubId == data.ClubId || item.AwayClubId == data.ClubId))
+                        {
+                            if (fixture.Result == null) continue;
+                            championsCard.Add(TactiqonUiTheme.MutedLabel(
+                                data.GetClubName(fixture.HomeClubId) + " " +
+                                fixture.Result.HomeGoals + ":" + fixture.Result.AwayGoals + " " +
+                                data.GetClubName(fixture.AwayClubId)));
+                        }
+                    }
+                    if (champions.Knockout != null)
+                    {
+                        championsCard.Add(TactiqonUiTheme.Heading("Vyřazovací část", 15));
+                        foreach (var fixture in champions.Knockout.CompletedFixtures.Where(item =>
+                            item.HomeClubId == data.ClubId || item.AwayClubId == data.ClubId))
+                        {
+                            if (fixture.Result == null) continue;
+                            championsCard.Add(TactiqonUiTheme.MutedLabel(
+                                "Kolo " + fixture.Round + " • " +
+                                data.GetClubName(fixture.HomeClubId) + " " +
+                                fixture.Result.HomeGoals + ":" + fixture.Result.AwayGoals + " " +
+                                data.GetClubName(fixture.AwayClubId)));
+                        }
+                    }
+                }
+                page.Add(championsCard);
+            }
         }
 
         private static void BuildTactics(VisualElement page, ITactiqonUiDataSource data,
