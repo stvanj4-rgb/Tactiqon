@@ -978,7 +978,8 @@ namespace Tactiqon.Presentation.UI
                 focusField.index = focusIndex < 0 ? 0 : focusIndex;
             };
 
-            Action renderPitch = () =>
+            Action renderPitch = null;
+            renderPitch = () =>
             {
                 pitch.Clear();
                 MatchFormation selectedFormation = FormationFromName(formation.value);
@@ -1060,18 +1061,28 @@ namespace Tactiqon.Presentation.UI
 
             var presets = Card();
             presets.Add(TactiqonUiTheme.Heading("Taktické presety", 16));
+            Action applyPreset = null;
+            applyPreset = (MatchTactics preset) =>
+            {
+                pressing.value = preset.Pressing;
+                tempo.value = preset.Tempo;
+                width.value = preset.Width;
+                defensiveLine.value = preset.DefensiveLine;
+                mentality.value = preset.Mentality;
+                data.SetTeamTactics(preset);
+            };
             presets.Add(TactiqonUiTheme.ActionButton("Vyvážená hra",
-                () => data.SetTeamTactics(MatchTacticsPresets.Balanced())));
+                () => applyPreset(MatchTacticsPresets.Balanced())));
             presets.Add(TactiqonUiTheme.ActionButton("Vysoký presink",
-                () => data.SetTeamTactics(MatchTacticsPresets.HighPress())));
+                () => applyPreset(MatchTacticsPresets.HighPress())));
             presets.Add(TactiqonUiTheme.ActionButton("Držení míče",
-                () => data.SetTeamTactics(MatchTacticsPresets.Possession())));
+                () => applyPreset(MatchTacticsPresets.Possession())));
             presets.Add(TactiqonUiTheme.ActionButton("Rychlé protiútoky",
-                () => data.SetTeamTactics(MatchTacticsPresets.CounterAttack())));
+                () => applyPreset(MatchTacticsPresets.CounterAttack())));
             presets.Add(TactiqonUiTheme.ActionButton("Defenzivní blok",
-                () => data.SetTeamTactics(MatchTacticsPresets.Defensive())));
+                () => applyPreset(MatchTacticsPresets.Defensive())));
             presets.Add(TactiqonUiTheme.ActionButton("Všechno do útoku",
-                () => data.SetTeamTactics(MatchTacticsPresets.AllOutAttack())));
+                () => applyPreset(MatchTacticsPresets.AllOutAttack())));
             page.Add(presets);
 
             var replaceButton = TactiqonUiTheme.ActionButton("Potvrdit výměnu hráče", () =>
