@@ -269,3 +269,6 @@ Implementation note (2026-12-17): the first shared mobile polish pass changes th
 
 
 Implementation note (2026-12-17): the mobile polish pass now also replaces the old inert Settings placeholder cards with a real in-game control guide covering portrait layout, bottom navigation, dashboard swipes, player profiles, drag-and-drop lineup editing and matchday controls. Squad and transfer-market OVR badges now share the approved bronze/silver/gold/purple/blue rarity palette; roster rows have larger tap areas and clearer separation. These changes remain pending Unity and device validation.
+
+
+Implementation note (2026-12-17): the first-run club selection screen now uses the main page's single vertical scroller instead of a nested club-list scroller, avoiding competing touch gestures on Android. Club selection cards and their action buttons have larger touch targets, and long club names can shrink/wrap safely. Unity and device validation are still pending.
