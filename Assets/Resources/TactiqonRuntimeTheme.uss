@@ -91,3 +91,24 @@ TextField, IntegerField, FloatField, DropdownField {
 ScrollView > .unity-scroll-view__content-container {
     padding-bottom: 8px;
 }
+
+
+/* Final baseline pass: consistent controls and readable interaction states. */
+Button {
+    unity-text-align: middle-center;
+    white-space: normal;
+}
+Button:disabled {
+    color: rgb(145, 164, 184);
+    background-color: rgb(24, 39, 55);
+    opacity: 0.72;
+}
+TextField, IntegerField, FloatField, DropdownField {
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+ScrollView {
+    -unity-slice-scale: 1;
+}
