@@ -2435,6 +2435,8 @@ namespace Tactiqon.Presentation.UI
             metrics.Add(Metric((data.TransferBudget / 1000000m).ToString("0.0") + " mil. €", "Přestupový rozpočet"));
             metrics.Add(Metric((committedTransferFees / 1000000m).ToString("0.0") + " mil. €", "Rezervováno v nabídkách"));
             metrics.Add(Metric((availableTransferBudget / 1000000m).ToString("0.0") + " mil. €", "Volný rozpočet"));
+            metrics.Add(Metric((data.CommittedIncomingWeeklyWages / 1000m).ToString("0.0") + " tis. €",
+                "Rezervované mzdy / týden"));
             metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
             metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Přestupové nabídky"));
             overview.Add(metrics);
@@ -2723,8 +2725,10 @@ namespace Tactiqon.Presentation.UI
                     row.Add(terms);
                 }
 
-                long remainingWageBudget = data.WeeklyWageBudget - data.WeeklyWageTotal;
-                bool canAffordWage = player.Contract.WeeklyWage <= remainingWageBudget;
+                long remainingWageBudget = data.WeeklyWageBudget -
+                    data.WeeklyWageTotal - data.CommittedIncomingWeeklyWages;
+                bool canAffordWage = remainingWageBudget >= 0 &&
+                    player.Contract.WeeklyWage <= remainingWageBudget;
                 bool canAffordTransfer = freeAgent ||
                     (value <= availableTransferBudget && value <= data.ClubBalance);
                 bool canMakeMove = data.IsTransferWindowOpen && canAffordWage && canAffordTransfer;
