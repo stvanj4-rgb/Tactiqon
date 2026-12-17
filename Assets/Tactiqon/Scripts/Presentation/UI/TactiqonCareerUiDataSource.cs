@@ -693,6 +693,13 @@ namespace Tactiqon.Presentation.UI
                     .ToList().AsReadOnly();
             }
         }
+        public IReadOnlyList<PlannedSubstitution> MatchPlannedSubstitutions =>
+            _liveMatch == null ? Array.Empty<PlannedSubstitution>() :
+                (_managedIsHome ? _liveMatch.HomePlannedSubstitutions : _liveMatch.AwayPlannedSubstitutions);
+        public int MatchSubstitutionWindowsUsed => _liveMatch == null ? 0 :
+            _liveMatch.GetPlannedSubstitutionWindowCount(_managedIsHome);
+        public int MatchNextSubstitutionMinute => _liveMatch == null || _liveMatch.IsComplete
+            ? 0 : _liveMatch.GetNextSubstitutionMinute();
         public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
 
         public string NextOpponent
