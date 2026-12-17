@@ -3958,6 +3958,33 @@ namespace Tactiqon.Editor
             Require(repeated.Count == 0,
                 "Repeated AI transfer-interest processing on the same date must not duplicate existing offers.");
 
+            GeneratedFootballWorld reservationWorld = FootballWorldGenerator.Generate(20261222);
+            Club reservationBuyer = reservationWorld.Clubs["castelia_t1_c01"];
+            Club reservationSeller = reservationWorld.Clubs["valtorra_t5_c01"];
+            List<Player> reservationTargets = reservationSeller.Squad
+                .Where(player => player.Age <= 27).Take(2).ToList();
+            Require(reservationTargets.Count == 2 && reservationBuyer.Finances.TransferBudget > 0,
+                "Transfer reservation validation requires two contracted targets and an active buyer budget.");
+            var reservationMarket = TransferMarket.ForWorld(reservationWorld);
+            long reservationFee = Math.Max(1000,
+                (long)(reservationBuyer.Finances.TransferBudget * 0.60));
+            reservationMarket.MakeOffer("validation_reserved_budget_first",
+                reservationTargets[0].Id, reservationBuyer.Id, reservationFee, date);
+            bool secondOfferRejected = false;
+            try
+            {
+                reservationMarket.MakeOffer("validation_reserved_budget_second",
+                    reservationTargets[1].Id, reservationBuyer.Id, reservationFee, date);
+            }
+            catch (InvalidOperationException exception)
+            {
+                secondOfferRejected = exception.Message.Contains("committed");
+            }
+            Require(secondOfferRejected &&
+                    reservationMarket.Offers.Count(offer => offer.BuyingClubId == reservationBuyer.Id &&
+                        offer.Status == TransferOfferStatus.Pending) == 1,
+                "A club must not commit more than its available transfer budget across simultaneous pending offers.");
+
             IReadOnlyList<TransferOffer> outsideWindow = market.GenerateAiInterestOffers(
                 target.Id, managedClub.Id, new DateTime(2026, 10, 1), 20261221, 3);
             Require(outsideWindow.Count == 0,
