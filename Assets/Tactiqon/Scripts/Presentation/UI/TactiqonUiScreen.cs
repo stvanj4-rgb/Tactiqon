@@ -1061,8 +1061,7 @@ namespace Tactiqon.Presentation.UI
 
             var presets = Card();
             presets.Add(TactiqonUiTheme.Heading("Taktické presety", 16));
-            Action applyPreset = null;
-            applyPreset = (MatchTactics preset) =>
+            Action<MatchTactics> applyPreset = (MatchTactics preset) =>
             {
                 pressing.value = preset.Pressing;
                 tempo.value = preset.Tempo;
