@@ -93,7 +93,7 @@ namespace Tactiqon.Domain
                         long playerWages = squad.Sum(player => GetWeeklyPlayerWage(player, league.Tier, clubStandingFactor));
                         long weeklyWageBudget = Math.Max(1, (long)(playerWages * 1.35));
                         var finances = new ClubFinances(initialBalance,
-                            Math.Max(1, (long)(initialBalance * 0.30)), weeklyWageBudget);
+                            Math.Max(1, (long)(initialBalance * 0.45)), weeklyWageBudget);
                         foreach (Player player in squad)
                         {
                             long wage = GetWeeklyPlayerWage(player, league.Tier, clubStandingFactor);
