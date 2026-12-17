@@ -5172,9 +5172,7 @@ namespace Tactiqon.Editor
             competitions.PrepareOptionalManagedMatch(leagueId, fixtureIndex,
                 team, matchDate, seed);
             var controller = new LiveMatchController(
-                world.Clubs[competitions.DeferredLiveController == null
-                    ? GetFixtureClubId(competitions, team, leagueId, fixtureIndex, true)
-                    : competitions.DeferredLiveController.HomeClubId],
+                world.Clubs[GetFixtureClubId(competitions, team, leagueId, fixtureIndex, true)],
                 world.Clubs[GetFixtureClubId(competitions, team, leagueId, fixtureIndex, false)],
                 competitions.DeferredHomeLineup, competitions.DeferredAwayLineup,
                 competitions.DeferredHomeTactics, competitions.DeferredAwayTactics,
