@@ -838,6 +838,19 @@ namespace Tactiqon.Application.Career
                     return;
                 }
 
+                foreach (LeagueData league in leagues)
+                    if (league.Fixtures.Any(fixture => fixture.Round == Round) &&
+                        !league.IsRoundFullyPlayed(Round))
+                        throw new FormatException("A deferred cup or European fixture cannot leave senior league fixtures unfinished.");
+                foreach (LeagueData league in bTeamLeagues ?? Array.Empty<LeagueData>())
+                    if (league.Fixtures.Any(fixture => fixture.Round == Round) &&
+                        !league.IsRoundFullyPlayed(Round))
+                        throw new FormatException("A deferred cup or European fixture cannot leave B-team fixtures unfinished.");
+                foreach (LeagueData league in academyLeagues ?? Array.Empty<LeagueData>())
+                    if (league.Fixtures.Any(fixture => fixture.Round == Round) &&
+                        !league.IsRoundFullyPlayed(Round))
+                        throw new FormatException("A deferred cup or European fixture cannot leave academy fixtures unfinished.");
+
                 if (liveMatch.HomeTeam != (int)ClubTeamType.FirstTeam ||
                     liveMatch.AwayTeam != (int)ClubTeamType.FirstTeam)
                     throw new FormatException("Managed senior cup and Champions League matches must use first-team squads.");
