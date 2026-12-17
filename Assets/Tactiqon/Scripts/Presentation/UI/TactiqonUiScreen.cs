@@ -3365,12 +3365,39 @@ namespace Tactiqon.Presentation.UI
                     {
                         foreach (PlannedSubstitution plan in data.MatchPlannedSubstitutions.OrderBy(item => item.Minute))
                         {
-                            string offName = performanceById.TryGetValue(plan.PlayerOffId, out MatchPlayerPerformance off)
-                                ? off.Player.FullName : plan.PlayerOffId;
-                            string onName = performanceById.TryGetValue(plan.PlayerOnId, out MatchPlayerPerformance on)
-                                ? on.Player.FullName : plan.PlayerOnId;
-                            squadCard.Add(TactiqonUiTheme.MutedLabel(
-                                plan.Minute + "'  •  " + offName + "  →  " + onName));
+                            bool hasOff = performanceById.TryGetValue(plan.PlayerOffId,
+                                out MatchPlayerPerformance off);
+                            bool hasOn = performanceById.TryGetValue(plan.PlayerOnId,
+                                out MatchPlayerPerformance on);
+                            string offName = hasOff ? off.Player.FullName : plan.PlayerOffId;
+                            string onName = hasOn ? on.Player.FullName : plan.PlayerOnId;
+                            string offMetrics = hasOff
+                                ? "OVR " + off.Player.OverallRating + " • kondice " + off.Player.Condition.Fitness + "%"
+                                : "údaje nejsou dostupné";
+                            string onMetrics = hasOn
+                                ? "OVR " + on.Player.OverallRating + " • kondice " + on.Player.Condition.Fitness + "%"
+                                : "údaje nejsou dostupné";
+                            var comparison = Card();
+                            comparison.style.marginTop = 5;
+                            comparison.Add(TactiqonUiTheme.MutedLabel(
+                                plan.Minute + "'  •  PLÁNOVANÉ STŘÍDÁNÍ"));
+                            var comparisonRow = TactiqonUiTheme.Row();
+                            comparisonRow.style.alignItems = Align.Center;
+                            var outgoing = new VisualElement();
+                            outgoing.style.flexGrow = 1;
+                            outgoing.style.minWidth = 0;
+                            outgoing.Add(TactiqonUiTheme.Heading("ODCHÁZÍ  " + offName, 12));
+                            outgoing.Add(TactiqonUiTheme.MutedLabel(offMetrics));
+                            var incoming = new VisualElement();
+                            incoming.style.flexGrow = 1;
+                            incoming.style.minWidth = 0;
+                            incoming.Add(TactiqonUiTheme.Heading("PŘICHÁZÍ  " + onName, 12));
+                            incoming.Add(TactiqonUiTheme.MutedLabel(onMetrics));
+                            comparisonRow.Add(outgoing);
+                            comparisonRow.Add(TactiqonUiTheme.StatusChip("→", TactiqonUiTheme.Orange));
+                            comparisonRow.Add(incoming);
+                            comparison.Add(comparisonRow);
+                            squadCard.Add(comparison);
                         }
                     }
 
