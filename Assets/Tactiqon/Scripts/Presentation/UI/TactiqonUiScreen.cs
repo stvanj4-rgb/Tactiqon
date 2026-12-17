@@ -560,7 +560,7 @@ namespace Tactiqon.Presentation.UI
                 }
             }
             page.Add(transfers);
-            page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Squad), true));
+            page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
         }
 
         private static string TrainingFocusName(PlayerTrainingFocus focus)
@@ -1326,7 +1326,8 @@ namespace Tactiqon.Presentation.UI
                 lineupSummary.style.color = unavailable > 0 ? TactiqonUiTheme.Red : TactiqonUiTheme.Muted;
             };
 
-            Action renderFormationButtons = () =>
+            Action renderFormationButtons = null;
+            renderFormationButtons = () =>
             {
                 formationRow.Clear();
                 foreach (string name in formationChoices)
@@ -1372,7 +1373,7 @@ namespace Tactiqon.Presentation.UI
                 pressing.value, tempo.value, width.value, defensiveLine.value, mentality.value));
             foreach (SliderInt slider in tacticSliders)
                 slider.RegisterValueChangedCallback(_ => applyTeamTactics());
-            page.Add(teamTactics);
+            pitchCard.Add(teamTactics);
 
             page.Add(TactiqonUiTheme.ActionButton("Kompletní soupiska hráčů",
                 () => navigate(TactiqonScreen.Tactics), false));
@@ -1558,8 +1559,8 @@ namespace Tactiqon.Presentation.UI
             line.style.marginBottom = 5;
             foreach (Player player in players)
             {
-                Button card = CreateTacticalPlayerCard(player, data,
-                    selectedPlayerId == player.Id, false,
+                VisualElement card = CreateTacticalPlayerCard(player, data,
+                    selectedPlayerId == player.Id, true,
                     () => selectPlayer(player.Id), movePlayer);
                 card.style.flexGrow = 1;
                 card.style.flexShrink = 1;
@@ -1578,8 +1579,8 @@ namespace Tactiqon.Presentation.UI
         {
             Color tierColor = PlayerCardTierColor(player.OverallRating);
             Color tierBackground = PlayerCardTierBackground(player.OverallRating);
-            var card = new Button(onClick);
-            card.text = string.Empty;
+            var card = new VisualElement();
+            card.pickingMode = PickingMode.Position;
             card.style.flexDirection = FlexDirection.Column;
             card.style.alignItems = Align.Stretch;
             card.style.justifyContent = Justify.FlexStart;
@@ -2320,7 +2321,7 @@ namespace Tactiqon.Presentation.UI
 
             var navigation = Card();
             navigation.Add(TactiqonUiTheme.Heading("Další přehledy", 17));
-            navigation.Add(TactiqonUiTheme.ActionButton("Předzápasová taktika", () => navigate(TactiqonScreen.Tactics)));
+            navigation.Add(TactiqonUiTheme.ActionButton("Předzápasová taktika", () => navigate(TactiqonScreen.Squad)));
             navigation.Add(TactiqonUiTheme.ActionButton("Ligová tabulka", () => navigate(TactiqonScreen.Competitions)));
             navigation.Add(TactiqonUiTheme.ActionButton("Statistiky hráčů", () => navigate(TactiqonScreen.Statistics)));
             page.Add(navigation);
@@ -2673,7 +2674,7 @@ namespace Tactiqon.Presentation.UI
             metrics.Add(Metric(data.FreeAgents.Count.ToString(), "Volní hráči"));
             metrics.Add(Metric(data.TransferOffers.Count.ToString(), "Přestupové nabídky"));
             overview.Add(metrics);
-            overview.Add(TactiqonUiTheme.ActionButton("Moje soupiska", () => navigate(TactiqonScreen.Squad)));
+            overview.Add(TactiqonUiTheme.ActionButton("Moje soupiska", () => navigate(TactiqonScreen.Tactics)));
             page.Add(overview);
 
             if (!data.IsTransferWindowOpen)
