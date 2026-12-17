@@ -32,6 +32,7 @@ namespace Tactiqon.Presentation.UI
         private RenderTexture _pitchTexture;
         private MatchDaySettings _liveMatchSettings;
         private bool _managedIsHome;
+        private ClubTeamType _managedTeam = ClubTeamType.FirstTeam;
         private WorldCompetitionReport _lastMatchdayReport;
         private string _matchHomeName;
         private string _matchAwayName;
@@ -95,6 +96,7 @@ namespace Tactiqon.Presentation.UI
                 if (!_managedIsHome && _liveMatch.AwayClubId != _club.Id)
                     throw new InvalidOperationException("The restored live match does not contain the active career club.");
                 _managedLineup = _managedIsHome ? _liveMatch.HomeLineup : _liveMatch.AwayLineup;
+                _managedTeam = _managedLineup.Team;
                 IReadOnlyList<PlannedSubstitution> pendingSubs = _managedIsHome
                     ? _liveMatch.HomePlannedSubstitutions : _liveMatch.AwayPlannedSubstitutions;
                 foreach (PlannedSubstitution pending in pendingSubs.Where(item => item.Minute > _liveMatch.CurrentMinute))
@@ -439,6 +441,15 @@ namespace Tactiqon.Presentation.UI
         public IReadOnlyList<Player> U15Players => _club.Squads.GetPlayers(ClubTeamType.U15);
         public IReadOnlyList<Player> BTeamPlayers => _club.Squads.GetPlayers(ClubTeamType.BTeam);
         public bool HasBTeam => _club.Squads.IsBTeamUnlocked;
+        public bool HasNextBTeamMatch => FindNextOptionalFixture(ClubTeamType.BTeam, out _, out _) != null;
+        public bool HasNextU19Match => FindNextOptionalFixture(ClubTeamType.U19, out _, out _) != null;
+        public bool HasNextU15Match => FindNextOptionalFixture(ClubTeamType.U15, out _, out _) != null;
+        public string NextBTeamOpponent => GetOptionalOpponent(ClubTeamType.BTeam);
+        public string NextU19Opponent => GetOptionalOpponent(ClubTeamType.U19);
+        public string NextU15Opponent => GetOptionalOpponent(ClubTeamType.U15);
+        public string NextBTeamMatchLabel => GetOptionalMatchLabel(ClubTeamType.BTeam);
+        public string NextU19MatchLabel => GetOptionalMatchLabel(ClubTeamType.U19);
+        public string NextU15MatchLabel => GetOptionalMatchLabel(ClubTeamType.U15);
         public int GetYouthCoachBonus(string playerId)
         {
             Player player = _club.Squads.GetAllPlayers().FirstOrDefault(item => item.Id == playerId);
@@ -948,6 +959,122 @@ namespace Tactiqon.Presentation.UI
         }
 
         /// <summary>Simulates the rest of the world round, then starts the managed fixture as a live match.</summary>
+        private LeagueFixture FindNextOptionalFixture(ClubTeamType team,
+            out LeagueSeason selectedLeague, out int selectedIndex)
+        {
+            selectedLeague = null;
+            selectedIndex = -1;
+            int nextRound = _competitions.GetNextWorldRound();
+            if (nextRound < 1 || nextRound > 35) return null;
+            IEnumerable<LeagueSeason> candidates;
+            if (team == ClubTeamType.BTeam)
+            {
+                if (!_club.Squads.IsBTeamUnlocked ||
+                    string.IsNullOrWhiteSpace(_club.BTeamLeagueId) ||
+                    !_competitions.BTeamCompetitions.Leagues.TryGetValue(
+                        _club.BTeamLeagueId, out LeagueSeason bTeamLeague))
+                    return null;
+                candidates = new[] { bTeamLeague };
+            }
+            else
+            {
+                string ageToken = team == ClubTeamType.U19 ? "u19" : "u15";
+                candidates = _competitions.AcademyCompetitions.Leagues.Values
+                    .Where(league => league.LeagueId.IndexOf(ageToken,
+                        StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            foreach (LeagueSeason league in candidates.OrderBy(item => item.LeagueId, StringComparer.Ordinal))
+            {
+                for (int index = 0; index < league.Fixtures.Count; index++)
+                {
+                    LeagueFixture fixture = league.Fixtures[index];
+                    if (fixture.Round < nextRound || league.IsFixturePlayed(index) ||
+                        (fixture.HomeClubId != _club.Id && fixture.AwayClubId != _club.Id))
+                        continue;
+                    if (selectedLeague == null ||
+                        fixture.Round < selectedLeague.Fixtures[selectedIndex].Round)
+                    {
+                        selectedLeague = league;
+                        selectedIndex = index;
+                    }
+                }
+            }
+            return selectedLeague == null ? null : selectedLeague.Fixtures[selectedIndex];
+        }
+
+        private string GetOptionalOpponent(ClubTeamType team)
+        {
+            LeagueFixture fixture = FindNextOptionalFixture(team, out _, out _);
+            if (fixture == null) return "Žádné naplánované utkání";
+            string opponentId = fixture.HomeClubId == _club.Id
+                ? fixture.AwayClubId : fixture.HomeClubId;
+            return GetClub(opponentId).Name;
+        }
+
+        private string GetOptionalMatchLabel(ClubTeamType team)
+        {
+            LeagueFixture fixture = FindNextOptionalFixture(team, out _, out _);
+            return fixture == null ? "Žádný další zápas" :
+                fixture.Round + ". kolo • " + GetOptionalOpponent(team);
+        }
+
+        public void PlayNextBTeamMatch() => StartOptionalManagedMatch(ClubTeamType.BTeam);
+        public void PlayNextU19Match() => StartOptionalManagedMatch(ClubTeamType.U19);
+        public void PlayNextU15Match() => StartOptionalManagedMatch(ClubTeamType.U15);
+
+        private void StartOptionalManagedMatch(ClubTeamType team)
+        {
+            if (_liveMatch != null && !_liveMatch.IsComplete)
+                throw new InvalidOperationException("Nejprve dokonči právě rozehraný zápas.");
+            if (_liveMatch != null)
+            {
+                _liveMatch = null;
+                _liveMatchSettings = null;
+            }
+            if (_competitions.HasDeferredManagedMatch)
+                throw new InvalidOperationException("Nejprve dokonči právě rozehraný zápas.");
+            LeagueFixture fixture = FindNextOptionalFixture(team,
+                out LeagueSeason league, out int fixtureIndex);
+            if (fixture == null)
+                throw new InvalidOperationException("Pro vybraný tým není v aktuálním kalendářním týdnu dostupný další zápas.");
+            DateTime matchDate = _career.CurrentDate.Date.AddDays(
+                team == ClubTeamType.BTeam ? 2 : 0);
+            int seed = unchecked(20261212 + fixture.Round * 7919 +
+                _career.SeasonNumber * 104729 + StableHash(league.LeagueId));
+            _competitions.PrepareOptionalManagedMatch(league.LeagueId,
+                fixtureIndex, team, matchDate, seed);
+            _liveMatchSettings = _competitions.GetDeferredManagedMatchSettings();
+            _managedIsHome = fixture.HomeClubId == _club.Id;
+            _managedLineup = _managedIsHome
+                ? _competitions.DeferredHomeLineup : _competitions.DeferredAwayLineup;
+            _managedTeam = team;
+            _queuedSubstitutionOff.Clear();
+            _queuedSubstitutionOn.Clear();
+            Club home = GetClub(fixture.HomeClubId);
+            Club away = GetClub(fixture.AwayClubId);
+            _matchHomeName = home.Name;
+            _matchAwayName = away.Name;
+            _liveMatch = new LiveMatchController(home, away,
+                _competitions.DeferredHomeLineup, _competitions.DeferredAwayLineup,
+                _competitions.DeferredHomeTactics, _competitions.DeferredAwayTactics,
+                _liveMatchSettings);
+            _liveMatch.Start();
+            _competitions.RegisterDeferredLiveController(_liveMatch);
+            if (_pitchPresentation != null) _pitchPresentation.Bind(_liveMatch);
+            NotifyCareerAdvanced();
+        }
+
+        private static int StableHash(string value)
+        {
+            unchecked
+            {
+                int hash = 17;
+                foreach (char character in value) hash = hash * 31 + character;
+                return hash;
+            }
+        }
+
         public void PlayNextMatchday()
         {
             var timer = Stopwatch.StartNew();
@@ -1068,6 +1195,7 @@ namespace Tactiqon.Presentation.UI
             _liveMatch = null;
             _liveMatchSettings = null;
             _managedLineup = null;
+            _managedTeam = ClubTeamType.FirstTeam;
             _lastMatchdayReport = null;
             _matchHomeName = null;
             _matchAwayName = null;
@@ -1193,8 +1321,9 @@ namespace Tactiqon.Presentation.UI
         {
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
-            _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
-                tactics.DefensiveLine, tactics.Mentality);
+            if (_managedTeam == ClubTeamType.FirstTeam)
+                _club.Dynamics.SetTeamTactics(tactics.Pressing, tactics.Tempo, tactics.Width,
+                    tactics.DefensiveLine, tactics.Mentality);
             _liveMatch.ChangeTactics(_managedIsHome, tactics);
             RefreshMatchPitchPresentation();
             NotifyCareerAdvanced();
@@ -1217,8 +1346,9 @@ namespace Tactiqon.Presentation.UI
                 throw new InvalidOperationException("There is no live match to manage.");
             if (!MatchInstructionPlayers.Any(player => player.Id == playerId))
                 throw new InvalidOperationException("Choose a player who is currently on the pitch.");
-            _club.Dynamics.SetPlayerTacticalInstruction(playerId, role.ToString(),
-                focus.ToString(), _club.Squad);
+            if (_managedTeam == ClubTeamType.FirstTeam)
+                _club.Dynamics.SetPlayerTacticalInstruction(playerId, role.ToString(),
+                    focus.ToString(), _club.Squad);
             _liveMatch.ChangePlayerInstruction(_managedIsHome,
                 new MatchPlayerInstruction(playerId, role, focus));
             RefreshMatchPitchPresentation();
