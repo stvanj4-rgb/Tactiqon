@@ -29,7 +29,8 @@ namespace Tactiqon.Application.Competitions
 
     /// <summary>
     /// Single-match knockout tournament with deterministic draws, byes and penalty
-    /// resolution. Match events and player performances use the authoritative match engine.
+    /// resolution. AI fixtures use the event-focused quick simulator and retain player
+    /// performances, career records and club matchday consequences.
     /// </summary>
     public sealed class KnockoutCompetitionSeason
     {
