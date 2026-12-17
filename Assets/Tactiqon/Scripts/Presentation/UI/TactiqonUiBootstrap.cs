@@ -200,6 +200,7 @@ namespace Tactiqon.Presentation.UI
             pageScroll.style.minHeight = 0;
             pageScroll.contentContainer.style.paddingBottom = 18;
             pageScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            pageScroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             _pageHost = pageScroll;
             _root.Add(_pageHost);
 
