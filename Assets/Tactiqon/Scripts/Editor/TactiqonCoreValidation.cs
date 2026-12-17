@@ -5116,7 +5116,8 @@ namespace Tactiqon.Editor
         {
             GeneratedFootballWorld world = FootballWorldGenerator.Generate(20261216);
             var competitions = new WorldCompetitionManager(world, 1);
-            Club managedClub = world.Clubs["valtorra_t1_c01"];
+            Club managedClub = world.Clubs.Values.First(club =>
+                !string.IsNullOrWhiteSpace(club.BTeamLeagueId));
             DateTime worldRoundDate = new DateTime(2026, 8, 15);
 
             competitions.BTeamCompetitions.PrepareForMatchDate(worldRoundDate.AddDays(2));
