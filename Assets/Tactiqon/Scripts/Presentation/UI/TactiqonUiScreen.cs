@@ -1890,7 +1890,7 @@ namespace Tactiqon.Presentation.UI
                         }
                     }
 
-                    if (substitutionsRemaining > 0 && windowsRemaining >= 0 &&
+                    if (data.MatchCanScheduleSubstitution && substitutionsRemaining > 0 &&
                         data.MatchSubstitutionOutOptions.Count > 0 && data.MatchSubstitutionInOptions.Count > 0)
                     {
                         var outgoing = data.MatchSubstitutionOutOptions.ToList();
@@ -1936,6 +1936,11 @@ namespace Tactiqon.Presentation.UI
                     else if (substitutionsRemaining == 0)
                     {
                         management.Add(TactiqonUiTheme.MutedLabel("Všech pět střídání už je naplánováno."));
+                    }
+                    else if (!data.MatchCanScheduleSubstitution)
+                    {
+                        management.Add(TactiqonUiTheme.MutedLabel(
+                            "Byla vyčerpána tři povolená přerušení. Další střídání už nelze naplánovat."));
                     }
                     else
                     {
