@@ -39,6 +39,12 @@ namespace Tactiqon.Application.Career
                 ? career.CurrentDate.Year + 1
                 : career.CurrentDate.Year;
             DateTime nextSeasonStartDate = new DateTime(nextSeasonStartYear, 7, 1);
+            // Commercial contracts are part of the season lifecycle too. Renew
+            // expired sponsors before the next season starts so recurring income
+            // does not disappear permanently after the first contract year.
+            foreach (var club in world.Clubs.Values)
+                club.Commercial.RenewExpiredSponsorships(nextSeasonStartDate);
+
             var nextCompetitions = new WorldCompetitionManager(world, completedSeason + 1);
             career.BeginNextSeason(nextSeasonStartDate);
 
