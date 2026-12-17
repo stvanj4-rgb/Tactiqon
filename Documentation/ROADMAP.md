@@ -251,3 +251,6 @@ Implementation note (2026-12-17): four follow-up improvement areas received anot
 - Economy: weekly payroll now settles old arrears before attempting a newer wage payment, preventing new payroll from consuming funds ahead of older unpaid wages. Expired sponsorships are renewed at season transition with the same brand, a reputation-adjusted annual value and deterministic IDs, restoring recurring income in later seasons.
 
 Regression coverage was added for payroll arrears priority and sponsorship renewal. These changes are committed but have not yet been compiled or run through Unity Core Validation or a fresh Android device test. A multi-season economy simulation remains a required verification step; the conservative forecast is an indicator, not proof of long-term financial balance.
+
+
+Additional implementation detail (2026-12-17): transfer-market affordability feedback now also includes weekly wages reserved by active incoming offers, and the player action state uses the remaining uncommitted wage headroom. The finance UI exposes outstanding payroll arrears. Sponsorship renewal chains were hardened and tested across multiple seasons so only the newest agreement is renewed; older contracts cannot multiply into duplicate active deals.
