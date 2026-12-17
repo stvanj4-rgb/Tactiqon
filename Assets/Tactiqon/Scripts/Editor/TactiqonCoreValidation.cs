@@ -5429,8 +5429,10 @@ namespace Tactiqon.Editor
                 "Saving and restoring the completed Champions League playoff must preserve all qualifiers and the round-of-16 bracket.");
 
             string knockoutManagedClubId = europeanPhases.Knockout.CurrentFixtures[0].HomeClubId;
+            DateTime knockoutMatchDate = worldDate.AddDays(84);
+            RecoverWorldPlayersUntil(championsWorld, ref lastEuropeanRecoveryDate, knockoutMatchDate);
             KnockoutFixture knockoutFixture = europeanPhases.PlayKnockoutRoundWithDeferredManagedFixture(
-                worldDate.AddDays(84), 20261224, knockoutManagedClubId);
+                knockoutMatchDate, 20261224, knockoutManagedClubId);
             Require(knockoutFixture != null &&
                     (knockoutFixture.HomeClubId == knockoutManagedClubId ||
                      knockoutFixture.AwayClubId == knockoutManagedClubId),
