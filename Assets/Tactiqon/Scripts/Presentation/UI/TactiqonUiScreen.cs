@@ -2527,6 +2527,14 @@ namespace Tactiqon.Presentation.UI
                 : "Klub nemá aktivní B-tým. Hráči U19 mohou při splnění věkových a kapacitních podmínek přejít přímo do áčka."));
             page.Add(overview);
 
+            if (data.HasBTeam)
+                AddOptionalTeamMatchCard(page, "B-tým", data.NextBTeamMatchLabel,
+                    data.HasNextBTeamMatch, data.PlayNextBTeamMatch, navigate);
+            AddOptionalTeamMatchCard(page, "U19", data.NextU19MatchLabel,
+                data.HasNextU19Match, data.PlayNextU19Match, navigate);
+            AddOptionalTeamMatchCard(page, "U15", data.NextU15MatchLabel,
+                data.HasNextU15Match, data.PlayNextU15Match, navigate);
+
             ClubSeasonReport lastSeason = data.LastClubSeasonReport;
             if (lastSeason != null)
             {
@@ -2568,6 +2576,26 @@ namespace Tactiqon.Presentation.UI
 
             AddAcademyGroup(page, "U19", data.U19Players, data, navigate);
             AddAcademyGroup(page, "U15", data.U15Players, data, navigate);
+        }
+
+        private static void AddOptionalTeamMatchCard(VisualElement page,
+            string teamName, string matchLabel, bool hasFixture, Action play,
+            Action<TactiqonScreen> navigate)
+        {
+            var card = Card();
+            card.Add(TactiqonUiTheme.Heading(teamName + " • soutěžní zápasy", 17));
+            card.Add(TactiqonUiTheme.MutedLabel(hasFixture
+                ? matchLabel + " • živý zápas můžeš odehrát dobrovolně."
+                : "V aktuálním kalendářním týdnu není naplánovaný další zápas."));
+            if (hasFixture)
+                card.Add(TactiqonUiTheme.ActionButton("Odehrát živě", () =>
+                {
+                    play();
+                    navigate(TactiqonScreen.Matches);
+                }, true));
+            else
+                card.Add(TactiqonUiTheme.MutedLabel("Při zpracování kalendáře se zápas odehraje automatickou simulací."));
+            page.Add(card);
         }
 
         private static void AddAcademyGroup(VisualElement page, string title,
