@@ -29,6 +29,7 @@ namespace Tactiqon.Application.Competitions
         private DeferredManagedRound _deferredManagedRound;
         private LiveMatchController _deferredLiveController;
         private bool _seasonFinalized;
+        private int _activeWorldRoundSeed;
 
         private sealed class DeferredManagedRound
         {
@@ -46,6 +47,7 @@ namespace Tactiqon.Application.Competitions
             public bool IsOptionalTeamMatch;
             public int OptionalTeamType;
             public int MatchKind;
+            public int WorldRoundSeed;
             public string CompetitionId;
             public string ManagedClubId;
             public KnockoutCompetitionSeason Knockout;
@@ -78,6 +80,7 @@ namespace Tactiqon.Application.Competitions
             _deferredManagedRound.MatchKind;
         internal int DeferredTeamType => _deferredManagedRound == null ? 0 : _deferredManagedRound.OptionalTeamType;
         internal string DeferredManagedClubId => _deferredManagedRound == null ? null : _deferredManagedRound.ManagedClubId;
+        internal int DeferredWorldRoundSeed => _deferredManagedRound == null ? 0 : _deferredManagedRound.WorldRoundSeed;
         public Club DeferredHomeClub => _deferredManagedRound?.Home;
         public Club DeferredAwayClub => _deferredManagedRound?.Away;
         public MatchLineup DeferredHomeLineup => _deferredManagedRound?.HomeLineup;
@@ -100,7 +103,8 @@ namespace Tactiqon.Application.Competitions
 
         internal void RestoreDeferredManagedRound(int round, DateTime matchDate, string leagueId,
             int fixtureIndex, double weatherFactor, double matchImportance, int matchKind,
-            int teamType, LiveMatchControllerSaveSnapshot liveMatch, string managedClubId = null)
+            int teamType, LiveMatchControllerSaveSnapshot liveMatch, string managedClubId = null,
+            int worldRoundSeed = 0)
         {
             if (_deferredManagedRound != null || _playedWorldRounds.Contains(round) ||
                 round < 1 || round > 35 || string.IsNullOrWhiteSpace(leagueId) ||
@@ -232,7 +236,7 @@ namespace Tactiqon.Application.Competitions
                 MatchImportance = matchImportance, IsOptionalTeamMatch = optional,
                 OptionalTeamType = teamType, MatchKind = matchKind,
                 CompetitionId = leagueId, Knockout = knockout,
-                ManagedClubId = managedClubId
+                ManagedClubId = managedClubId, WorldRoundSeed = worldRoundSeed
             };
             _deferredLiveController = liveMatch.Restore(_world);
             _deferredManagedRound.HomeLineup = _deferredLiveController.HomeLineup;
@@ -385,6 +389,7 @@ namespace Tactiqon.Application.Competitions
                     "The world competition calendar contains exactly 35 matchday weeks.");
             if (_seasonFinalized)
                 throw new InvalidOperationException("A finalized competition season cannot accept more fixtures.");
+            _activeWorldRoundSeed = seed;
             if (_playedWorldRounds.Contains(round))
                 throw new InvalidOperationException("This world competition round has already been played.");
             if (_deferredManagedRound != null)
@@ -433,6 +438,7 @@ namespace Tactiqon.Application.Competitions
                             WeatherFactor = 0.88 + ((matchSeed & int.MaxValue) % 23) / 100.0,
                             MatchImportance = round >= league.Fixtures.Max(item => item.Round) - 1 ? 1.15 : 1.0,
                             MatchKind = 0, CompetitionId = definition.Id, ManagedClubId = managedClubId,
+                            WorldRoundSeed = seed,
                             HomeLineup = deferredHomeLineup, AwayLineup = deferredAwayLineup,
                             HomeTactics = deferredHomeTactics, AwayTactics = deferredAwayTactics
                         };
@@ -622,7 +628,8 @@ namespace Tactiqon.Application.Competitions
                 Settings = settings, WeatherFactor = 1.0,
                 MatchImportance = importance, MatchKind = matchKind,
                 CompetitionId = competitionId, ManagedClubId = managedClubId,
-                Knockout = knockout, HomeLineup = homeLineup, AwayLineup = awayLineup,
+                Knockout = knockout, WorldRoundSeed = _activeWorldRoundSeed,
+                HomeLineup = homeLineup, AwayLineup = awayLineup,
                 HomeTactics = homeTactics, AwayTactics = awayTactics
             };
         }
@@ -703,7 +710,7 @@ namespace Tactiqon.Application.Competitions
                 Settings = settings, WeatherFactor = 1.0, MatchImportance = 1.0,
                 IsOptionalTeamMatch = true, OptionalTeamType = (int)team,
                 MatchKind = team == ClubTeamType.BTeam ? 1 : 2,
-                CompetitionId = leagueId,
+                CompetitionId = leagueId, WorldRoundSeed = 0,
                 HomeLineup = homeLineup, AwayLineup = awayLineup,
                 HomeTactics = homeTactics, AwayTactics = awayTactics
             };
