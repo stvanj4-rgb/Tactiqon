@@ -102,11 +102,19 @@ namespace Tactiqon.Application.Competitions
             {
                 _deferredManagedRound.HomeLineup = lineup;
                 _deferredManagedRound.HomeTactics = tactics;
+                _deferredManagedRound.AwayLineup = BuildAiLineup(
+                    _deferredManagedRound.Away, ~_deferredManagedRound.Settings.Seed);
+                _deferredManagedRound.AwayTactics = BuildAiTactics(
+                    _deferredManagedRound.Away, _deferredManagedRound.Home);
             }
             else if (_deferredManagedRound.Away.Id == managedClubId)
             {
                 _deferredManagedRound.AwayLineup = lineup;
                 _deferredManagedRound.AwayTactics = tactics;
+                _deferredManagedRound.HomeLineup = BuildAiLineup(
+                    _deferredManagedRound.Home, _deferredManagedRound.Settings.Seed);
+                _deferredManagedRound.HomeTactics = BuildAiTactics(
+                    _deferredManagedRound.Home, _deferredManagedRound.Away);
             }
             else
             {
