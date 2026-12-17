@@ -1968,7 +1968,7 @@ namespace Tactiqon.Presentation.UI
             line.style.flexDirection = FlexDirection.Row;
             line.style.justifyContent = Justify.Center;
             line.style.alignItems = Align.Stretch;
-            line.style.flexWrap = Wrap.Wrap;
+            line.style.flexWrap = Wrap.NoWrap;
             line.style.justifyContent = Justify.Center;
             line.style.marginTop = 5;
             line.style.marginBottom = 5;
@@ -1981,11 +1981,11 @@ namespace Tactiqon.Presentation.UI
                     () => selectPlayer(player.Id), movePlayer);
                 card.style.flexGrow = 1;
                 card.style.flexShrink = 1;
-                card.style.minWidth = 78;
-                card.style.maxWidth = 124;
-                card.style.flexBasis = Length.Percent(28);
-                card.style.marginLeft = 2;
-                card.style.marginRight = 2;
+                card.style.minWidth = 0;
+                card.style.maxWidth = 96;
+                card.style.flexBasis = 0;
+                card.style.marginLeft = 1;
+                card.style.marginRight = 1;
                 line.Add(card);
             }
             pitch.Add(line);
@@ -2992,7 +2992,13 @@ namespace Tactiqon.Presentation.UI
             }
 
             if (!onPitch && onDrop != null)
-                EnableTacticalDrag(card, player.Id, null, onDrop);
+            {
+                // Drag starts on the incoming substitute and ends on the active
+                // player who leaves the pitch. The match controller expects
+                // (outgoingId, incomingId), the reverse of the drag gesture.
+                EnableTacticalDrag(card, player.Id, null,
+                    (incomingId, outgoingId) => onDrop(outgoingId, incomingId));
+            }
             return card;
         }
 
