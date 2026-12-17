@@ -3563,6 +3563,15 @@ namespace Tactiqon.Editor
             Require(live.CurrentMinute == 15 && live.State == MatchPlaybackState.Running &&
                     live.Snapshot.SpeedMultiplier == 3 && live.Snapshot.CanMakeDecisions,
                 "The live match clock and read-only HUD snapshot must advance at three times speed.");
+            IReadOnlyList<MatchPlayerPerformance> liveHomePerformances =
+                live.GetLivePerformances(true);
+            Require(liveHomePerformances.Count == homeLineup.StartingEleven.Count + homeLineup.Bench.Count &&
+                    liveHomePerformances.Count(item => item.MinutesPlayed > 0) == 11 &&
+                    liveHomePerformances.Where(item => item.MinutesPlayed > 0)
+                        .All(item => item.Rating >= 1m && item.Rating <= 10m) &&
+                    liveHomePerformances.Where(item => item.MinutesPlayed == 0)
+                        .All(item => item.Rating == 0m),
+                "Live squad data must expose provisional position-aware ratings and minutes without committing career history.");
             MatchLivePresentationSnapshot presentation = live.CreatePresentationSnapshot();
             Require(presentation.Pitch.Players.Count == 40 &&
                     presentation.Timeline.Count == live.LiveEvents.Count &&
