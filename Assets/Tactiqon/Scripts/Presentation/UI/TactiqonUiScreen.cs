@@ -1753,18 +1753,57 @@ namespace Tactiqon.Presentation.UI
                 bool autoPlaybackRunning = false;
                 var match = Card(true);
                 match.Add(TactiqonUiTheme.MutedLabel("ZÁPASOVÝ PŘENOS"));
-                match.Add(TactiqonUiTheme.Heading(data.MatchHomeName + "  –  " + data.MatchAwayName, 18));
+                var scoreboard = TactiqonUiTheme.Row();
+                scoreboard.style.alignItems = Align.Center;
+                scoreboard.style.justifyContent = Justify.SpaceBetween;
+                scoreboard.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+                scoreboard.style.borderTopLeftRadius = 13;
+                scoreboard.style.borderTopRightRadius = 13;
+                scoreboard.style.borderBottomLeftRadius = 13;
+                scoreboard.style.borderBottomRightRadius = 13;
+                scoreboard.style.paddingLeft = 10;
+                scoreboard.style.paddingRight = 10;
+                scoreboard.style.paddingTop = 12;
+                scoreboard.style.paddingBottom = 12;
+                scoreboard.style.minHeight = 86;
+                var homeScoreName = new Label(data.MatchHomeName);
+                homeScoreName.style.flexGrow = 1;
+                homeScoreName.style.minWidth = 0;
+                homeScoreName.style.whiteSpace = WhiteSpace.Normal;
+                homeScoreName.style.color = TactiqonUiTheme.Text;
+                homeScoreName.style.unityFontStyleAndWeight = FontStyle.Bold;
+                homeScoreName.style.fontSize = 14;
+                homeScoreName.style.unityTextAlign = TextAnchor.MiddleCenter;
                 scoreLabel = new Label(data.MatchHomeGoals + " : " + data.MatchAwayGoals);
-                scoreLabel.style.fontSize = 36;
+                scoreLabel.style.fontSize = 32;
+                scoreLabel.style.minWidth = 92;
                 scoreLabel.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
                 scoreLabel.style.color = TactiqonUiTheme.Orange;
-                scoreLabel.style.marginTop = 4;
-                scoreLabel.style.marginBottom = 4;
-                match.Add(scoreLabel);
+                scoreLabel.style.marginLeft = 6;
+                scoreLabel.style.marginRight = 6;
+                scoreLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var awayScoreName = new Label(data.MatchAwayName);
+                awayScoreName.style.flexGrow = 1;
+                awayScoreName.style.minWidth = 0;
+                awayScoreName.style.whiteSpace = WhiteSpace.Normal;
+                awayScoreName.style.color = TactiqonUiTheme.Text;
+                awayScoreName.style.unityFontStyleAndWeight = FontStyle.Bold;
+                awayScoreName.style.fontSize = 14;
+                awayScoreName.style.unityTextAlign = TextAnchor.MiddleCenter;
+                scoreboard.Add(homeScoreName);
+                scoreboard.Add(scoreLabel);
+                scoreboard.Add(awayScoreName);
+                match.Add(scoreboard);
 
                 string phase = data.MatchPlaybackIsComplete ? "KONEC ZÁPASU" :
                     data.MatchPlaybackIsHalfTime ? "POLOČAS" : data.MatchPlaybackMinute + ". MINUTA";
                 phaseLabel = TactiqonUiTheme.MutedLabel(phase + "  •  " + data.MatchPlaybackMinute + " / 90");
+                phaseLabel.style.fontSize = 14;
+                phaseLabel.style.color = data.MatchPlaybackIsComplete
+                    ? TactiqonUiTheme.Green : TactiqonUiTheme.Orange;
+                phaseLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+                phaseLabel.style.marginTop = 10;
+                phaseLabel.style.marginBottom = 6;
                 match.Add(phaseLabel);
 
                 MatchEvent latestCommentary = data.MatchPlaybackEvents.LastOrDefault();
@@ -1774,6 +1813,13 @@ namespace Tactiqon.Presentation.UI
                 commentaryLabel.style.whiteSpace = WhiteSpace.Normal;
                 commentaryLabel.style.marginTop = 4;
                 commentaryLabel.style.marginBottom = 8;
+                commentaryLabel.style.paddingLeft = 11;
+                commentaryLabel.style.paddingRight = 11;
+                commentaryLabel.style.paddingTop = 10;
+                commentaryLabel.style.paddingBottom = 10;
+                commentaryLabel.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+                commentaryLabel.style.borderLeftWidth = 3;
+                commentaryLabel.style.borderLeftColor = TactiqonUiTheme.Orange;
                 commentaryLabel.style.color = TactiqonUiTheme.Text;
                 match.Add(commentaryLabel);
 
@@ -2067,8 +2113,12 @@ namespace Tactiqon.Presentation.UI
                                 PositionName(on.PrimaryPosition);
                         }
 
-                        outgoingField.style.marginBottom = 3;
-                        incomingField.style.marginBottom = 3;
+                        outgoingField.style.width = Length.Percent(100);
+                        incomingField.style.width = Length.Percent(100);
+                        outgoingField.style.minHeight = 54;
+                        incomingField.style.minHeight = 54;
+                        outgoingField.style.marginBottom = 7;
+                        incomingField.style.marginBottom = 7;
                         management.Add(outgoingField);
                         management.Add(outgoingInfo);
                         management.Add(incomingField);
@@ -2122,8 +2172,13 @@ namespace Tactiqon.Presentation.UI
                             Math.Max(0, Math.Min(focusLabels.Length - 1, (int)selectedState.Focus));
                         var roleField = new DropdownField("Role", roleLabels.ToList(), roleIndex);
                         var focusField = new DropdownField("Zaměření", focusLabels.ToList(), focusIndex);
-                        playerField.style.marginBottom = 6;
-                        roleField.style.marginBottom = 6;
+                        foreach (VisualElement field in new VisualElement[] { playerField, roleField, focusField })
+                        {
+                            field.style.width = Length.Percent(100);
+                            field.style.minHeight = 54;
+                        }
+                        playerField.style.marginBottom = 7;
+                        roleField.style.marginBottom = 7;
                         focusField.style.marginBottom = 8;
                         instructions.Add(playerField);
                         instructions.Add(roleField);
@@ -2229,6 +2284,10 @@ namespace Tactiqon.Presentation.UI
         {
             var eventRow = TactiqonUiTheme.Row();
             eventRow.style.alignItems = Align.FlexStart;
+            eventRow.style.paddingTop = 8;
+            eventRow.style.paddingBottom = 8;
+            eventRow.style.borderBottomWidth = 1;
+            eventRow.style.borderBottomColor = TactiqonUiTheme.Border;
             var minute = new Label(item.Minute + "'");
             minute.style.minWidth = 34;
             minute.style.color = TactiqonUiTheme.Orange;
@@ -2299,7 +2358,12 @@ namespace Tactiqon.Presentation.UI
             var row = TactiqonUiTheme.Row();
             row.style.alignItems = Align.Center;
             row.style.justifyContent = Justify.SpaceBetween;
+            row.style.minHeight = 66;
+            row.style.paddingTop = 7;
+            row.style.paddingBottom = 7;
             row.style.marginBottom = 5;
+            row.style.borderBottomWidth = 1;
+            row.style.borderBottomColor = TactiqonUiTheme.Border;
 
             var identity = new VisualElement();
             identity.style.flexGrow = 1;
