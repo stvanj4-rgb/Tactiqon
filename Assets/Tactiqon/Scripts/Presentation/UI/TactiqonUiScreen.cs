@@ -1217,10 +1217,15 @@ namespace Tactiqon.Presentation.UI
                         var roleLabels = new[] { "Brankář", "Stoper", "Krajní obránce", "Defenzivní záložník",
                             "Střední záložník", "Ofenzivní záložník", "Křídelník", "Útočník" };
                         var focusLabels = new[] { "Vyvážený", "Útočný", "Defenzivní", "Držet pozici", "Volný pohyb", "Presink" };
-                        MatchPitchPlayerState selectedState = data.LivePitchFrame.Players
-                            .FirstOrDefault(item => item.PlayerId == instructionPlayers[0].Id);
-                        int roleIndex = selectedState == null ? 0 : (int)selectedState.Role;
-                        int focusIndex = selectedState == null ? 0 : (int)selectedState.Focus;
+                        MatchPitchFrame pitchFrame = data.LivePitchFrame;
+                        MatchPitchPlayerState selectedState = pitchFrame == null
+                            ? null
+                            : pitchFrame.Players.FirstOrDefault(item =>
+                                item.PlayerId == instructionPlayers[0].Id);
+                        int roleIndex = selectedState == null ? 0 :
+                            Math.Max(0, Math.Min(roleLabels.Length - 1, (int)selectedState.Role));
+                        int focusIndex = selectedState == null ? 0 :
+                            Math.Max(0, Math.Min(focusLabels.Length - 1, (int)selectedState.Focus));
                         var roleField = new DropdownField("Role", roleLabels.ToList(), roleIndex);
                         var focusField = new DropdownField("Zaměření", focusLabels.ToList(), focusIndex);
                         playerField.style.marginBottom = 6;
