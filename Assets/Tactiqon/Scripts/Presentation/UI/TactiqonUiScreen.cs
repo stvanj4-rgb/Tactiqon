@@ -1863,7 +1863,6 @@ namespace Tactiqon.Presentation.UI
                     management.Add(TactiqonUiTheme.Heading("Střídání", 18));
                     int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
                     int substitutionsRemaining = Math.Max(0, 5 - substitutionsUsed);
-                    int windowsRemaining = Math.Max(0, 3 - data.MatchSubstitutionWindowsUsed);
                     management.Add(TactiqonUiTheme.MutedLabel(
                         "Zbývá " + substitutionsRemaining + " z 5 střídání  •  " +
                         data.MatchSubstitutionWindowsUsed + " ze 3 přerušení využito"));
