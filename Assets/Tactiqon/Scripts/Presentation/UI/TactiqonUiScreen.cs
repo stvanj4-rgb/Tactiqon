@@ -1859,10 +1859,39 @@ namespace Tactiqon.Presentation.UI
                     }
                     page.Add(squadCard);
 
-                    var management = Card();
-                    management.Add(TactiqonUiTheme.Heading("Střídání", 16));
-                    management.Add(TactiqonUiTheme.MutedLabel("Střídání se zařadí na nejbližší herní minutu."));
-                    if (data.MatchSubstitutionOutOptions.Count > 0 && data.MatchSubstitutionInOptions.Count > 0)
+                    var management = Card(true);
+                    management.Add(TactiqonUiTheme.Heading("Střídání", 18));
+                    int substitutionsUsed = data.MatchPlannedSubstitutions.Count;
+                    int substitutionsRemaining = Math.Max(0, 5 - substitutionsUsed);
+                    int windowsRemaining = Math.Max(0, 3 - data.MatchSubstitutionWindowsUsed);
+                    management.Add(TactiqonUiTheme.MutedLabel(
+                        "Zbývá " + substitutionsRemaining + " z 5 střídání  •  " +
+                        windowsRemaining + " ze 3 přerušení"));
+                    management.Add(TactiqonUiTheme.MutedLabel(
+                        data.MatchNextSubstitutionMinute > 0
+                            ? "Nové střídání se zařadí na " + data.MatchNextSubstitutionMinute + ". minutu."
+                            : "Zápas už nelze upravovat."));
+
+                    IReadOnlyList<MatchPlayerPerformance> comparisonData = data.MatchPlayerPerformances;
+                    if (data.MatchPlannedSubstitutions.Count > 0)
+                    {
+                        management.Add(TactiqonUiTheme.MutedLabel("NAPLÁNOVANÁ STŘÍDÁNÍ"));
+                        var performanceById = comparisonData.ToDictionary(item => item.Player.Id,
+                            item => item, StringComparer.Ordinal);
+                        foreach (PlannedSubstitution plan in data.MatchPlannedSubstitutions
+                            .OrderBy(item => item.Minute))
+                        {
+                            string offName = performanceById.TryGetValue(plan.PlayerOffId, out MatchPlayerPerformance offPerformance)
+                                ? offPerformance.Player.FullName : plan.PlayerOffId;
+                            string onName = performanceById.TryGetValue(plan.PlayerOnId, out MatchPlayerPerformance onPerformance)
+                                ? onPerformance.Player.FullName : plan.PlayerOnId;
+                            management.Add(TactiqonUiTheme.MutedLabel(
+                                plan.Minute + ". min  •  " + offName + "  →  " + onName));
+                        }
+                    }
+
+                    if (substitutionsRemaining > 0 && windowsRemaining >= 0 &&
+                        data.MatchSubstitutionOutOptions.Count > 0 && data.MatchSubstitutionInOptions.Count > 0)
                     {
                         var outgoing = data.MatchSubstitutionOutOptions.ToList();
                         var incoming = data.MatchSubstitutionInOptions.ToList();
@@ -1870,13 +1899,33 @@ namespace Tactiqon.Presentation.UI
                             PositionName(player.PrimaryPosition)).ToList();
                         var incomingChoices = incoming.Select(player => player.FullName + " • " +
                             PositionName(player.PrimaryPosition)).ToList();
-                        var outgoingField = new DropdownField("Hráč ze hřiště", outgoingChoices, 0);
-                        var incomingField = new DropdownField("Hráč z lavičky", incomingChoices, 0);
-                        outgoingField.style.marginBottom = 6;
-                        incomingField.style.marginBottom = 8;
+                        var outgoingField = new DropdownField("Hráč, který odchází", outgoingChoices, 0);
+                        var incomingField = new DropdownField("Hráč, který nastoupí", incomingChoices, 0);
+                        var outgoingInfo = TactiqonUiTheme.MutedLabel(string.Empty);
+                        var incomingInfo = TactiqonUiTheme.MutedLabel(string.Empty);
+
+                        void RefreshSubstitutionComparison()
+                        {
+                            Player off = outgoing[Math.Max(0, Math.Min(outgoing.Count - 1, outgoingField.index))];
+                            Player on = incoming[Math.Max(0, Math.Min(incoming.Count - 1, incomingField.index))];
+                            outgoingInfo.text = "ODCHÁZÍ  •  OVR " + off.OverallRating +
+                                "  •  kondice " + off.Condition.Fitness + " %  •  " +
+                                PositionName(off.PrimaryPosition);
+                            incomingInfo.text = "PŘICHÁZÍ  •  OVR " + on.OverallRating +
+                                "  •  kondice " + on.Condition.Fitness + " %  •  " +
+                                PositionName(on.PrimaryPosition);
+                        }
+
+                        outgoingField.style.marginBottom = 3;
+                        incomingField.style.marginBottom = 3;
                         management.Add(outgoingField);
+                        management.Add(outgoingInfo);
                         management.Add(incomingField);
-                        management.Add(TactiqonUiTheme.ActionButton("Potvrdit střídání", () =>
+                        management.Add(incomingInfo);
+                        outgoingField.RegisterValueChangedCallback(_ => RefreshSubstitutionComparison());
+                        incomingField.RegisterValueChangedCallback(_ => RefreshSubstitutionComparison());
+                        RefreshSubstitutionComparison();
+                        management.Add(TactiqonUiTheme.ActionButton("Naplánovat střídání", () =>
                         {
                             Player off = outgoing[outgoingField.index];
                             Player on = incoming[incomingField.index];
@@ -1884,9 +1933,14 @@ namespace Tactiqon.Presentation.UI
                             navigate(TactiqonScreen.Matches);
                         }, true));
                     }
+                    else if (substitutionsRemaining == 0)
+                    {
+                        management.Add(TactiqonUiTheme.MutedLabel("Všech pět střídání už je naplánováno."));
+                    }
                     else
                     {
-                        management.Add(TactiqonUiTheme.MutedLabel("Momentálně není k dispozici další platné střídání."));
+                        management.Add(TactiqonUiTheme.MutedLabel(
+                            "Momentálně není k dispozici platná dvojice hráčů pro střídání."));
                     }
                     page.Add(management);
 
