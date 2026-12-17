@@ -27,12 +27,17 @@ TextField, IntegerField, FloatField, DropdownField {
 
 /* Mobile-first touch targets and readable form controls. */
 Button {
-    min-height: 48px;
+    min-height: 52px;
+    padding-left: 12px;
+    padding-right: 12px;
     -unity-font-style: bold;
+    font-size: 15px;
 }
 TextField, IntegerField, FloatField, DropdownField {
-    min-height: 48px;
-    font-size: 15px;
+    min-height: 52px;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 16px;
 }
 ScrollView {
     flex-grow: 1;
@@ -66,4 +71,23 @@ TextField:focus, IntegerField:focus, FloatField:focus, DropdownField:focus {
 .unity-progress-bar__title {
     color: rgb(244, 247, 251);
     font-size: 10px;
+}
+
+
+/* Stronger touch feedback and clearer form spacing on phones. */
+Button:focus {
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-color: rgb(255, 138, 31);
+    border-bottom-color: rgb(255, 138, 31);
+    border-left-color: rgb(255, 138, 31);
+    border-right-color: rgb(255, 138, 31);
+}
+TextField, IntegerField, FloatField, DropdownField {
+    margin-bottom: 8px;
+}
+ScrollView > .unity-scroll-view__content-container {
+    padding-bottom: 8px;
 }
