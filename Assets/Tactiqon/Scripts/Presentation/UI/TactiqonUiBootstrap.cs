@@ -276,7 +276,8 @@ namespace Tactiqon.Presentation.UI
             worldFacts.Add(clubsFact);
             hero.Add(worldFacts);
             entry.Add(hero);
-            var actions = Card();
+            var actions = new VisualElement();
+            TactiqonUiTheme.StyleCard(actions);
             actions.Add(TactiqonUiTheme.Heading("Pokračovat ve hře", 19));
             actions.Add(TactiqonUiTheme.MutedLabel("Převezmi klub, buduj kádr a rozhoduj o jeho budoucnosti."));
             if (_saveStore != null && _saveStore.ExistsFull(AutosaveSlot))
