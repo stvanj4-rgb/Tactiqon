@@ -272,3 +272,6 @@ Implementation note (2026-12-17): the mobile polish pass now also replaces the o
 
 
 Implementation note (2026-12-17): the first-run club selection screen now uses the main page's single vertical scroller instead of a nested club-list scroller, avoiding competing touch gestures on Android. Club selection cards and their action buttons have larger touch targets, and long club names can shrink/wrap safely. Unity and device validation are still pending.
+
+
+Implementation note (2026-12-17): the home dashboard now includes a compact monogram-style club crest beside the club name and season/competition context, matching the previously approved compact club-header layout. This is a temporary typographic identity mark rather than a claim that final club artwork is complete; custom club crests remain part of later graphic production.
