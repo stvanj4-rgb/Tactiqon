@@ -1541,11 +1541,18 @@ namespace Tactiqon.Presentation.UI
 
                 // The user controls the team attacking upward. The goalkeeper is always
                 // anchored at the bottom, just as on a conventional portrait tactics board.
-                List<Player> goalkeepers = selectedPlayers.Take(1).ToList();
-                List<Player> defenders = selectedPlayers.Skip(1).Take(selectedFormation.Defenders).ToList();
-                List<Player> midfielders = selectedPlayers.Skip(1 + selectedFormation.Defenders)
+                Player goalkeeper = selectedPlayers.FirstOrDefault(player =>
+                    player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    string.Equals(player.PrimaryPosition, "GK", StringComparison.OrdinalIgnoreCase))
+                    ?? selectedPlayers.FirstOrDefault();
+                List<Player> goalkeepers = goalkeeper == null
+                    ? new List<Player>() : new List<Player> { goalkeeper };
+                List<Player> outfieldPlayers = goalkeeper == null ? selectedPlayers :
+                    selectedPlayers.Where(player => player.Id != goalkeeper.Id).ToList();
+                List<Player> defenders = outfieldPlayers.Take(selectedFormation.Defenders).ToList();
+                List<Player> midfielders = outfieldPlayers.Skip(selectedFormation.Defenders)
                     .Take(selectedFormation.Midfielders).ToList();
-                List<Player> forwards = selectedPlayers.Skip(1 + selectedFormation.Defenders +
+                List<Player> forwards = outfieldPlayers.Skip(selectedFormation.Defenders +
                     selectedFormation.Midfielders).Take(selectedFormation.Forwards).ToList();
 
                 var attackDirection = new Label("ÚTOČNÝ SMĚR  ↑");
@@ -1674,14 +1681,28 @@ namespace Tactiqon.Presentation.UI
             // Team instructions live directly below the pitch, not on a detached page.
             var teamTactics = Card();
             teamTactics.Add(TactiqonUiTheme.Heading("TÝMOVÁ TAKTIKA", 17));
-            teamTactics.Add(TactiqonUiTheme.MutedLabel("Nastav chování celého mužstva. Každý krok mění hodnotu o 5 bodů."));
+            teamTactics.Add(TactiqonUiTheme.MutedLabel(
+                "Pět herních plánů pro rychlou změnu stylu a přesné doladění jednotlivých parametrů."));
             int pressing = data.TacticalPressing;
             int tempo = data.TacticalTempo;
             int width = data.TacticalWidth;
             int defensiveLine = data.TacticalDefensiveLine;
             int mentality = data.TacticalMentality;
-            Action applyTeamTactics = () => data.SetTeamTactics(new MatchTactics(
-                pressing, tempo, width, defensiveLine, mentality));
+            var teamTacticsSummary = TactiqonUiTheme.MutedLabel(
+                DescribeTeamTactics(pressing, tempo, width, defensiveLine, mentality));
+            teamTactics.Add(teamTacticsSummary);
+            AddTacticalPlanButtons(teamTactics, tactics =>
+            {
+                data.SetTeamTactics(tactics);
+                navigate(TactiqonScreen.Squad);
+            });
+            Action applyTeamTactics = () =>
+            {
+                data.SetTeamTactics(new MatchTactics(
+                    pressing, tempo, width, defensiveLine, mentality));
+                teamTacticsSummary.text = DescribeTeamTactics(
+                    pressing, tempo, width, defensiveLine, mentality);
+            };
             teamTactics.Add(CreateTacticalStepControl("Presink", pressing, value =>
             {
                 pressing = value;
@@ -1717,6 +1738,48 @@ namespace Tactiqon.Presentation.UI
             renderFormationButtons();
             refreshPlayerInstruction();
             renderPitch();
+        }
+
+        private static void AddTacticalPlanButtons(VisualElement container,
+            Action<MatchTactics> apply)
+        {
+            container.Add(TactiqonUiTheme.MutedLabel("RYCHLÉ HERNÍ PLÁNY"));
+            var plans = TactiqonUiTheme.Row();
+            plans.style.flexWrap = Wrap.Wrap;
+            plans.Add(CreateTacticalChoiceButton("ULTRA DEF", () =>
+                apply(new MatchTactics(28, 34, 38, 28, 18))));
+            plans.Add(CreateTacticalChoiceButton("DEFENZIVA", () =>
+                apply(new MatchTactics(42, 44, 44, 40, 35))));
+            plans.Add(CreateTacticalChoiceButton("VYVÁŽENÁ", () =>
+                apply(new MatchTactics(50, 50, 50, 50, 50))));
+            plans.Add(CreateTacticalChoiceButton("ÚTOČNÁ", () =>
+                apply(new MatchTactics(65, 66, 62, 61, 70))));
+            plans.Add(CreateTacticalChoiceButton("ULTRA ÚTOK", () =>
+                apply(new MatchTactics(82, 82, 78, 76, 90))));
+            container.Add(plans);
+        }
+
+        private static string DescribeTeamTactics(int pressing, int tempo,
+            int width, int defensiveLine, int mentality)
+        {
+            var effects = new List<string>();
+            if (pressing >= 70) effects.Add("vysoký presink zvyšuje šanci získat míč, ale rychleji unaví hráče");
+            else if (pressing <= 35) effects.Add("nižší presink šetří síly a drží tým kompaktněji");
+            else effects.Add("vyvážený presink kombinuje aktivní napadání s kontrolou prostoru");
+
+            if (tempo >= 70) effects.Add("rychlé tempo zrychlí přechod do útoku, ale přináší více ztrát");
+            else if (tempo <= 35) effects.Add("nižší tempo podporuje klidnou rozehrávku a kontrolu míče");
+
+            if (width >= 70) effects.Add("široké rozestavení roztahuje obranu soupeře, ale otevírá kraje");
+            else if (width <= 35) effects.Add("úzké rozestavení zahušťuje střed hřiště");
+
+            if (defensiveLine >= 70) effects.Add("vysoká obranná linie zkracuje hřiště, ale riskuje míče za obranu");
+            else if (defensiveLine <= 35) effects.Add("hlubší obrana chrání prostor za stopery");
+
+            if (mentality >= 75) effects.Add("útočná mentalita posílá více hráčů dopředu");
+            else if (mentality <= 30) effects.Add("defenzivní mentalita upřednostňuje bezpečí a rychlé protiútoky");
+            else effects.Add("vyvážená mentalita drží rozumnou rovnováhu mezi útokem a obranou");
+            return string.Join(". ", effects) + ".";
         }
 
         private static Button CreateTacticalChoiceButton(string label, Action onClick)
@@ -2726,8 +2789,21 @@ namespace Tactiqon.Presentation.UI
                     int liveWidth = data.TacticalWidth;
                     int liveLine = data.TacticalDefensiveLine;
                     int liveMentality = data.TacticalMentality;
-                    Action applyLiveTactics = () => data.ApplyMatchTactics(new MatchTactics(
-                        livePressing, liveTempo, liveWidth, liveLine, liveMentality));
+                    var liveTacticsSummary = TactiqonUiTheme.MutedLabel(
+                        DescribeTeamTactics(livePressing, liveTempo, liveWidth, liveLine, liveMentality));
+                    liveTactics.Add(liveTacticsSummary);
+                    AddTacticalPlanButtons(liveTactics, tactics =>
+                    {
+                        data.ApplyMatchTactics(tactics);
+                        navigate(TactiqonScreen.Matches);
+                    });
+                    Action applyLiveTactics = () =>
+                    {
+                        data.ApplyMatchTactics(new MatchTactics(
+                            livePressing, liveTempo, liveWidth, liveLine, liveMentality));
+                        liveTacticsSummary.text = DescribeTeamTactics(
+                            livePressing, liveTempo, liveWidth, liveLine, liveMentality);
+                    };
                     liveTactics.Add(CreateTacticalStepControl("Presink", livePressing, value =>
                     {
                         livePressing = value;
