@@ -2372,6 +2372,19 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
+        private static string TacticalFocusName(string focus)
+        {
+            switch (focus)
+            {
+                case "Attack": return "ÚTOK";
+                case "Defend": return "OBRANA";
+                case "HoldPosition": return "DRŽET POZICI";
+                case "Roam": return "VOLNÝ POHYB";
+                case "Press": return "NAPADAT";
+                default: return "VYVÁŽENĚ";
+            }
+        }
+
         private static Color PlayerCardTierColor(int overall)
         {
             if (overall >= 90) return TactiqonUiTheme.Purple;
