@@ -41,6 +41,7 @@ namespace Tactiqon.Presentation.UI
         private MatchLineup _managedLineup;
         private readonly HashSet<string> _queuedSubstitutionOff = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _queuedSubstitutionOn = new HashSet<string>(StringComparer.Ordinal);
+        private string _selectedMatchInstructionPlayerId;
         private IReadOnlyList<Player> _scoutingTargetsCache;
         private IReadOnlyList<Player> _transferTargetsCache;
         private IReadOnlyList<Club> _loanDestinationsCache;
@@ -752,6 +753,7 @@ namespace Tactiqon.Presentation.UI
         public bool MatchCanScheduleSubstitution => _liveMatch != null &&
             _liveMatch.CanQueueSubstitution(_managedIsHome);
         public IReadOnlyList<Player> MatchInstructionPlayers => MatchSubstitutionOutOptions;
+        public string SelectedMatchInstructionPlayerId => _selectedMatchInstructionPlayerId;
 
         public string NextOpponent
         {
@@ -1099,6 +1101,7 @@ namespace Tactiqon.Presentation.UI
                 awayTactics = _competitions.DeferredAwayTactics;
             }
             _managedLineup = _managedIsHome ? homeLineup : awayLineup;
+            _selectedMatchInstructionPlayerId = null;
             _queuedSubstitutionOff.Clear();
             _queuedSubstitutionOn.Clear();
             _matchHomeName = home.Name;
@@ -1409,12 +1412,22 @@ namespace Tactiqon.Presentation.UI
             NotifyCareerAdvanced();
         }
 
+        public void SelectMatchInstructionPlayer(string playerId)
+        {
+            if (_liveMatch == null)
+                throw new InvalidOperationException("There is no live match to manage.");
+            if (!MatchInstructionPlayers.Any(player => player.Id == playerId))
+                throw new InvalidOperationException("Choose a player who is currently on the pitch.");
+            _selectedMatchInstructionPlayerId = playerId;
+        }
+
         public void ApplyMatchPlayerInstruction(string playerId, MatchPlayerRole role, MatchPlayerFocus focus)
         {
             if (_liveMatch == null)
                 throw new InvalidOperationException("There is no live match to manage.");
             if (!MatchInstructionPlayers.Any(player => player.Id == playerId))
                 throw new InvalidOperationException("Choose a player who is currently on the pitch.");
+            _selectedMatchInstructionPlayerId = playerId;
             if (_managedTeam == ClubTeamType.FirstTeam)
                 _club.Dynamics.SetPlayerTacticalInstruction(playerId, role.ToString(),
                     focus.ToString(), _club.Squad);
