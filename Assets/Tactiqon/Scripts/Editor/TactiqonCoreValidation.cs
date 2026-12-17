@@ -4842,8 +4842,11 @@ namespace Tactiqon.Editor
                 "One world round must simulate every fixture across all 25 leagues.");
             Require(report.ClubsInvolved == 340 && report.PlayerAppearances >= 3740,
                 "Every club and starting player must take part in the world round.");
-            Require(report.GoalsScored >= 0 && report.EventsGenerated >= report.MatchesPlayed * 3,
-                "World round match summaries must contain valid scores and event timelines.");
+            double quickAverageGoals = report.MatchesPlayed == 0 ? 0 :
+                report.GoalsScored / (double)report.MatchesPlayed;
+            Require(quickAverageGoals >= 1.5 && quickAverageGoals <= 3.0 &&
+                    report.EventsGenerated >= report.MatchesPlayed * 3,
+                "Quick world fixtures must produce a plausible goal average and complete event timelines.");
             Require(world.Clubs.Values.Sum(club => club.Commercial.MatchdayReports.Count) == report.MatchesPlayed,
                 "Every world fixture must create exactly one home matchday financial report.");
             Require(world.Clubs.Values.Sum(club => club.Commercial.MatchdayReports.Sum(item => item.TicketRevenue)) > 0,
