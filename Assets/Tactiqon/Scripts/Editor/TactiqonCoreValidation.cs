@@ -3759,6 +3759,20 @@ namespace Tactiqon.Editor
             ClubFinancialForecast expired = ClubFinancialForecast.Calculate(club, new DateTime(2027, 7, 1));
             Require(expired.MonthlySponsorIncome == 0,
                 "Expired sponsor agreements must not be included in the monthly forecast.");
+
+            SponsorshipAgreement originalSponsor = club.Commercial.Sponsors.Single();
+            DateTime renewalDate = new DateTime(2027, 7, 1);
+            int renewedSponsors = club.Commercial.RenewExpiredSponsorships(renewalDate);
+            SponsorshipAgreement renewedSponsor = club.Commercial.Sponsors.Single(item =>
+                item.Id == originalSponsor.Id + "_renewal_2027");
+            Require(renewedSponsors == 1 && renewedSponsor.IsActive(renewalDate) &&
+                    renewedSponsor.SponsorName == originalSponsor.SponsorName &&
+                    renewedSponsor.AnnualValue > 0 &&
+                    renewedSponsor.EndDate == new DateTime(2028, 6, 30) &&
+                    club.Commercial.RenewExpiredSponsorships(renewalDate) == 0,
+                "Expired sponsorships must renew once for the next season with the same brand and a reputation-adjusted annual value.");
+            Require(ClubFinancialForecast.Calculate(club, renewalDate).MonthlySponsorIncome > 0,
+                "Renewed sponsorship agreements must restore recurring sponsor income in the next season's financial forecast.");
             Require(club.Finances.Transactions.Count == transactionCount,
                 "Calculating a financial forecast must not mutate the club ledger.");
         }
