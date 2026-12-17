@@ -205,7 +205,7 @@ namespace Tactiqon.Application.Competitions
                 for (int index = 0; index < league.Fixtures.Count; index++)
                 {
                     LeagueFixture fixture = league.Fixtures[index];
-                    if (fixture.Round != round) continue;
+                    if (fixture.Round != round || league.IsFixturePlayed(index)) continue;
                     Club home = _world.Clubs[fixture.HomeClubId];
                     Club away = _world.Clubs[fixture.AwayClubId];
                     int matchSeed = seed ^ StableHash(pair.Key) ^ (index * 7919);
