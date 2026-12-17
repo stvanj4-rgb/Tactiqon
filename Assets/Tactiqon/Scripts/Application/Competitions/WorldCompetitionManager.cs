@@ -530,7 +530,8 @@ namespace Tactiqon.Application.Competitions
                 throw new InvalidOperationException("The live result does not belong to the deferred fixture.");
 
             MatchDayResult committed = pending.League.RecordDetailedFixtureResult(
-                pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings);
+                pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings,
+                recordClubHistory: !pending.IsOptionalTeamMatch);
             if (pending.IsOptionalTeamMatch)
             {
                 var optionalReport = new WorldCompetitionReport(pending.Round, pending.MatchDate,
