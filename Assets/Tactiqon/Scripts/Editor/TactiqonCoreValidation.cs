@@ -3602,6 +3602,11 @@ namespace Tactiqon.Editor
                 "Live player role and focus changes must update the player's projected tactical position.");
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[10].Id,
                 homeRecommendation.Bench[0].Id);
+            Require(live.HomePlannedSubstitutions.Count == 1 &&
+                    live.GetPlannedSubstitutionWindowCount(true) == 1 &&
+                    live.GetNextSubstitutionMinute() == live.CurrentMinute + 1 &&
+                    live.CanQueueSubstitution(true),
+                "A queued substitution must expose its next minute, consume one change and one stoppage window, and still allow another change in that same window.");
             LiveMatchControllerSaveSnapshot liveCheckpoint = LiveMatchControllerSaveSnapshot.FromJson(
                 live.CaptureSaveSnapshot().ToJson());
             var restoredLiveSimulator = new MatchDaySimulator();
@@ -3633,6 +3638,10 @@ namespace Tactiqon.Editor
                 homeRecommendation.Bench[2].Id);
             live.QueueSubstitution(true, homeRecommendation.StartingEleven[9].Id,
                 homeRecommendation.Bench[1].Id);
+            Require(live.HomePlannedSubstitutions.Count == 3 &&
+                    live.GetPlannedSubstitutionWindowCount(true) == 2 &&
+                    live.CanQueueSubstitution(true),
+                "Multiple substitutions in one stoppage must consume only one window, while a later stoppage consumes another.");
             live.ContinueAfterHalfTime();
             live.AdvanceFrame(0.1);
             Require(live.State == MatchPlaybackState.Running && live.CurrentMinute == 45,
