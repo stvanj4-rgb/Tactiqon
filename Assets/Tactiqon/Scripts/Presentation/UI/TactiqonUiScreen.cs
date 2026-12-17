@@ -993,6 +993,8 @@ namespace Tactiqon.Presentation.UI
 
             var pitchCard = Card(true);
             pitchCard.Add(TactiqonUiTheme.Heading("ZÁKLADNÍ SESTAVA", 15));
+            pitchCard.Add(TactiqonUiTheme.MutedLabel(
+                "Podrž kartu a přetáhni hráče na jiné místo. Klepnutím hráče vybereš a nastavíš mu individuální pokyny."));
             var pitch = new VisualElement();
             pitch.style.backgroundColor = new Color(0.055f, 0.235f, 0.17f, 1f);
             pitch.style.borderTopWidth = 2;
@@ -1422,10 +1424,10 @@ namespace Tactiqon.Presentation.UI
             if (players == null || players.Count == 0) return;
             var label = new Label(lineLabel);
             label.style.color = new Color(0.78f, 0.9f, 0.82f, 0.9f);
-            label.style.fontSize = 9;
+            label.style.fontSize = 11;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            label.style.marginTop = 4;
+            label.style.marginTop = 5;
             pitch.Add(label);
 
             var line = new VisualElement();
@@ -1499,13 +1501,13 @@ namespace Tactiqon.Presentation.UI
             var rating = new Label(player.OverallRating.ToString());
             rating.style.color = new Color(0.10f, 0.10f, 0.12f, 1f);
             rating.style.unityFontStyleAndWeight = FontStyle.Bold;
-            rating.style.fontSize = compact ? 13 : 17;
+            rating.style.fontSize = compact ? 15 : 18;
             ratingBadge.Add(rating);
             top.Add(ratingBadge);
 
             var tier = new Label(PlayerCardTierName(player.OverallRating));
             tier.style.color = tierColor;
-            tier.style.fontSize = compact ? 7 : 8;
+            tier.style.fontSize = compact ? 8 : 9;
             tier.style.unityFontStyleAndWeight = FontStyle.Bold;
             tier.style.unityTextAlign = TextAnchor.MiddleRight;
             top.Add(tier);
@@ -1513,7 +1515,7 @@ namespace Tactiqon.Presentation.UI
 
             var name = new Label(player.FullName);
             name.style.color = TactiqonUiTheme.Text;
-            name.style.fontSize = compact ? 10 : 10;
+            name.style.fontSize = compact ? 12 : 13;
             name.style.unityFontStyleAndWeight = FontStyle.Bold;
             name.style.unityTextAlign = TextAnchor.MiddleCenter;
             name.style.whiteSpace = WhiteSpace.Normal;
@@ -1528,7 +1530,7 @@ namespace Tactiqon.Presentation.UI
                 : TacticalRoleName(savedInstruction.Role);
             var position = new Label(displayedRole);
             position.style.color = TactiqonUiTheme.Muted;
-            position.style.fontSize = 8;
+            position.style.fontSize = 10;
             position.style.unityTextAlign = TextAnchor.MiddleCenter;
             position.style.whiteSpace = WhiteSpace.Normal;
             position.style.marginBottom = compact ? 2 : 4;
@@ -1540,7 +1542,7 @@ namespace Tactiqon.Presentation.UI
                 fitnessValue + " %");
             fitness.style.color = available
                 ? TactiqonUiTheme.ConditionColor(fitnessValue) : TactiqonUiTheme.Red;
-            fitness.style.fontSize = compact ? 7 : 8;
+            fitness.style.fontSize = compact ? 9 : 10;
             fitness.style.unityFontStyleAndWeight = FontStyle.Bold;
             fitness.style.unityTextAlign = TextAnchor.MiddleCenter;
             fitness.style.marginBottom = 3;
