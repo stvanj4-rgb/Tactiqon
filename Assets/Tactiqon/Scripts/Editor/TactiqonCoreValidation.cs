@@ -5235,6 +5235,64 @@ namespace Tactiqon.Editor
                     championsCompetitions.ChampionsLeague.PlayedLeagueRounds.Contains(1) &&
                     championsCompetitions.ChampionsLeague.LeagueResults.Count == 12,
                 "The Champions League round and world calendar must commit after the managed European match reaches full-time.");
+
+            // Exercise the later European phases independently: the playoff must
+            // produce the round-of-16 bracket before a managed knockout tie can defer.
+            var europeanPhases = new ChampionsLeagueSeason(championsWorld, 1, 20261222);
+            for (int round = 1; round <= ChampionsLeagueSeason.LeaguePhaseRounds; round++)
+                europeanPhases.PlayLeagueRound(round, worldDate.AddDays(round * 7), 20261222 ^ round);
+            Require(europeanPhases.IsLeaguePhaseComplete &&
+                    europeanPhases.Standings.Count == 24,
+                "The Champions League league phase must be complete before testing later live phases.");
+
+            string playoffManagedClubId = europeanPhases.Standings[8].ClubId;
+            KnockoutFixture playoffFixture = europeanPhases.PlayPlayoffWithDeferredManagedFixture(
+                worldDate.AddDays(70), 20261223, playoffManagedClubId);
+            Require(playoffFixture != null &&
+                    (playoffFixture.HomeClubId == playoffManagedClubId ||
+                     playoffFixture.AwayClubId == playoffManagedClubId),
+                "A managed club in playoff places must receive a deferred live Champions League playoff tie.");
+            Club playoffHome = championsWorld.Clubs[playoffFixture.HomeClubId];
+            Club playoffAway = championsWorld.Clubs[playoffFixture.AwayClubId];
+            MatchLineup playoffHomeLineup = MatchSquadAnalyzer.CreateLineup(playoffHome,
+                MatchSquadAnalyzer.RecommendFirstTeam(playoffHome, formation));
+            MatchLineup playoffAwayLineup = MatchSquadAnalyzer.CreateLineup(playoffAway,
+                MatchSquadAnalyzer.RecommendFirstTeam(playoffAway, formation));
+            var playoffLive = new LiveMatchController(playoffHome, playoffAway,
+                playoffHomeLineup, playoffAwayLineup, tactics, tactics,
+                new MatchDaySettings(20261223, 1, worldDate.AddDays(70), 65,
+                    "validation_champions_playoff"));
+            playoffLive.Start();
+            CompleteDeferredValidationMatch(playoffLive);
+            europeanPhases.CompleteDeferredPlayoffFixture(playoffLive.Result);
+            Require(europeanPhases.IsPlayoffComplete &&
+                    europeanPhases.PlayoffQualifiers.Count == 12 &&
+                    europeanPhases.Knockout != null,
+                "Completing the managed playoff tie must create the twelve playoff qualifiers and round-of-16 bracket.");
+
+            string knockoutManagedClubId = europeanPhases.Knockout.CurrentFixtures[0].HomeClubId;
+            KnockoutFixture knockoutFixture = europeanPhases.PlayKnockoutRoundWithDeferredManagedFixture(
+                worldDate.AddDays(84), 20261224, knockoutManagedClubId);
+            Require(knockoutFixture != null &&
+                    (knockoutFixture.HomeClubId == knockoutManagedClubId ||
+                     knockoutFixture.AwayClubId == knockoutManagedClubId),
+                "A managed club in the Champions League knockout bracket must receive a deferred live tie.");
+            Club knockoutHome = championsWorld.Clubs[knockoutFixture.HomeClubId];
+            Club knockoutAway = championsWorld.Clubs[knockoutFixture.AwayClubId];
+            MatchLineup knockoutHomeLineup = MatchSquadAnalyzer.CreateLineup(knockoutHome,
+                MatchSquadAnalyzer.RecommendFirstTeam(knockoutHome, formation));
+            MatchLineup knockoutAwayLineup = MatchSquadAnalyzer.CreateLineup(knockoutAway,
+                MatchSquadAnalyzer.RecommendFirstTeam(knockoutAway, formation));
+            var knockoutLive = new LiveMatchController(knockoutHome, knockoutAway,
+                knockoutHomeLineup, knockoutAwayLineup, tactics, tactics,
+                new MatchDaySettings(20261224, 1, worldDate.AddDays(84), 65,
+                    "validation_champions_knockout"));
+            knockoutLive.Start();
+            CompleteDeferredValidationMatch(knockoutLive);
+            europeanPhases.CompleteDeferredKnockoutFixture(knockoutLive.Result);
+            Require(europeanPhases.Knockout.CurrentFixtures.Any(item =>
+                    item.Index == knockoutFixture.Index && item.Result != null),
+                "The managed Champions League knockout tie must be recorded after its live match reaches full-time.");
         }
 
         private static LiveMatchController StartDeferredValidationMatch(
