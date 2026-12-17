@@ -3863,6 +3863,8 @@ namespace Tactiqon.Presentation.UI
             }
             marketFilters.Add(positionFilter);
             marketFilters.Add(overallFilter);
+            marketFilters.Add(ageFilter);
+            marketFilters.Add(potentialFilter);
             searchCard.Add(marketFilters);
             page.Add(searchCard);
 
@@ -4149,6 +4151,8 @@ namespace Tactiqon.Presentation.UI
                     " • " + player.Age + " let • " + clubName));
                 details.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
                     PlayerCardTierColor(Overall(player))));
+                details.Add(TactiqonUiTheme.MutedLabel("Potenciál OVR: " +
+                    player.PotentialOverallRating));
                 if (!freeAgent)
                     details.Add(TactiqonUiTheme.MutedLabel("Odhad ceny: " + value.ToString("N0") + " €"));
                 details.Add(TactiqonUiTheme.MutedLabel("Týdenní mzda: " +
