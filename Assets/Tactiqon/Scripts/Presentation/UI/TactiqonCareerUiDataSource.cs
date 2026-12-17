@@ -164,8 +164,8 @@ namespace Tactiqon.Presentation.UI
                     }
 
                     results.Add(fixture.Round + ". kolo  •  " +
-                        GetClub(fixture.HomeClubId).Name + " " + homeGoals + ":" + awayGoals + " " +
-                        GetClub(fixture.AwayClubId).Name);
+                        GetClubName(fixture.HomeClubId) + " " + homeGoals + ":" + awayGoals + " " +
+                        GetClubName(fixture.AwayClubId));
                 }
 
                 results.Reverse();
