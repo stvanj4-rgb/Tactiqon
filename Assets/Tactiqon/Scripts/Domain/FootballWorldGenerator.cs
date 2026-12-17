@@ -232,7 +232,7 @@ namespace Tactiqon.Domain
             countryHash &= 0x7fffffff;
 
             int combinations = ClubRoots.Length * ClubSuffixes.Length;
-            int start = (countryHash + tier * 97 + index * 53) % combinations;
+            int start = (int)(((long)countryHash + tier * 97L + index * 53L) % combinations);
             for (int attempt = 0; attempt < combinations; attempt++)
             {
                 int slot = (start + attempt * 37) % combinations;
