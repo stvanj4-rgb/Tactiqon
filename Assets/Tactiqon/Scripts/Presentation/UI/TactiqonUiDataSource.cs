@@ -132,6 +132,7 @@ namespace Tactiqon.Presentation.UI
         void SetMatchPitchCameraMode(MatchPitchCameraMode mode);
         void SetMatchPitchPresentationVisible(bool visible);
         MatchDebrief MatchDebrief { get; }
+        IReadOnlyList<MatchPlayerPerformance> MatchPlayerPerformances { get; }
         IReadOnlyList<Player> MatchSubstitutionOutOptions { get; }
         IReadOnlyList<Player> MatchSubstitutionInOptions { get; }
         IReadOnlyList<Player> MatchInstructionPlayers { get; }
@@ -270,6 +271,8 @@ namespace Tactiqon.Presentation.UI
         public void SetMatchPitchCameraMode(MatchPitchCameraMode mode) { }
         public void SetMatchPitchPresentationVisible(bool visible) { }
         public MatchDebrief MatchDebrief => null;
+        public IReadOnlyList<MatchPlayerPerformance> MatchPlayerPerformances =>
+            Array.Empty<MatchPlayerPerformance>();
         public IReadOnlyList<Player> MatchSubstitutionOutOptions => new List<Player>();
         public IReadOnlyList<Player> MatchSubstitutionInOptions => new List<Player>();
         public IReadOnlyList<Player> MatchInstructionPlayers => new List<Player>();
