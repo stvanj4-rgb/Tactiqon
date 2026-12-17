@@ -38,11 +38,11 @@ namespace Tactiqon.Application.Transfers
                 return Array.Empty<TransferOffer>();
 
             var candidates = new List<Tuple<Player, int>>();
-            foreach (Player player in GetContractedPlayersAvailable(date))
+            Dictionary<string, Club> owners = BuildPlayerOwnerIndex();
+            foreach (Player player in GetRotatingAiCandidatePool(date, seed ^ 0x5A17, 1600))
             {
-                if (player.Age < 15 || player.Age > 32) continue;
-                Club seller = FindOwner(player.Id);
-                if (seller == null) continue;
+                if (player.Age < 15 || player.Age > 32 ||
+                    !owners.TryGetValue(player.Id, out Club seller)) continue;
 
                 PlayerAgentProfile agent = PlayerAgentProfile.CreateFor(player);
                 PlayerTransferDesireAssessment desire =
