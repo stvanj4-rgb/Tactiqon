@@ -38,7 +38,8 @@ namespace Tactiqon.Application.Seasons
             // processed date in any month is guaranteed to fall in days 1–7, so monthly
             // sponsor and stadium checks only need to run in that window. This avoids
             // repeatedly scanning every club's ever-growing financial ledger each day.
-            bool processMonthlyCommercials = date.Day <= 7;
+            bool processMonthlyCommercials = date.Day <= 7 ||
+                !world.IsDayProcessed(date.AddDays(-1));
             foreach (Club club in world.Clubs.Values.OrderBy(item => item.Id, StringComparer.Ordinal))
             {
                 if (processMonthlyCommercials)
