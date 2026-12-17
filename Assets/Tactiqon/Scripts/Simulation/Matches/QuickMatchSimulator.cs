@@ -322,23 +322,28 @@ namespace Tactiqon.Simulation.Matches
         private static PlayerLine PickPlayer(TeamLine team, Random random, bool scorer,
             PlayerLine exclude, int minute)
         {
-            List<PlayerLine> eligible = team.Players.Where(item =>
-                item != exclude && item.StartMinute <= minute && minute <= item.EndMinute &&
-                item.Minutes > 0).ToList();
-            if (eligible.Count == 0) return null;
-            double total = eligible.Sum(item => PlayerWeight(item.Player, scorer));
+            double total = 0;
+            foreach (PlayerLine item in team.Players)
+                if (item != exclude && item.StartMinute <= minute &&
+                    minute <= item.EndMinute && item.Minutes > 0)
+                    total += PlayerWeight(item.Player, scorer);
+            if (total <= 0) return null;
+
             double selection = random.NextDouble() * total;
-            foreach (PlayerLine player in eligible)
+            PlayerLine fallback = null;
+            foreach (PlayerLine item in team.Players)
             {
-                selection -= PlayerWeight(player.Player, scorer);
-                if (selection <= 0) return player;
+                if (item == exclude || item.StartMinute > minute ||
+                    minute > item.EndMinute || item.Minutes <= 0) continue;
+                fallback = item;
+                selection -= PlayerWeight(item.Player, scorer);
+                if (selection <= 0) return item;
             }
-            return eligible[eligible.Count - 1];
+            return fallback;
         }
 
         private static double PlayerWeight(Player player, bool scorer)
         {
-            string position = player.PrimaryPosition ?? string.Empty;
             double role = scorer
                 ? IsGoalkeeper(player) ? 0.02 : IsAttacker(player) ? 3.8 : IsMidfielder(player) ? 1.8 : 0.55
                 : IsGoalkeeper(player) ? 0.02 : IsMidfielder(player) ? 2.4 : IsAttacker(player) ? 1.4 : 1.0;
@@ -350,11 +355,17 @@ namespace Tactiqon.Simulation.Matches
 
         private static PlayerLine PickDefender(TeamLine team, Random random, int minute)
         {
-            List<PlayerLine> eligible = team.Players.Where(item =>
-                item.StartMinute <= minute && minute <= item.EndMinute && item.Minutes > 0 &&
-                item.Yellow < 2 && item.Red == 0 && !IsGoalkeeper(item.Player)).ToList();
-            if (eligible.Count == 0) return null;
-            return eligible[random.Next(eligible.Count)];
+            PlayerLine selected = null;
+            int eligibleCount = 0;
+            foreach (PlayerLine item in team.Players)
+            {
+                if (item.StartMinute > minute || minute > item.EndMinute ||
+                    item.Minutes <= 0 || item.Yellow >= 2 || item.Red > 0 ||
+                    IsGoalkeeper(item.Player)) continue;
+                eligibleCount++;
+                if (random.Next(eligibleCount) == 0) selected = item;
+            }
+            return selected;
         }
 
         private static void AddGoalEvents(TeamLine team, TeamLine opponent,
