@@ -108,6 +108,7 @@ namespace Tactiqon.Presentation.UI
 
         private void NotifyCareerAdvanced()
         {
+            _club.Dynamics.ReconcileTacticalPlayers(_club.Squad);
             _scoutingTargetsCache = null;
             _transferTargetsCache = null;
             _loanDestinationsCache = null;
