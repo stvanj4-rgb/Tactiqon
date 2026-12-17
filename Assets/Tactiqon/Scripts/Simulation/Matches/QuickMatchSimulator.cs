@@ -323,7 +323,7 @@ namespace Tactiqon.Simulation.Matches
         private static PlayerLine PickDefender(TeamLine team, Random random)
         {
             List<PlayerLine> eligible = team.Players.Where(item => item.Minutes > 0 &&
-                !IsGoalkeeper(item.Player)).ToList();
+                item.Yellow < 2 && item.Red == 0 && !IsGoalkeeper(item.Player)).ToList();
             if (eligible.Count == 0) return null;
             return eligible.OrderBy(item => random.Next()).First();
         }
@@ -382,8 +382,7 @@ namespace Tactiqon.Simulation.Matches
                     line.KeyPasses, line.Tackles, line.Saves, team.Goals, opponent.Goals);
                 if (line.Minutes > 0)
                 {
-                    bool cleanSheet = opponent.Goals == 0 && line.Minutes >= 60 &&
-                        (IsGoalkeeper(player) || IsDefender(player));
+                    bool cleanSheet = opponent.Goals == 0 && line.Minutes >= 60;
                     player.CareerHistory.RecordMatch(settings.SeasonNumber,
                         new PlayerMatchContribution(line.Minutes, line.Goals, line.Assists,
                             line.Yellow, line.Red, cleanSheet, rating, line.Saves,
