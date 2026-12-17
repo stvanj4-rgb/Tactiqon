@@ -40,6 +40,45 @@ namespace Tactiqon.Domain
                     new[] { "Bartoš", "Beneš", "Černý", "Dvořák", "Fiala", "Horák", "Kowalski", "Kozłowski", "Krawczyk", "Král", "Lewandowski", "Lis", "Malinowski", "Mazur", "Melnyk", "Moroz", "Novák", "Nowak", "Pavlenko", "Petrenko", "Pokorný", "Shevchenko", "Shvets", "Sikora", "Sokolov", "Svoboda", "Šimek", "Tkachenko", "Wójcik", "Zieliński", "Koval", "Bondarenko", "Adamczyk", "Baran", "Błaszczyk", "Chmielewski", "Czarnecki", "Duda", "Gajewski", "Grabowski", "Jabłoński", "Jakubowski", "Janik", "Kaczmarek", "Kamiński", "Kania", "Kubiak", "Michalski", "Piotrowski", "Szymański", "Woźniak", "Zając", "Zalewski", "Babić", "Božić", "Đorđević", "Horvat", "Jurić", "Knežević", "Kostić", "Lukić", "Milošević", "Nikolić", "Radić", "Stojanović", "Tadić", "Vuković", "Zorić", "Bondar", "Boyko", "Hnatiuk", "Klymenko", "Kovalchuk", "Kravchenko", "Kushnir", "Lysenko", "Marchenko", "Ponomarenko", "Romaniuk", "Yaremchuk" }) }
             };
 
+
+        // Large secondary pools keep generated careers varied over many seasons.
+        // Compound surnames provide a final natural fallback without numeric suffixes.
+        static PlayerNameDatabase()
+        {
+            Expand("valtorra",
+                new[] { "Aksel", "Alvar", "Anthon", "Arne", "Birk", "Bo", "Carl", "Christer", "Dag", "Ebbe", "Edgar", "Eilif", "Eirik", "Eskil", "Folke", "Gunnar", "Halvor", "Hakon", "Ivar", "Jarle", "Joakim", "Kjell", "Lasse", "Leif", "Mads", "Marius", "Melvin", "Morten", "Oskar", "Peder", "Roar", "Runar", "Sigurd", "Soren", "Stian", "Sven", "Tage", "Trygve", "Ulf", "Vidar", "Vilhelm", "Yngvar", "Benny", "Dylan", "Ethan", "Jamie", "Logan", "Nathan", "Ryan", "Tyler", "Cameron", "Declan", "Finley", "Kieran", "Lewis", "Reece", "Scott", "Sean", "Terry", "Tristan" },
+                new[] { "Aasen", "Aasland", "Backman", "Bakke", "Bergqvist", "Bjerke", "Bohlin", "Dahlgren", "Eklund", "Eliasson", "Fjell", "Gran", "Hagberg", "Haldorsen", "Hansson", "Haug", "Hedberg", "Helland", "Hjelm", "Holmgren", "Iversen", "Kallstrom", "Karlsen", "Lager", "Lindahl", "Lindgren", "Lundin", "Malm", "Marklund", "Moe", "Norberg", "Nordahl", "Nordin", "Olander", "Rasmussen", "Ronneberg", "Sande", "Soderberg", "Solberg", "Stenberg", "Sundqvist", "Thorsen", "Torgersen", "Vik", "Vikstrom", "Ahlström", "Bäckström", "Bergman", "Holmström", "Nygaard", "Skoglund", "Strand", "Söderström", "Törnqvist", "Wikström", "Öhman", "Östberg", "Lindvall", "Norén" });
+            Expand("castelia",
+                new[] { "Abel", "Adolfo", "Agustin", "Alejo", "Amador", "Ander", "Arturo", "Baltasar", "Bernardo", "Cayetano", "Dario", "Elias", "Emilio", "Fabio", "Felipe", "Ferran", "Francisco", "Iago", "Ignacio", "Isidro", "Joaquin", "Jon", "Julio", "Lorenzo", "Mateo", "Nicolas", "Ramon", "Tomas", "Valentin", "Vicente", "Adan", "Aurelio", "Benicio", "Cristobal", "Eder", "Eneko", "Gaizka", "Gorka", "Iñaki", "Iñigo", "Leandro", "Luca", "Marti", "Salvador", "Teodoro", "Xabier", "Aimar", "Biel", "Dani", "Enric", "Joan", "Pol", "Roc", "Sergi", "Toni", "Unax", "Aitor", "Brais", "Dario", "Eloy", "Fermin", "Guillem", "Hector", "Ismael", "Jaume", "Llorenç", "Mikel", "Nando", "Oriol", "Pau", "Quique", "Ruben", "Santi", "Unai", "Ximo" },
+                new[] { "Aguado", "Alarcon", "Alcazar", "Almeida", "Aranda", "Arellano", "Avila", "Bautista", "Beltran", "Benavides", "Bravo", "Burgos", "Caballero", "Calderon", "Carmona", "Carrillo", "Ceballos", "Cervantes", "Contreras", "Correa", "Cuenca", "Escobar", "Ferrer", "Flores", "Franco", "Gimenez", "Granados", "Hidalgo", "Huerta", "Leon", "Linares", "Luna", "Maldonado", "Manzano", "Medina", "Miranda", "Montes", "Nieto", "Ochoa", "Olivares", "Pena", "Peralta", "Quintana", "Rojas", "Romero", "Rosales", "Salas", "Santana", "Segura", "Soria", "Tapia", "Toledo", "Valencia", "Varela", "Vazquez", "Zaragoza", "Alba", "Benito", "Cabrera", "Carmelo", "Castaño", "Esquivel", "Ledesma", "Márquez", "Montalvo", "Pacheco", "Palacios", "Quesada", "Roldán", "Sepúlveda", "Treviño", "Valdés", "Zambrano" });
+            Expand("germinie",
+                new[] { "Achim", "Alwin", "Anselm", "Arno", "Bennet", "Bernd", "Caspar", "Clemens", "Dirk", "Eike", "Emanuel", "Falk", "Fiete", "Georg", "Gerrit", "Götz", "Hauke", "Helge", "Hinnerk", "Ingo", "Jasper", "Jost", "Justus", "Kilian", "Klaus", "Knut", "Lennart", "Lothar", "Manuel", "Meinhard", "Ole", "Peer", "Quentin", "Rainer", "Ralf", "Rico", "Sascha", "Thilo", "Torben", "Uwe", "Volker", "Waldemar", "Wenzel", "Wolfram", "Yannik", "Bjarne", "Enno", "Friedemann", "Jörn", "Lutz", "Marten", "Sören", "Thees", "Ansgar", "Bastian", "Carsten", "Detlef", "Eckhard", "Friedrich", "Gerhard", "Hagen", "Jürgen", "Klaus", "Lennard", "Matthias", "Nikolai", "Rüdiger", "Siegfried", "Steffen", "Tjark", "Ulfert", "Wendelin", "Wilhelm" },
+                new[] { "Albrecht", "Altmann", "Bachmann", "Bartels", "Bender", "Bergner", "Blum", "Bode", "Böhmer", "Brinkmann", "Degen", "Döring", "Ehlers", "Eichner", "Faber", "Feldmann", "Fröhlich", "Geiger", "Gerlach", "Grote", "Hagedorn", "Heinemann", "Heller", "Herzog", "Hilbert", "Jahn", "Kappel", "Kirchner", "Körner", "Kraus", "Kremer", "Kruse", "Langer", "Lindner", "Lohmann", "Ludwig", "Mack", "Mahnke", "Nagel", "Pfeiffer", "Rademacher", "Reinhardt", "Riedel", "Ritter", "Römer", "Schenk", "Schilling", "Scholz", "Schreiber", "Schröder", "Stark", "Sturm", "Theis", "Ulrich", "Urban", "Vetter", "Wirth", "Wolff", "Ahlers", "Bach", "Behrens", "Boll", "Buschmann", "Damm", "Eckstein", "Fritsch", "Gärtner", "Hanke", "Jürgens", "Klose", "Mertens", "Pohlmann", "Reimann", "Sander", "Schulte", "Wegner" });
+            Expand("marevia",
+                new[] { "Aldo", "Alen", "Andrija", "Antonin", "Branimir", "Damjan", "Dino", "Dragan", "Emir", "Fran", "Frane", "Hrvoje", "Ivano", "Jure", "Lovro", "Mate", "Matija", "Mirko", "Niko", "Roko", "Toni", "Vito", "Zvonimir", "Benedetto", "Ciro", "Claudio", "Corrado", "Daniele", "Edo", "Elio", "Fabiano", "Gino", "Leone", "Luciano", "Manfredo", "Massimiliano", "Michele", "Orlando", "Piero", "Renato", "Rocco", "Silvio", "Taddeo", "Umberto", "Zeno", "Davor", "Gojko", "Ilija", "Mladen", "Srdjan", "Zeljko", "Alvise", "Cesare", "Dario", "Ettore", "Flavio", "Giorgio", "Loris", "Niccolo", "Pierluigi", "Ruggero", "Saverio", "Tiziano", "Vanni", "Ante", "Borna", "Domagoj", "Josip", "Kresimir", "Matej", "Stipe", "Tin", "Vjekoslav" },
+                new[] { "Abate", "Albanese", "Alfieri", "Antonelli", "Bellomo", "Benedetti", "Bergamaschi", "Bianco", "Bonetti", "Borrelli", "Calabrese", "Caputo", "Carbone", "Cattaneo", "Cavalli", "Coppola", "De Angelis", "De Rosa", "Fabbri", "Fazio", "Ferretti", "Fiorentino", "Galli", "Gentile", "Lombardo", "Lupo", "Mancuso", "Marchesi", "Mauri", "Morelli", "Napolitano", "Orlando", "Pace", "Palmieri", "Pellegrino", "Rizzo", "Sanna", "Santoro", "Sartori", "Valentini", "Ventura", "Vitale", "Bogdanovic", "Cvetkovic", "Dimitrov", "Jankovic", "Knezevic", "Lazarevic", "Milosevic", "Radovanovic", "Stojkovic", "Vukasinovic", "Kralj", "Peric", "Simic", "Tomic", "Baldini", "Bellini", "Bertoni", "Brambilla", "Cappelli", "D'Amico", "De Marchi", "Ferraro", "Ghezzi", "Lazzari", "Mazza", "Parodi", "Piras", "Sala", "Zanetti" });
+            Expand("lutavsko",
+                new[] { "Ales", "Aleš", "Błażej", "Cezary", "Czeslaw", "Dalibor", "Frantisek", "Hynek", "Janek", "Jaromir", "Jiri", "Karel", "Kazimierz", "Ladislav", "Lech", "Lubomir", "Milos", "Ondrej", "Radek", "Radoslaw", "Slawomir", "Václav", "Wieslaw", "Witold", "Zdenek", "Zdeněk", "Andriy", "Bohuslav", "Hryhoriy", "Kyrylo", "Leonid", "Oleh", "Petro", "Ruslan", "Stepan", "Vadym", "Yurko", "Zorian", "Bartos", "Cyril", "Eryk", "Kornel", "Lucjan", "Maks", "Mieszko", "Przemek", "Tymon", "Boleslaw", "Branislav", "Ctibor", "Darek", "Jaroslav", "Kazik", "Lubos", "Marek", "Milan", "Radim", "Rostislav", "Svatopluk", "Vitek", "Waclaw", "Zbigniew", "Ziemowit", "Bohumil", "Borys", "Czesiek", "Igor", "Maksym", "Mykola", "Nazar", "Taras", "Vladyslav", "Yevhen" },
+                new[] { "Antos", "Banas", "Bednar", "Bielak", "Borek", "Brzezinski", "Chovanec", "Cieslak", "Cwik", "Drabik", "Fedorov", "Filipowicz", "Gorski", "Holub", "Jankowski", "Kaczor", "Kalinowski", "Kopecky", "Kowalczyk", "Kralik", "Kruk", "Kucera", "Kurek", "Lesniak", "Maj", "Makowski", "Michalik", "Mlynar", "Mucha", "Olejniczak", "Pawlak", "Piekarski", "Polak", "Przybylski", "Rogowski", "Sawicki", "Sikorski", "Sobczak", "Stach", "Szczepanski", "Urbanek", "Wasilewski", "Wieczorek", "Wojciechowski", "Zaremba", "Zawadzki", "Zielonka", "Zuk", "Berezovskyi", "Havryliuk", "Karpov", "Kozak", "Kravets", "Kryvtsov", "Maksymenko", "Onyshchenko", "Polishchuk", "Savchenko", "Tymoshenko", "Bartoszewski", "Bielinski", "Czarnecki", "Dabrowski", "Gajda", "Jablonski", "Kowal", "Kozlowski", "Lisowski", "Mazurek", "Nowicki", "Piatek", "Sikora", "Walczak", "Wrobel" });
+        }
+
+        private static void Expand(string countryId, string[] firstNames, string[] lastNames)
+        {
+            NamePool pool = Pools[countryId];
+            pool.FirstNames = AppendUnique(pool.FirstNames, firstNames);
+            pool.LastNames = AppendUnique(pool.LastNames, lastNames);
+        }
+
+        private static string[] AppendUnique(string[] original, string[] additions)
+        {
+            var seen = new HashSet<string>(original, StringComparer.OrdinalIgnoreCase);
+            var result = new List<string>(original);
+            foreach (string value in additions)
+                if (!string.IsNullOrWhiteSpace(value) && seen.Add(value.Trim()))
+                    result.Add(value.Trim());
+            return result.ToArray();
+        }
+
         public static string CreateUniqueName(Random random, string countryId, HashSet<string> usedNames)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
@@ -68,10 +107,25 @@ namespace Tactiqon.Domain
                 }
             }
 
-            string fallback = pool.FirstNames[firstStart] + " " + pool.LastNames[lastStart];
-            int suffix = 2;
-            while (!usedNames.Add(fallback + " " + suffix)) suffix++;
-            return fallback + " " + suffix;
+            // If all simple first/last pairs are used, use a plausible compound surname.
+            // This keeps names human-readable and never appends artificial player numbers.
+            for (int firstOffset = 0; firstOffset < pool.FirstNames.Length; firstOffset++)
+            {
+                string first = pool.FirstNames[(firstStart + firstOffset) % pool.FirstNames.Length];
+                for (int lastAOffset = 0; lastAOffset < pool.LastNames.Length; lastAOffset++)
+                {
+                    string lastA = pool.LastNames[(lastStart + lastAOffset) % pool.LastNames.Length];
+                    for (int lastBOffset = 0; lastBOffset < pool.LastNames.Length; lastBOffset++)
+                    {
+                        if (lastAOffset == lastBOffset) continue;
+                        string candidate = first + " " + lastA + "-" +
+                            pool.LastNames[(lastStart + lastBOffset) % pool.LastNames.Length];
+                        if (usedNames.Add(candidate)) return candidate;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("The expanded player name catalogue has been exhausted.");
         }
     }
 }
