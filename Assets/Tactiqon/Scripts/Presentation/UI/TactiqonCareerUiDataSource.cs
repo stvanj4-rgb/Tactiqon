@@ -989,7 +989,7 @@ namespace Tactiqon.Presentation.UI
                 for (int index = 0; index < league.Fixtures.Count; index++)
                 {
                     LeagueFixture fixture = league.Fixtures[index];
-                    if (fixture.Round < nextRound || league.IsFixturePlayed(index) ||
+                    if (fixture.Round != nextRound || league.IsFixturePlayed(index) ||
                         (fixture.HomeClubId != _club.Id && fixture.AwayClubId != _club.Id))
                         continue;
                     if (selectedLeague == null ||
@@ -1034,12 +1034,14 @@ namespace Tactiqon.Presentation.UI
             }
             if (_competitions.HasDeferredManagedMatch)
                 throw new InvalidOperationException("Nejprve dokonči právě rozehraný zápas.");
+            DateTime matchDate = _career.CurrentDate.Date.AddDays(
+                team == ClubTeamType.BTeam ? 2 : 0);
+            if (team == ClubTeamType.BTeam)
+                _competitions.BTeamCompetitions.PrepareForMatchDate(matchDate);
             LeagueFixture fixture = FindNextOptionalFixture(team,
                 out LeagueSeason league, out int fixtureIndex);
             if (fixture == null)
                 throw new InvalidOperationException("Pro vybraný tým není v aktuálním kalendářním týdnu dostupný další zápas.");
-            DateTime matchDate = _career.CurrentDate.Date.AddDays(
-                team == ClubTeamType.BTeam ? 2 : 0);
             int seed = unchecked(20261212 + fixture.Round * 7919 +
                 _career.SeasonNumber * 104729 + StableHash(league.LeagueId));
             _competitions.PrepareOptionalManagedMatch(league.LeagueId,
