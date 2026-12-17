@@ -10,12 +10,14 @@ namespace Tactiqon.Application.Seasons
     /// <summary>Runs one club's daily recovery, training and chemistry update.</summary>
     public static class ClubDailyProcessor
     {
-        public static ClubDailyReport ProcessDay(Club club, DateTime date, int trainingLoad, int medicalQuality)
+        public static ClubDailyReport ProcessDay(Club club, DateTime date, int trainingLoad, int medicalQuality,
+            bool recalculateChemistry = true)
         {
             if (club == null) throw new ArgumentNullException(nameof(club));
             if (trainingLoad < 0 || trainingLoad > 100) throw new ArgumentOutOfRangeException(nameof(trainingLoad));
             if (medicalQuality < 1 || medicalQuality > 100) throw new ArgumentOutOfRangeException(nameof(medicalQuality));
 
+            IReadOnlyList<Player> squadPlayers = club.Squads.GetAllPlayers();
             int processed = 0;
             int injured = 0;
             int recovered = 0;
@@ -24,7 +26,7 @@ namespace Tactiqon.Application.Seasons
             int injuryRecoveryBonus = physio == null ? 0 : Math.Max(0, physio.Quality - 50) / 25;
             int fitnessRecoveryBonus = fitnessCoach == null ? 0 : Math.Max(0, fitnessCoach.Quality - 50) / 25;
             int skippedFutureAppearance = 0;
-            foreach (Player player in club.Squads.GetAllPlayers())
+            foreach (Player player in squadPlayers)
             {
                 // A restored or deferred fixture can leave a player's recorded appearance
                 // ahead of the current world-calendar cursor. Never apply recovery or
@@ -47,7 +49,11 @@ namespace Tactiqon.Application.Seasons
                 else if (wasInjured) recovered++;
             }
 
-            club.Dynamics.RecalculateChemistry(club.Squads.GetAllPlayers());
+            // Chemistry only needs to be refreshed after the complete calendar batch.
+            // Recomputing it after every day in a seven-day advance repeats the same
+            // relationship/leadership scans seven times before any match can use it.
+            if (recalculateChemistry)
+                club.Dynamics.RecalculateChemistry(squadPlayers);
             if (skippedFutureAppearance > 0)
                 UnityEngine.Debug.LogWarning("[Tactiqon] Skipped daily training/recovery for " +
                     skippedFutureAppearance + " players at " + club.Name +
