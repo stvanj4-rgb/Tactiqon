@@ -1020,8 +1020,6 @@ namespace Tactiqon.Presentation.UI
                 var selectedPlayers = lineupIds.Select(id =>
                     eligible.FirstOrDefault(player => player.Id == id))
                     .Where(player => player != null).ToList();
-                var used = new HashSet<string>(StringComparer.Ordinal);
-
                 List<Player> goalkeepers = selectedPlayers.Take(1).ToList();
                 List<Player> defenders = selectedPlayers.Skip(1)
                     .Take(selectedFormation.Defenders).ToList();
@@ -1096,7 +1094,7 @@ namespace Tactiqon.Presentation.UI
                     (unavailableStarters > 0
                         ? " • " + unavailableStarters + " nedostupných, před zápasem bude nutná změna."
                         : string.Empty) +
-                    ". Vyber kartu a poté hráče z lavičky nebo soupisky.";
+                    ". Karty můžeš přetahovat mezi pozicemi i z lavičky.";
                 lineupSummary.style.color = unavailableStarters > 0
                     ? TactiqonUiTheme.Red : TactiqonUiTheme.Muted;
             };
@@ -1232,18 +1230,6 @@ namespace Tactiqon.Presentation.UI
             }
         }
 
-        private static List<Player> SelectLineupGroup(IReadOnlyList<Player> selected,
-            HashSet<string> used, int count, Func<Player, bool> preferred)
-        {
-            var result = selected.Where(player => !used.Contains(player.Id) && preferred(player))
-                .Take(count).ToList();
-            if (result.Count < count)
-                result.AddRange(selected.Where(player => !used.Contains(player.Id) &&
-                    !result.Contains(player)).Take(count - result.Count));
-            foreach (Player player in result) used.Add(player.Id);
-            return result;
-        }
-
         private static MatchPlayerRole DefaultTacticalRole(string primaryPosition)
         {
             switch (primaryPosition)
@@ -1295,10 +1281,10 @@ namespace Tactiqon.Presentation.UI
                 if (card.HasPointerCapture(pointerId))
                     card.ReleasePointer(pointerId);
 
-                if (Vector2.Distance(pointerStart, evt.position) < 18f || card.panel == null)
+                if (Vector2.Distance(pointerStart, (Vector2)evt.position) < 18f || card.panel == null)
                     return;
 
-                VisualElement target = card.panel.Pick(evt.position);
+                VisualElement target = card.panel.Pick((Vector2)evt.position);
                 while (target != null && !target.ClassListContains("tactiqon-player-card"))
                     target = target.parent;
                 if (target != null && target.userData is string targetPlayerId &&
