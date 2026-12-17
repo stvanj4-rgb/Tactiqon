@@ -281,3 +281,6 @@ Implementation note (2026-12-17): a second mobile readability pass gives finance
 
 
 Implementation note (2026-12-17): the live match hub now presents a dedicated compact scoreboard with home/away names and a centered score, a highlighted minute/phase indicator and a framed commentary panel. Substitution and individual-instruction dropdowns use full-width mobile touch targets, while match timeline and live squad rows have clearer spacing and separators. Match simulation, events, tactical actions and substitution rules are unchanged. Pending Unity/device validation.
+
+
+Implementation note (2026-12-17): player profiles and squad rows now have consistent rarity-framed typographic monogram portraits as a temporary visual identity layer. The profile header places the monogram beside the player's name, position, age and OVR; squad search and filters have full mobile widths and larger touch targets. These monograms are placeholders for later authored/generated player portrait artwork, not final portraits. Player data and ratings are unchanged.
