@@ -475,24 +475,14 @@ namespace Tactiqon.Application.Competitions
                     club, formation, 9, matchDate, maxFirstTeamPlayers: 0);
                 return MatchSquadAnalyzer.CreateLineup(club, recommendation);
             }
-            List<Player> available = club.Squads.GetPlayers(team)
-                .Where(player => player.IsActive && player.Condition.IsMatchFit)
-                .OrderByDescending(player => player.OverallRating)
-                .ThenBy(player => player.Id, StringComparer.Ordinal).ToList();
-            if (available.Count < 11)
-                throw new InvalidOperationException("The selected academy team needs at least eleven fit registered players.");
-            return new MatchLineup(club, team,
-                available.Take(11).Select(player => player.Id),
-                available.Skip(11).Take(9).Select(player => player.Id),
-                formation: formation);
+            MatchSquadRecommendation academyRecommendation =
+                MatchSquadAnalyzer.RecommendAcademyTeam(club, team, formation, 9);
+            return MatchSquadAnalyzer.CreateLineup(club, academyRecommendation);
         }
 
         private static MatchTactics BuildOptionalTactics(Club club, ClubTeamType team)
         {
             IReadOnlyList<Player> players = club.Squads.GetPlayers(team);
-            if (team == ClubTeamType.BTeam)
-                players = players.Concat(club.Squads.GetPlayers(ClubTeamType.FirstTeam)
-                    .Where(player => player.Condition.IsMatchFit).Take(3)).ToList();
             double passing = players.Average(player => player.Attributes.Passing);
             double stamina = players.Average(player => player.Attributes.Stamina);
             double pace = players.Average(player => player.Attributes.Pace);
