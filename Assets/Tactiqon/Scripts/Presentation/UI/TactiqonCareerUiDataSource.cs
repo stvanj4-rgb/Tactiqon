@@ -869,8 +869,15 @@ namespace Tactiqon.Presentation.UI
             long fee = offerFee > 0
                 ? offerFee
                 : TransferMarket.EstimateMarketValue(player, _career.CurrentDate);
-            if (fee > _club.Finances.TransferBudget || fee > _club.Finances.Balance)
-                throw new InvalidOperationException("Nabízená částka překračuje dostupný přestupový rozpočet nebo zůstatek klubu.");
+            long committedTransferFees = _transferMarket.Offers
+                .Where(offer => offer.BuyingClubId == _club.Id &&
+                    (offer.Status == TransferOfferStatus.Pending ||
+                     offer.Status == TransferOfferStatus.Accepted))
+                .Sum(offer => offer.Fee);
+            long availableTransferBudget = Math.Max(0, _club.Finances.TransferBudget -
+                committedTransferFees);
+            if (fee > availableTransferBudget || fee > _club.Finances.Balance)
+                throw new InvalidOperationException("Nabízená částka překračuje dostupný volný přestupový rozpočet nebo zůstatek klubu.");
             string offerId = "offer_" + _club.Id + "_" + Guid.NewGuid().ToString("N");
             _transferMarket.MakeOffer(offerId, playerId, _club.Id, fee, _career.CurrentDate, sellOnPercentage, addOnBonus);
             NotifyCareerAdvanced();
