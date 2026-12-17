@@ -1403,7 +1403,6 @@ namespace Tactiqon.Presentation.UI
             dynamicsRow.Add(Metric(data.TeamChemistry + " / 100", "Souhra",
                 TactiqonUiTheme.ConditionColor(data.TeamChemistry)));
             depthCard.Add(dynamicsRow);
-            page.Add(depthCard);
 
             List<Player> eligible = squad.Where(player => player != null && player.IsActive)
                 .OrderByDescending(player => player.OverallRating)
@@ -1474,6 +1473,7 @@ namespace Tactiqon.Presentation.UI
             lineupSummary.style.marginTop = 8;
             pitchCard.Add(lineupSummary);
             page.Add(pitchCard);
+            page.Add(depthCard);
 
             string selectedPlayerId = lineupIds[0];
             var benchCard = Card();
