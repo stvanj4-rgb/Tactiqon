@@ -392,6 +392,17 @@ namespace Tactiqon.Application.Career
                     new[] { 8, 4, 2, 1 }, CurrentFixtures, CompletedFixtures);
                 if (Byes.Length != 0)
                     throw new FormatException("A sixteen-team knockout bracket cannot contain byes.");
+                // The Champions League playoff is a completed qualifying stage,
+                // not a tournament with its own champion. Its eight winners join
+                // the four direct qualifiers in the separate round-of-16 bracket.
+                if (string.Equals(CompetitionId, "champions_league_playoff", StringComparison.Ordinal))
+                {
+                    if (!IsComplete || CurrentRound != 1 || !string.IsNullOrWhiteSpace(WinnerClubId) ||
+                        CompletedFixtures.Length != 8 || CurrentFixtures.Length != 0 || Byes.Length != 0)
+                        throw new FormatException("Completed Champions League playoff must contain exactly eight decided ties and no tournament winner.");
+                    return;
+                }
+
                 if (IsComplete)
                 {
                     if (string.IsNullOrWhiteSpace(WinnerClubId) || !participantSet.Contains(WinnerClubId) ||
