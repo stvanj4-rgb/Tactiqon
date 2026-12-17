@@ -5123,7 +5123,35 @@ namespace Tactiqon.Presentation.UI
         {
             page.Add(TactiqonUiTheme.Heading("Ovládání a zobrazení", 25));
             page.Add(TactiqonUiTheme.MutedLabel(
-                "Praktický přehled ovládání testovací verze Tactiqonu. Rozhraní se automaticky přizpůsobuje velikosti telefonu."));
+                "Uprav si zápasovou prezentaci. Nastavení se ukládá automaticky a zůstane zachované po restartu hry."));
+
+            var matchPresentation = Card(true);
+            matchPresentation.Add(TactiqonUiTheme.Heading("Zápasová prezentace", 18));
+            var animatedPitch = new Toggle("Zobrazovat animované hřiště během zápasu")
+            {
+                value = TactiqonUiPreferences.ShowAnimatedMatchPitch
+            };
+            animatedPitch.style.color = TactiqonUiTheme.Text;
+            animatedPitch.style.marginTop = 8;
+            animatedPitch.style.marginBottom = 8;
+            animatedPitch.RegisterValueChangedCallback(evt =>
+                TactiqonUiPreferences.ShowAnimatedMatchPitch = evt.newValue);
+            matchPresentation.Add(animatedPitch);
+            matchPresentation.Add(TactiqonUiTheme.MutedLabel(
+                "Animované hřiště využívá dodatečné vykreslování. Pokud chceš šetřit výkon nebo baterii, nech tuto možnost vypnutou."));
+            var cameraChoices = new List<string>(TactiqonUiPreferences.MatchPitchCameraLabels);
+            var cameraMode = new DropdownField("Výchozí kamera", cameraChoices,
+                TactiqonUiPreferences.DefaultMatchPitchCameraIndex);
+            TactiqonUiTheme.StyleInput(cameraMode);
+            cameraMode.RegisterValueChangedCallback(evt =>
+            {
+                int selected = cameraChoices.IndexOf(evt.newValue);
+                if (selected >= 0)
+                    TactiqonUiPreferences.DefaultMatchPitchCameraMode =
+                        (MatchPitchCameraMode)selected;
+            });
+            matchPresentation.Add(cameraMode);
+            page.Add(matchPresentation);
 
             var display = Card(true);
             display.Add(TactiqonUiTheme.Heading("Mobilní zobrazení", 18));
