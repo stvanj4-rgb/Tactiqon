@@ -4192,6 +4192,17 @@ namespace Tactiqon.Presentation.UI
                     details.Add(TactiqonUiTheme.MutedLabel(direction +
                         " • Stav: " + OfferStatusName(offer.Status) +
                         " • " + offer.OfferDate.ToString("dd.MM.yyyy")));
+                    if (offer.Status == TransferOfferStatus.Pending)
+                    {
+                        details.Add(TactiqonUiTheme.MutedLabel(
+                            "Lhůta pro odpověď: " + offer.OfferDate.AddDays(7).ToString("dd.MM.yyyy")));
+                    }
+                    else if (offer.Status == TransferOfferStatus.Accepted &&
+                        offer.BuyingClubId == data.ClubId)
+                    {
+                        details.Add(TactiqonUiTheme.StatusChip(
+                            "Čeká na dokončení přestupu", TactiqonUiTheme.Green));
+                    }
                     row.Add(details);
                     if (offer.SellingClubId == data.ClubId &&
                         offer.Status == TransferOfferStatus.Pending)
