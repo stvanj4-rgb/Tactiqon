@@ -66,7 +66,7 @@ namespace Tactiqon.Domain
                 { "lutavsko", 60 }
             };
 
-        /// <summary>Creates five countries, 25 leagues and 340 clubs with 25 first-team players and six initial academy players each.</summary>
+        /// <summary>Creates five countries, 25 leagues and 340 clubs with 25 first-team players and 24 initial academy players each.</summary>
         public static GeneratedFootballWorld Generate(int seed)
         {
             var random = new Random(seed);
