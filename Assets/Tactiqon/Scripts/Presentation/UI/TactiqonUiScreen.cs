@@ -278,8 +278,7 @@ namespace Tactiqon.Presentation.UI
             if (player == null)
             {
                 page.Add(TactiqonUiTheme.MutedLabel("Vyber hráče ze soupisky."));
-                showProfileTab(0);
-            page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
+                page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
                 return;
             }
 
@@ -597,6 +596,7 @@ namespace Tactiqon.Presentation.UI
                 }
             }
             careerTab.Add(transfers);
+            showProfileTab(0);
             page.Add(TactiqonUiTheme.ActionButton("Zpět na soupisku", () => navigate(TactiqonScreen.Tactics), true));
         }
 
