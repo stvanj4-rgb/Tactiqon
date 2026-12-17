@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -557,11 +556,6 @@ namespace Tactiqon.Presentation.UI
         private void OnDestroy()
         {
             if (_panelSettings != null) Destroy(_panelSettings);
-            if (_matchPitchTexture != null)
-            {
-                _matchPitchTexture.Release();
-                Destroy(_matchPitchTexture);
-            }
         }
     }
 }
