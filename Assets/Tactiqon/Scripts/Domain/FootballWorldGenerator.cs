@@ -29,14 +29,23 @@ namespace Tactiqon.Domain
             "Sandhurst", "Seabrook", "Stonehaven", "Stormford", "Sutton", "Thornbury", "Westbridge", "Westmoor",
             "Whitehaven", "Wychwood", "Ashford", "Bellmere", "Brampton", "Calder", "Dunmore", "Elmstead",
             "Everford", "Fallow", "Hartwell", "Loxley", "Norchester", "Oakmere", "Penfield", "Queensbury",
-            "Redmont", "Southport", "Telford", "Whitestone", "Winton", "Woodchester"
+            "Redmont", "Southport", "Telford", "Whitestone", "Winton", "Woodchester",
+            "Aldermere", "Arkenford", "Bellacourt", "Blackthorn", "Bluehaven", "Brackenridge",
+            "Calderwick", "Carinth", "Cinderford", "Coldharbour", "Corvalis", "Crestfall",
+            "Dunwall", "Eastridge", "Emberton", "Fairmont", "Fellbridge", "Fernwick",
+            "Goldhaven", "Greycastle", "Highmoor", "Kingsmere", "Larkspur", "Longford",
+            "Moorhaven", "Newbridge", "Northmere", "Oakridge", "Ravenscar", "Redhaven",
+            "Rivergate", "Stonebridge", "Sunford", "Thornmere", "Valebrook", "Vesperton",
+            "Westridge", "Windermere", "Winterford", "Yorkhaven"
         };
 
         private static readonly string[] ClubSuffixes =
         {
             "United", "City", "Athletic", "Rovers", "FC", "Sporting", "Wanderers", "Town", "Olympic", "Dynamo",
             "Albion", "Borough", "County", "Racing", "Union", "Real", "Calcio", "Sport", "SC", "FK",
-            "IF", "BK", "AC", "SV", "VfB", "AS", "Royal", "Stadium", "Lokomotiv", "Red Star"
+            "IF", "BK", "AC", "SV", "VfB", "AS", "Royal", "Stadium", "Lokomotiv", "Red Star",
+            "Viktoria", "Sparta", "Bohemians", "Hansa", "Atletico", "Olympique", "Metropolitan",
+            "Racing Club", "Sporting Club", "Inter", "Verde", "Fortuna", "Vanguard", "Harriers"
         };
 
         private static readonly string[] SponsorBrands =
