@@ -155,7 +155,7 @@ namespace Tactiqon.Simulation.Matches
 
         private static void CalculateTeamStrength(TeamLine team, TeamLine opponent, bool home)
         {
-            List<Player> starters = team.Lineup.StartingEleven;
+            IReadOnlyList<Player> starters = team.Lineup.StartingEleven;
             double quality = starters.Average(player =>
                 (player.Attributes.Passing * 0.16 + player.Attributes.Technique * 0.16 +
                  player.Attributes.Shooting * 0.15 + player.Attributes.Pace * 0.12 +
