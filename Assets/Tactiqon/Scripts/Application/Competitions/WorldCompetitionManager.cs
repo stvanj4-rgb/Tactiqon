@@ -773,6 +773,7 @@ namespace Tactiqon.Application.Competitions
             if (result == null) throw new ArgumentNullException(nameof(result));
             if (result.HomeClubId != pending.Home.Id || result.AwayClubId != pending.Away.Id)
                 throw new InvalidOperationException("The live result does not belong to the deferred fixture.");
+            _activeWorldRoundSeed = pending.WorldRoundSeed;
 
             if (pending.IsOptionalTeamMatch)
             {
@@ -876,7 +877,10 @@ namespace Tactiqon.Application.Competitions
         private WorldCompetitionReport FinishDeferredWorldRound(DeferredManagedRound pending)
         {
             _playedWorldRounds.Add(pending.Round);
-            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate,
+            DateTime worldMatchDate = pending.MatchKind == 3
+                ? pending.MatchDate.AddDays(-3)
+                : pending.MatchKind >= 4 ? pending.MatchDate.AddDays(-4) : pending.MatchDate;
+            var report = new WorldCompetitionReport(pending.Round, worldMatchDate,
                 _leagues.Count, pending.LeagueResults ?? new List<MatchDayResult>());
             _deferredManagedRound = null;
             _deferredLiveController = null;
