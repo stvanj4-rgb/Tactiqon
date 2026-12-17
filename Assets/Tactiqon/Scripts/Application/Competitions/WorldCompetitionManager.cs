@@ -765,42 +765,116 @@ namespace Tactiqon.Application.Competitions
         public WorldCompetitionReport CompleteDeferredManagedMatch(MatchDayResult result)
         {
             DeferredManagedRound pending = _deferredManagedRound;
-            if (pending == null) throw new InvalidOperationException("There is no deferred managed match to complete.");
+            if (pending == null)
+                throw new InvalidOperationException("There is no deferred managed match to complete.");
             if (result == null) throw new ArgumentNullException(nameof(result));
-            if ((result.HomeClubId != pending.Home.Id) || (result.AwayClubId != pending.Away.Id))
+            if (result.HomeClubId != pending.Home.Id || result.AwayClubId != pending.Away.Id)
                 throw new InvalidOperationException("The live result does not belong to the deferred fixture.");
 
-            MatchDayResult committed = pending.League.RecordDetailedFixtureResult(
-                pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings,
-                recordClubHistory: !pending.IsOptionalTeamMatch);
             if (pending.IsOptionalTeamMatch)
             {
+                if (pending.League == null)
+                    throw new InvalidOperationException("The optional managed fixture has no youth league.");
+                MatchDayResult optionalResult = pending.League.RecordDetailedFixtureResult(
+                    pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings,
+                    recordClubHistory: false);
                 var optionalReport = new WorldCompetitionReport(pending.Round, pending.MatchDate,
-                    _leagues.Count, new List<MatchDayResult> { committed });
+                    _leagues.Count, new List<MatchDayResult> { optionalResult });
                 _deferredManagedRound = null;
                 _deferredLiveController = null;
                 return optionalReport;
             }
-            string matchId = pending.Settings.MatchId;
-            pending.Home.Commercial.ProcessHomeMatch(matchId, pending.MatchDate,
-                pending.Home.Finances, pending.Away.Commercial.Reputation.Value,
-                pending.MatchImportance, pending.WeatherFactor,
-                committed.HomeGoals, committed.AwayGoals);
-            pending.Results.Add(committed);
-            pending.LeagueResults.Add(committed);
-            if (_academyCompetitions.Leagues.Values.Any(league =>
-                league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
-                _academyCompetitions.PlayRound(pending.Round, pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^ (pending.FixtureIndex * 7919) ^ StableHash("academy"), _seasonNumber);
-            pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round, pending.MatchDate.AddDays(2),
-                pending.Settings.Seed ^ StableHash("b_teams")));
-            if (pending.Round % 4 == 0 && pending.Round / 4 <= 7)
-                pending.Results.AddRange(_domesticCups.PlayRound(pending.Round / 4, pending.MatchDate.AddDays(3),
-                    pending.Settings.Seed ^ StableHash("domestic_cups")));
-            if (IsChampionsLeagueScheduledRound(pending.Round))
-                pending.Results.AddRange(PlayChampionsLeagueRound(pending.Round, pending.MatchDate.AddDays(4),
-                    pending.Settings.Seed ^ StableHash("champions_league")));
+
+            MatchDayResult committed = result;
+            if (pending.MatchKind == 0)
+            {
+                if (pending.League == null)
+                    throw new InvalidOperationException("The deferred senior league fixture has no league.");
+                committed = pending.League.RecordDetailedFixtureResult(
+                    pending.FixtureIndex, pending.Home, pending.Away, result, pending.Settings);
+                pending.Home.Commercial.ProcessHomeMatch(pending.Settings.MatchId,
+                    pending.MatchDate, pending.Home.Finances,
+                    pending.Away.Commercial.Reputation.Value, pending.MatchImportance,
+                    pending.WeatherFactor, committed.HomeGoals, committed.AwayGoals);
+                pending.Results.Add(committed);
+                pending.LeagueResults.Add(committed);
+
+                if (_academyCompetitions.Leagues.Values.Any(league =>
+                    league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
+                {
+                    IReadOnlyList<MatchDayResult> academyResults =
+                        _academyCompetitions.PlayRound(pending.Round,
+                            pending.Settings.Seed ^ StableHash(pending.League.LeagueId) ^
+                            (pending.FixtureIndex * 7919) ^ StableHash("academy"),
+                            _seasonNumber);
+                    pending.Results.AddRange(academyResults);
+                }
+                pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round,
+                    pending.MatchDate.AddDays(2),
+                    pending.Settings.Seed ^ StableHash("b_teams")));
+
+                _deferredManagedRound = null;
+                _deferredLiveController = null;
+                MatchLineup managedLineup = pending.Home.Id == pending.ManagedClubId
+                    ? pending.HomeLineup : pending.AwayLineup;
+                MatchTactics managedTactics = pending.Home.Id == pending.ManagedClubId
+                    ? pending.HomeTactics : pending.AwayTactics;
+                if (TryPrepareManagedCupMatch(pending.Round, pending.MatchDate,
+                    pending.WorldRoundSeed, pending.ManagedClubId, managedLineup,
+                    managedTactics, pending.Results, pending.LeagueResults))
+                    return new WorldCompetitionReport(pending.Round, pending.MatchDate,
+                        _leagues.Count, pending.LeagueResults);
+                if (TryPrepareManagedChampionsLeagueMatch(pending.Round, pending.MatchDate,
+                    pending.WorldRoundSeed, pending.ManagedClubId, managedLineup,
+                    managedTactics, pending.Results, pending.LeagueResults))
+                    return new WorldCompetitionReport(pending.Round, pending.MatchDate,
+                        _leagues.Count, pending.LeagueResults);
+                return FinishDeferredWorldRound(pending);
+            }
+
+            if (pending.MatchKind == 3)
+            {
+                _domesticCups.CompleteDeferredManagedFixture(committed);
+                _deferredManagedRound = null;
+                _deferredLiveController = null;
+                MatchLineup managedLineup = pending.Home.Id == pending.ManagedClubId
+                    ? pending.HomeLineup : pending.AwayLineup;
+                MatchTactics managedTactics = pending.Home.Id == pending.ManagedClubId
+                    ? pending.HomeTactics : pending.AwayTactics;
+                DateTime worldMatchDate = pending.MatchDate.AddDays(-3);
+                if (TryPrepareManagedChampionsLeagueMatch(pending.Round, worldMatchDate,
+                    pending.WorldRoundSeed, pending.ManagedClubId, managedLineup,
+                    managedTactics, pending.Results, pending.LeagueResults))
+                    return new WorldCompetitionReport(pending.Round, worldMatchDate,
+                        _leagues.Count, pending.LeagueResults);
+                return FinishDeferredWorldRound(pending);
+            }
+
+            if (pending.MatchKind == 4)
+            {
+                _championsLeague.CompleteDeferredLeagueFixture(
+                    pending.FixtureIndex, pending.MatchDate, committed);
+                return FinishDeferredWorldRound(pending);
+            }
+            if (pending.MatchKind == 5)
+            {
+                _championsLeague.CompleteDeferredPlayoffFixture(committed);
+                return FinishDeferredWorldRound(pending);
+            }
+            if (pending.MatchKind == 6)
+            {
+                _championsLeague.CompleteDeferredKnockoutFixture(committed);
+                return FinishDeferredWorldRound(pending);
+            }
+
+            throw new InvalidOperationException("The deferred managed competition type is not supported.");
+        }
+
+        private WorldCompetitionReport FinishDeferredWorldRound(DeferredManagedRound pending)
+        {
             _playedWorldRounds.Add(pending.Round);
-            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate, _leagues.Count, pending.LeagueResults);
+            var report = new WorldCompetitionReport(pending.Round, pending.MatchDate,
+                _leagues.Count, pending.LeagueResults ?? new List<MatchDayResult>());
             _deferredManagedRound = null;
             _deferredLiveController = null;
             return report;
