@@ -15,7 +15,7 @@ namespace Tactiqon.Application.Career
     [Serializable]
     public sealed class WorldCompetitionSaveSnapshot
     {
-        public int SchemaVersion = 3;
+        public int SchemaVersion = 4;
         public int SeasonNumber;
         public LeagueData[] Leagues;
         public LeagueData[] AcademyLeagues;
@@ -63,7 +63,8 @@ namespace Tactiqon.Application.Career
                     WeatherFactor = manager.DeferredWeatherFactor,
                     MatchImportance = manager.DeferredMatchImportance,
                     MatchKind = manager.DeferredMatchKind,
-                    TeamType = manager.DeferredTeamType
+                    TeamType = manager.DeferredTeamType,
+                    ManagedClubId = manager.DeferredManagedClubId
                 } : null,
                 LiveMatch = manager.HasDeferredManagedRound
                     ? manager.DeferredLiveController.CaptureSaveSnapshot() : null
@@ -90,7 +91,7 @@ namespace Tactiqon.Application.Career
             return snapshot;
         }
 
-        public WorldCompetitionManager Restore(GeneratedFootballWorld world)
+        public WorldCompetitionManager Restore(GeneratedFootballWorld world, string managedClubId = null)
         {
             Validate();
             if (world == null) throw new ArgumentNullException(nameof(world));
@@ -135,14 +136,15 @@ namespace Tactiqon.Application.Career
                 manager.RestoreDeferredManagedRound(DeferredRound.Round, date,
                     DeferredRound.LeagueId, DeferredRound.FixtureIndex,
                     DeferredRound.WeatherFactor, DeferredRound.MatchImportance,
-                    DeferredRound.MatchKind, DeferredRound.TeamType, LiveMatch);
+                    DeferredRound.MatchKind, DeferredRound.TeamType, LiveMatch,
+                    string.IsNullOrWhiteSpace(managedClubId) ? DeferredRound.ManagedClubId : managedClubId);
             }
             return manager;
         }
 
         public void Validate()
         {
-            if (SchemaVersion < 1 || SchemaVersion > 3) throw new FormatException("Unsupported world competition snapshot version.");
+            if (SchemaVersion < 1 || SchemaVersion > 4) throw new FormatException("Unsupported world competition snapshot version.");
             if (SeasonNumber < 1 || Leagues == null || PlayedWorldRounds == null)
                 throw new FormatException("World competition snapshot is missing required data.");
             var leagueIds = new HashSet<string>(StringComparer.Ordinal);
@@ -684,7 +686,7 @@ namespace Tactiqon.Application.Career
         {
             public int Round, FixtureIndex;
             public int MatchKind, TeamType;
-            public string MatchDate, LeagueId;
+            public string MatchDate, LeagueId, ManagedClubId;
             public double WeatherFactor, MatchImportance;
 
             public void Validate(LeagueData[] leagues, LeagueData[] bTeamLeagues,
