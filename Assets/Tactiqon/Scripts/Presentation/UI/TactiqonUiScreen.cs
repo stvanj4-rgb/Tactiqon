@@ -224,9 +224,83 @@ namespace Tactiqon.Presentation.UI
             AddShortcut(departments, "Statistiky", () => navigate(TactiqonScreen.Statistics));
             AddShortcut(departments, "Nastavení", () => navigate(TactiqonScreen.Settings));
             page.Add(departments);
-            var notice = Card();
-            notice.Add(TactiqonUiTheme.Heading("Manažerská schránka", 16));
-            notice.Add(TactiqonUiTheme.MutedLabel("Novinky, úkoly vedení a důležitá upozornění se zobrazí zde."));
+            var notice = Card(true);
+            notice.Add(TactiqonUiTheme.Heading("Manažerská schránka", 18));
+            notice.Add(TactiqonUiTheme.MutedLabel(
+                "Aktuální upozornění z kondice kádru a skutečných klubových financí."));
+            int alertCount = 0;
+            if (data.ClubBalance < 0)
+            {
+                alertCount++;
+                notice.Add(TactiqonUiTheme.StatusChip("KRITICKÉ • ZÁPORNÝ ZŮSTATEK",
+                    TactiqonUiTheme.Red));
+                notice.Add(TactiqonUiTheme.MutedLabel(
+                    "Klubový zůstatek: " + data.ClubBalance.ToString("N0") + " €."));
+                notice.Add(TactiqonUiTheme.ActionButton("Řešit finance",
+                    () => navigate(TactiqonScreen.Finances)));
+            }
+            if (injuredPlayers > 0)
+            {
+                alertCount++;
+                notice.Add(TactiqonUiTheme.StatusChip("ZDRAVOTNÍ UPOZORNĚNÍ",
+                    TactiqonUiTheme.Red));
+                notice.Add(TactiqonUiTheme.MutedLabel(
+                    injuredPlayers + " hráčů A-týmu je zraněných nebo v rehabilitaci."));
+                notice.Add(TactiqonUiTheme.ActionButton("Otevřít zdravotní centrum",
+                    () => navigate(TactiqonScreen.Training)));
+            }
+            if (availablePlayers < 11)
+            {
+                alertCount++;
+                notice.Add(TactiqonUiTheme.StatusChip("NEDOSTATEČNĚ PŘIPRAVENÝ KÁDR",
+                    TactiqonUiTheme.Yellow));
+                notice.Add(TactiqonUiTheme.MutedLabel(
+                    "Plně připravených hráčů: " + availablePlayers +
+                    ". Před zápasem zkontroluj sestavu."));
+                notice.Add(TactiqonUiTheme.ActionButton("Otevřít soupisku",
+                    () => navigate(TactiqonScreen.Tactics)));
+            }
+            if (alertCount == 0)
+            {
+                notice.Add(TactiqonUiTheme.StatusChip("VŠE V POŘÁDKU",
+                    TactiqonUiTheme.Green));
+                notice.Add(TactiqonUiTheme.MutedLabel(
+                    "Žádné kritické upozornění na finance ani připravenost A-týmu."));
+            }
+
+            List<FinancialTransaction> recentTransactions = data.RecentTransactions
+                .OrderByDescending(transaction => transaction.Date).Take(3).ToList();
+            notice.Add(TactiqonUiTheme.Heading("Poslední finanční pohyby", 14));
+            if (recentTransactions.Count == 0)
+            {
+                notice.Add(TactiqonUiTheme.MutedLabel(
+                    "Zatím nejsou zaznamenány žádné finanční transakce."));
+            }
+            else
+            {
+                foreach (FinancialTransaction transaction in recentTransactions)
+                {
+                    bool income = transaction.Type == FinancialTransactionType.TransferIncome ||
+                        transaction.Type == FinancialTransactionType.Sponsorship ||
+                        transaction.Type == FinancialTransactionType.PrizeMoney ||
+                        transaction.Type == FinancialTransactionType.OtherIncome;
+                    var transactionRow = TactiqonUiTheme.Row();
+                    transactionRow.style.alignItems = Align.Center;
+                    var details = new VisualElement();
+                    details.style.flexGrow = 1;
+                    details.style.minWidth = 0;
+                    details.Add(TactiqonUiTheme.Heading(transaction.Description, 13));
+                    details.Add(TactiqonUiTheme.MutedLabel(
+                        transaction.Date.ToString("dd.MM.yyyy")));
+                    transactionRow.Add(details);
+                    transactionRow.Add(TactiqonUiTheme.StatusChip(
+                        (income ? "+" : "−") + transaction.Amount.ToString("N0") + " €",
+                        income ? TactiqonUiTheme.Green : TactiqonUiTheme.Red));
+                    notice.Add(transactionRow);
+                }
+                notice.Add(TactiqonUiTheme.ActionButton("Otevřít finance",
+                    () => navigate(TactiqonScreen.Finances)));
+            }
             page.Add(notice);
         }
 
