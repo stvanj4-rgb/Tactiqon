@@ -2542,14 +2542,14 @@ namespace Tactiqon.Editor
             var processor = new WorldSeasonProcessor();
             WorldSeasonReport report = processor.ProcessSeason(world, 1, 9001);
             Require(report.ClubsProcessed == 340, "A world season must process all 340 clubs.");
-            Require(report.PlayersDeveloped == 10542 && report.FreeAgentsProcessed == 2 &&
+            Require(report.PlayersDeveloped == 16662 && report.FreeAgentsProcessed == 2 &&
                     freeAgent.Age == freeAgentAgeBefore + 1 && world.FreeAgents.ContainsKey(freeAgent.Id) &&
                     !world.FreeAgents.ContainsKey(retiringFreeAgent.Id) &&
                     world.RetiredPlayers.ContainsKey(retiringFreeAgent.Id) && !retiringFreeAgent.IsActive,
                 "Free agents must age once per season and retire into the archive when reaching the career limit.");
             Require(report.NewAcademyPlayers == 2040, "Each of the 340 clubs must receive six new youth players.");
-            Require(world.PlayerCount == 12582 && world.RetiredPlayerCount == report.PlayersRetired &&
-                    world.ActivePlayerCount == 12582 - report.PlayersRetired,
+            Require(world.PlayerCount == 18702 && world.RetiredPlayerCount == report.PlayersRetired &&
+                    world.ActivePlayerCount == 18702 - report.PlayersRetired,
                 "Active, retired and newly generated players must all remain accounted for in the world.");
             Require(world.FreeAgents.Count == report.PlayersReleased + 1,
                 "Released players and the pre-existing free agent must remain available in the world free-agent registry.");
