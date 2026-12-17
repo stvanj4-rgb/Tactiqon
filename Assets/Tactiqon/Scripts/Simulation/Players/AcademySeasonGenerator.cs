@@ -39,8 +39,20 @@ namespace Tactiqon.Simulation.Players
             var usedNames = sharedUsedNames ?? new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
-                int age = ensureBothAgeGroups && i == 0 ? 14 :
-                    ensureBothAgeGroups && i == 1 ? 16 : random.Next(12, 19);
+                int age;
+                if (ensureBothAgeGroups)
+                {
+                    // Initial academies must be able to field a complete U15 and U19
+                    // side immediately. Keep a 12-player reserve in each age group.
+                    int ageGroupSize = count / 2;
+                    age = i < ageGroupSize
+                        ? random.Next(12, 16)
+                        : random.Next(16, 20);
+                }
+                else
+                {
+                    age = random.Next(12, 19);
+                }
                 int baseLevel = random.Next(18, 46);
                 var attributes = new PlayerAttributes(
                     Attribute(random, baseLevel), Attribute(random, baseLevel), Attribute(random, baseLevel),
