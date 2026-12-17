@@ -1559,8 +1559,9 @@ namespace Tactiqon.Presentation.UI
                 // The user controls the team attacking upward. The goalkeeper is always
                 // anchored at the bottom, just as on a conventional portrait tactics board.
                 Player goalkeeper = selectedPlayers.FirstOrDefault(player =>
-                    player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    string.Equals(player.PrimaryPosition, "GK", StringComparison.OrdinalIgnoreCase))
+                    !string.IsNullOrEmpty(player.PrimaryPosition) &&
+                    (player.PrimaryPosition.IndexOf("Goalkeeper", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     string.Equals(player.PrimaryPosition, "GK", StringComparison.OrdinalIgnoreCase)))
                     ?? selectedPlayers.FirstOrDefault();
                 List<Player> goalkeepers = goalkeeper == null
                     ? new List<Player>() : new List<Player> { goalkeeper };
