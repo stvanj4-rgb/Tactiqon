@@ -287,3 +287,12 @@ Implementation note (2026-12-17): player profiles and squad rows now have consis
 
 
 Implementation note (2026-12-17): club management now visualizes stadium condition, supporter mood, loyalty and club reputation with progress indicators, and staff cards include a quality meter. This makes the consequences of club operations easier to scan on a phone without changing any simulation values or management rules. Pending Unity/device validation.
+
+
+Mobile visual baseline – 2026-12-17:
+- Reworked the runtime header into a compact Tactiqon brand mark, wordmark and season status strip; save control remains accessible.
+- Increased the fixed bottom navigation touch area and simplified labels for five primary destinations, retaining active-section highlighting.
+- Rebuilt the first-run entry screen as a clear welcome/launch panel with primary career actions and world-size indicators.
+- Refined new-career club selection with mobile-sized country/league/search controls, a clear club-count strip, compact club monograms and squad-strength meters.
+- Added consistent button alignment, disabled-state styling and rounded form-control treatment in the runtime USS.
+- This is a foundational UI pass, not final artwork: club/player monograms are typographic placeholders. Unity compilation, Core Validation, APK rebuild and real-device layout checks remain pending.
