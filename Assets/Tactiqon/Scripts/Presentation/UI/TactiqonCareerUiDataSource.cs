@@ -135,6 +135,42 @@ namespace Tactiqon.Presentation.UI
         }
 
         public WorldCompetitionManager Competitions => _competitions;
+        public IReadOnlyList<string> RecentLeagueResults
+        {
+            get
+            {
+                var results = new List<string>();
+                for (int i = 0; i < _leagueSeason.Fixtures.Count; i++)
+                {
+                    LeagueFixture fixture = _leagueSeason.Fixtures[i];
+                    if (fixture.HomeClubId != _club.Id && fixture.AwayClubId != _club.Id)
+                        continue;
+
+                    int homeGoals;
+                    int awayGoals;
+                    if (_leagueSeason.Results.TryGetValue(i, out MatchResult quickResult))
+                    {
+                        homeGoals = quickResult.HomeGoals;
+                        awayGoals = quickResult.AwayGoals;
+                    }
+                    else if (_leagueSeason.DetailedResults.TryGetValue(i, out MatchDayResult detailedResult))
+                    {
+                        homeGoals = detailedResult.HomeGoals;
+                        awayGoals = detailedResult.AwayGoals;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    results.Add(fixture.Round + ". kolo  •  " +
+                        GetClub(fixture.HomeClubId).Name + " " + homeGoals + ":" + awayGoals + " " +
+                        GetClub(fixture.AwayClubId).Name);
+                }
+
+                return results.AsReadOnly();
+            }
+        }
         public ClubSeasonReport LastClubSeasonReport => _lastClubSeasonReport;
 
         public string ClubName => _club.Name;
