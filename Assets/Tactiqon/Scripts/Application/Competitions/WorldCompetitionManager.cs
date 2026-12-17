@@ -890,11 +890,9 @@ namespace Tactiqon.Application.Competitions
                 if (_academyCompetitions.Leagues.Values.Any(league =>
                     league.Fixtures.Any(fixture => fixture.Round == pending.Round)))
                 {
-                    IReadOnlyList<MatchDayResult> academyResults =
-                        _academyCompetitions.PlayRound(pending.Round,
-                            pending.WorldRoundSeed ^ StableHash("academy"),
-                            _seasonNumber);
-                    pending.Results.AddRange(academyResults);
+                    _academyCompetitions.PlayRound(pending.Round,
+                        pending.WorldRoundSeed ^ StableHash("academy"),
+                        _seasonNumber);
                 }
                 pending.Results.AddRange(_bTeamCompetitions.PlayRound(pending.Round,
                     pending.MatchDate.AddDays(2),
