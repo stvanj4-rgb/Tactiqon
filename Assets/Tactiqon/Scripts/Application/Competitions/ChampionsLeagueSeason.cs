@@ -383,6 +383,13 @@ namespace Tactiqon.Application.Competitions
             return fixture;
         }
 
+        internal void RestoreDeferredPlayoffFixture(int fixtureIndex, DateTime matchDate, int seed)
+        {
+            if (_playoff == null || _knockout != null)
+                throw new FormatException("Saved Champions League playoff fixture cannot be restored into this competition state.");
+            _playoff.RestoreDeferredManagedFixture(fixtureIndex, matchDate, seed);
+        }
+
         public void CompleteDeferredPlayoffFixture(MatchDayResult result)
         {
             if (_playoff == null)
@@ -435,6 +442,13 @@ namespace Tactiqon.Application.Competitions
             if (_knockout == null)
                 throw new InvalidOperationException("The Champions League playoff must finish before the knockout stage.");
             return _knockout.PlayRoundWithDeferredManagedFixture(matchDate, seed, managedClubId);
+        }
+
+        internal void RestoreDeferredKnockoutFixture(int fixtureIndex, DateTime matchDate, int seed)
+        {
+            if (_knockout == null)
+                throw new FormatException("Saved Champions League knockout fixture cannot be restored before the knockout stage.");
+            _knockout.RestoreDeferredManagedFixture(fixtureIndex, matchDate, seed);
         }
 
         public void CompleteDeferredKnockoutFixture(MatchDayResult result)
