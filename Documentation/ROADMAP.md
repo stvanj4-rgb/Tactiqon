@@ -224,3 +224,6 @@ Implementation note (2026-12-17): live player performance ratings are now expose
 
 
 Implementation note (2026-12-17): the match substitution workflow now exposes remaining substitution allowance, used stoppage windows, the next scheduled minute and the full substitution plan. The UI compares outgoing and incoming players by OVR, fitness and position, and labels each plan as pending or completed. The controller also exposes whether another substitution can legally be queued under the existing five-substitution/three-window rules. Core Validation now checks that multiple substitutions in one stoppage consume only one window. This remains pending Unity/Core Validation and Android verification.
+
+
+Implementation note (2026-12-17): the five country-specific player name pools have been expanded to 76–83 first names and 77–82 surnames each. Name generation now retries random combinations and scans the full pool before falling back to an artificial numeric suffix. The club catalogue now contains 95 roots and 30 suffixes; deterministic probing assigns distinct combinations across all 340 clubs before any numbered fallback. Core Validation now asserts that initial player and club names are unique and do not end in generated numeric suffixes. Unity/Core Validation has not yet been run after these changes.
