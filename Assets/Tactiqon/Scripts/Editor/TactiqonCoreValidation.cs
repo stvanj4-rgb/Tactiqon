@@ -5139,7 +5139,7 @@ namespace Tactiqon.Editor
                     (u19League.Fixtures[index].HomeClubId == managedClub.Id ||
                      u19League.Fixtures[index].AwayClubId == managedClub.Id));
             competitions = PlayOptionalLiveFixture(competitions, world, ClubTeamType.U19,
-                u19League.LeagueId, u19FixtureIndex, worldRoundDate, 20261217, false);
+                u19League.LeagueId, u19FixtureIndex, worldRoundDate, 20261217, true);
 
             LeagueSeason u15League = competitions.AcademyCompetitions.Leagues.Values
                 .Where(item => item.LeagueId.IndexOf("u15", StringComparison.OrdinalIgnoreCase) >= 0)
