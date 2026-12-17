@@ -38,6 +38,16 @@ namespace Tactiqon.Simulation.Matches
                 maxFirstTeamPlayers, 50);
         }
 
+        public static MatchSquadRecommendation RecommendAcademyTeam(Club club,
+            ClubTeamType team, MatchFormation formation, int benchSize = 9)
+        {
+            if (club == null) throw new ArgumentNullException(nameof(club));
+            if (team != ClubTeamType.U15 && team != ClubTeamType.U19)
+                throw new ArgumentOutOfRangeException(nameof(team));
+            return Recommend(club, team, club.Squads.GetPlayers(team),
+                formation, benchSize, 0, 50);
+        }
+
         public static MatchLineup CreateLineup(Club club, MatchSquadRecommendation recommendation)
         {
             if (club == null || recommendation == null) throw new ArgumentNullException();
