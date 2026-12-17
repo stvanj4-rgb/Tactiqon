@@ -1629,6 +1629,16 @@ namespace Tactiqon.Editor
             IReadOnlyList<Player> repeated = AcademySeasonGenerator.GenerateCohort("validation_club", "valtorra", 1, 20, 7654);
             Require(repeated[0].Id == cohort[0].Id && repeated[0].FullName == cohort[0].FullName,
                 "Academy generation must be deterministic for the same seed.");
+            Require(cohort.Take(10).Any(player => player.PrimaryPosition == "Goalkeeper") &&
+                    cohort.Skip(10).Any(player => player.PrimaryPosition == "Goalkeeper"),
+                "Every generated annual cohort must add a goalkeeper to both U15 and U19 age groups.");
+            IReadOnlyList<Player> initialAcademy = AcademySeasonGenerator.GenerateInitialCohort(
+                "validation_initial_academy", "valtorra", 24, 7655);
+            Require(initialAcademy.Count(player => player.Age <= 15) == 12 &&
+                    initialAcademy.Count(player => player.Age >= 16) == 12 &&
+                    initialAcademy.Take(12).Any(player => player.PrimaryPosition == "Goalkeeper") &&
+                    initialAcademy.Skip(12).Any(player => player.PrimaryPosition == "Goalkeeper"),
+                "Initial academies must have balanced U15/U19 groups with at least one goalkeeper in each.");
 
             var squad = new ClubSquadSystem(new[]
             {
