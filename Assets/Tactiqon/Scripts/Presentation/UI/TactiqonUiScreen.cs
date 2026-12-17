@@ -1386,45 +1386,79 @@ namespace Tactiqon.Presentation.UI
         {
             page.Add(TactiqonUiTheme.Heading("Soutěže", 25));
             page.Add(TactiqonUiTheme.MutedLabel(data.CompetitionName + " • aktuální tabulka"));
+
             var table = Card();
+            var header = TactiqonUiTheme.Row();
+            header.style.alignItems = Align.Center;
+            header.style.paddingBottom = 7;
+            header.style.borderBottomWidth = 1;
+            header.style.borderBottomColor = TactiqonUiTheme.Border;
+            var clubHeader = new Label("KLUB");
+            clubHeader.style.flexGrow = 1;
+            clubHeader.style.minWidth = 0;
+            clubHeader.style.color = TactiqonUiTheme.Muted;
+            clubHeader.style.fontSize = 10;
+            clubHeader.style.unityFontStyleAndWeight = FontStyle.Bold;
+            header.Add(clubHeader);
+            AddLeagueTableHeader(header, "Z", 23);
+            AddLeagueTableHeader(header, "V", 23);
+            AddLeagueTableHeader(header, "R", 23);
+            AddLeagueTableHeader(header, "P", 23);
+            AddLeagueTableHeader(header, "+/-", 34);
+            AddLeagueTableHeader(header, "B", 29, TactiqonUiTheme.Orange);
+            table.Add(header);
+
             int position = 1;
-            foreach (var entry in data.LeagueStandings.Take(16))
+            foreach (var entry in data.LeagueStandings)
             {
+                bool managedClub = entry.ClubId == data.ClubId;
                 var row = TactiqonUiTheme.Row();
                 row.style.alignItems = Align.Center;
-                row.style.minHeight = 58;
-                row.style.paddingTop = 9;
-                row.style.paddingBottom = 9;
+                row.style.minHeight = 43;
+                row.style.paddingTop = 5;
+                row.style.paddingBottom = 5;
                 row.style.borderBottomWidth = 1;
                 row.style.borderBottomColor = TactiqonUiTheme.Border;
+                if (managedClub)
+                {
+                    row.style.backgroundColor = TactiqonUiTheme.SurfaceRaised;
+                    row.style.borderLeftWidth = 3;
+                    row.style.borderLeftColor = TactiqonUiTheme.Orange;
+                    row.style.paddingLeft = 5;
+                }
 
                 var rank = new Label(position.ToString("00"));
-                rank.style.width = 32;
+                rank.style.width = 25;
+                rank.style.flexShrink = 0;
+                rank.style.color = managedClub ? TactiqonUiTheme.Orange : TactiqonUiTheme.Muted;
                 rank.style.unityFontStyleAndWeight = FontStyle.Bold;
-                rank.style.color = position <= 4 ? TactiqonUiTheme.Green : TactiqonUiTheme.Muted;
+                rank.style.fontSize = 11;
                 row.Add(rank);
 
                 var name = new Label(data.GetClubName(entry.ClubId));
                 name.style.flexGrow = 1;
                 name.style.minWidth = 0;
-                name.style.color = TactiqonUiTheme.Text;
+                name.style.color = managedClub ? TactiqonUiTheme.Text : TactiqonUiTheme.Text;
+                name.style.unityFontStyleAndWeight = managedClub ? FontStyle.Bold : FontStyle.Normal;
+                name.style.fontSize = 11;
                 name.style.whiteSpace = WhiteSpace.Normal;
                 row.Add(name);
 
-                var record = new VisualElement();
-                record.style.minWidth = 76;
-                record.style.alignItems = Align.FlexEnd;
-                var points = new Label(entry.Points + " b.");
-                points.style.color = TactiqonUiTheme.Orange;
-                points.style.unityFontStyleAndWeight = FontStyle.Bold;
-                record.Add(points);
-                record.Add(TactiqonUiTheme.MutedLabel(entry.Played + " odehráno", 10));
-                row.Add(record);
+                AddLeagueTableValue(row, entry.Played.ToString(), 23);
+                AddLeagueTableValue(row, entry.Won.ToString(), 23);
+                AddLeagueTableValue(row, entry.Drawn.ToString(), 23);
+                AddLeagueTableValue(row, entry.Lost.ToString(), 23);
+                AddLeagueTableValue(row, (entry.GoalsFor - entry.GoalsAgainst).ToString("+0;-0;0"), 34);
+                AddLeagueTableValue(row, entry.Points.ToString(), 29, TactiqonUiTheme.Orange, true);
                 table.Add(row);
                 position++;
             }
+
+            if (position == 1)
+                table.Add(TactiqonUiTheme.MutedLabel("Tabulka zatím nemá žádné týmy."));
             page.Add(table);
-            page.Add(TactiqonUiTheme.MutedLabel("Tabulka se bude měnit po odehrání jednotlivých kol."));
+            page.Add(TactiqonUiTheme.MutedLabel(
+                "Z = zápasy • V = výhry • R = remízy • P = prohry • +/- = rozdíl skóre • B = body."));
 
             if (data is TactiqonCareerUiDataSource careerData)
             {
@@ -1540,6 +1574,32 @@ namespace Tactiqon.Presentation.UI
                 }
                 page.Add(championsCard);
             }
+        }
+
+        private static void AddLeagueTableHeader(VisualElement row, string text, float width,
+            Color? color = null)
+        {
+            var label = new Label(text);
+            label.style.width = width;
+            label.style.flexShrink = 0;
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            label.style.color = color ?? TactiqonUiTheme.Muted;
+            label.style.fontSize = 10;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            row.Add(label);
+        }
+
+        private static void AddLeagueTableValue(VisualElement row, string text, float width,
+            Color? color = null, bool bold = false)
+        {
+            var label = new Label(text);
+            label.style.width = width;
+            label.style.flexShrink = 0;
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            label.style.color = color ?? TactiqonUiTheme.Text;
+            label.style.fontSize = 11;
+            if (bold) label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            row.Add(label);
         }
 
         private static void BuildTactics(VisualElement page, ITactiqonUiDataSource data,
