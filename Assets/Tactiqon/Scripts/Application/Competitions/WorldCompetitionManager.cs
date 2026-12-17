@@ -773,6 +773,13 @@ namespace Tactiqon.Application.Competitions
             if (result == null) throw new ArgumentNullException(nameof(result));
             if (result.HomeClubId != pending.Home.Id || result.AwayClubId != pending.Away.Id)
                 throw new InvalidOperationException("The live result does not belong to the deferred fixture.");
+            if (_deferredLiveController != null)
+            {
+                pending.HomeLineup = _deferredLiveController.HomeLineup;
+                pending.AwayLineup = _deferredLiveController.AwayLineup;
+                pending.HomeTactics = _deferredLiveController.HomeTactics;
+                pending.AwayTactics = _deferredLiveController.AwayTactics;
+            }
             _activeWorldRoundSeed = pending.WorldRoundSeed;
 
             if (pending.IsOptionalTeamMatch)
