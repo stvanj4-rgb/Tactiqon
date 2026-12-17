@@ -4113,6 +4113,26 @@ namespace Tactiqon.Editor
             Require(secondWageOfferRejected,
                 "A club must reserve weekly wage capacity for pending incoming transfers as well as transfer fees.");
 
+            GeneratedFootballWorld expiredReservationWorld = FootballWorldGenerator.Generate(20261225);
+            Club expiredBuyer = expiredReservationWorld.Clubs["castelia_t1_c01"];
+            Club expiredSeller = expiredReservationWorld.Clubs["valtorra_t5_c01"];
+            List<Player> expiredTargets = expiredSeller.Squad.Where(player => player.Age <= 27)
+                .Take(2).ToList();
+            var expiredMarket = TransferMarket.ForWorld(expiredReservationWorld);
+            long expiringFee = Math.Max(1000, (long)(expiredBuyer.Finances.TransferBudget * 0.60));
+            TransferOffer expiringOffer = expiredMarket.MakeOffer("validation_expiring_reservation",
+                expiredTargets[0].Id, expiredBuyer.Id, expiringFee, date);
+            DateTime afterExpiry = date.AddDays(8);
+            Require(expiredMarket.ProcessPendingOffers(afterExpiry, "valtorra_t1_c01") == 1 &&
+                    expiringOffer.Status == TransferOfferStatus.Rejected,
+                "An unanswered transfer offer must expire after its seven-day decision window.");
+            TransferOffer afterExpiryOffer = expiredMarket.MakeOffer("validation_after_expiry_reservation",
+                expiredTargets[1].Id, expiredBuyer.Id, expiringFee, afterExpiry);
+            Require(afterExpiryOffer.Status == TransferOfferStatus.Pending &&
+                    expiredMarket.Offers.Count(offer => offer.BuyingClubId == expiredBuyer.Id &&
+                        offer.Status == TransferOfferStatus.Pending) == 1,
+                "An expired offer must release its reserved transfer budget so the club can make a new affordable bid.");
+
             IReadOnlyList<TransferOffer> outsideWindow = market.GenerateAiInterestOffers(
                 target.Id, managedClub.Id, new DateTime(2026, 10, 1), 20261221, 3);
             Require(outsideWindow.Count == 0,
