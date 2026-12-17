@@ -3483,9 +3483,9 @@ namespace Tactiqon.Presentation.UI
                         string liveRating = performance.MinutesPlayed > 0
                             ? performance.Rating.ToString("0.0") : "—";
                         playerDetails.Add(TactiqonUiTheme.MutedLabel(
-                            "OVR " + matchPlayer.OverallRating + "  •  Kondice " +
+                            "OVR " + matchPlayer.OverallRating + "  •  Kondice před zápasem " +
                             matchPlayer.Condition.Fitness + "%  •  " + performance.MinutesPlayed +
-                            " min  •  Známka " + liveRating));
+                            " min  •  Živá známka " + liveRating));
                         playerRow.Add(playerDetails);
                         playerRow.Add(TactiqonUiTheme.StatusChip(status, statusColor));
                         rosterStatusCard.Add(playerRow);
