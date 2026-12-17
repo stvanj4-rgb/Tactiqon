@@ -63,7 +63,9 @@ namespace Tactiqon.Domain.Clubs
             double reputationFactor = Math.Max(0.80,
                 Math.Min(1.25, 1.0 + (Reputation.Value - 50) * 0.003));
             foreach (SponsorshipAgreement expired in _sponsors
-                .Where(item => item.EndDate < start)
+                .Where(item => item.EndDate < start &&
+                    !_sponsors.Any(successor => successor.Id.StartsWith(
+                        item.Id + "_renewal_", StringComparison.Ordinal)))
                 .ToArray())
             {
                 string renewalId = expired.Id + "_renewal_" + start.Year;
