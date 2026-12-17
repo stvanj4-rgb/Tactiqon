@@ -870,7 +870,7 @@ namespace Tactiqon.Application.Career
                 }
                 else if (MatchKind == 4)
                 {
-                    if (championsLeague == null || Round < 2 || Round > 30 ||
+                    if (LeagueId != "champions_league" || championsLeague == null || Round < 2 || Round > 30 ||
                         (Round - 2) % 4 != 0 || FixtureIndex >=
                         LeagueScheduleGenerator.CreateDoubleRoundRobin(championsLeague.Participants)
                             .Count(item => item.Round <= ChampionsLeagueSeason.LeaguePhaseRounds))
@@ -898,7 +898,8 @@ namespace Tactiqon.Application.Career
                     if (championsLeague == null)
                         throw new FormatException("Deferred Champions League knockout fixture has no competition snapshot.");
                     KnockoutData knockout = MatchKind == 5 ? championsLeague.Playoff : championsLeague.Knockout;
-                    if (knockout == null || FixtureIndex >= knockout.CurrentFixtures.Length)
+                    if (knockout == null || knockout.CompetitionId != LeagueId ||
+                        FixtureIndex >= knockout.CurrentFixtures.Length)
                         throw new FormatException("Deferred Champions League knockout fixture is missing.");
                     KnockoutFixtureData fixture = knockout.CurrentFixtures[FixtureIndex];
                     if (fixture == null || fixture.Index != FixtureIndex ||
@@ -911,7 +912,8 @@ namespace Tactiqon.Application.Career
                         throw new FormatException("Champions League knockout round must have exactly one pending managed fixture.");
                     if (MatchKind == 5 && Round != 31)
                         throw new FormatException("Champions League playoff must be scheduled in world round 31.");
-                    if (MatchKind == 6 && (Round < 32 || Round > 35))
+                    if (MatchKind == 6 && (Round < 32 || Round > 35 ||
+                        fixture.Round != Round - 31))
                         throw new FormatException("Champions League knockout round has an invalid world calendar week.");
                     homeClubId = fixture.HomeClubId;
                     awayClubId = fixture.AwayClubId;
