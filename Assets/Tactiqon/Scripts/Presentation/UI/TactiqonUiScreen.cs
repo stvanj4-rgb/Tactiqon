@@ -1746,7 +1746,10 @@ namespace Tactiqon.Presentation.UI
                 string.IsNullOrWhiteSpace(query) ||
                 player.FullName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 player.PrimaryPosition.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
-            List<Player> results = filtered.OrderByDescending(Overall).ThenBy(player => player.Age).Take(30).ToList();
+            List<Player> results = filtered.OrderByDescending(Overall)
+                .ThenBy(player => player.Age).Take(31).ToList();
+            bool hasMoreResults = results.Count > 30;
+            if (hasMoreResults) results.RemoveAt(results.Count - 1);
             if (results.Count == 0)
             {
                 container.Add(TactiqonUiTheme.MutedLabel("Žádní hráči neodpovídají hledání."));
@@ -1756,33 +1759,58 @@ namespace Tactiqon.Presentation.UI
             foreach (Player player in results)
             {
                 var row = TactiqonUiTheme.Row();
-                row.style.alignItems = Align.Center;
+                row.style.flexDirection = FlexDirection.Column;
+                row.style.alignItems = Align.Stretch;
+                row.style.paddingTop = 9;
+                row.style.paddingBottom = 9;
                 var details = new VisualElement();
                 details.style.flexGrow = 1;
                 details.style.minWidth = 0;
-                details.Add(TactiqonUiTheme.Heading(player.FullName, 14));
+                details.Add(TactiqonUiTheme.Heading(player.FullName, 15));
                 string clubName = freeAgent ? "Volný hráč" : data.GetPlayerClubName(player.Id);
                 long value = freeAgent ? 0 :
                     Tactiqon.Application.Transfers.TransferMarket.EstimateMarketValue(player);
                 details.Add(TactiqonUiTheme.MutedLabel(PositionName(player.PrimaryPosition) +
-                    " • " + player.Age + " let • OVR " + Overall(player) + " • " + clubName));
+                    " • " + player.Age + " let • " + clubName));
+                details.Add(TactiqonUiTheme.StatusChip("OVR " + Overall(player),
+                    TactiqonUiTheme.RatingColor(Overall(player))));
                 if (!freeAgent)
                     details.Add(TactiqonUiTheme.MutedLabel("Odhad ceny: " + value.ToString("N0") + " €"));
-                details.Add(TactiqonUiTheme.MutedLabel("Aktuální týdenní mzda: " +
+                details.Add(TactiqonUiTheme.MutedLabel("Týdenní mzda: " +
                     player.Contract.WeeklyWage.ToString("N0") + " €"));
                 row.Add(details);
+
                 var addOnBonus = new IntegerField("Bonus po 20 zápasech (€)") { value = 0 };
-                addOnBonus.style.width = 150;
                 var sellOnPercentage = new IntegerField("Podíl z dalšího prodeje (%)") { value = 0 };
-                sellOnPercentage.style.width = 175;
                 sellOnPercentage.tooltip = "Procento z příští přestupní částky, které při dalším prodeji obdrží současný prodávající klub.";
                 if (!freeAgent)
                 {
-                    row.Add(addOnBonus);
-                    row.Add(sellOnPercentage);
+                    var terms = TactiqonUiTheme.Row();
+                    terms.style.flexWrap = Wrap.Wrap;
+                    addOnBonus.style.flexGrow = 1;
+                    addOnBonus.style.minWidth = 180;
+                    addOnBonus.style.width = Length.Percent(100);
+                    sellOnPercentage.style.flexGrow = 1;
+                    sellOnPercentage.style.minWidth = 180;
+                    sellOnPercentage.style.width = Length.Percent(100);
+                    terms.Add(addOnBonus);
+                    terms.Add(sellOnPercentage);
+                    row.Add(terms);
                 }
 
-                var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat" : "Nabídnout",
+                long remainingWageBudget = data.WeeklyWageBudget - data.WeeklyWageTotal;
+                bool canAffordWage = player.Contract.WeeklyWage <= remainingWageBudget;
+                bool canAffordTransfer = freeAgent ||
+                    (value <= data.TransferBudget && value <= data.ClubBalance);
+                bool canMakeMove = data.IsTransferWindowOpen && canAffordWage && canAffordTransfer;
+                string restriction = !data.IsTransferWindowOpen ? "Přestupové okno je zavřené" :
+                    !canAffordWage ? "Nedostatečný mzdový rozpočet" :
+                    !canAffordTransfer ? "Nedostatek prostředků na přestup" :
+                    "Hráč je dostupný";
+                Color restrictionColor = canMakeMove ? TactiqonUiTheme.Green : TactiqonUiTheme.Yellow;
+                row.Add(TactiqonUiTheme.StatusChip(restriction, restrictionColor));
+
+                var action = TactiqonUiTheme.ActionButton(freeAgent ? "Podepsat hráče" : "Předložit nabídku",
                     () =>
                     {
                         try
@@ -1801,17 +1829,14 @@ namespace Tactiqon.Presentation.UI
                             container.Clear();
                             container.Add(TactiqonUiTheme.MutedLabel(exception.Message));
                         }
-                    });
-                long remainingWageBudget = data.WeeklyWageBudget - data.WeeklyWageTotal;
-                action.SetEnabled(data.IsTransferWindowOpen &&
-                    player.Contract.WeeklyWage <= remainingWageBudget &&
-                    (freeAgent || (value <= data.TransferBudget && value <= data.ClubBalance)));
+                    }, true);
+                action.style.width = Length.Percent(100);
+                action.SetEnabled(canMakeMove);
                 row.Add(action);
                 container.Add(row);
             }
-            if (players.Count > results.Count)
-                container.Add(TactiqonUiTheme.MutedLabel("Zobrazeno " + results.Count +
-                    " hráčů. Upřesni hledání pro další výsledky."));
+            if (hasMoreResults)
+                container.Add(TactiqonUiTheme.MutedLabel("Zobrazeno 30 hráčů. Upřesni hledání pro další výsledky."));
         }
 
         private static string OfferStatusName(TransferOfferStatus status)
