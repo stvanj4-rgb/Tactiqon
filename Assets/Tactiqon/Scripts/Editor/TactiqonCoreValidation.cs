@@ -5229,16 +5229,23 @@ namespace Tactiqon.Editor
                     europeanController.HomeLineup.StartingEleven.Count == 11,
                 "The managed Champions League lineup must provide a valid starter and substitute for the decision-journal test.");
             string playerOffId = europeanController.HomeLineup.StartingEleven[10].Id;
+            string instructedPlayerId = europeanController.HomeLineup.StartingEleven[9].Id;
             string playerOnId = europeanController.HomeLineup.Bench[0].Id;
             var changedHomeTactics = new MatchTactics(72, 66, 58, 61, 74);
+            var playerInstruction = new MatchPlayerInstruction(instructedPlayerId,
+                MatchPlayerRole.CentralMidfielder, MatchPlayerFocus.Press);
             europeanController.QueueSubstitution(true, playerOffId, playerOnId);
             europeanController.ChangeTactics(true, changedHomeTactics);
+            europeanController.ChangePlayerInstruction(true, playerInstruction);
             LiveMatchControllerSaveSnapshot decisionCheckpoint = europeanController.CaptureSaveSnapshot();
-            Require(decisionCheckpoint.Decisions.Length == 2 &&
+            Require(decisionCheckpoint.Decisions.Length == 3 &&
                     decisionCheckpoint.Decisions.Any(item => item.Kind == (int)LiveMatchDecisionKind.Substitution &&
                         item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
                     decisionCheckpoint.Decisions.Any(item => item.Kind == (int)LiveMatchDecisionKind.Tactics &&
-                        item.Tactics != null && item.Tactics.Pressing == 72),
+                        item.Tactics != null && item.Tactics.Pressing == 72) &&
+                    decisionCheckpoint.Decisions.Any(item => item.Kind == (int)LiveMatchDecisionKind.Instruction &&
+                        item.Instruction != null && item.Instruction.PlayerId == instructedPlayerId &&
+                        item.Instruction.Focus == (int)MatchPlayerFocus.Press),
                 "The live-match checkpoint must contain the scheduled substitution and tactical change before saving.");
             double savedEuropeanProgress = europeanController.MinuteProgress;
             int savedEuropeanMinute = europeanController.CurrentMinute;
@@ -5263,7 +5270,7 @@ namespace Tactiqon.Editor
                         europeanController.CurrentMinute == savedEuropeanMinute &&
                         Math.Abs(europeanController.MinuteProgress - savedEuropeanProgress) < 0.000001 &&
                         restoredDecisionCheckpoint != null &&
-                        restoredDecisionCheckpoint.Decisions.Length == 2 &&
+                        restoredDecisionCheckpoint.Decisions.Length == 3 &&
                         restoredDecisionCheckpoint.Decisions.Any(item =>
                             item.Kind == (int)LiveMatchDecisionKind.Substitution &&
                             item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
@@ -5272,8 +5279,14 @@ namespace Tactiqon.Editor
                             item.Tactics != null && item.Tactics.Pressing == 72) &&
                         europeanController.HomePlannedSubstitutions.Any(item =>
                             item.PlayerOffId == playerOffId && item.PlayerOnId == playerOnId) &&
-                        europeanController.HomeTactics.Pressing == 72,
-                    "A full career restore must replay the manager's planned substitution and tactical change as well as the live match clock.");
+                        europeanController.HomeTactics.Pressing == 72 &&
+                        restoredDecisionCheckpoint.Decisions.Any(item =>
+                            item.Kind == (int)LiveMatchDecisionKind.Instruction &&
+                            item.Instruction != null && item.Instruction.PlayerId == instructedPlayerId &&
+                            item.Instruction.Focus == (int)MatchPlayerFocus.Press) &&
+                        restoredDecisionCheckpoint.HomeInstructions.Any(item =>
+                            item.PlayerId == instructedPlayerId && item.Focus == (int)MatchPlayerFocus.Press),
+                    "A full career restore must replay the manager's substitution, tactical change and individual player instruction as well as the live match clock.");
                 CompleteDeferredValidationMatch(europeanController);
                 championsCompetitions.CompleteDeferredManagedMatch(europeanController.Result);
                 Require(championsCompetitions.IsRoundPlayed(2) &&
