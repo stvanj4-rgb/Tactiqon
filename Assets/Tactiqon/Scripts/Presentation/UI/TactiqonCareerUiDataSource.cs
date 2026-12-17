@@ -965,7 +965,8 @@ namespace Tactiqon.Presentation.UI
             Club opponent = _managedIsHome ? away : home;
             int opponentMatchImportance = MatchImportanceCalculator.CalculateLeagueFixtureImportance(
                 _leagueSeason, fixture, opponent.Id);
-            MatchLineup opponentLineup = BuildLineup(opponent, formation, opponentMatchImportance);
+            MatchLineup opponentLineup = BuildLineup(opponent,
+                MatchFormation.Create433(), opponentMatchImportance);
             MatchLineup homeLineup = _managedIsHome ? managedLineup : opponentLineup;
             MatchLineup awayLineup = _managedIsHome ? opponentLineup : managedLineup;
             var managedTactics = new MatchTactics(
