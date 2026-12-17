@@ -312,10 +312,8 @@ namespace Tactiqon.Application.Competitions
                     MatchTactics awayTactics = fixture.AwayClubId == managedClubId
                         ? managedTactics : BuildAiTactics(away, home);
 
-                    MatchDayResult result = league.PlayDetailedFixture(index, home, away,
-                        homeLineup, awayLineup, homeTactics, awayTactics, settings,
-                        fixture.HomeClubId == managedClubId ? null : BuildAiTacticalChanges(homeTactics),
-                        fixture.AwayClubId == managedClubId ? null : BuildAiTacticalChanges(awayTactics));
+                    MatchDayResult result = league.PlayQuickFixture(index, home, away,
+                        homeLineup, awayLineup, homeTactics, awayTactics, settings);
                     results.Add(result);
                     seniorLeagueResults.Add(result);
                     string matchId = definition.Id + "_season_" + _seasonNumber + "_round_" + round + "_fixture_" + index;
